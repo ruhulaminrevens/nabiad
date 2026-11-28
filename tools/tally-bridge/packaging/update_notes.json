@@ -1,1 +1,1 @@
-{"released":"2026-11-27","notes_en":"Adds opt-in Distribution Tally posting after a successful scheduled sync.","notes_bn":"সফল scheduled sync-এর পর অনুমোদিত Distribution collection Tally-তে পাঠানোর ব্যবস্থা।"}
+{"released":"2026-11-28","notes_en":"Checks the approved Distribution posting queue every five seconds in the desktop Bridge, independently of scheduled mirror sync.","notes_bn":"Desktop Bridge প্রতি পাঁচ সেকেন্ডে অনুমোদিত Distribution collection-এর posting queue দেখে। এর জন্য scheduled mirror sync শেষ হওয়া লাগে না।"}

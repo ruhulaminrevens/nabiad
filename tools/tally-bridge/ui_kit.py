@@ -91,7 +91,7 @@ STR = {
     "nav.connections": ("Connections", "সংযোগ"), "nav.sync": ("Sync Center", "সিঙ্ক সেন্টার"),
     "nav.scheduler": ("Scheduler", "শিডিউলার"), "nav.analytics": ("Sync Analytics", "সিঙ্ক বিশ্লেষণ"),
     "nav.logs": ("Activity & Logs", "কার্যকলাপ ও লগ"), "nav.settings": ("Settings", "সেটিংস"), "nav.help": ("Help & Guide", "সহায়তা ও গাইড"),
-    "side.foot": ("Read-only Tally\nWindows Desktop", "Tally শুধু পড়া হয়\nWindows Desktop"),
+    "side.foot": ("Tally Data Bridge\nWindows Desktop", "Tally Data Bridge\nWindows Desktop"),
     # page titles
     "ov.title": ("Overview", "ওভারভিউ"),
     "co.title": ("Company Manager", "কোম্পানি ম্যানেজার"), "co.sub": ("Choose which Tally companies are copied, and from which date", "কোন Tally কোম্পানি, কোন তারিখ থেকে কপি হবে তা ঠিক করুন"),
@@ -207,8 +207,8 @@ STR = {
     "t.err": ("Something went wrong: {0}", "কিছু একটা ভুল হয়েছে: {0}"),
     # tour
     "tour.1.t": ("Welcome to NABIAD DATA BRIDGE", "NABIAD DATA BRIDGE-এ স্বাগতম"),
-    "tour.1.b": ("This app copies your TallyPrime vouchers and ledgers into the cloud, read-only. Nothing is ever written to Tally. This 1-minute tour shows where things are.",
-                 "এই অ্যাপ আপনার TallyPrime-এর voucher ও ledger ক্লাউডে কপি করে, শুধু পড়ার মাধ্যমে। Tally-তে কখনো কিছু লেখা হয় না। এই ১ মিনিটের ট্যুরে সবকিছু কোথায় দেখানো হবে।"),
+    "tour.1.b": ("The Bridge syncs TallyPrime vouchers and ledgers to Supabase. When enabled, it also posts approved Distribution collections.",
+                 "Bridge TallyPrime-এর ভাউচার ও লেজার Supabase-এ সিঙ্ক করে। Posting চালু থাকলে অনুমোদিত Distribution collection Tally-তে পাঠায়।"),
     "tour.2.t": ("Navigation", "নেভিগেশন"), "tour.2.b": ("Use the sidebar to move between pages. Shortcuts: Ctrl+1 … Ctrl+9, and F1 for help.", "পেজ বদলাতে sidebar ব্যবহার করুন। শর্টকাট: Ctrl+1 … Ctrl+9, সাহায্যের জন্য F1।"),
     "tour.3.t": ("Live status", "লাইভ অবস্থা"), "tour.3.b": ("These cards turn green only after a real check. Press Test connections to verify Tally and the database.", "এই কার্ডগুলো আসল পরীক্ষার পরই সবুজ হয়। Tally ও database যাচাই করতে Test connections চাপুন।"),
     "tour.4.t": ("Connections", "সংযোগ"), "tour.4.b": ("Enter the database login once. The password is stored encrypted for this Windows user only.", "database login একবার দিন। পাসওয়ার্ড শুধু এই Windows user-এর জন্য encrypt হয়ে থাকে।"),
