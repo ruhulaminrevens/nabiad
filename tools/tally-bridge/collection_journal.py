@@ -250,6 +250,7 @@ def run_distribution_pilot(
     cfg: dict,
     auth_headers: dict,
     party_ledgers: dict[UUID, str],
+    get_ledgers: Callable[[], set[str]] | None = None,
 ) -> VerifiedJournal | None:
     """Run one explicitly configured pilot using the existing Bridge login."""
     from bridge import USE_SELECTED_COMPANY, fetch_ledgers, http_json
@@ -268,17 +269,23 @@ def run_distribution_pilot(
         return None
     if snapshot["id"] != str(collection_id):
         raise RuntimeError("The posting queue returned a different collection")
-    ledgers = fetch_ledgers(cfg, DISTRIBUTION_COMPANY, lambda _message: None)
+    party_id = UUID(snapshot["party_id"])
+    if not party_ledgers.get(party_id):
+        raise ValueError("A distinct Distribution party ledger mapping is required")
+    if get_ledgers is None:
+        available_ledgers = {ledger["name"] for ledger in fetch_ledgers(cfg, DISTRIBUTION_COMPANY, lambda _: None)}
+    else:
+        available_ledgers = get_ledgers()
     journal = prepare_collection_journal(
         collection_id=collection_id, status="approved",
         created_at=datetime.fromisoformat(snapshot["created_at"]),
         approved_at=datetime.fromisoformat(snapshot["approved_at"]),
         eligible_from=datetime.fromisoformat(snapshot["eligible_from"]),
         voucher_date=date.fromisoformat(snapshot["date"]),
-        party_id=UUID(snapshot["party_id"]),
+        party_id=party_id,
         amount=Decimal(snapshot["amount"]),
         party_ledgers=party_ledgers, company_name=DISTRIBUTION_COMPANY,
-        available_ledgers={ledger["name"] for ledger in ledgers},
+        available_ledgers=available_ledgers,
     )
 
     def confirm(verified):
@@ -433,9 +440,17 @@ def run_distribution_correction(
 def run_distribution_worker(
     cfg: dict, auth_headers: dict, party_ledgers: dict[UUID, str],
     *, can_continue: Callable[[], bool] = lambda: True,
+    should_try: Callable[[UUID], bool] = lambda _: True,
+    on_verified: Callable[[str], None] = print,
+    on_review: Callable[[UUID, str], None] = lambda _, message: print(message),
 ) -> int:
     """Process one bounded batch of new, approved collections."""
-    from bridge import http_json
+    from functools import lru_cache
+    from bridge import fetch_ledgers, http_json
+
+    @lru_cache(maxsize=1)
+    def get_ledgers():
+        return {ledger["name"] for ledger in fetch_ledgers(cfg, DISTRIBUTION_COMPANY, lambda _: None)}
 
     url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/list_distribution_posting_work"
     rows = http_json("POST", url, auth_headers, {}) or []
@@ -444,17 +459,20 @@ def run_distribution_worker(
         if not can_continue():
             break
         collection_id = UUID(row["collection_id"])
+        if not should_try(collection_id):
+            continue
         try:
             verified = run_distribution_pilot(
-                collection_id=collection_id, cfg=cfg,
-                auth_headers=auth_headers, party_ledgers=party_ledgers,
+                collection_id=collection_id, cfg=cfg, auth_headers=auth_headers,
+                party_ledgers=party_ledgers, get_ledgers=get_ledgers,
             )
             if verified is not None:
-                print(f"Verified Distribution Journal {verified.voucher_number}")
+                on_verified(f"Verified Distribution Journal {verified.voucher_number}")
         except (ValueError, RuntimeError) as exc:
             failures += 1
-            print(f"Collection {collection_id} requires review: {exc}")
+            on_review(collection_id, f"Collection {collection_id} requires review: {exc}")
     return 1 if failures else 0
+
 
 def main(argv: list[str] | None = None) -> int:
     """Run the separately enabled, single-collection posting pilot."""

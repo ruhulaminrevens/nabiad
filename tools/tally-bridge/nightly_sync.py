@@ -10,10 +10,11 @@ What it does, in this order, for every company in config.json:
   3. run bridge.py for that company (read-only from Tally, upsert into Supabase);
   4. a company that fails 3 times is skipped and written to tally_sync_runs and nightly_status.json.
 The bridge password is stored encrypted for THIS Windows user only (Windows DPAPI) in bridge_secret.json.
-Nothing here ever writes to Tally.
+Opt-in Distribution posting uses a separate queue and a verified Journal write.
 """
 import argparse, base64, datetime as dt, json, os, subprocess, sys, time, urllib.parse
 import xml.etree.ElementTree as ET
+from uuid import UUID
 
 if sys.stdout is None:  # started by pythonw (no console window): keep print() harmless, the log file has everything
     sys.stdout = open(os.devnull, "w")
@@ -27,6 +28,7 @@ SECRET = os.path.join(HERE, "bridge_secret.json")
 LOG = os.path.join(HERE, "nightly_log.txt")
 STATUS = os.path.join(HERE, "nightly_status.json")
 LOCK = os.path.join(HERE, "nightly.lock")
+POSTING_LOCK = os.path.join(HERE, "distribution_posting.lock")
 STOP_FLAG = os.path.join(HERE, "nightly_stop.flag")
 SCHEDULE_STATE = os.path.join(HERE, "schedule_state.json")
 SCHEDULE_REVISION = 2  # raise when the way the task is created changes; the app then asks for one click on "Install schedule"
@@ -54,10 +56,9 @@ def log(msg):
 _lock_handle = None
 
 
-def acquire_lock():
-    """True if this process now owns the job lock. Manual runs, the scheduled task and the GUI all share it."""
-    global _lock_handle
-    f = open(LOCK, "a+")
+def try_lock(path):
+    """Hold the returned file open for the duration of the lock."""
+    f = open(path, "a+")
     try:
         if os.name == "nt":
             import msvcrt
@@ -68,29 +69,23 @@ def acquire_lock():
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         f.close()
-        return False
-    _lock_handle = f
-    return True
+        return None
+    return f
+
+
+def acquire_lock():
+    """True if this process now owns the mirror job lock."""
+    global _lock_handle
+    _lock_handle = try_lock(LOCK)
+    return _lock_handle is not None
 
 
 def lock_is_free():
-    f = open(LOCK, "a+")
-    try:
-        if os.name == "nt":
-            import msvcrt
-            f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
-            f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            fcntl.flock(f, fcntl.LOCK_UN)
-        return True
-    except OSError:
+    lock = try_lock(LOCK)
+    if lock is None:
         return False
-    finally:
-        f.close()
+    lock.close()
+    return True
 
 
 def nap(seconds):
@@ -422,17 +417,9 @@ def record_failure(cfg, env, company, message):
         log(f"   could not record the failure online: {e}")
 
 
-def run_posting_after_sync(cfg, status, email, password, *, dry_run, deadline):
-    if (
-        cfg.get("distribution_posting_enabled") is not True or dry_run
-        or status.get("Nabiad Distribution Ltd.") != "ok"
-        or stop_requested() or dt.datetime.now() >= deadline
-    ):
-        return 0
-
-    from uuid import UUID
-    from bridge import sb_login
-    from collection_journal import DISTRIBUTION_COMPANY, run_distribution_worker
+def posting_mappings(cfg):
+    """Validate the opt-in destination before connecting or sending credentials."""
+    from collection_journal import DISTRIBUTION_COMPANY
 
     target = urllib.parse.urlsplit(cfg["tally_url"])
     if (
@@ -442,23 +429,107 @@ def run_posting_after_sync(cfg, status, email, password, *, dry_run, deadline):
         or DISTRIBUTION_COMPANY in cfg.get("use_selected_company", [])
         or urllib.parse.urlsplit(cfg["supabase_url"]).scheme != "https"
     ):
-        log("Distribution posting skipped: expected a local Tally endpoint and explicit company.")
-        return 1
+        raise ValueError("Expected a local Tally endpoint and an explicit Distribution company")
     mappings = cfg.get("distribution_party_ledgers")
     if not isinstance(mappings, dict) or not mappings:
-        log("Distribution posting skipped: no approved party ledger mappings are configured.")
-        return 1
+        raise ValueError("No approved Distribution party ledger mappings are configured")
+    if any(not isinstance(name, str) or not name.strip() for name in mappings.values()):
+        raise ValueError("Invalid Distribution party ledger mapping")
+    return {UUID(party_id): name for party_id, name in mappings.items()}
+
+
+class DistributionPostingPoller:
+    """One queue check at a time. Network calls run on the desktop's background thread."""
+
+    def __init__(self):
+        self.session = None
+        self.retry_after = 0
+        self.last_error = None
+        self.review_after = {}
+
+    def poll(self, report, can_continue):
+        from bridge import sb_login
+        from collection_journal import run_distribution_worker
+
+        now = time.monotonic()
+        if now < self.retry_after or not can_continue():
+            return
+        try:
+            if not os.path.exists(CONFIG) or not have_secret():
+                self.session = None
+                return
+            cfg = load_cfg()
+            if cfg.get("distribution_posting_enabled") is not True:
+                self.session = None
+                return
+            try:
+                mappings = posting_mappings(cfg)
+            except ValueError as exc:
+                if str(exc) != self.last_error:
+                    report(str(exc), "WARNING")
+                    self.last_error = str(exc)
+                return
+            if not port_open(cfg["tally_url"]):
+                raise ConnectionError("TallyPrime is offline")
+            lock = try_lock(POSTING_LOCK)
+            if lock is None:
+                return
+            with lock:
+                identity = (cfg["supabase_url"], cfg["supabase_anon_key"], os.stat(SECRET).st_mtime_ns)
+                if self.session is None or self.session[0] != identity or now >= self.session[1]:
+                    credentials = load_secret()
+                    if not all(credentials):
+                        return
+                    self.session = (identity, now + 300, sb_login(cfg, credentials))
+                # Retry an individual review case at most once per minute. Other approvals can proceed.
+                self.review_after = {key: until for key, until in self.review_after.items() if until > now}
+
+                def review(collection_id, message):
+                    self.review_after[collection_id] = time.monotonic() + 60
+                    report(message, "WARNING")
+
+                run_distribution_worker(
+                    cfg, self.session[2], mappings, can_continue=can_continue,
+                    should_try=lambda collection_id: collection_id not in self.review_after,
+                    on_verified=lambda message: report(message, "SUCCESS"), on_review=review,
+                )
+            self.last_error = None
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self.session = None
+            self.retry_after = time.monotonic() + 30
+            reason = "TallyPrime is offline" if isinstance(exc, ConnectionError) else type(exc).__name__
+            message = f"Distribution posting will retry: {reason}."
+            if message != self.last_error:
+                report(message, "WARNING")
+                self.last_error = message
+
+
+def run_posting_after_sync(cfg, status, email, password, *, dry_run, deadline):
+    if (
+        cfg.get("distribution_posting_enabled") is not True or dry_run
+        or status.get("Nabiad Distribution Ltd.") != "ok"
+        or stop_requested() or dt.datetime.now() >= deadline
+    ):
+        return 0
+
+    from bridge import sb_login
+    from collection_journal import run_distribution_worker
+
     try:
-        if any(not isinstance(name, str) or not name.strip() for name in mappings.values()):
-            raise ValueError("Invalid party mapping")
-        headers = sb_login(cfg, (email, password))
-        return run_distribution_worker(
-            cfg, headers, {UUID(party_id): name for party_id, name in mappings.items()},
-            can_continue=lambda: not stop_requested() and dt.datetime.now() < deadline,
-        )
+        mappings = posting_mappings(cfg)
+        lock = try_lock(POSTING_LOCK)
+        if lock is None:
+            return 0
+        with lock:
+            headers = sb_login(cfg, (email, password))
+            return run_distribution_worker(
+                cfg, headers, mappings, on_verified=log, on_review=lambda _id, message: log(message),
+                can_continue=lambda: not stop_requested() and dt.datetime.now() < deadline,
+            )
     except Exception as exc:
         log(f"Distribution posting stopped ({type(exc).__name__}). Review before retrying.")
         return 1
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

@@ -333,6 +333,32 @@ class Ui(unittest.TestCase):
         finally:
             w._really_quit = True; w.timer.stop(); w.live.stop(); self._settle(w, 0.2); w.close()
 
+    def test_posting_runs_in_background_while_mirror_is_active(self):
+        _, Window = self._window()
+        w = Window()
+        w.posting_timer.stop()
+        finished = threading.Event()
+
+        def poll(report, can_continue):
+            if can_continue():
+                report("Verified Distribution Journal 123", "SUCCESS")
+            finished.set()
+
+        try:
+            w.job = mock.Mock(isRunning=lambda: True)
+            w.posting_poller.poll = mock.Mock(side_effect=poll)
+            w.poll_distribution_posting()
+            w.poll_distribution_posting()
+            self.assertTrue(finished.wait(3))
+            self._settle(w, 0.2)
+            w.posting_poller.poll.assert_called_once()
+            self.assertIsNone(w.posting_task)
+            self.assertTrue(any(row[2] == "Verified Distribution Journal 123" for row in w.log_rows))
+        finally:
+            w.job = None
+            w._really_quit = True
+            w.close()
+
     def test_updates_card_check_apply_busy_failure_rollback_language(self):
         mod, Window = self._window()
         mod.HERE = tempfile.mkdtemp()  # the real app folder must never be touched by a test

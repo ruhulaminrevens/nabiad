@@ -1,8 +1,8 @@
-# NABIAD DATA BRIDGE (TallyPrime → Supabase, read-only)
+# NABIAD DATA BRIDGE
 
 Windows desktop app plus a command-line engine that copy TallyPrime ledgers and vouchers into Supabase
 (`tally_ledgers`, `tally_vouchers`, `tally_sync_runs`) for the NABIAD app's admin-only **Tally Dashboard**.
-**Nothing is ever written to Tally.** Only Tally's standard export reports are used.
+The mirror uses Tally standard export reports. Distribution Journal posting is a separate opt-in operation.
 
 | Overview (light) | Company Manager (dark) | Product tour |
 |---|---|---|
@@ -65,6 +65,19 @@ For installer users also push a tag `bridge-vX.Y.Z` (same number as `APP_VERSION
 The PC must be on or asleep (a shut-down PC cannot wake itself), you must be signed in to Windows, and TallyPrime must be open
 with all companies loaded. A company that is not loaded is skipped and reported, never replaced by another one.
 
+## Automatic Distribution posting
+
+When Distribution posting is already enabled in the database and in this Bridge's configuration,
+the desktop Bridge checks the approved queue every five seconds. Keep the Bridge open or running
+in the system tray and leave `Nabiad Distribution Ltd.` loaded in TallyPrime. The existing Bridge
+account and approved party ledger mappings are required. The desktop worker and scheduled runner
+share a posting lock, independent of the mirror sync lock.
+
+Allow the posting worker to verify the Tally Journal. Its voucher number appears under **Activity & Logs**
+and in the app's **Collection Entry** status after refreshing. A row that requires review remains queued.
+For rollback, exit the desktop worker or disable the existing `distribution_posting_enabled` setting
+on the posting PC. Reconcile any reserved voucher in Tally before taking manual action.
+
 ## Where the data goes
 Per company, the engine upserts by `(company, guid)`, so running anything twice never creates duplicates, and an interrupted
 full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for a re-read day are flagged `deleted=true`
@@ -106,7 +119,7 @@ Push a tag such as `bridge-v1.0.0` to have the workflow attach the files to a Gi
 ---
 ## Engine details (bridge.py)
 
-Copies TallyPrime data (ledger list, Day Book vouchers) into Supabase tables `tally_ledgers`, `tally_vouchers`, `tally_sync_runs`. It never writes to Tally.
+Copies TallyPrime data (ledger list, Day Book vouchers) into Supabase tables `tally_ledgers`, `tally_vouchers`, `tally_sync_runs`. This mirror command uses Tally read operations.
 
 **Status:** parser and Day Book dates verified on the real Tally; the upload path is verified against the real database (full history of nine companies loaded) and against a fake PostgREST server in `test_bridge.py`.
 

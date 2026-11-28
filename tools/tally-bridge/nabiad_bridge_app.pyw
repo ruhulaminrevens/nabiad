@@ -1,6 +1,4 @@
-"""NABIAD DATA BRIDGE: desktop control center for the read-only TallyPrime -> Supabase mirror.
-Needs PySide6 (setup.bat installs it). The sync engine (bridge.py / nightly_sync.py) is unchanged; this window only calls it.
-Nothing is ever written to Tally."""
+"""Desktop control center for Tally mirroring and opt-in Distribution posting."""
 import csv, datetime as dt, json, os, re, shutil, subprocess, sys, time, traceback
 
 from PySide6.QtCore import QLockFile, QStandardPaths, Qt, QThread, QTimer, Signal
@@ -19,8 +17,9 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
 FROZEN = bool(getattr(sys, "frozen", False))
+POSTING_POLL_MS = 5000
 UPDATE_EVERY_S = 12 * 3600  # automatic check at most twice a day
 UI_SETTINGS = os.path.join(HERE, "ui_settings.json")
 OV_CACHE = os.path.join(HERE, "overview_cache.json")
@@ -149,6 +148,8 @@ def page_header(title, sub, extra=None):
 
 
 class Window(QMainWindow):
+    posting_log = Signal(str, str)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"NABIAD DATA BRIDGE {APP_VERSION}")
@@ -158,6 +159,9 @@ class Window(QMainWindow):
         K.set_lang(self.ui.get("lang", "en"))
         self.p = K.DARK
         self.job = None; self.tasks = set()
+        self.posting_poller = ns.DistributionPostingPoller()
+        self.posting_task = None
+        self.quit_after_posting = False
         self.runs = []; self.company_state = {}; self.log_rows = []
         self.app_version = APP_VERSION; self.numfmt = self.ui.get("numfmt", "in"); self.sched_info = None; self.ov_progress = None
         self.ov_refreshed = None; self.ov_cached = False; self.db_err = ""; self.tally_checking = False; self.db_checking = False
@@ -179,6 +183,32 @@ class Window(QMainWindow):
         QTimer.singleShot(6000, self.auto_check_updates)
         self.timer = QTimer(self); self.timer.timeout.connect(self.refresh_light); self.apply_refresh_interval()
         self.live = QTimer(self); self.live.timeout.connect(self.ov_tick); self.live.start(3000)
+        self.posting_log.connect(self.log)
+        self.posting_timer = QTimer(self)
+        self.posting_timer.timeout.connect(self.poll_distribution_posting)
+        if "--shot" not in sys.argv:
+            self.posting_timer.start(POSTING_POLL_MS)
+
+    def poll_distribution_posting(self):
+        if self.posting_task is not None or self._up_prog or self.quit_after_posting:
+            return
+        task = Task(self.posting_poller.poll, self.posting_log.emit,
+                    lambda: not QThread.currentThread().isInterruptionRequested())
+        self.posting_task = task
+        task.done.connect(self.posting_task_result)
+        task.finished.connect(self.posting_task_finished)
+        task.start()
+
+    def posting_task_result(self, _result, error):
+        if error:
+            self.log("Distribution posting check failed. See the Bridge error log.", "WARNING")
+
+    def posting_task_finished(self):
+        self.posting_task.deleteLater()
+        self.posting_task = None
+        if self.quit_after_posting:
+            self.quit_after_posting = False
+            self.close()
 
     # ---------------------------------------------------------------- settings / config
     def _load_ui(self):
@@ -608,6 +638,11 @@ class Window(QMainWindow):
     def closeEvent(self, e):
         g = self.geometry(); self.ui["geometry"] = [g.x(), g.y(), g.width(), g.height()]; self._save_ui()
         if self._really_quit or not (self.tray and self.ui.get("tray", True)):
+            if self.posting_task is not None:
+                self.quit_after_posting = True
+                self.posting_task.requestInterruption()
+                e.ignore()
+                return
             if self.job and self.job.isRunning():
                 if QMessageBox.question(self, "NABIAD DATA BRIDGE", "A sync is running. Stop it after the current batch and close?") != QMessageBox.Yes:
                     e.ignore(); self._really_quit = False; return
@@ -1072,7 +1107,7 @@ class Window(QMainWindow):
         return run
 
     def _update_blocker(self):
-        if self.job and self.job.isRunning():
+        if self.posting_task is not None or (self.job and self.job.isRunning()):
             return t("up.busy_job")
         if not ns.lock_is_free():
             return t("up.busy_night")
