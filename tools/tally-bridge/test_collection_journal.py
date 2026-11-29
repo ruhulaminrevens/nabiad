@@ -348,3 +348,23 @@ class CollectionJournalTests(unittest.TestCase):
         ):
             self.assertEqual(run_distribution_worker({"supabase_url": "https://example.invalid"}, {}, {}), 1)
             self.assertEqual([call.kwargs["collection_id"] for call in run.call_args_list], [UUID(int=1), UUID(int=2)])
+
+    def test_worker_tells_the_app_why_a_collection_is_waiting(self):
+        jobs = [{"collection_id": str(UUID(int=1))}, {"collection_id": str(UUID(int=2))}]
+        calls = []
+
+        def rpc(method, url, headers, payload=None):
+            calls.append((url.rsplit("/", 1)[-1], payload))
+            if url.endswith("list_distribution_posting_work"):
+                return jobs
+            raise OSError("app unreachable")  # reporting is best effort and must never stop posting
+
+        with (
+            patch("bridge.http_json", side_effect=rpc),
+            patch("collection_journal.run_distribution_pilot", side_effect=[ValueError("A distinct Distribution party ledger mapping is required"), None]) as run,
+            patch("builtins.print"),
+        ):
+            self.assertEqual(run_distribution_worker({"supabase_url": "https://example.invalid"}, {}, {}), 1)
+        self.assertEqual(run.call_count, 2)
+        reports = [payload for name, payload in calls if name == "report_distribution_posting_review"]
+        self.assertEqual(reports, [{"p_collection_id": str(UUID(int=1)), "p_reason": "A distinct Distribution party ledger mapping is required"}])

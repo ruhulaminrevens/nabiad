@@ -1,5 +1,5 @@
 {
  "released": "2026-11-29",
- "notes_en": "Tally Journal narration now starts with the bank account, e.g. \"DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc\". The short code keeps duplicate protection; vouchers posted earlier are still recognised.",
- "notes_bn": "Tally Journal-এর narration এখন ব্যাংক অ্যাকাউন্ট দিয়ে শুরু হয়, যেমন \"DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc\"। শেষের ছোট কোড ডুপ্লিকেট ঠেকায়; আগে পোস্ট হওয়া voucher আগের মতোই চেনা যায়।"
+ "notes_en": "When an approved collection cannot be sent to Tally (for example the party has no ledger mapping), the Bridge now tells the app why so it shows a review warning instead of staying on Queued.",
+ "notes_bn": "কোনো Approved collection Tally-তে পাঠানো না গেলে (যেমন পার্টির ledger mapping নেই), Bridge এখন app-কে কারণ জানায়। তাই app-এ শুধু Queued না দেখিয়ে যাচাইয়ের সতর্কতা দেখায়।"
 }

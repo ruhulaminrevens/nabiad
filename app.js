@@ -6488,20 +6488,24 @@ async function vDcol(v) {
     if (!status) return "";
     const kinds = {
       queued: ["wait", bi("Tally-তে পাঠানো বাকি", "Tally posting queued"), bi("পাঠানো বাকি", "Queued")],
+      stalled: ["wait", bi("অনেকক্ষণ ধরে পাঠানো হয়নি — Bridge বন্ধ থাকতে পারে", "Not sent for a while — the Bridge may be off"), bi("দেরি হচ্ছে", "Delayed")],
+      review: ["bad", bi("Tally-তে পাঠানো যায়নি — যাচাই দরকার", "Could not be sent to Tally — needs review"), bi("যাচাই দরকার", "Review needed")],
       verification_pending: ["wait", bi("Tally যাচাই বাকি", "Tally verification pending"), bi("যাচাই বাকি", "Verifying")],
       posted: ["ok", bi("Tally-তে পোস্ট হয়েছে", "Posted to Tally"), ""],
       manual_pending: ["bad", bi("Tally-তে হাতে ব্যবস্থা বাকি", "Manual Tally action pending"), bi("হাতে ব্যবস্থা", "Action needed")],
       manual_complete: ["done", bi("Tally-তে হাতে ব্যবস্থা সম্পন্ন", "Manual Tally action complete"), bi("সম্পন্ন", "Done")],
     };
-    const kind = kinds[status.posting_status];
+    const queuedFor = status.posting_status === "queued" && status.queued_at ? Date.now() - Date.parse(status.queued_at) : 0;
+    const kind = kinds[queuedFor > 3 * 60e3 ? "stalled" : status.posting_status];
     if (!kind) return "";
-    const [tone, title, label] = kind, number = status.tally_voucher_number;
+    const [tone, title0, label] = kind, number = status.tally_voucher_number, why = status.posting_status === "review" ? String(status.review_reason || "") : "";
+    const title = why ? title0 + " — " + why : title0;
     const mark = tone === "ok" ? ico("check") : tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
     const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
     const action = status.posting_status === "manual_pending"
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
       : "";
-    return chip + action;
+    return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(why)}</span>` : "") + action;
   }
   const tallyCorrectionBtn = r => r.tallyPosting?.posting_status === "posted" && r.status === "approved"
     ? `<button type="button" class="iconbtn sm cpi vi" data-tally-correction="${esc(r.id)}" title="${bi("Tally সংশোধন দেখুন", "Review Tally correction")}" aria-label="${bi("Tally সংশোধন দেখুন", "Review Tally correction")}">${ico("link")}</button>`
