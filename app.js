@@ -6401,7 +6401,6 @@ async function vDcol(v) {
      <div class="dcx-a"><label class="f">ASM / Salesman</label><input class="in" id="dc-a" list="dc-dl-a" autocomplete="off" placeholder="অটো বসবে"></div>
      <div class="dcx-c"><label class="f">Account *</label><div><input class="in" id="dc-c" autocomplete="off" placeholder="Account খুঁজুন — DBBL-17"></div></div>
      <div class="dcx-m"><label class="f">টাকা *</label><input class="in big num" id="dc-m" inputmode="decimal" autocomplete="off" placeholder="0"><div class="dcx-h num" id="dc-mh"></div></div>
-     <div class="dcx-r"><label class="f">মন্তব্য <span class="mut">(ঐচ্ছিক)</span></label><input class="in big" id="dc-r" autocomplete="off" placeholder="স্লিপ নং / নোট"></div>
      <div class="dcx-b entry-actions"><button class="btn big" type="button" id="dc-clear">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" id="dc-add">${ico("plus")} যোগ করুন</button></div>
     </div><div class="hint rd" id="dc-err" style="min-height:0;margin-top:8px"></div><datalist id="dc-dl-a"></datalist></div>
    <div class="card flush dcx-list"><div class="ch"><h3>এই তারিখের কালেকশন</h3><span class="tag" id="dc-cnt">0</span></div>
@@ -6412,7 +6411,7 @@ async function vDcol(v) {
   let parties = [];
   try { parties = await dpLoad(); } catch (e) { $("#dc-list", v).innerHTML = `<div class="alert rd" style="margin:12px">${esc(dcErr(e))}</div>`; }
   $("#dc-dl-a", v).innerHTML = dcAsms().map(a => `<option value="${esc(a)}">`).join("");
-  const pIn = $("#dc-pty", v), aIn = $("#dc-a", v), cIn = $("#dc-c", v), mIn = $("#dc-m", v), rIn = $("#dc-r", v);
+  const pIn = $("#dc-pty", v), aIn = $("#dc-a", v), cIn = $("#dc-c", v), mIn = $("#dc-m", v);
   const byName = n => parties.find(p => norm(p.name) === norm(n));
   const geoTxt = p => [p?.district, p?.division && p.division !== p.district ? p.division : ""].filter(Boolean).join(", ");
   const info = p => {
@@ -6432,9 +6431,9 @@ async function vDcol(v) {
   const newBtn = () => { const t = pIn.value.trim(); $("#dc-ph", v).innerHTML = t && !picker.get() && !byName(t) ? `<a href="#" id="dc-new" class="rd">+ "${esc(t.slice(0, 30))}" নতুন পার্টি তৈরি করুন</a>` : ($("#dc-ph", v).innerHTML && picker.get() ? $("#dc-ph", v).innerHTML : ""); const a = $("#dc-new", v); if (a) a.onclick = e => { e.preventDefault(); createParty(t); }; };
   pIn.addEventListener("input", newBtn);
   mIn.addEventListener("input", () => { const n = evalAmt(mIn.value); $("#dc-mh", v).textContent = mIn.value && !isNaN(n) && /[+-]/.test(mIn.value.replace(/^[-+]/, "")) ? "= " + money0(n) : isNaN(n) ? "অঙ্ক ঠিক নেই" : ""; });
-  [mIn, rIn].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } }));
+  mIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
   $("#dc-add", v).onclick = add;
-  const clearForm = () => { err(""); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; rIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; pIn.focus(); };
+  const clearForm = () => { err(""); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; pIn.focus(); };
   $("#dc-clear", v).onclick = clearForm;
   function createParty(name) { dpartyModal({ name, asm: aIn.value, account: cIn.value }, saved => { if (!saved) return; parties = DPARTY; picker.set({ value: saved.name, label: saved.asm || "", sub: saved.account || "" }); fill(saved); mIn.focus(); }); }
   async function add() {
@@ -6450,8 +6449,8 @@ async function vDcol(v) {
     if (rows.some(r => r.party_id === party.id && r.amount === amount && r.status !== "cancelled") && !ask("এই তারিখে একই পার্টি, একই টাকা আগেই আছে। আবার যোগ করবেন?")) return;
     busy = true;
     try {
-      const r = await API.dcolAdd({ date: d, party_id: party.id, party: party.name, asm: aIn.value.trim(), account, amount, remarks: rIn.value.trim() });
-      rows.push(r); toast(bi(`✔ ${party.name} — ৳ ${money0(amount)} যোগ হয়েছে`, `✔ ${party.name} — ৳ ${money0(amount)} added`)); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; rIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; qa();
+      const r = await API.dcolAdd({ date: d, party_id: party.id, party: party.name, asm: aIn.value.trim(), account, amount });
+      rows.push(r); toast(bi(`✔ ${party.name} — ৳ ${money0(amount)} যোগ হয়েছে`, `✔ ${party.name} — ৳ ${money0(amount)} added`)); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; qa();
       DCACHE.dcol = null; draw(); pIn.focus();
     } catch (e) { err(dcErr(e)); } finally { busy = false; }
   }
@@ -6481,27 +6480,31 @@ async function vDcol(v) {
     const byDay = ds.map(d => { const rs = (d === date ? rows : wkRows.filter(r => r.date === d)).filter(live); return { d, amt: dcSum(rs), n: rs.length }; }), mx = Math.max(1, ...byDay.map(x => x.amt)), wt = byDay.reduce((s2, x) => s2 + x.amt, 0);
     box.innerHTML = `<div class="dcx-wkh" title="${bi("Cancelled বাদে, সব Status", "All statuses except Cancelled")}"><span>${bi("শেষ ৭ দিন", "Last 7 days")} · ${bi("বারে চাপলে সেই দিন", "tap a bar to open")}</span><b class="num">৳ ${money0(wt)}</b></div><div class="dcx-wkb">${byDay.map(x => `<button type="button" data-wd="${x.d}" class="${x.d === date ? "on" : ""}${x.amt ? "" : " z"}" title="${dmy(x.d)} · ${x.n} · ৳ ${money0(x.amt)}"><i style="--h:${Math.max(4, x.amt / mx * 100).toFixed(1)}%"></i><small>${new Date(x.d + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "short" })}</small></button>`).join("")}</div>`;
   }
+  // Compact Tally posting chip (one line, wraps cleanly on phones). The correction review lives in the action column.
   function tallyStatus(r) {
     const status = r.tallyPosting;
     if (!status) return "";
-    const text = {
-      queued: bi("Tally-তে পাঠানো বাকি", "Tally posting queued"),
-      verification_pending: bi("Tally যাচাই বাকি", "Tally verification pending"),
-      posted: bi("Tally-তে পোস্ট হয়েছে", "Posted to Tally"),
-      manual_pending: bi("Tally-তে হাতে ব্যবস্থা বাকি", "Manual Tally action pending"),
-      manual_complete: bi("Tally-তে হাতে ব্যবস্থা সম্পন্ন", "Manual Tally action complete"),
-    }[status.posting_status];
-    if (!text) return "";
-    const number = status.tally_voucher_number;
-    let action = status.posting_status === "manual_pending"
+    const kinds = {
+      queued: ["wait", bi("Tally-তে পাঠানো বাকি", "Tally posting queued"), bi("পাঠানো বাকি", "Queued")],
+      verification_pending: ["wait", bi("Tally যাচাই বাকি", "Tally verification pending"), bi("যাচাই বাকি", "Verifying")],
+      posted: ["ok", bi("Tally-তে পোস্ট হয়েছে", "Posted to Tally"), ""],
+      manual_pending: ["bad", bi("Tally-তে হাতে ব্যবস্থা বাকি", "Manual Tally action pending"), bi("হাতে ব্যবস্থা", "Action needed")],
+      manual_complete: ["done", bi("Tally-তে হাতে ব্যবস্থা সম্পন্ন", "Manual Tally action complete"), bi("সম্পন্ন", "Done")],
+    };
+    const kind = kinds[status.posting_status];
+    if (!kind) return "";
+    const [tone, title, label] = kind, number = status.tally_voucher_number;
+    const mark = tone === "ok" ? ico("check") : tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
+    const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
+    const action = status.posting_status === "manual_pending"
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
       : "";
-    if (status.posting_status === "posted" && r.status === "approved") {
-      action = `<button type="button" class="btn sm" data-tally-correction="${esc(r.id)}">${bi("Tally সংশোধন দেখুন", "Review Tally correction")}</button>`;
-    }
-    return `<div class="mut xs">${esc(text)}${number ? " · " + esc(number) : ""}</div>${action}`;
+    return chip + action;
   }
-  function visible() { const q = norm(F.q); return rows.filter(r => (!F.st || r.status === F.st) && (!F.ac || r.account === F.ac) && (!q || norm([r.party, r.asm, r.account, r.remarks, r.amount].join(" ")).includes(q))); }
+  const tallyCorrectionBtn = r => r.tallyPosting?.posting_status === "posted" && r.status === "approved"
+    ? `<button type="button" class="iconbtn sm cpi vi" data-tally-correction="${esc(r.id)}" title="${bi("Tally সংশোধন দেখুন", "Review Tally correction")}" aria-label="${bi("Tally সংশোধন দেখুন", "Review Tally correction")}">${ico("link")}</button>`
+    : "";
+  function visible() { const q = norm(F.q); return rows.filter(r => (!F.st || r.status === F.st) && (!F.ac || r.account === F.ac) && (!q || norm([r.party, r.asm, r.account, r.amount].join(" ")).includes(q))); }
   function selbar() {
     const el = $("#dc-selbar", v); sel = new Set([...sel].filter(id => rows.some(r => r.id === id))); if (!sel.size) return el.classList.add("hide");
     const rs = rows.filter(r => sel.has(r.id)), can = st => rs.some(r => dcCan(r, st));
@@ -6518,10 +6521,10 @@ async function vDcol(v) {
     $$("#dc-sc [data-s]", v).forEach(c => c.onclick = () => { F.st = c.dataset.s; draw(); }); $$("#dc-ac [data-a]", v).forEach(c => c.onclick = () => { F.ac = F.ac === c.dataset.a ? "" : c.dataset.a; draw(); });
     const vis = visible(); $("#dc-cnt", v).textContent = vis.length;
     const actionable = vis.filter(r => ["approved", "cancelled"].some(s => dcCan(r, s))), gm = dpGeoMap();
-    list.innerHTML = vis.length ? `<div class="tw cards"><table><thead><tr><th style="width:34px">${actionable.length ? `<input type="checkbox" id="dc-all" title="সব বাছুন">` : ""}</th><th class="r">#</th><th>পার্টি</th><th>Account</th><th class="r">টাকা</th><th>অবস্থা</th><th>মন্তব্য</th><th class="r noprint">কাজ</th></tr></thead><tbody>${vis.map((r, i) => {
+    list.innerHTML = vis.length ? `<div class="tw cards"><table><thead><tr><th style="width:34px">${actionable.length ? `<input type="checkbox" id="dc-all" title="সব বাছুন">` : ""}</th><th class="r">#</th><th>পার্টি</th><th>Account</th><th class="r">টাকা</th><th>অবস্থা</th><th class="r noprint">কাজ</th></tr></thead><tbody>${vis.map((r, i) => {
       const acts = [["approved", "check", "gr", "Approve (ঠিক আছে)"], ["cancelled", "xmark", "rd", "Cancel"]].filter(([s]) => dcCan(r, s)).map(([s, ic, c, t]) => `<button class="iconbtn sm cpi ${c}" data-st="${s}" data-id="${r.id}" title="${t}">${ico(ic)}</button>`).join("") + (r.status !== "pending" && dcCan(r, "pending") ? `<button class="iconbtn sm cpi vi" data-st="pending" data-id="${r.id}" title="Pending-এ ফেরত" aria-label="Pending-এ ফেরত">${ico("refresh")}</button>` : "");
-      return `<tr class="dcr ${r.status}"><td>${dcCan(r, "approved") || dcCan(r, "cancelled") ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? "checked" : ""}>` : ""}</td><td class="r mut">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="b"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num b">${money0(r.amount)}</td><td>${dcStTag(r)}${tallyStatus(r)}${r.decided_by ? `<div class="mut xs">${esc(r.decided_by)}${r.decision_note ? " · " + esc(r.decision_note) : ""}</div>` : ""}</td><td class="sm">${esc(r.remarks)}</td><td class="r noprint"><div class="dcacts">${acts}${dcCanEdit(r) ? `<button class="iconbtn sm cpi am" data-ed="${r.id}" title="এডিট" aria-label="এডিট">${ico("edit")}</button>` : ""}${S.me.role === "admin" && !r.pending_sync ? `<button class="iconbtn sm cpi rd" data-dl="${r.id}" title="মুছুন" aria-label="মুছুন">${ico("trash")}</button>` : ""}</div></td></tr>`;
-    }).join("")}<tr class="tot"><td></td><td></td><td colspan="2">${bi("মোট (" + vis.filter(r => r.status !== "cancelled").length + "টি, Cancelled বাদে)", "Total (" + vis.filter(r => r.status !== "cancelled").length + " entries, excl. Cancelled)")}</td><td class="r num">${money0(dcSum(vis.filter(r => r.status !== "cancelled")))}</td><td colspan="3"></td></tr></tbody></table></div>` : `<div class="dcx-empty"><span class="ei">${ico("wallet")}</span><b>${rows.length ? "খোঁজার সাথে কিছু মেলেনি" : "এই তারিখে এখনো কোনো এন্ট্রি নেই"}</b><span class="mut">${rows.length ? "ফিল্টার বা সার্চ বদলে দেখুন" : "উপরের ফর্ম থেকে প্রথম কালেকশনটি যোগ করুন"}</span>${rows.length ? `<button class="btn sm" id="dc-clr">ফিল্টার মুছুন</button>` : ""}</div>`;
+      return `<tr class="dcr ${r.status}"><td>${dcCan(r, "approved") || dcCan(r, "cancelled") ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? "checked" : ""}>` : ""}</td><td class="r mut">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="b"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num b">${money0(r.amount)}</td><td><div class="dcst">${dcStTag(r)}${tallyStatus(r)}${r.decided_by ? `<div class="dcdec mut xs" title="${esc(r.decided_by + (r.decision_note ? " · " + r.decision_note : ""))}">${esc(r.decided_by)}${r.decision_note ? " · " + esc(r.decision_note) : ""}</div>` : ""}</div></td><td class="r noprint"><div class="dcacts">${acts}${tallyCorrectionBtn(r)}${dcCanEdit(r) ? `<button class="iconbtn sm cpi am" data-ed="${r.id}" title="এডিট" aria-label="এডিট">${ico("edit")}</button>` : ""}${S.me.role === "admin" && !r.pending_sync ? `<button class="iconbtn sm cpi rd" data-dl="${r.id}" title="মুছুন" aria-label="মুছুন">${ico("trash")}</button>` : ""}</div></td></tr>`;
+    }).join("")}<tr class="tot"><td></td><td></td><td colspan="2">${bi("মোট (" + vis.filter(r => r.status !== "cancelled").length + "টি, Cancelled বাদে)", "Total (" + vis.filter(r => r.status !== "cancelled").length + " entries, excl. Cancelled)")}</td><td class="r num">${money0(dcSum(vis.filter(r => r.status !== "cancelled")))}</td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="dcx-empty"><span class="ei">${ico("wallet")}</span><b>${rows.length ? "খোঁজার সাথে কিছু মেলেনি" : "এই তারিখে এখনো কোনো এন্ট্রি নেই"}</b><span class="mut">${rows.length ? "ফিল্টার বা সার্চ বদলে দেখুন" : "উপরের ফর্ম থেকে প্রথম কালেকশনটি যোগ করুন"}</span>${rows.length ? `<button class="btn sm" id="dc-clr">ফিল্টার মুছুন</button>` : ""}</div>`;
     labelTables(list); const cl = $("#dc-clr", list); if (cl) cl.onclick = () => { F.st = ""; F.ac = ""; F.q = ""; $("#dc-q", v).value = ""; draw(); };
     $$("[data-sel]", list).forEach(x => x.onchange = () => { x.checked ? sel.add(x.dataset.sel) : sel.delete(x.dataset.sel); selbar(); });
     const all = $("#dc-all", list); if (all) all.onchange = () => { actionable.forEach(r => all.checked ? sel.add(r.id) : sel.delete(r.id)); $$("[data-sel]", list).forEach(x => x.checked = all.checked); selbar(); };
@@ -6600,24 +6603,47 @@ async function vDcol(v) {
 
 /* ---------- Collection register: View / Export (Excel · PDF · Image · Print) ---------- */
 const dcRegName = date => `Collection_Register_${dmy(date)}`;
+/* Deposited accounts grouped by bank: [{bank, n, amt, accs:[{k, label, n, amt}]}] — label is "CODE (ACCOUNT HOLDER)" */
+function dcBankGroups(rows, extra = []) {
+  const am = accMap(), banks = new Map(), seen = new Set(rows.map(r => r.account));
+  for (const r of [...rows, ...extra.filter(c => c && !seen.has(c)).map(c => ({ account: c, amount: 0, _z: 1 }))]) {
+    const code = r.account || "", a = am[code] || {};
+    const bank = String(a.bank || BANKS.find(b => b.split("|")[1] === code.split("-")[0].toUpperCase())?.split("|")[0] || code.split("-")[0] || "—").replace(/-/g, " ").replace(/\s+PLC$/i, "").toUpperCase();
+    const g = banks.get(bank) || { bank, n: 0, amt: 0, accs: new Map() };
+    const holder = String(a.holder || "").trim().toUpperCase(), label = code ? (holder ? `${code} (${holder})` : code) : "—";
+    const x = g.accs.get(label) || { k: label, label, n: 0, amt: 0 };
+    if (!r._z) { x.n++; g.n++; } x.amt += r.amount; g.amt += r.amount; g.accs.set(label, x); banks.set(bank, g);
+  }
+  return [...banks.values()].map(g => ({ ...g, accs: [...g.accs.values()].sort((a, b) => b.amt - a.amt) })).sort((a, b) => b.amt - a.amt);
+}
 function dcRegisterSheet(rows, date) {
   const gm = dpGeoMap(), live = rows.filter(r => r.status !== "cancelled"), by = k => rows.filter(r => r.status === k);
   const kpi = repKpi([[bi("মোট", "Total"), "৳ " + money0(dcSum(live)) + ` · ${live.length}`, "t"], ["Approved", "৳ " + money0(dcSum(by("approved"))) + ` · ${by("approved").length}`, "a"], ["Pending", "৳ " + money0(dcSum(by("pending"))) + ` · ${by("pending").length}`, "p"]]);
-  const body = rows.length ? rows.map((r, i) => `<tr class="${r.status}"><td class="n">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num"><b>${money0(r.amount)}</b></td><td>${DC_ST[r.status] || esc(r.status)}</td><td class="rm">${esc(r.remarks || "")}</td></tr>`).join("") : `<tr><td colspan="6" class="z" style="text-align:center">${bi("এই তারিখে কোনো এন্ট্রি নেই", "No entries on this date")}</td></tr>`;
-  const tot = `<tr class="tot"><td></td><td colspan="2">${bi(`মোট (${live.length}টি, Cancelled বাদে)`, `Total (${live.length} entries, excl. Cancelled)`)}</td><td class="r num">${money0(dcSum(live))}</td><td colspan="2"></td></tr>`;
+  const body = rows.length ? rows.map((r, i) => `<tr class="${r.status}"><td class="n">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num"><b>${money0(r.amount)}</b></td><td>${DC_ST[r.status] || esc(r.status)}</td></tr>`).join("") : `<tr><td colspan="5" class="z" style="text-align:center">${bi("এই তারিখে কোনো এন্ট্রি নেই", "No entries on this date")}</td></tr>`;
+  const tot = `<tr class="tot"><td></td><td colspan="2">${bi(`মোট (${live.length}টি, Cancelled বাদে)`, `Total (${live.length} entries, excl. Cancelled)`)}</td><td class="r num">${money0(dcSum(live))}</td><td></td></tr>`;
+  const bankRows = dcBankGroups(live), asmRows = dcGroup(live, r => r.asm || "(No ASM)");
+  const aside = live.length ? `<aside class="dc-reg-aside">
+    <div class="dcs-box"><div class="dcs-t">${bi("জমার Account (ব্যাংক অনুযায়ী)", "Deposited Account")}</div><table class="rep-t dc-reg-bank"><thead><tr><th>Bank</th><th class="r">Amount</th></tr></thead><tbody>${bankRows.map(g => `<tr class="bk"><td>${esc(g.bank)}</td><td class="r num">${money0(g.amt)}</td></tr>${g.accs.map(a => `<tr class="ac"><td><i class="bdot" style="background:${dcBrand(a.k.split(" (")[0])}"></i>${esc(a.label)}${a.n > 1 ? ` <span class="mut xs">× ${a.n}</span>` : ""}</td><td class="r num">${money0(a.amt)}</td></tr>`).join("")}`).join("")}<tr class="tot"><td>TOTAL</td><td class="r num">${money0(dcSum(live))}</td></tr></tbody></table></div>
+    <div class="dcs-box"><div class="dcs-t">Per Salesman / ASM</div><table class="rep-t dc-reg-asm"><thead><tr><th>Salesman / ASM</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${asmRows.map(x => `<tr><td class="ho">${esc(x.k)}</td><td class="r num">${x.n}</td><td class="r num">${money0(x.amt)}</td></tr>`).join("")}<tr class="tot"><td>TOTAL</td><td class="r num">${live.length}</td><td class="r num">${money0(dcSum(live))}</td></tr></tbody></table></div>
+  </aside>` : "";
   return `<div class="rep dc-register">${dcHead(LANG === "en" ? "Daily Collection Register" : "Daily Collection Register · দৈনিক কালেকশন রেজিস্টার", date, date, "NABIAD DISTRIBUTION")}${kpi}
-   <div class="dcs-one"><table class="rep-t dc-reg-table"><thead><tr><th class="r">#</th><th>${bi("পার্টি", "Party")}</th><th>Account</th><th class="r">${bi("টাকা", "Amount")}</th><th>${bi("অবস্থা", "Status")}</th><th>${bi("মন্তব্য", "Remarks")}</th></tr></thead><tbody>${body}${rows.length ? tot : ""}</tbody></table></div>
+   <div class="dcs-one dc-reg-grid"><div class="dcs-box dc-reg-main"><table class="rep-t dc-reg-table"><thead><tr><th class="r">#</th><th>${bi("পার্টি", "Party")}</th><th>Account</th><th class="r">${bi("টাকা", "Amount")}</th><th>${bi("অবস্থা", "Status")}</th></tr></thead><tbody>${body}${rows.length ? tot : ""}</tbody></table></div>${aside}</div>
    <div class="rep-ft cb-reg-foot"><span>${bi("কালেকশন", "Collection")}</span><span>${bi("তারিখ", "Date")}: <b>${dmy(date)}</b> | ${bi("পৃষ্ঠা নং", "Page No.")}: <b class="cb-pg">1</b></span><span>NABIAD Smart Finance Suite</span></div></div>`;
 }
 async function dcRegisterExcel(rows, date) {
   await loadScript("vendor/xlsx.min.js"); const gm = dpGeoMap(), live = rows.filter(r => r.status !== "cancelled");
-  const cells = [["Daily Collection Register", date], [], ["#", "Party", "ASM", "District", "Account", "Amount", "Status", "Remarks"],
-    ...rows.map((r, i) => [i + 1, r.party, r.asm || "", dpGeoOf(gm, r).district || "", r.account || "", Number(r.amount) || 0, DC_ST[r.status] || r.status, r.remarks || ""]),
-    [], ["", "Total (excl. Cancelled)", "", "", "", dcSum(live), `${live.length} entries`]];
+  const cells = [["Daily Collection Register", date], [], ["#", "Party", "ASM", "District", "Account", "Amount", "Status"],
+    ...rows.map((r, i) => [i + 1, r.party, r.asm || "", dpGeoOf(gm, r).district || "", r.account || "", Number(r.amount) || 0, DC_ST[r.status] || r.status]),
+    [], ["", "Total (excl. Cancelled)", "", "", "", dcSum(live), `${live.length} entries`],
+    [], ["Deposited Account"], ["Bank / Account", "", "", "", "", "Amount"],
+    ...dcBankGroups(live).flatMap(g => [[g.bank, "", "", "", "", g.amt], ...g.accs.map(a => ["   • " + a.label, "", "", "", "", a.amt])]),
+    [], ["Per Salesman / ASM"], ["Salesman / ASM", "", "", "", "", "Amount", "Entry"],
+    ...dcGroup(live, r => r.asm || "(No ASM)").map(x => [x.k, "", "", "", "", x.amt, x.n])];
   const ws = XLSX.utils.aoa_to_sheet(cells);
   for (let r = 3; r < rows.length + 3; r++) { const c = ws[XLSX.utils.encode_cell({ r, c: 5 })]; if (c?.t === "n") c.z = "#,##0"; }
   const tc = ws[XLSX.utils.encode_cell({ r: rows.length + 4, c: 5 })]; if (tc) tc.z = "#,##0";
   ws["!cols"] = [6, 38, 24, 16, 16, 14, 12, 34].map(wch => ({ wch }));
+  for (let r = rows.length + 5; r < cells.length; r++) { const c = ws[XLSX.utils.encode_cell({ r, c: 5 })]; if (c?.t === "n") c.z = "#,##0"; }
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Collection");
   return new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
@@ -6647,7 +6673,6 @@ function dcEditModal(r, after) {
    <div class="s4"><label class="f">পার্টি</label><input class="in" id="de-p" list="de-dl-p" autocomplete="off" value="${esc(r.party)}"></div>
    <div class="s2"><label class="f">ASM</label><input class="in" id="de-a" list="de-dl-a" autocomplete="off" value="${esc(r.asm)}"></div>
    <div class="s2"><label class="f">Account</label><input class="in" id="de-c" list="de-dl-c" autocomplete="off" value="${esc(r.account)}"></div>
-   <div class="s4"><label class="f">মন্তব্য</label><input class="in" id="de-r" autocomplete="off" value="${esc(r.remarks)}"></div>
   </div>${datalist("de-dl-p", (DPARTY || []).map(p => p.name))}${datalist("de-dl-a", dcAsms())}${datalist("de-dl-c", dcAccounts())}<div class="hint rd" id="de-err"></div>
   <div class="row" style="margin-top:14px"><button class="btn pri" id="de-ok">${ico("save")} সেভ</button><button class="btn" id="de-x">বন্ধ</button></div>`, (root, close) => {
     const err = m => $("#de-err", root).textContent = m || "";
@@ -6656,7 +6681,7 @@ function dcEditModal(r, after) {
       const amount = evalAmt($("#de-m", root).value), party = $("#de-p", root).value.trim(), date = $("#de-d", root).value;
       const account = $("#de-c", root).value.trim(); if (!account) return err(bi("অ্যাকাউন্ট দিন", "Enter an account")); if (!date) return err(bi("তারিখ দিন", "Enter a date")); if (!party) return err("পার্টির নাম দিন"); if (!Number.isFinite(amount) || amount <= 0) return err("টাকার অংক ঠিক নেই");
       const m = (DPARTY || []).find(p => norm(p.name) === norm(party));
-      const patch = { date, party: m ? m.name : party, party_id: m ? m.id : (party === r.party ? r.party_id : null), asm: $("#de-a", root).value.trim(), account, amount, remarks: $("#de-r", root).value.trim() };
+      const patch = { date, party: m ? m.name : party, party_id: m ? m.id : (party === r.party ? r.party_id : null), asm: $("#de-a", root).value.trim(), account, amount };
       const save = $("#de-ok", root); if (save.disabled) return; save.disabled = true;
       err("");
       try { await API.dcolUpdate(r.id, patch); DCACHE.dcol = null; close(); toast("✔ সেভ হয়েছে"); after && after({ ...r, ...patch }); } catch (e) { err(dcErr(e)); } finally { save.disabled = false; }
@@ -6805,26 +6830,31 @@ async function vDsum(v) {
     const mx = a => Math.max(1, ...a.map(x => x.amt)), others = all.filter(r => !dcStatPass(r, F.s) && r.status !== "cancelled");
     const gm = dpGeoMap(), divs = dcGroup(rows, r => dpGeoOf(gm, r).division || "(No Division)"), dists = dcGroup(rows, r => dpGeoOf(gm, r).district || "(No District)").slice(0, 25);
     const nothing = `<tr><td colspan="3" class="z" style="text-align:center">${bi("কিছু নেই", "Nothing")}</td></tr>`;
-    const tbl = (title, arr, nm) => `<div class="dcs-box"><div class="dcs-t">${title}</div><table class="rep-t"><thead><tr><th>${nm}</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${arr.map(x => `<tr><td class="${nm === "Bank / Account" ? "cd" : "ho"}">${nm === "Bank / Account" ? `<i class="bdot" style="background:${dcBrand(x.k)}"></i>` : ""}${esc(x.k)}</td><td class="r num ${x.n ? "" : "z"}">${x.n || "—"}</td><td class="r num ${x.amt ? "us" : "z"}">${x.amt ? money0(x.amt) : "0"}</td></tr>`).join("") || nothing}<tr class="tot"><td>TOTAL</td><td class="r num">${arr.reduce((s, x) => s + x.n, 0)}</td><td class="r num">${money0(arr.reduce((s, x) => s + x.amt, 0))}</td></tr></tbody></table></div>`;
+    /* side tables: ledger ~60% of the sheet, these ~40% */
+    const zero = `<tr><td colspan="3" class="z" style="text-align:center">${bi("কিছু নেই", "Nothing")}</td></tr>`;
+    const sideTot = (n, amt) => `<tr class="tot"><td>TOTAL</td><td class="r num">${n}</td><td class="r num">${money0(amt)}</td></tr>`;
+    const cnt = n => `<td class="r num ${n ? "" : "z"}">${n || "—"}</td>`, amtc = a => `<td class="r num ${a ? "us" : "z"}">${a ? money0(a) : "0"}</td>`;
+    const tbl = (title, arr, nm) => `<div class="dcs-box dcs-side"><div class="dcs-t">${title}</div><table class="rep-t dcs-st"><thead><tr><th>${nm}</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${arr.map(x => `<tr><td class="ho">${esc(x.k)}</td>${cnt(x.n)}${amtc(x.amt)}</tr>`).join("") || zero}${sideTot(arr.reduce((s, x) => s + x.n, 0), arr.reduce((s, x) => s + x.amt, 0))}</tbody></table></div>`;
+    const bankTbl = () => { const bg = dcBankGroups(rows, F.all ? dcAccounts() : []); return `<div class="dcs-box dcs-side"><div class="dcs-t">Per Bank</div><table class="rep-t dcs-st dcs-bk"><thead><tr><th>Bank / Account</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${bg.map(g => `<tr class="bk"><td>${esc(g.bank)}</td>${cnt(g.n)}<td class="r num">${money0(g.amt)}</td></tr>${g.accs.map(a => `<tr class="ac"><td><i class="bdot" style="background:${dcBrand(a.k.split(" (")[0])}"></i>${esc(a.label)}</td>${cnt(a.n)}${amtc(a.amt)}</tr>`).join("")}`).join("") || zero}${sideTot(bg.reduce((s, g) => s + g.n, 0), bg.reduce((s, g) => s + g.amt, 0))}</tbody></table></div>`; };
     /* party ledger */
     let led = "", ledN = 0;
     if (show.led && rows.length) {
       const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
       if (F.lm === "party") {
         const pg = dcGroup(rows, r => r.party), asmOf = new Map(); rows.forEach(r => { if (!asmOf.has(r.party)) asmOf.set(r.party, r.asm || ""); }); ledN = pg.length;
-        led = `<div class="dcs-box dcs-led"><div class="dcs-t">Party Ledger · ${bi("পার্টি অনুযায়ী", "Party-wise")} <span class="dcs-c">${pg.length}</span></div><table class="rep-t"><thead><tr><th class="r">#</th><th>Party</th><th>ASM</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${pg.map((x, i) => `<tr><td class="n">${i + 1}</td><td class="ho">${esc(x.k)}</td><td class="rm">${esc(asmOf.get(x.k) || "")}</td><td class="r num">${x.n}</td><td class="r num us">${money0(x.amt)}</td></tr>`).join("")}<tr class="tot"><td></td><td colspan="2">GRAND TOTAL</td><td class="r num">${rows.length}</td><td class="r num">${money0(tot)}</td></tr></tbody></table></div>`;
+        led = `<div class="dcs-box dcs-led"><div class="dcs-t">Party Ledger · ${bi("পার্টি অনুযায়ী", "Party-wise")} <span class="dcs-c">${pg.length}</span></div><table class="rep-t lg-pty"><thead><tr><th class="r">#</th><th>Party · ASM</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${pg.map((x, i) => `<tr><td class="n">${i + 1}</td><td class="ho">${esc(x.k)}${asmOf.get(x.k) ? `<div class="lsub"><span>${esc(asmOf.get(x.k))}</span></div>` : ""}</td><td class="r num">${x.n}</td><td class="r num us">${money0(x.amt)}</td></tr>`).join("")}<tr class="tot"><td></td><td>GRAND TOTAL</td><td class="r num">${rows.length}</td><td class="r num">${money0(tot)}</td></tr></tbody></table></div>`;
       } else {
         const multi = t > f; let n = 0, day = null, ds = 0, dn = 0, body = ""; ledN = sorted.length;
         const flush = () => { if (multi && day) body += `<tr class="dsub"><td></td><td colspan="3">${dcShort(day)} — ${dn}</td><td class="r num">${money0(ds)}</td></tr>`; ds = 0; dn = 0; };
-        sorted.forEach(r => { if (multi && r.date !== day) { flush(); day = r.date; } n++; ds += r.amount; dn++; body += `<tr><td class="n">${n}</td><td class="cd">${dcShort(r.date)}</td><td class="ho">${esc(r.party)}${r.remarks ? `<span class="rm"> · ${esc(r.remarks)}</span>` : ""}</td><td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num us">${money0(r.amount)}</td></tr>`; });
+        sorted.forEach(r => { if (multi && r.date !== day) { flush(); day = r.date; } n++; ds += r.amount; dn++; body += `<tr><td class="n">${n}</td><td class="cd">${dcShort(r.date)}</td><td class="ho">${esc(r.party)}</td><td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num us">${money0(r.amount)}</td></tr>`; });
         flush();
-        led = `<div class="dcs-box dcs-led"><div class="dcs-t">Party Ledger · ${bi("এন্ট্রি অনুযায়ী", "Entry-wise")} <span class="dcs-c">${sorted.length}</span></div><table class="rep-t"><thead><tr><th class="r">#</th><th>TxnDate</th><th>Party</th><th>Bank</th><th class="r">Amount</th></tr></thead><tbody>${body}<tr class="tot"><td></td><td colspan="3">GRAND TOTAL</td><td class="r num">${money0(tot)}</td></tr></tbody></table></div>`;
+        led = `<div class="dcs-box dcs-led"><div class="dcs-t">Party Ledger · ${bi("এন্ট্রি অনুযায়ী", "Entry-wise")} <span class="dcs-c">${sorted.length}</span></div><table class="rep-t lg-ent"><thead><tr><th class="r">#</th><th>TxnDate</th><th>Party</th><th>Bank</th><th class="r">Amount</th></tr></thead><tbody>${body}<tr class="tot"><td></td><td colspan="3">GRAND TOTAL</td><td class="r num">${money0(tot)}</td></tr></tbody></table></div>`;
       }
     }
-    const tabs = [show.bank && tbl("Per Bank", banks, "Bank / Account"), show.asm && tbl("Per Salesman / ASM", asms, "Salesman / ASM"), show.div && tbl("Per Division", divs, "Division"), show.dist && tbl(`Per District${dists.length >= 25 ? " (Top 25)" : ""}`, dists, "District")].filter(Boolean);
+    const tabs = [show.bank && bankTbl(), show.asm && tbl("Per Salesman / ASM", asms, "Salesman / ASM"), show.div && tbl("Per Division", divs, "Division"), show.dist && tbl(`Per District${dists.length >= 25 ? " (Top 25)" : ""}`, dists, "District")].filter(Boolean);
     const perDay = show.day && days.length ? `<div class="dcs-box dcs-day"><div class="dcs-t">Per Day</div><table class="rep-t"><thead><tr><th>Date</th><th class="r">Entry</th><th class="r">Amount</th><th style="width:50%"></th></tr></thead><tbody>${days.map(x => `<tr><td class="cd">${dcShort(x.k)}</td><td class="r num">${x.n}</td><td class="r num us">${money0(x.amt)}</td><td><div class="dcbar"><i style="width:${(x.amt / mx(days) * 100).toFixed(1)}%"></i></div></td></tr>`).join("")}</tbody></table></div>` : "";
     /* layout: small ledger sits beside the tables, a long one goes below them */
-    const side = led && tabs.length && ledN <= 28, grid = tabs.length ? `<div class="dcs-two">${tabs.join("")}</div>` : "";
+    const side = led && tabs.length, grid = tabs.length ? `<div class="dcs-two">${tabs.join("")}</div>` : "";
     const main = side ? `<div class="dcs-main sbs">${led}<div class="dcs-stk">${tabs.join("")}</div></div>` : `${grid}${led ? `<div class="dcs-one">${led}</div>` : ""}`;
     const none = !led && !tabs.length && !perDay ? `<div class="dcs-note">${bi("কিছু দেখানোর জন্য বাছা নেই — উপরে \"সামারিতে দেখাও\" থেকে বাছুন।", "Nothing selected — tick items under \"Show in Summary\" above.")}</div>` : "";
     cur = { f, t, rows, tot, banks, asms };
@@ -6885,7 +6915,7 @@ async function vDrep(v) {
     cur = { f, t, rows }; if (!rows.length) { out.innerHTML = dcEmptyPeriod(all.length ? "ফিল্টারের সাথে কোনো এন্ট্রি মেলেনি" : "এই সময়ে কোনো এন্ট্রি নেই"); $$("[data-qp]", out).forEach(b => b.onclick = () => $(`#dr [data-m="${b.dataset.qp}"]`, v).click()); return; }
     const multi = f !== t && F.sub, cols = 4 + (F.ca ? 1 : 0) + (F.cd ? 1 : 0) + (F.cs ? 1 : 0); let n = 0, html = "", day = null, dsum = 0, dn = 0;
     const flush = () => { if (multi && day) html += `<tr class="dsub"><td></td><td colspan="${cols - 2}">${dcShort(day)} — ${dn}টি</td><td class="r num">${money0(dsum)}</td>${F.cs ? "<td></td>" : ""}</tr>`; dsum = 0; dn = 0; };
-    rows.forEach(r => { if (multi && r.date !== day) { flush(); day = r.date; } n++; dsum += r.amount; dn++; html += `<tr><td class="n">${n}</td><td class="cd">${dcShort(r.date)}</td><td class="ho">${esc(r.party)}${r.remarks ? `<span class="rm"> · ${esc(r.remarks)}</span>` : ""}</td>${F.ca ? `<td class="rm">${esc(r.asm)}</td>` : ""}${F.cd ? `<td class="rm">${esc(gOf(r).district)}</td>` : ""}<td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account)}</td><td class="r num">${money0(r.amount)}</td>${F.cs ? `<td><span class="dst ${r.status}">${DC_ST[r.status]}</span></td>` : ""}</tr>`; });
+    rows.forEach(r => { if (multi && r.date !== day) { flush(); day = r.date; } n++; dsum += r.amount; dn++; html += `<tr><td class="n">${n}</td><td class="cd">${dcShort(r.date)}</td><td class="ho">${esc(r.party)}</td>${F.ca ? `<td class="rm">${esc(r.asm)}</td>` : ""}${F.cd ? `<td class="rm">${esc(gOf(r).district)}</td>` : ""}<td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account)}</td><td class="r num">${money0(r.amount)}</td>${F.cs ? `<td><span class="dst ${r.status}">${DC_ST[r.status]}</span></td>` : ""}</tr>`; });
     flush(); const tot = dcSum(rows);
     out.innerHTML = `<div class="rep" id="dr-in">${dcHead(`Distribution Collection Report · ${esc(dcStatLabel(F.s))}${F.asm ? " · " + esc(F.asm) : ""}${F.ac ? " · " + esc(F.ac) : ""}${F.ds ? " · " + esc(F.ds) : F.dv ? " · " + esc(F.dv) : ""}`, f, t, "NABIAD DISTRIBUTION")}
      <div class="rep-kpi" style="grid-template-columns:repeat(3,1fr)"><div class="k1"><span>Total</span><b>৳ ${money0(tot)}</b></div><div><span>Entries</span><b>${rows.length}</b></div><div class="k3"><span>Parties</span><b>${new Set(rows.map(r => r.party)).size}</b></div></div>
@@ -6913,7 +6943,7 @@ async function vDrep(v) {
   const nm = () => `Collection_Report_${cur ? cur.f + (cur.t !== cur.f ? "_" + cur.t : "") : today()}`;
   $("#dr-png", v).onclick = () => dcPng($("#dr-in", v), nm()); $("#dr-pdf", v).onclick = () => dcPdf($("#dr-in", v), nm());
   $("#dr-sh", v) && ($("#dr-sh", v).onclick = () => dcShare($("#dr-in", v), nm(), cur?.rows.length ? `Collection ${dcRangeLabel(cur.f, cur.t)} — ${cur.rows.length} entries · ৳ ${money0(dcSum(cur.rows))}` : ""));
-  $("#dr-xl", v).onclick = () => cur?.rows.length ? exportXlsx({ Collection: [["TxnDate", "Party", "ASM", "District", "Division", "Bank", "Amount", "Status", "Remarks", "Entered By", "Decided By"], ...cur.rows.map(r => [dmy(r.date), r.party, r.asm, dpGeoOf(dpGeoMap(), r).district, dpGeoOf(dpGeoMap(), r).division, r.account, r.amount, DC_ST[r.status], r.remarks, r.entered_by, r.decided_by || ""])], "By Bank": [["Bank", "Entries", "Amount"], ...dcGroup(cur.rows, r => r.account || "(No account)").map(x => [x.k, x.n, x.amt])], "By ASM": [["ASM", "Entries", "Amount"], ...dcGroup(cur.rows, r => r.asm || "(No ASM)").map(x => [x.k, x.n, x.amt])], "By Division": [["Division", "Entries", "Amount"], ...dcGroup(cur.rows, r => dpGeoOf(dpGeoMap(), r).division || "(No Division)").map(x => [x.k, x.n, x.amt])], "By District": [["District", "Entries", "Amount"], ...dcGroup(cur.rows, r => dpGeoOf(dpGeoMap(), r).district || "(No District)").map(x => [x.k, x.n, x.amt])] }, nm() + ".xlsx") : toast("ডাটা নেই", "err");
+  $("#dr-xl", v).onclick = () => cur?.rows.length ? exportXlsx({ Collection: [["TxnDate", "Party", "ASM", "District", "Division", "Bank", "Amount", "Status", "Entered By", "Decided By"], ...cur.rows.map(r => [dmy(r.date), r.party, r.asm, dpGeoOf(dpGeoMap(), r).district, dpGeoOf(dpGeoMap(), r).division, r.account, r.amount, DC_ST[r.status], r.entered_by, r.decided_by || ""])], "By Bank": [["Bank", "Entries", "Amount"], ...dcGroup(cur.rows, r => r.account || "(No account)").map(x => [x.k, x.n, x.amt])], "By ASM": [["ASM", "Entries", "Amount"], ...dcGroup(cur.rows, r => r.asm || "(No ASM)").map(x => [x.k, x.n, x.amt])], "By Division": [["Division", "Entries", "Amount"], ...dcGroup(cur.rows, r => dpGeoOf(dpGeoMap(), r).division || "(No Division)").map(x => [x.k, x.n, x.amt])], "By District": [["District", "Entries", "Amount"], ...dcGroup(cur.rows, r => dpGeoOf(dpGeoMap(), r).district || "(No District)").map(x => [x.k, x.n, x.amt])] }, nm() + ".xlsx") : toast("ডাটা নেই", "err");
   const onRs = () => dcFit(v, "dr-in"); window.addEventListener("resize", onRs);
   await load(); return () => window.removeEventListener("resize", onRs);
 }

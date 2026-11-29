@@ -9,6 +9,7 @@ from xml.etree.ElementTree import Element, ParseError, SubElement, fromstring, t
 
 DISTRIBUTION_COMPANY = "Nabiad Distribution Ltd."
 DEBIT_LEDGER = "Nabiad-Cash & Bank"
+NARRATION_ENTITY = "NABIAD DISTRIBUTION LTD"
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,24 @@ class CollectionJournal:
     debit_ledger: str
     credit_ledger: str
     amount: Decimal
+    account: str | None = None
+
+    @property
+    def short_code(self) -> str:
+        """Eight characters of the collection id; makes the narration unique and searchable."""
+        return self.reference.rsplit(":", 1)[-1].replace("-", "")[:8]
+
+    @property
+    def narration(self) -> str:
+        """Human narration (bank account first). Without an account the legacy reference is used."""
+        if not self.account:
+            return self.reference
+        return f"{self.account} ({NARRATION_ENTITY}) #{self.short_code}"
+
+    def owns_narration(self, narration: str) -> bool:
+        """True for this collection's narration in the new or the legacy (reference-only) format."""
+        text = (narration or "").strip()
+        return text == self.reference or (bool(self.short_code) and text.endswith(f" #{self.short_code}"))
 
 
 @dataclass(frozen=True)
@@ -28,6 +47,14 @@ class VerifiedJournal:
     voucher_number: str
     alter_id: str | None = None
     master_id: str | None = None
+
+
+def clean_account(value: object) -> str | None:
+    """Bank/cash account label for the narration; None when missing or unusable."""
+    if not isinstance(value, str):
+        return None
+    text = " ".join("".join(ch for ch in value if ch.isprintable()).split())[:40]
+    return text or None
 
 
 def resolve_distribution_ledgers(credit_name: str | None, available: set[str]) -> tuple[str, str]:
@@ -52,6 +79,7 @@ def prepare_collection_journal(
     party_ledgers: dict[UUID, str],
     company_name: str,
     available_ledgers: set[str],
+    account: str | None = None,
 ) -> CollectionJournal:
     """Validate a newly approved collection against explicit ledger mappings."""
     if status != "approved":
@@ -76,6 +104,7 @@ def prepare_collection_journal(
         debit_ledger=debit_ledger,
         credit_ledger=credit_ledger,
         amount=amount,
+        account=clean_account(account),
     )
 
 
@@ -120,7 +149,7 @@ def build_journal_import(journal: CollectionJournal) -> bytes:
     voucher = SubElement(message, "VOUCHER", {"VCHTYPE": "Journal", "ACTION": "Create"})
     SubElement(voucher, "DATE").text = journal.voucher_date.strftime("%Y%m%d")
     SubElement(voucher, "VOUCHERTYPENAME").text = "Journal"
-    SubElement(voucher, "NARRATION").text = journal.reference
+    SubElement(voucher, "NARRATION").text = journal.narration
     for ledger, debit in ((journal.debit_ledger, True), (journal.credit_ledger, False)):
         entry = SubElement(voucher, "ALLLEDGERENTRIES.LIST")
         SubElement(entry, "LEDGERNAME").text = ledger
@@ -190,7 +219,7 @@ def lookup_collection_journal(journal: CollectionJournal, tally_url: str) -> lis
             continue
         if child_text(voucher, "DATE") != journal.voucher_date.strftime("%Y%m%d"):
             raise RuntimeError("Tally returned a voucher outside the requested date")
-        if child_text(voucher, "NARRATION") != journal.reference:
+        if not journal.owns_narration(child_text(voucher, "NARRATION")):
             continue
         voucher_type = child_text(voucher, "VOUCHERTYPENAME") or voucher.get("VCHTYPE")
         guid = child_text(voucher, "GUID") or voucher.get("REMOTEID")
@@ -286,6 +315,7 @@ def run_distribution_pilot(
         amount=Decimal(snapshot["amount"]),
         party_ledgers=party_ledgers, company_name=DISTRIBUTION_COMPANY,
         available_ledgers=available_ledgers,
+        account=snapshot.get("account"),
     )
 
     def confirm(verified):
@@ -409,6 +439,7 @@ def run_distribution_correction(
         return CollectionJournal(
             f"nabiad-distribution-collection:{collection_id}", DISTRIBUTION_COMPANY,
             date.fromisoformat(snapshot["date"]), debit, credit, amount,
+            clean_account(snapshot.get("account")),
         )
 
     before, after = journal(row["before"]), journal(row["after"])

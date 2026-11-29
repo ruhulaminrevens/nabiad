@@ -1,16 +1,16 @@
 {
  "files": {
   "bridge.py": "8fdd6399a1015e410a1973216dea7531b2a0718e7c7d1027db0c020ec896049f",
-  "collection_journal.py": "46c48ce4b59ce5914feaeb53f48e8c1bd39ef55bf4f4fa218076fb0381538c2d",
-  "nabiad_bridge_app.pyw": "cafb68a4fd86937233f4454743fa4b933b0534f3372a1478d922ede95e15cd54",
+  "collection_journal.py": "703da246ca8919042e6f33ad923ecf9f13e5763d34312aeffff17aab3884cd86",
+  "nabiad_bridge_app.pyw": "66115af5e00b6a4aba025ad2a803f35a0608ad6972431ebc78b8966f5ee54501",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "Desktop Bridge প্রতি পাঁচ সেকেন্ডে অনুমোদিত Distribution collection-এর posting queue দেখে। এর জন্য scheduled mirror sync শেষ হওয়া লাগে না।",
- "notes_en": "Checks the approved Distribution posting queue every five seconds in the desktop Bridge, independently of scheduled mirror sync.",
- "released": "2026-11-28",
- "version": "1.3.1"
+ "notes_bn": "Tally Journal-এর narration এখন ব্যাংক অ্যাকাউন্ট দিয়ে শুরু হয়, যেমন \"DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc\"। শেষের ছোট কোড ডুপ্লিকেট ঠেকায়; আগে পোস্ট হওয়া voucher আগের মতোই চেনা যায়।",
+ "notes_en": "Tally Journal narration now starts with the bank account, e.g. \"DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc\". The short code keeps duplicate protection; vouchers posted earlier are still recognised.",
+ "released": "2026-11-29",
+ "version": "1.3.2"
 }
