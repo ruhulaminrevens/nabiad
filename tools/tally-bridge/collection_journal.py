@@ -484,6 +484,7 @@ def run_distribution_worker(
         return {ledger["name"] for ledger in fetch_ledgers(cfg, DISTRIBUTION_COMPANY, lambda _: None)}
 
     url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/list_distribution_posting_work"
+    report_url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/report_distribution_posting_review"
     rows = http_json("POST", url, auth_headers, {}) or []
     failures = 0
     for row in rows:
@@ -502,6 +503,10 @@ def run_distribution_worker(
         except (ValueError, RuntimeError) as exc:
             failures += 1
             on_review(collection_id, f"Collection {collection_id} requires review: {exc}")
+            try:  # best effort: let the app show why this collection is waiting
+                http_json("POST", report_url, auth_headers, {"p_collection_id": str(collection_id), "p_reason": str(exc)[:300]})
+            except Exception:
+                pass
     return 1 if failures else 0
 
 
