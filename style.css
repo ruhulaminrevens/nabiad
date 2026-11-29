@@ -774,7 +774,12 @@ details summary{cursor:pointer;list-style:none} details summary::-webkit-details
 tr.dcr.pending td:first-child{box-shadow:inset 3px 0 0 var(--am)} tr.dcr.hold td:first-child{box-shadow:inset 3px 0 0 var(--vi)}
 tr.dcr.cancelled td:not(:last-child){opacity:.5} tr.dcr.cancelled td:nth-child(3) b,tr.dcr.cancelled td:nth-child(5){text-decoration:line-through}
 tr.dim td{opacity:.55}
-.dcacts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.dcacts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+/* collection table (desktop): account never splits, status keeps one line for tag + Tally chip, actions stay on one row */
+.dcx-list tr.dcr td:nth-child(4){white-space:nowrap}
+.dcx-list tr.dcr td:nth-child(6){min-width:190px}
+.dcx-list tr.dcr td:last-child{width:1%;white-space:nowrap}
+.dcdec{font-size:11px;color:var(--mut)} .dcdec::before{content:"by ";opacity:.65}
 .iconbtn.sm{width:30px;height:30px;border-radius:9px} .iconbtn.sm svg{width:15px;height:15px}
 .iconbtn.dca.gr:hover{background:var(--gr-soft);color:var(--gr)} .iconbtn.dca.am:hover{background:var(--am-soft);color:var(--am)} .iconbtn.dca.rd:hover,.iconbtn.rd:hover{background:var(--rd-soft);color:var(--rd)}
 .btn.dg{color:var(--rd);border-color:color-mix(in srgb,var(--rd) 35%,var(--line))} .btn.dg:hover{background:var(--rd-soft)}
@@ -877,7 +882,7 @@ tr.dim td{opacity:.55}
   .tw.cards tbody tr.dcr td:nth-child(5){grid-area:amt;text-align:right;font-size:17px;font-weight:800;color:var(--pri-ink)}
   .tw.cards tbody tr.dcr td:nth-child(4){grid-area:acc;font-weight:600;font-size:12.5px;margin-top:2px}
   .tw.cards tbody tr.dcr td:nth-child(6){grid-area:st;text-align:left;margin-top:4px} .tw.cards tr.dcr .dcst{justify-content:flex-start} .tw.cards tr.dcr .dcdec{flex:0 1 auto;max-width:100%}
-  .tw.cards tbody tr.dcr td:nth-child(7){grid-area:act;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)} .tw.cards tr.dcr .dcacts{justify-content:flex-start;gap:8px}
+  .tw.cards tbody tr.dcr td:nth-child(7){grid-area:act;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)} .tw.cards tr.dcr .dcacts{justify-content:flex-start;gap:8px} .tw.cards tr.dcr .dcacts{flex-wrap:wrap}
   .tw.cards tr.dcr .iconbtn.sm{width:36px;height:36px}
   .dcx-list .tw.cards tr.tot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px} .dcx-list .tw.cards tbody tr.tot td{display:block;width:auto;padding:0;font-weight:800} .dcx-list .tw.cards tbody tr.tot td:empty{display:none} .dcx-list .tw.cards tbody tr.tot td::before{display:none!important}
   .dcx-list .tw.cards tr.dcr+tr.tot,.dcx-list .tw.cards tr.tot{border-left:0}
