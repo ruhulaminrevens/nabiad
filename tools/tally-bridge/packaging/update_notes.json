@@ -1,1 +1,5 @@
-{"released":"2026-11-28","notes_en":"Checks the approved Distribution posting queue every five seconds in the desktop Bridge, independently of scheduled mirror sync.","notes_bn":"Desktop Bridge প্রতি পাঁচ সেকেন্ডে অনুমোদিত Distribution collection-এর posting queue দেখে। এর জন্য scheduled mirror sync শেষ হওয়া লাগে না।"}
+{
+ "released": "2026-11-29",
+ "notes_en": "Tally Journal narration now starts with the bank account, e.g. \"DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc\". The short code keeps duplicate protection; vouchers posted earlier are still recognised.",
+ "notes_bn": "Tally Journal-এর narration এখন ব্যাংক অ্যাকাউন্ট দিয়ে শুরু হয়, যেমন \"DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc\"। শেষের ছোট কোড ডুপ্লিকেট ঠেকায়; আগে পোস্ট হওয়া voucher আগের মতোই চেনা যায়।"
+}

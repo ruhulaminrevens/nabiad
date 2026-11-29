@@ -47,6 +47,36 @@ class CollectionJournalTests(unittest.TestCase):
         other = prepare_collection_journal(**(self.input | {"collection_id": UUID(int=3)}))
         self.assertNotEqual(journal.reference, other.reference)
 
+    def test_narration_shows_bank_account_with_short_code(self):
+        first = UUID("1f1b24fc-2fbc-4823-b347-6311646334ac")
+        journal = prepare_collection_journal(**(self.input | {"collection_id": first}), account="DBBL-017")
+        self.assertEqual(journal.narration, "DBBL-017 (NABIAD DISTRIBUTION LTD) #1f1b24fc")
+        voucher = fromstring(build_journal_import(journal)).find("BODY/DATA/TALLYMESSAGE/VOUCHER")
+        self.assertEqual(voucher.findtext("NARRATION"), journal.narration)
+        other = prepare_collection_journal(**(self.input | {"collection_id": UUID("4bc9b89c-6e9a-4365-ac90-466559c7371d")}), account="DBBL-017")
+        self.assertNotEqual(journal.narration, other.narration)
+        self.assertTrue(journal.owns_narration(journal.narration))
+        self.assertTrue(journal.owns_narration(journal.reference))  # vouchers posted before this format
+        self.assertFalse(journal.owns_narration(other.narration))
+        self.assertFalse(journal.owns_narration("DBBL-017 (NABIAD DISTRIBUTION LTD)"))
+        self.assertEqual(prepare_collection_journal(**(self.input | {"collection_id": first}), account="  <bad>\n ").narration.split(" (")[0], "<bad>")
+        self.assertEqual(prepare_collection_journal(**(self.input | {"collection_id": first}), account="  ").narration, journal.reference)
+
+    def test_lookup_finds_new_and_legacy_narrations_only_for_the_same_collection(self):
+        journal = prepare_collection_journal(**self.input, account="IBBL-35217")
+        for narration in (journal.narration, journal.reference):
+            root = fromstring(build_journal_import(journal))
+            voucher = root.find("BODY/DATA/TALLYMESSAGE/VOUCHER")
+            voucher.find("NARRATION").text = narration
+            voucher.set("REMOTEID", "guid")
+            SubElement(voucher, "VOUCHERNUMBER").text = "7"
+            with self.subTest(narration=narration), patch("bridge.tally_post", return_value=tostring(root, encoding="unicode")):
+                self.assertEqual(lookup_collection_journal(journal, "mock"), [VerifiedJournal(journal, "guid", "7")])
+        root = fromstring(build_journal_import(journal))
+        root.find("BODY/DATA/TALLYMESSAGE/VOUCHER/NARRATION").text = "IBBL-35217 (NABIAD DISTRIBUTION LTD) #deadbeef"
+        with patch("bridge.tally_post", return_value=tostring(root, encoding="unicode")):
+            self.assertEqual(lookup_collection_journal(journal, "mock"), [])
+
     def test_ineligible_collections_and_mappings(self):
         for patch in (
             {"status": "pending"}, {"status": "cancelled"},
