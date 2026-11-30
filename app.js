@@ -47,7 +47,7 @@ const exprOk = s => evalExpr(s) !== null || evalExpr(exprTail(s)) !== null;
 const hasOp = s => /[0-9).]\s*[+\-*/×÷−xX]/.test(String(s ?? "").replace(/,/g, ""));
 const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const purposeKey = p => { const s = String(p || "").toLowerCase(); return s.startsWith("cash") ? "cash" : s.startsWith("own") ? "own" : (s.startsWith("cancel") || s.startsWith("blank")) ? "cancel" : s.startsWith("supplier") ? "supplier" : "other"; };
-function toast(msg, kind = "ok") { const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = `<i>${kind === "err" ? "!" : kind === "info" ? "i" : "✓"}</i><span></span>`; t.lastChild.textContent = tr(String(msg)).replace(/^✔\s*/, ""); $("#toasts").appendChild(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 260); }, kind === "err" ? 6000 : 2800); return t; }
+function toast(msg, kind = "ok") { const t = document.createElement("div"); t.className = "toast " + kind; t.setAttribute("role", kind === "err" ? "alert" : "status"); t.innerHTML = `<i>${kind === "err" ? "!" : kind === "info" ? "i" : "✓"}</i><span></span>`; t.lastChild.textContent = tr(String(msg)).replace(/^✔\s*/, ""); $("#toasts").appendChild(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 260); }, kind === "err" ? 6000 : 2800); return t; }
 const ask = m => confirm(tr(m));
 function overlayKeys(panel, close) {
   panel.addEventListener("keydown", e => {
@@ -898,7 +898,7 @@ function shell() {
     [["dcol", "dsum"], "dist", "কালেকশন"]
   ].map(([pages, sec, label]) => [pages.find(k => keys.includes(k)), sec, label]).filter(([k]) => k);
   const mob = TABS.map(t => t[0]);
-  $("#app").innerHTML = `<div class="shell">
+  $("#app").innerHTML = `<button type="button" class="skip-link" id="skip">${bi("মূল অংশে যান", "Skip to content")}</button><div id="route-live" class="sr-only" role="status" aria-live="polite"></div><div class="shell">
     <aside class="side"><div class="brand"><div class="logo"><img src="icon.svg" alt="Nabiad"></div><div><b>NABIAD</b><span>Smart Finance Suite</span></div><button class="sbtog" id="sbtog" type="button">${ico("chev")}</button></div>
       <nav class="nav">${nav}</nav>
       ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}
@@ -908,7 +908,7 @@ function shell() {
         <button class="searchbtn" id="qs">${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
         <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
         <span class="pill" style="align-self:center">${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
-      <main class="main"><div id="view"></div></main></div></div>
+      <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
   // Magic UI Magic Card, adapted for the static app: share one pointer listener per view.
   if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
@@ -988,7 +988,7 @@ async function route() {
   $$("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k)); setTabActive(k); sideGroup(k, true);
   try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { }
   const cr = $("#crumb"); if (cr) cr.textContent = ROUTES[k].t;
-  document.title = tr(ROUTES[k].t) + " · NABIAD Smart Finance Suite";
+  document.title = tr(ROUTES[k].t) + " · NABIAD Smart Finance Suite"; { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
   try { const c = await ROUTES[k].f()(v) || null; if (tok !== ROUTE_TOK) { try { c && c(); } catch { } return; } cleanup = c; }
@@ -1072,6 +1072,25 @@ function palette() {
   draw(); inp.focus();
 }
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && S.me) { e.preventDefault(); palette(); } });
+/* ---------- keyboard shortcuts help (press ?) ---------- */
+function shortcutsHelp() {
+  if ($(".mback") || $(".pal")) return;
+  const rows = [
+    ["Ctrl K  /  ⌘ K", bi("সার্চ ও দ্রুত নেভিগেশন (চেক, অ্যাকাউন্ট, পাতা)", "Search and quick navigation (cheques, accounts, pages)")],
+    ["Ctrl Shift L", bi("অ্যাপ এখনই লক করুন", "Lock the app now")],
+    ["Ctrl Enter", bi("এন্ট্রি পাতায় সংরক্ষণ", "Save on the entry page")],
+    ["/", bi("এন্ট্রি পাতায় খোঁজার ঘরে যান", "Jump to the search box on the entry page")],
+    ["Esc", bi("খোলা ডায়ালগ বা সার্চ বন্ধ", "Close the open dialog or search")],
+    ["?", bi("এই সহায়িকা", "This help")]
+  ];
+  modal(`<h2>${bi("কীবোর্ড শর্টকাট", "Keyboard shortcuts")}</h2><div class="modal-body"><table class="kbd-help"><tbody>${rows.map(([k, d]) => `<tr><td>${k.split("  /  ").map(x => `<kbd>${esc(x)}</kbd>`).join(" / ")}</td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div><div class="modal-actions"><button class="btn" id="kh-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#kh-x", root).onclick = close; });
+}
+document.addEventListener("keydown", e => {
+  if (!S.me || e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  e.preventDefault(); shortcutsHelp();
+});
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#skip")) { const m = $("#main"); if (m) m.focus({ preventScroll: false }); } });
 let CUR = "dash";
 /* v6.66 — one page header for every page: section-coloured icon, breadcrumb, title, one-line purpose, actions */
 const PH_SEC = { top: ["", ""], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], more: ["আরও", "More"] };
