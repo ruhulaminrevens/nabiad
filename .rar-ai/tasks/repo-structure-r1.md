@@ -1,0 +1,14 @@
+# Task repo-structure-r1 — Move SQL migrations into database/
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Task branch / base SHA: claude/project-thread-830q95 / ca4f3e7 (v6.196)
+- Issue / PR: see PR "R1: move SQL migrations into database/"
+- Scope: 30 root `schema*.sql` → `database/migrations/` (names unchanged); new `database/migration-manifest.json` and `database/README.md`; `scripts/check-backup-tables.py` reads the new folder and checks the manifest; path mentions in README, docs/module-access.md, docs/tally-dashboard.md, docs/PERF_PLAN.md (note), scripts/backup/README.md, tools/tally-bridge/README.md; decision D-REPO-01.
+- Exclusions: no runtime file (HTML/JS/CSS/sw.js/manifest), no SQL content change, no SQL applied, no version bump, no Bridge code.
+- Last updated UTC: 2026-11-30
+- Acceptance criteria: 30 renames at 100% similarity; all CI checks pass; no root `schema*.sql`; manifest lists each file once.
+- Tests (cloud container, 2026-11-30): node --check on all app JS OK; bash -n OK; check-version OK (6.196); check-backup-tables OK (30 migrations, 28 tables); perf budget OK; Bridge unittest OK (9 skipped as before). Negative test: a stray root schema_x.sql and an unlisted migration both fail the check. UI smoke and rate tests: not run locally (no runtime file changed); CI runs them on the PR.
+- Rollback: revert the PR. Nothing the browser loads changed, so merging does not change the live app.
+- Next safe action: owner review and merge; then R2 (docs/ organization) as its own PR.
+- Handoff: REMOTE VERIFIED once the branch is pushed.

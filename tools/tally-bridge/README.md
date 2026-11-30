@@ -145,7 +145,7 @@ py bridge.py --config config.json --company "Nabiad Distribution Ltd." --from 20
 Do this after a fresh Tally backup, with nobody entering data.
 
 ## Upload
-`--upload` needs the tables (`schema_tally_bridge.sql`, applied only after the owner's "yes" and a manual backup) and a bridge user. Credentials go in the environment (`TALLY_BRIDGE_EMAIL`, `TALLY_BRIDGE_PASSWORD`), never in the repo or config file.
+`--upload` needs the tables (`database/migrations/schema_tally_bridge.sql`, applied only after the owner's "yes" and a manual backup) and a bridge user. Credentials go in the environment (`TALLY_BRIDGE_EMAIL`, `TALLY_BRIDGE_PASSWORD`), never in the repo or config file.
 
 ## Not done yet
 - Phase 2 guard: nightly Trial Balance vs database balances, to flag any change the scan has not reached yet

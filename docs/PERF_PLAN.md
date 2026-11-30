@@ -1,5 +1,7 @@
 # NABIAD performance: findings, fixes, future-proof plan (2026-11-25)
 
+> Since 2026-11-30 the `schema_*.sql` files named below live in `database/migrations/` (names unchanged); applied status is kept in `database/migration-manifest.json`.
+
 ## What was measured
 - App code is not the main cost. In a local test at 4x CPU slowdown every page paints in 55-205 ms; the whole app (1.4 MB JS, gzip ~0.6 MB) loads in ~0.5 s.
 - The database is where time goes:

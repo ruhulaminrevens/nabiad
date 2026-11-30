@@ -145,7 +145,7 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 ├── sw.js                    Service worker (offline cache)
 ├── manifest.json            PWA manifest + icons
 ├── history.enc              Old balance history (AES-GCM encrypted; key lives in the DB)
-├── schema*.sql              Database: base schema, v2–v6, then feature migrations
+├── database/                migrations/ (schema*.sql) + migration-manifest.json (run order, status)
 ├── UI_BUTTONS.md            Button roles: same purpose, same look, everywhere
 ├── UI_TOKENS.md             Motion, focus, depth and dark-mode rules
 ├── scripts/                 check-version.py, check-backup-tables.py, check-perf-budget.py, backup/ (off-site)
@@ -164,7 +164,7 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 <summary><b>1. Supabase (one time, ~10 minutes)</b></summary>
 
 1. Create a project at [supabase.com](https://supabase.com) (region: Singapore).
-2. **SQL Editor:** run, in order, `schema.sql` → `schema_v2.sql` → … → `schema_v6.sql`, then the feature migrations (`schema_module_access.sql`, `schema_cashbook_workflow.sql`, `schema_cheque_verification.sql`, `schema_cheque_edit_window.sql`, `schema_offsite_backup_runs.sql`, `schema_admin_restore.sql` and the other `schema_*.sql` files). Each file is written to be safe to run again. Do the same on a staging project first.
+2. **SQL Editor:** run the files in `database/migrations/` in the order listed in `database/migration-manifest.json` (see `database/README.md`): `schema.sql` → `schema_v2.sql` → … → `schema_v6.sql`, then the feature migrations (`schema_module_access.sql`, `schema_cashbook_workflow.sql`, `schema_cheque_verification.sql`, `schema_cheque_edit_window.sql`, `schema_offsite_backup_runs.sql`, `schema_admin_restore.sql` and the other `schema_*.sql` files). Each file is written to be safe to run again. Do the same on a staging project first.
 3. **Authentication → Providers → Email:** turn **off** "Allow new users to sign up".
 4. **Authentication → Users → Add user:** enter email + password and tick *Auto Confirm*. Then open the app's **Admin → Users** page, give the user a name and role, and activate them. Admin and Boss accounts must enrol in 2-step verification on first sign-in.
 5. **Project Settings → API:** copy the *Project URL* and the *anon public* key into `config.js`.
