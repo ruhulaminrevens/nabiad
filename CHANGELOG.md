@@ -3,6 +3,19 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.194
+
+**Editable item rates on inventory orders** (frontend only)
+
+- In the Niramoy / Distribution order form every item line has a **carton rate** and a **piece rate**. Type either one: the other follows (pieces per carton come from the item name, e.g. `-30p`, `-144p`). Items without a pieces count keep the carton rate only.
+- Use it for offer, slab or party rates. A rate that differs from the item's standard rate is highlighted, shows the standard rate under it, and **↺** puts the standard rate back.
+- **Who can change a line rate:** anyone who can save that order, i.e. Admin, and Staff with Inventory *Entry* (new orders) or *Edit* (existing orders) access. Boss stays read-only. Month locks and the cancelled-order rule still apply. The standard rate in **Items & rates** stays Admin-only.
+- The same applies to the rate box in Quick entry.
+- Saved orders keep their line rates; order value is still calculated by the database from quantity × rate. Changes appear in the audit log as before.
+- New `tools/inventory-rate-test.js` (runs in CI) and made-up inventory demo data.
+
+No database, schema or stored-data change: the order line already stored its own rate.
+
 ## v6.193
 
 **Release: What's new, system status and automated UI testing** (frontend only)
