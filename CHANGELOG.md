@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.196
+
+**Collection Entry list toolbar: wider search, fits any panel width** (frontend only)
+
+- The search box now gets all the room left after the tabs, instead of being squeezed. Tabs are slightly more compact.
+- The toolbar follows the width of the list panel, not the screen: wide panel = tabs, search and View / Export on one line; narrower panel = tabs on the first line, search and View / Export together on the second; phones keep their own layout.
+
+No database, schema or stored-data change.
+
 ## v6.195
 
 **Collection Entry polish** (frontend only)

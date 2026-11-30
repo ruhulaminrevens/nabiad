@@ -1091,6 +1091,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.196", d: "2026-11-30", items: [
+    ["কালেকশন তালিকার সার্চ বক্স আবার বড়; প্যানেলের প্রস্থ অনুযায়ী ট্যাব, সার্চ ও View / Export নিজে সাজে", "Collection list search box is wider again; tabs, search and View / Export adapt to the panel width"]] },
   { v: "6.195", d: "2026-11-30", items: [
     ["কালেকশন এন্ট্রিতে Account বাছলে কোডের সঙ্গে হোল্ডারের নামও দেখায়", "Collection Entry shows the account holder next to the code after you pick an account"],
     ["তালিকার ট্যাব, সার্চ ও View / Export এক লাইনে; সার্চ বক্স ছোট", "List tabs, search and View / Export on one line with a smaller search box"]] },
