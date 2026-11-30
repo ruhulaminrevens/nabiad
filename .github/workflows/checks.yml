@@ -26,3 +26,18 @@ jobs:
         run: python3 scripts/check-perf-budget.py
       - name: Tally bridge tests (mock server only)
         run: python3 -m unittest discover -s tools/tally-bridge -p 'test_*.py'
+
+  ui-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright (Chromium)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: UI smoke test (demo mode, every page, 3 roles, phone + desktop, light + dark, bn + en)
+        run: node tools/ui-smoke-test.js

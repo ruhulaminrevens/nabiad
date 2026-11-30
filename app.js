@@ -47,7 +47,7 @@ const exprOk = s => evalExpr(s) !== null || evalExpr(exprTail(s)) !== null;
 const hasOp = s => /[0-9).]\s*[+\-*/×÷−xX]/.test(String(s ?? "").replace(/,/g, ""));
 const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const purposeKey = p => { const s = String(p || "").toLowerCase(); return s.startsWith("cash") ? "cash" : s.startsWith("own") ? "own" : (s.startsWith("cancel") || s.startsWith("blank")) ? "cancel" : s.startsWith("supplier") ? "supplier" : "other"; };
-function toast(msg, kind = "ok") { const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = `<i>${kind === "err" ? "!" : kind === "info" ? "i" : "✓"}</i><span></span>`; t.lastChild.textContent = tr(String(msg)).replace(/^✔\s*/, ""); $("#toasts").appendChild(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 260); }, kind === "err" ? 6000 : 2800); return t; }
+function toast(msg, kind = "ok") { const t = document.createElement("div"); t.className = "toast " + kind; t.setAttribute("role", kind === "err" ? "alert" : "status"); t.innerHTML = `<i>${kind === "err" ? "!" : kind === "info" ? "i" : "✓"}</i><span></span>`; t.lastChild.textContent = tr(String(msg)).replace(/^✔\s*/, ""); $("#toasts").appendChild(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 260); }, kind === "err" ? 6000 : 2800); return t; }
 const ask = m => confirm(tr(m));
 function overlayKeys(panel, close) {
   panel.addEventListener("keydown", e => {
@@ -898,7 +898,7 @@ function shell() {
     [["dcol", "dsum"], "dist", "কালেকশন"]
   ].map(([pages, sec, label]) => [pages.find(k => keys.includes(k)), sec, label]).filter(([k]) => k);
   const mob = TABS.map(t => t[0]);
-  $("#app").innerHTML = `<div class="shell">
+  $("#app").innerHTML = `<button type="button" class="skip-link" id="skip">${bi("মূল অংশে যান", "Skip to content")}</button><div id="route-live" class="sr-only" role="status" aria-live="polite"></div><div class="shell">
     <aside class="side"><div class="brand"><div class="logo"><img src="icon.svg" alt="Nabiad"></div><div><b>NABIAD</b><span>Smart Finance Suite</span></div><button class="sbtog" id="sbtog" type="button">${ico("chev")}</button></div>
       <nav class="nav">${nav}</nav>
       ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}
@@ -908,7 +908,7 @@ function shell() {
         <button class="searchbtn" id="qs">${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
         <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
         <span class="pill" style="align-self:center">${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
-      <main class="main"><div id="view"></div></main></div></div>
+      <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
   // Magic UI Magic Card, adapted for the static app: share one pointer listener per view.
   if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
@@ -988,7 +988,7 @@ async function route() {
   $$("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k)); setTabActive(k); sideGroup(k, true);
   try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { }
   const cr = $("#crumb"); if (cr) cr.textContent = ROUTES[k].t;
-  document.title = tr(ROUTES[k].t) + " · NABIAD Smart Finance Suite";
+  document.title = tr(ROUTES[k].t) + " · NABIAD Smart Finance Suite"; { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
   try { const c = await ROUTES[k].f()(v) || null; if (tok !== ROUTE_TOK) { try { c && c(); } catch { } return; } cleanup = c; }
@@ -1057,7 +1057,10 @@ function palette() {
         .map(c => ({ g: "চেক", ic: "list", t: `<b>${esc(c.code)} · ${c.no}</b> &nbsp;<span class="num">৳ ${money(c.amount)}</span> &nbsp;${stTag(c.status)}`, s: `${dmy(c.date)} · ${esc(c.purpose.split(" (")[0])}${c.party ? " · " + esc(c.party) : ""}`, go: () => chequeModal(c, () => { }) }));
     }
     let extra = []; try { extra = typeof window.paletteExtra === "function" ? window.paletteExtra(q) || [] : []; } catch { }   // modules can add results (tally.js: Tally search)
-    items = [...chq, ...acc, ...extra, ...pages.slice(0, n ? 4 : 10)]; idx = 0; let g = "";
+    const help = n ? [["bulb", bi("কী নতুন (রিলিজ নোট)", "What's new (release notes)"), "whats new release notes changelog version কী নতুন সংস্করণ", () => setTimeout(whatsNew, 0)],
+      ["info", bi("কীবোর্ড শর্টকাট", "Keyboard shortcuts"), "keyboard shortcuts help শর্টকাট সহায়িকা", () => setTimeout(shortcutsHelp, 0)]]
+      .filter(h => norm(h[1] + " " + h[2]).includes(n)).map(([ic, t, , go]) => ({ g: bi("সহায়তা", "Help"), ic, t: esc(t), s: "", go })) : [];
+    items = [...chq, ...acc, ...extra, ...pages.slice(0, n ? 4 : 10), ...help]; idx = 0; let g = "";
     res.innerHTML = items.map((it, i) => { const h = it.g !== g ? `<div class="grp">${(g = it.g)}</div>` : ""; return h + `<div class="it ${i === 0 ? "on" : ""}" data-i="${i}">${ico(it.ic).replace("<svg", '<svg width="18" height="18" style="color:var(--mut)"')}<div class="t"><div>${it.t}</div>${it.s ? `<div class="mut sm">${it.s}</div>` : ""}</div></div>`; }).join("") || `<div class="empty">কিছু পাওয়া যায়নি</div>`;
   };
   const pick = i => { const it = items[i]; if (!it) return; close(); it.go(); };
@@ -1072,6 +1075,60 @@ function palette() {
   draw(); inp.focus();
 }
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && S.me) { e.preventDefault(); palette(); } });
+/* ---------- keyboard shortcuts help (press ?) ---------- */
+function shortcutsHelp() {
+  if ($(".mback") || $(".pal")) return;
+  const rows = [
+    ["Ctrl K  /  ⌘ K", bi("সার্চ ও দ্রুত নেভিগেশন (চেক, অ্যাকাউন্ট, পাতা)", "Search and quick navigation (cheques, accounts, pages)")],
+    ["Ctrl Shift L", bi("অ্যাপ এখনই লক করুন", "Lock the app now")],
+    ["Ctrl Enter", bi("এন্ট্রি পাতায় সংরক্ষণ", "Save on the entry page")],
+    ["/", bi("এন্ট্রি পাতায় খোঁজার ঘরে যান", "Jump to the search box on the entry page")],
+    ["Esc", bi("খোলা ডায়ালগ বা সার্চ বন্ধ", "Close the open dialog or search")],
+    ["?", bi("এই সহায়িকা", "This help")]
+  ];
+  rows.push(["Shift N", bi("কী নতুন (রিলিজ নোট)", "What's new (release notes)")]);
+  modal(`<h2>${bi("কীবোর্ড শর্টকাট", "Keyboard shortcuts")}</h2><div class="modal-body"><table class="kbd-help"><tbody>${rows.map(([k, d]) => `<tr><td>${k.split("  /  ").map(x => `<kbd>${esc(x)}</kbd>`).join(" / ")}</td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div><div class="modal-actions"><button class="btn" id="kh-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#kh-x", root).onclick = close; });
+}
+/* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
+const RELEASE_NOTES = [
+  { v: "6.193", d: "2026-11-30", items: [
+    ["নতুন \"কী নতুন\" প্যানেল: প্রতিটি রিলিজের পর একবার দেখায়, সেটিংস ও সার্চ থেকেও খোলা যায়", "New \"What's new\" panel: shown once after each release, also opens from Settings and search"],
+    ["সেটিংসে অ্যাপ সংস্করণ, রিলিজ তারিখ ও সিস্টেম অবস্থা এক নজরে", "Settings shows the app version, release date and system status at a glance"],
+    ["স্বয়ংক্রিয় UI পরীক্ষা: প্রতিটি পাতা, ফোন ও ডেস্কটপ, লাইট ও ডার্ক, বাংলা ও English, তিনটি রোলে", "Automated UI test: every page, phone and desktop, light and dark, Bangla and English, all three roles"],
+    ["GitHub Release স্বয়ংক্রিয়ভাবে তৈরি হয় নতুন সংস্করণ main-এ গেলে", "A GitHub Release is created automatically when a new version reaches main"]] },
+  { v: "6.192", d: "2026-11-30", items: [
+    ["\"মূল অংশে যান\" বাটন এবং স্ক্রিন রিডারে পাতা ও বার্তার ঘোষণা", "\"Skip to content\" button, and pages and messages announced to screen readers"],
+    ["? চাপলে কীবোর্ড শর্টকাটের তালিকা", "Press ? for the keyboard shortcut list"]] },
+  { v: "6.180–6.191", d: "2026-11", items: [
+    ["Tally Dashboard v3, Distribution কালেকশনের Tally পোস্টিং পাইলট ও অবস্থা", "Tally Dashboard v3, Distribution collection Tally posting pilot and status"],
+    ["কালেকশন টেবিল, ন্যারেশন ও রেজিস্টার লেআউট উন্নত", "Collection table, narration and register layout improved"]] },
+  { v: "6.155–6.179", d: "2026-11", items: [
+    ["পারফরম্যান্স: দ্রুত লোড, ক্যাশ, সার্চ বাতিল, CI-তে পারফরম্যান্স বাজেট", "Performance: faster loading, caching, cancelled stale searches, performance budget in CI"],
+    ["ড্যাশবোর্ড v3, কালেকশন v2, ক্যাশ রেজিস্টার v2, রিমাইন্ডার v2, ইনভেন্টরি পাতা v2", "Dashboard v3, Collection v2, Cash Register v2, Reminders v2, Inventory pages v2"]] }
+];
+const WN_KEY = "nabiad_seen_release";
+function whatsNew() {
+  if ($(".mback") || $(".pal")) return;
+  try { localStorage.setItem(WN_KEY, RELEASE_NOTES[0].v); } catch { }
+  const sec = (r, i) => `<section class="wn-rel${i ? "" : " now"}"><div class="wn-h"><b>v${esc(r.v)}</b><span class="mut xs">${esc(r.d)}</span>${i ? "" : `<span class="pill">${bi("বর্তমান", "Current")}</span>`}</div><ul>${r.items.map(([bn, en]) => `<li>${esc(bi(bn, en))}</li>`).join("")}</ul></section>`;
+  modal(`<h2>${bi("কী নতুন", "What's new")}</h2><div class="modal-body wn">${RELEASE_NOTES.map(sec).join("")}<p class="mut xs">${bi("পুরো তালিকা: README ও CHANGELOG", "Full list: README and CHANGELOG")}</p></div><div class="modal-actions"><button class="btn" id="wn-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#wn-x", root).onclick = close; });
+}
+function maybeWhatsNew() {
+  let seen = null; try { seen = localStorage.getItem(WN_KEY); } catch { return; }
+  if (seen === RELEASE_NOTES[0].v || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
+  whatsNew();
+}
+document.addEventListener("keydown", e => {
+  if (!S.me || e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  e.preventDefault(); shortcutsHelp();
+});
+document.addEventListener("keydown", e => {
+  if (!S.me || e.key !== "N" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  e.preventDefault(); whatsNew();
+});
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#skip")) { const m = $("#main"); if (m) m.focus({ preventScroll: false }); } });
 let CUR = "dash";
 /* v6.66 — one page header for every page: section-coloured icon, breadcrumb, title, one-line purpose, actions */
 const PH_SEC = { top: ["", ""], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], more: ["আরও", "More"] };
@@ -5515,7 +5572,8 @@ async function vSettings(v) {
      <div class="row"><div><label class="f">শুক্রবার</label>${sel("st-fri", [["1", "বন্ধ দিন (আগের/পরের বাটনে বাদ)"], ["0", "কর্মদিবস"]], PREFS.skipFri ? 1 : 0)}</div></div>
      <div class="row"><button class="btn fix" id="st-np" ${perm === "granted" || perm === "na" ? "disabled" : ""}>${perm === "granted" ? "✓ নোটিফিকেশন চালু আছে" : perm === "denied" ? "নোটিফিকেশন ব্রাউজারে বন্ধ" : "নোটিফিকেশন চালু করুন"}</button><button class="btn fix" id="st-nt">পরীক্ষা করুন</button></div></div></div>
    <div class="card" id="sx-dt"><h3>${ico("save")} ${bi("অ্যাপ ও ডাটা", "App & data")}</h3><div class="grid" style="gap:10px">
-     <div class="kv"><span>সংস্করণ</span><b>v6 · ${esc(document.querySelector('script[src^="app.js"]')?.getAttribute("src")?.split("v=")[1] || "")}</b></div>
+     <div class="kv"><span>সংস্করণ</span><b>v${esc(RUN_V || RELEASE_NOTES[0].v)} <span class="mut xs">· ${esc(RELEASE_NOTES[0].d)}</span> <button class="btn fix" id="st-wn" type="button">${ico("bulb")} ${bi("কী নতুন", "What's new")}</button></b></div>
+     <div class="kv"><span>${bi("অফলাইন মোড", "Offline mode")}</span><b class="${"serviceWorker" in navigator && navigator.serviceWorker.controller ? "gr" : "mut"}">${"serviceWorker" in navigator && navigator.serviceWorker.controller ? bi("প্রস্তুত", "Ready") : bi("প্রথমবার লোড হচ্ছে", "Not cached yet")}</b></div>
      <div class="kv"><span>ইন্টারনেট</span><b class="${navigator.onLine ? "gr" : "rd"}">${navigator.onLine ? "অনলাইন" : "অফলাইন"}</b></div>
      <div class="kv"><span>সিঙ্ক বাকি</span><b>${DEMO ? "—" : Outbox.count()}</b></div>
      ${!DEMO && Outbox.deadCount() ? `<div class="kv"><span>${bi("সিঙ্ক ব্যর্থ (আটকে আছে)", "Rejected entries")}</span><b class="rd">${Outbox.deadCount()} <button class="btn fix" id="st-dead">${bi("দেখুন", "Review")}</button></b></div>` : ""}
@@ -5552,6 +5610,7 @@ async function vSettings(v) {
   g("st-np").onclick = async () => { await Notification.requestPermission(); vSettings(v); };
   g("st-nt").onclick = () => { if (PREFS.sound) beep(); sysNotify(bi("🔔 পরীক্ষা — Nabiad", "🔔 Test — Nabiad"), bi("নোটিফিকেশন ঠিকমতো কাজ করছে", "Notifications are working"), "test"); toast(bi("পরীক্ষার নোটিফিকেশন পাঠানো হয়েছে", "Test notification sent")); };
   g("st-dead") && (g("st-dead").onclick = deadModal);
+  g("st-wn").onclick = whatsNew;
   g("st-sync").onclick = async () => { if (DEMO) return toast(bi("DEMO মোড", "DEMO mode")); await Outbox.flush(); await reload(); toast("✔ সিঙ্ক ও রিফ্রেশ হয়েছে"); };
   g("st-upd").onclick = async () => { try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch { } toast("নতুন সংস্করণ থাকলে রিলোড হচ্ছে…"); setTimeout(() => location.reload(), 900); };
   g("st-inst") && (g("st-inst").onclick = installModal);
@@ -7373,7 +7432,7 @@ async function boot() {
     lockInit();
     loadAvatars();
     let mo = null;
-    const start = () => { if (!location.hash && PREFS.start && PREFS.start !== "dash" && allowed().includes(PREFS.start)) location.replace("#/" + PREFS.start); shell(); route(); setTimeout(remTick, 1500); if (!mo) { let q = 0; mo = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; labelTables(document); }); }); mo.observe(document.body, { childList: true, subtree: true }); } };
+    const start = () => { if (!location.hash && PREFS.start && PREFS.start !== "dash" && allowed().includes(PREFS.start)) location.replace("#/" + PREFS.start); shell(); route(); setTimeout(remTick, 1500); setTimeout(maybeWhatsNew, 2500); if (!mo) { let q = 0; mo = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; labelTables(document); }); }); mo.observe(document.body, { childList: true, subtree: true }); } };
     if (loadCache()) { start(); if (!navigator.onLine) return; reload().then(() => { refreshBadges(); const k = (location.hash.match(/^#\/(\w+)/) || [])[1] || "dash"; if (["dash", "cheques", "books", "accounts"].includes(k) && !document.querySelector(".mback,.pal") && !document.activeElement?.matches("input,select,textarea")) route(); }).catch(e => { if (!isNetErr(e)) toast(bi("রিফ্রেশ ব্যর্থ: ", "Refresh failed: ") + (e.message || e), "err"); }); Outbox.flush(); }
     else { $("#app").innerHTML = `<div class="boot"><div><div class="logo"><img src="icon.svg" alt="Nabiad"></div><div class="mut">ডাটা লোড হচ্ছে…</div></div></div>`; await reload(); start(); Outbox.flush(); }
   } catch (e) { console.error(e); $("#app").innerHTML = `<div class="login"><div class="card"><div class="alert rd">${bi("শুরু করা যায়নি: ", "Could not start: ")}${esc(e.message || e)}</div><p class="mut sm">${bi("config.js এ Supabase URL ও key ঠিক আছে কি না এবং schema.sql চালানো হয়েছে কি না দেখুন।", "Check that the Supabase URL and key in config.js are correct and that schema.sql has been run.")}</p></div></div>`; }

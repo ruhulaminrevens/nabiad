@@ -1,0 +1,42 @@
+name: Release
+
+# Creates a GitHub Release when a new app version reaches main.
+# The version comes from sw.js (VERSION), which checks.yml keeps equal to index.html.
+# Existing tags are never moved or overwritten. Deployment itself stays with GitHub Pages.
+on:
+  push:
+    branches: [main]
+    paths: [sw.js]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        run: |
+          v=$(sed -n 's/^const VERSION = "\([^"]*\)".*/\1/p' sw.js)
+          test -n "$v" || { echo "VERSION not found in sw.js"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          awk -v h="## v$v" 'index($0,h)==1{f=1;next} /^## v/{if(f)exit} f' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "NABIAD Smart Finance Suite v$v. See the commit history for details." > notes.md
+          printf '\n\nLive: https://app.nabiad.com (GitHub Pages). Users get the update through the in-app "Update now" bar.\n' >> notes.md
+          cat notes.md
+      - name: Create release (skip if the tag already exists)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.v.outputs.version }}"
+          if gh release view "$tag" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag already exists, nothing to do"; exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "NABIAD Smart Finance Suite $tag" --notes-file notes.md

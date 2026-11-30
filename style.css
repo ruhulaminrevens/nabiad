@@ -3465,3 +3465,21 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
   .adm-toolbar{grid-template-columns:minmax(0,1fr) auto!important}
   .adm-toolbar #u-new span{display:none}.adm-toolbar #u-new{padding-inline:12px}
 }
+
+/* ---------- v6.192: accessibility + shortcut help ---------- */
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:200;padding:10px 16px;border:0;border-radius:var(--r2);background:var(--pri);color:#fff;font:600 14px/1 var(--font);box-shadow:var(--sh2);transition:top var(--dur) var(--ease)}
+.skip-link:focus-visible{top:12px;outline:2px solid #fff;outline-offset:2px}
+.main:focus{outline:none}
+.kbd-help{width:100%;border-collapse:collapse}
+.kbd-help td{padding:9px 6px;border-bottom:1px solid var(--line2);vertical-align:top}
+.kbd-help td:first-child{white-space:nowrap;width:1%;padding-right:18px}
+.kbd-help tr:last-child td{border-bottom:0}
+/* v6.193 What's new */
+.wn{display:grid;gap:12px}
+.wn-rel{border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;background:var(--surface2)}
+.wn-rel.now{border-color:var(--pri);background:var(--pri-soft);box-shadow:var(--sh)}
+.wn-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.wn-h b{font-size:15px;color:var(--txt)}
+.wn-rel ul{margin:0;padding-left:18px;display:grid;gap:4px;color:var(--txt2);font-size:13.5px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){.skip-link{transition:none}}
