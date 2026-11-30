@@ -27,3 +27,8 @@ RLS initplan rewrite (see docs/PERF_PLAN.md), Day-close wizard, anomaly alerts, 
 - `node --check` on all scripts, `check-version.py`, `check-perf-budget.py`: PASS.
 - `node tools/ui-smoke-test.js`: 24 combinations (3 roles × 390/1366 px × light/dark × bn/en), 576 page views, 0 problems; What's new auto-open, Shift N and `?` checks PASS.
 - NOT RUN: authenticated test against production data.
+
+## v6.194 editable order rates (branch `claude/project-thread-830q95`, base main 21a23b6)
+- Owner request 2026-11-30: users must be able to edit item rates per order (offer/standard/slab rates; ctn and pcs rate).
+- Frontend only: per-line carton + piece rate (pcs/ctn parsed from item name), custom-rate highlight and reset, rate editable by anyone allowed to save the order (Admin; Staff with Inventory Entry/Edit). Standard rates stay Admin-only. No schema change: `inv_orders.lines` already stores `{q, r}` per line and `inv_order_calc` computes value.
+- Evidence (2026-11-30, Chromium demo mode): `tools/inventory-rate-test.js` 27/27 PASS (staff 1366/390 px, boss read-only); `tools/ui-smoke-test.js` 576 page views, 0 problems; version and perf checks PASS.
