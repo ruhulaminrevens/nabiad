@@ -1,0 +1,13 @@
+# Task repo-structure-r4 — Move app icons into assets/icons/ (v6.197)
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Task branch / base SHA: claude/project-thread-830q95 / 5645c8e (after R3)
+- Scope: icon.svg, icon-192.png, icon-512.png, icon-maskable-512.png, badge-96.png, favicon-32.png → assets/icons/; references in index.html, manifest.json, sw.js (CORE list + push notification), app.js (9: logos, report header, local notification), cashbook.js (register header), README logo; version 6.196 → 6.197; CHANGELOG v6.197. Decision D-REPO-01.
+- Exclusions: favicon.ico and apple-touch-icon.png stay at the root (well-known paths browsers and iOS request). No What's new entry (no visible change). No database change.
+- Last updated UTC: 2026-11-30
+- Tests (cloud container, Chromium, demo mode, 2026-11-30): service worker installs and caches assets/icons/*; every manifest, shortcut, favicon and badge URL returns 200; sidebar logo renders (naturalWidth 150); offline reload serves the shell; no 4xx except /dev/dist_parties.json, which 404s on main too (optional demo file). UI smoke 576 page views, 0 problems; inventory rate test all passed; check-version 6.197, perf budget, node --check OK.
+- Not tested here: install/update on a real Android phone and iPhone (owner check after deploy).
+- Rollback: revert the merge commit on main; the version bump makes phones pick up the revert.
+- Next safe action: owner approval to merge (production deploy); then R5 (app files into src/).
+- Handoff: REMOTE VERIFIED once the branch is pushed.

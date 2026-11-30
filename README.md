@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.svg" width="72" alt="Nabiad logo">
+<img src="assets/icons/icon.svg" width="72" alt="Nabiad logo">
 
 # NABIAD Smart Finance Suite
 

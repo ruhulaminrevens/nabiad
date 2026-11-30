@@ -1,5 +1,5 @@
 # Task repo-structure-r3 — Move tests into tests/
-- State: REVIEW
+- State: DONE (PR #181 merged 2026-11-30, squash 5645c8e)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Task branch / base SHA: claude/project-thread-830q95 / 707ebf8 (after R2)
