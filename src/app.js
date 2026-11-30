@@ -7103,7 +7103,7 @@ async function vDparty(v) {
 }
 
 /* ---------- auto update: every open app notices a new release within minutes ---------- */
-const RUN_V = document.querySelector('script[src^="app.js"]')?.getAttribute("src")?.split("v=")[1] || "";
+const RUN_V = document.querySelector('script[src^="src/app.js"]')?.getAttribute("src")?.split("v=")[1] || "";
 const pwa = {phase:"checking", pending:null};
 function pwaStatus(phase) {
   pwa.phase = phase;

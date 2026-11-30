@@ -135,12 +135,14 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 
 ```
 ├── index.html               App shell (fonts, theme, PWA registration, cache-busting ?v=)
-├── app.js                   Data layer, router, dashboard, cheque, bank, collection, admin pages
-├── cashbook.js / .css       Cash Book, ledgers, Tally import, register export
-├── inv.js / .css            Inventory module
-├── cheque-verification.js   Bank statement verification
-├── i18n.js                  বাংলা → English dictionary and live translator
-├── style.css                Design system, responsive layout, print styles
+├── src/                     App code, loaded by index.html in this order:
+│   ├── style.css            Design system, responsive layout, print styles (+ inv.css, cashbook.css, tally.css)
+│   ├── i18n.js              বাংলা → English dictionary and live translator
+│   ├── cheque-verification.js  Bank statement verification
+│   ├── app.js               Data layer, router, dashboard, cheque, bank, collection, admin pages
+│   ├── inv.js               Inventory module
+│   ├── tally.js             Tally Dashboard
+│   └── cashbook.js          Cash Book, ledgers, Tally import, register export
 ├── config.js                Supabase URL + public (anon) key, app settings
 ├── sw.js                    Service worker (offline cache)
 ├── manifest.json            PWA manifest + icons

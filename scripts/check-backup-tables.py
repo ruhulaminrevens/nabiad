@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keep the four backup table lists in sync:
-  1. app.js            BACKUP_TABLES        ("Full Data" export)
+  1. src/app.js        BACKUP_TABLES        ("Full Data" export)
   2. database/migrations/schema_admin_restore.sql  nabiad_restore_tables() + extras in nabiad_capture_snapshot (DB snapshot / restore)
   3. scripts/backup/offsite-backup.sh  TABLES  (off-site manifest; may hold extra operational tables)
   4. every table must be created by some database/migrations/schema*.sql
@@ -14,7 +14,7 @@ read = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
 errors = []
 MIG = "database/migrations"
 
-app = read("app.js")
+app = read("src/app.js")
 m = re.search(r"/\* BACKUP_TABLES:start.*?\*/\s*const BACKUP_TABLES = \{(.*?)\};\s*/\* BACKUP_TABLES:end \*/", app, re.S)
 if not m: sys.exit("BACKUP_TABLES block not found in app.js")
 js = set(re.findall(r"(\w+):\s*(?:\"|\[)", m.group(1)))

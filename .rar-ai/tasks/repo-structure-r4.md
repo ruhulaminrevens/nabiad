@@ -1,5 +1,5 @@
 # Task repo-structure-r4 — Move app icons into assets/icons/ (v6.197)
-- State: REVIEW
+- State: DONE (PR #182 merged 2026-11-30, squash a3aa0eb, released v6.197; owner confirmed phone check)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Task branch / base SHA: claude/project-thread-830q95 / 5645c8e (after R3)

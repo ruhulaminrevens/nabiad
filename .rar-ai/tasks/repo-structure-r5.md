@@ -1,0 +1,13 @@
+# Task repo-structure-r5 — Move app code into src/ (v6.198)
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Task branch / base SHA: claude/project-thread-830q95 / a3aa0eb (v6.197)
+- Scope: app.js, i18n.js, inv.js, tally.js, cashbook.js, cheque-verification.js, style.css, inv.css, cashbook.css, tally.css → src/ (100% renames apart from app.js, where one selector changed). index.html links; sw.js CORE list and install check (`src="src/app.js?v=`); app.js RUN_V selector (`script[src^="src/app.js"]`, otherwise the update check would see an empty version); CI syntax loop; check-perf-budget.py reads src/ and now FAILS if a budgeted file is missing (it used to skip silently); check-backup-tables.py; tests/ui/tally-dashboard-ui-test.py; README structure; CHANGELOG v6.198. Decision D-REPO-01.
+- Exclusions: index.html, sw.js, config.js, manifest.json stay at the root. No code split (R6). No What's new entry. No database change.
+- Last updated UTC: 2026-11-30
+- Tests (cloud container, Chromium, demo mode, 2026-11-30): fresh install: SW installs, 17 cached entries, src/app.js and src/style.css 200, icons 200, offline reload serves the shell. Upgrade from v6.197 (main) to v6.198 on one origin: 3/3 runs end on cache nabiad-v6.198, RUN_V 6.198, demo app loaded, no page errors (harness reloads with waitUntil "commit"; the same harness with default waits timed out intermittently on the earlier v6.196→v6.197 release too, so that was the harness racing the app's own reload). UI smoke 576 page views, 0 problems; inventory rate test all passed; Bridge unittest OK; check-version 6.198; perf budget OK (app.js 256,622 B gz); node --check OK.
+- Not tested here: a real phone. Owner check after deploy.
+- Rollback: revert the merge commit on main; the version bump makes phones pick up the revert.
+- Next safe action: owner approval to merge (production deploy). Then R6 (split app.js), one module per PR.
+- Handoff: REMOTE VERIFIED once the branch is pushed.

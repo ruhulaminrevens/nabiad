@@ -1,11 +1,11 @@
 /* Cache a complete release before it takes control. Bank data stays in the app's user cache. */
-const VERSION = "6.197";
+const VERSION = "6.198";
 const CACHE = "nabiad-v" + VERSION;
 const SCOPE = self.registration.scope;
 const SHELL = new URL("index.html", SCOPE).href;
 const CORE = [
   SHELL,
-  ...["app.js", "config.js", "i18n.js", "inv.js", "tally.js", "cashbook.js", "cheque-verification.js", "style.css", "inv.css", "cashbook.css", "tally.css"]
+  ...["src/app.js", "config.js", "src/i18n.js", "src/inv.js", "src/tally.js", "src/cashbook.js", "src/cheque-verification.js", "src/style.css", "src/inv.css", "src/cashbook.css", "src/tally.css"]
     .map(path => new URL(path + "?v=" + VERSION, SCOPE).href),
   ...["vendor/supabase.js", "manifest.json", "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/badge-96.png"].map(path => new URL(path, SCOPE).href)
 ];
@@ -17,7 +17,7 @@ async function cacheRelease() {
   // GitHub Pages serves every file with max-age=600 from its own CDN, so a plain fetch can return the PREVIOUS index.html for up to 10 min after a deploy.
   // A unique query string is ignored by Pages but is a different CDN cache key, so install always verifies the shell that is really live.
   const shell = await fetch(SHELL + "?r=" + Date.now(), {cache:"reload"});
-  if (!shell.ok || !(await shell.clone().text()).includes('src="app.js?v=' + VERSION + '"')) {
+  if (!shell.ok || !(await shell.clone().text()).includes('src="src/app.js?v=' + VERSION + '"')) {
     throw new Error("Nabiad offline shell does not match this release");
   }
   await cache.addAll(CORE.slice(1).map(url => new Request(url, {cache:"reload"})));
