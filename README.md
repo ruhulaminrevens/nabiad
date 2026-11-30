@@ -215,7 +215,7 @@ If `SUPABASE_URL` in `config.js` is empty, the app runs in **DEMO mode**. All da
 
 ```bash
 # optional: put sample data in dev/accounts.json and dev/history.json
-# (made-up examples are in tools/demo-fixtures/), then:
+# (made-up examples: tools/demo-fixtures/demo-*.json, copy without the "demo-" prefix), then:
 python -m http.server 8765
 # open http://localhost:8765
 ```

@@ -26,7 +26,7 @@ function serve() {
     const u = decodeURIComponent(req.url.split("?")[0]);
     if (u.endsWith("/config.js")) { res.writeHead(200, { "content-type": TYPES[".js"] }); return res.end(DEMO_CONFIG); }
     // made-up sample data for DEMO mode (real dev/ data is git-ignored and never used here)
-    const f = u.startsWith("/dev/") ? path.join(FIX, path.basename(u)) : path.join(ROOT, u === "/" ? "index.html" : u);
+    const f = u.startsWith("/dev/") ? path.join(FIX, "demo-" + path.basename(u)) : path.join(ROOT, u === "/" ? "index.html" : u);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
