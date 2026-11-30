@@ -403,7 +403,7 @@ function cbRegisterSheet(book, paper = false) {
   const status = tally ? cbRegisterSource(book) : book.status === "final" ? bi("ফাইনাল", "Final") : bi("দিন খোলা", "Day open");
   const warning = cbRegisterWarning(book);
   return `<div class="rep cb-register${paper ? " cb-register-paper" : ""}">
-    <header class="cb-reg-head"><img src="icon-192.png" alt=""><div><b>NABIAD GROUP</b><h2>${cbRegisterTitle()}</h2></div></header>
+    <header class="cb-reg-head"><img src="assets/icons/icon-192.png" alt=""><div><b>NABIAD GROUP</b><h2>${cbRegisterTitle()}</h2></div></header>
     <div class="cb-reg-day"><strong>${cbRegisterSource(book)}</strong><span>${esc(weekday)} · <b>${dmy(book.date)}</b></span></div>
     ${warning || !(receipts.length || payments.length) ? `<p class="cb-reg-message">${esc(warning || bi("এই তারিখে কোনো লেনদেন নেই।", "No transactions for this date."))}</p>` : ""}
     <table class="rep-t cb-reg-table"><colgroup><col class="cb-reg-col-index"><col class="cb-reg-col-name"><col class="cb-reg-col-amount"><col class="cb-reg-col-name"><col class="cb-reg-col-amount"></colgroup>

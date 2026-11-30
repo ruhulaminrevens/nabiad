@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.197
+
+**App icons moved to `assets/icons/`** (repository structure, no visible change)
+
+- `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `badge-96.png` and `favicon-32.png` now live in `assets/icons/`. Every reference moved with them: the page head, the PWA manifest, the service worker's offline list, notification icons, the sign-in and sidebar logo, and report headers.
+- `favicon.ico` and `apple-touch-icon.png` stay at the root, because browsers and iOS request them there by default.
+- The app looks and works the same. Installed apps pick up the new icon paths with this update.
+
+No database, schema or stored-data change.
+
 ## v6.196
 
 **Collection Entry list toolbar: wider search, fits any panel width** (frontend only)
