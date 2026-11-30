@@ -3484,14 +3484,17 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .wn-rel ul{margin:0;padding-left:18px;display:grid;gap:4px;color:var(--txt2);font-size:13.5px;line-height:1.5}
 @media (prefers-reduced-motion:reduce){.skip-link{transition:none}}
 
-/* ---------- v6.193: Collection Entry list toolbar stays on one line (tabs · small search · View / Export) ---------- */
+/* ---------- v6.196: Collection Entry list toolbar — responds to the panel width, not the screen ---------- */
+.dcx-list{container-type:inline-size}
 @media (min-width:901px){
-  .dcx-tools{flex-wrap:nowrap;gap:10px}
-  .dcx-tools>.dcx-tabs{flex:0 0 auto;flex-wrap:nowrap}
-  .dcx-tools .srch{flex:1 1 120px;min-width:90px;max-width:180px;margin-left:auto}
+  .dcx-tools{flex-wrap:wrap;gap:8px 10px}
+  .dcx-tools>.dcx-tabs{flex:1 1 100%}
+  .dcx-tools .srch{flex:1 1 200px;min-width:160px;max-width:none}
   .dcx-tools>#dc-register{flex:none;white-space:nowrap}
 }
-@media (min-width:901px) and (max-width:1500px){
-  .dcx-tools{flex-wrap:wrap}
-  .dcx-tools .srch{flex:1 1 130px;max-width:none}
+@container (min-width:860px){
+  .dcx-tools{flex-wrap:nowrap}
+  .dcx-tools>.dcx-tabs{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+  .dcx-tabs .chip{padding:6px 10px;font-size:13px;white-space:nowrap}
+  .dcx-tools .srch{flex:1 1 220px;min-width:180px}
 }
