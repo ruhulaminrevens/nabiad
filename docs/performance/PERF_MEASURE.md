@@ -64,7 +64,7 @@ The tool never saves anything. To time a **real** entry you were going to make a
 ```
 NabiadPerf.start('Cash book entry save')
 ```
-press Save yourself, wait for the success message, then `NabiadPerf.stop()`. This includes your reaction time, so it is labelled `manual` and the report treats it only as a rough figure. Never type customer data into the label. Precise save timings are measured on staging with synthetic data (`docs/PERF_PLAN.md`), not by creating entries in production.
+press Save yourself, wait for the success message, then `NabiadPerf.stop()`. This includes your reaction time, so it is labelled `manual` and the report treats it only as a rough figure. Never type customer data into the label. Precise save timings are measured on staging with synthetic data (`docs/performance/PERF_PLAN.md`), not by creating entries in production.
 
 ## 6. Send the file
 ```

@@ -1,0 +1,13 @@
+# Task repo-structure-r2 — Organize docs/
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Task branch / base SHA: claude/project-thread-830q95 / 35ba777 (after R1)
+- Scope: docs/guides/ (module-access, tally-dashboard), docs/design/ (UI_BUTTONS.md, UI_TOKENS.md from the root), docs/performance/ (PERF_PLAN, PERF_MEASURE, staging json from docs/perf/), docs/screenshots/tally/ (from docs/shots/); new docs/README.md index; path mentions updated in README, .rar-ai task records, database manifest, tools/perf-capture.js and tools/perf-browser-bench.py comments, tools/perf-staging/README.md. Decision D-REPO-01.
+- Exclusions: no runtime file. `style.css` keeps its comment "see UI_TOKENS.md" (the file name is unchanged; editing style.css would need a version bump). README screenshots stay in docs/screenshots/.
+- Last updated UTC: 2026-11-30
+- Acceptance criteria: renames at 100% similarity except the two docs whose internal paths changed; no old docs path left (`git grep`); all CI checks pass.
+- Tests: see PR.
+- Rollback: revert the PR. Nothing the browser loads changed.
+- Next safe action: owner review and merge; then R3 (tests/).
+- Handoff: REMOTE VERIFIED once the branch is pushed.

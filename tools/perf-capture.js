@@ -3,7 +3,7 @@
    Save/Submit, never types into a field, never creates/edits/cancels/deletes anything, never reads cookies, storage, headers, tokens, request or
    response bodies or anything printed on screen. It wraps window.fetch ONLY to count in-flight requests and record path + status + duration
    (no URLs with query strings, no bodies). The exported JSON holds: labels, timings, request paths (query removed, ids/storage paths redacted), byte
-   counts, HTTP status codes, long-task durations, heap totals, and the app / service-worker version strings. Procedure: docs/PERF_MEASURE.md */
+   counts, HTTP status codes, long-task durations, heap totals, and the app / service-worker version strings. Procedure: docs/performance/PERF_MEASURE.md */
 (() => {
   "use strict";
   if (window.NabiadPerf && window.NabiadPerf.version === 2) { console.log("NabiadPerf 2 is already loaded: NabiadPerf.help()"); return; }

@@ -1,10 +1,10 @@
 # Task repo-structure-r1 — Move SQL migrations into database/
-- State: REVIEW
+- State: DONE (PR #179 merged 2026-11-30, squash 35ba777)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Task branch / base SHA: claude/project-thread-830q95 / ca4f3e7 (v6.196)
 - Issue / PR: see PR "R1: move SQL migrations into database/"
-- Scope: 30 root `schema*.sql` → `database/migrations/` (names unchanged); new `database/migration-manifest.json` and `database/README.md`; `scripts/check-backup-tables.py` reads the new folder and checks the manifest; path mentions in README, docs/module-access.md, docs/tally-dashboard.md, docs/PERF_PLAN.md (note), scripts/backup/README.md, tools/tally-bridge/README.md; decision D-REPO-01.
+- Scope: 30 root `schema*.sql` → `database/migrations/` (names unchanged); new `database/migration-manifest.json` and `database/README.md`; `scripts/check-backup-tables.py` reads the new folder and checks the manifest; path mentions in README, docs/guides/module-access.md, docs/guides/tally-dashboard.md, docs/performance/PERF_PLAN.md (note), scripts/backup/README.md, tools/tally-bridge/README.md; decision D-REPO-01.
 - Exclusions: no runtime file (HTML/JS/CSS/sw.js/manifest), no SQL content change, no SQL applied, no version bump, no Bridge code.
 - Last updated UTC: 2026-11-30
 - Acceptance criteria: 30 renames at 100% similarity; all CI checks pass; no root `schema*.sql`; manifest lists each file once.
