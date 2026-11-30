@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.199
+
+**Distribution Collection code split out of `app.js`** (code organization, no visible change)
+
+- The Distribution Collection module (daily record, approval, summary, report, parties) and the shared A4 report-sheet helpers move unchanged from `src/app.js` into the new `src/collection.js`, loaded right after `app.js`. `app.js` shrinks by 884 lines.
+- The service worker caches the new file for offline use; the performance budget covers it.
+
+No database, schema or stored-data change.
+
 ## v6.198
 
 **App code moved to `src/`** (repository structure, no visible change)
