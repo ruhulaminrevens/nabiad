@@ -11,4 +11,4 @@ companies mirrored, voucher rows and unique vouchers, last successful sync, fail
 - **Demo mode** shows fictional companies so the page can be tried without data.
 - **Source of the data:** the NABIAD DATA BRIDGE desktop app (`tools/tally-bridge`, PR #148).
 
-Apply (only after the owner's explicit yes): `select make_backup('manual');` then run `schema_tally_dashboard.sql` in the Supabase SQL Editor. It creates one function and changes no data.
+Apply (only after the owner's explicit yes): `select make_backup('manual');` then run `database/migrations/schema_tally_dashboard.sql` in the Supabase SQL Editor. It creates one function and changes no data.

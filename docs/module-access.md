@@ -1,6 +1,6 @@
 # Admin module access
 
-Apply `schema_module_access.sql` in Supabase after the existing v6 schema on staging, then production. Apply the optional statement verification schema first when both are installed together. The migration is transactional and can be rerun. Existing users keep their role defaults until an Admin saves custom access. With custom access, an omitted module has both write actions disabled.
+Apply `database/migrations/schema_module_access.sql` in Supabase after the existing v6 schema on staging, then production. Apply the optional statement verification schema first when both are installed together. The migration is transactional and can be rerun. Existing users keep their role defaults until an Admin saves custom access. With custom access, an omitted module has both write actions disabled.
 
 ## Grant access
 
