@@ -1,0 +1,12 @@
+# Task repo-structure-r3 — Move tests into tests/
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Task branch / base SHA: claude/project-thread-830q95 / 707ebf8 (after R2)
+- Scope: tools/ui-smoke-test.js, tools/inventory-rate-test.js, tools/tally-dashboard-ui-test.py → tests/ui/; tools/perf-capture-selftest.py → tests/perf/; tools/demo-fixtures/demo-*.json → tests/fixtures/. Path constants in ui-smoke-test.js (ROOT, FIX) and perf-capture-selftest.py (root) updated; CI, README, PERF_MEASURE/PERF_PLAN paths updated. Decision D-REPO-01.
+- Exclusions: no runtime file; scripts/check-*.py stay (repository guards used by CI); Bridge tests stay inside tools/tally-bridge (R7); CHANGELOG and older task records keep historical paths.
+- Last updated UTC: 2026-11-30
+- Tests (cloud container, Chromium, demo mode, 2026-11-30): `node tests/ui/ui-smoke-test.js` 576 page views, 0 problems; `node tests/ui/inventory-rate-test.js` all passed; check-version, check-backup-tables, perf budget, Bridge unittest OK; py_compile on the two moved Python tests OK. perf-capture-selftest and tally-dashboard-ui-test not run (need Python Playwright / private fixtures, as before).
+- Rollback: revert the PR. Nothing the browser loads changed.
+- Next safe action: owner review and merge; then R4 (assets/icons, a deploying change).
+- Handoff: REMOTE VERIFIED once the branch is pushed.

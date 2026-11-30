@@ -147,7 +147,8 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 ├── history.enc              Old balance history (AES-GCM encrypted; key lives in the DB)
 ├── database/                migrations/ (schema*.sql) + migration-manifest.json (run order, status)
 ├── scripts/                 check-version.py, check-backup-tables.py, check-perf-budget.py, backup/ (off-site)
-├── tools/                   ui-smoke-test.js + demo-fixtures/, tally-bridge/ (Windows app), perf tools
+├── tests/                   ui/ (smoke, inventory rate, Tally Dashboard), perf/, fixtures/ (made-up demo data)
+├── tools/                   tally-bridge/ (Windows app), perf tools
 ├── CHANGELOG.md             Release notes per version (used by the release workflow)
 ├── vendor/                  supabase.js · xlsx · exceljs · html2canvas · ocr
 ├── docs/                    guides/, design/ (UI_BUTTONS, UI_TOKENS), performance/, screenshots/; index in docs/README.md
@@ -213,7 +214,7 @@ If `SUPABASE_URL` in `config.js` is empty, the app runs in **DEMO mode**. All da
 
 ```bash
 # optional: put sample data in dev/accounts.json and dev/history.json
-# (made-up examples: tools/demo-fixtures/demo-*.json, copy without the "demo-" prefix), then:
+# (made-up examples: tests/fixtures/demo-*.json, copy without the "demo-" prefix), then:
 python -m http.server 8765
 # open http://localhost:8765
 ```
@@ -246,15 +247,15 @@ Every pull request and every push to `main` runs [`checks.yml`](.github/workflow
 - `scripts/check-backup-tables.py`, which makes sure the backup table lists agree
 - `scripts/check-perf-budget.py`, which keeps the compressed size of the app files inside their budget
 - Tally Bridge unit tests against a mock Tally server
-- **UI smoke test** (`tools/ui-smoke-test.js`): demo mode with made-up data, every page for Admin, Staff and Boss, phone and desktop width, light and dark, বাংলা and English. It fails on any script error, failed request or sideways page scroll.
+- **UI smoke test** (`tests/ui/ui-smoke-test.js`): demo mode with made-up data, every page for Admin, Staff and Boss, phone and desktop width, light and dark, বাংলা and English. It fails on any script error, failed request or sideways page scroll.
 
 Run the UI smoke test locally:
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium   # once
-node tools/ui-smoke-test.js            # full run (24 combinations)
-node tools/ui-smoke-test.js --quick    # Admin only, light theme
-node tools/ui-smoke-test.js --shots out/   # also save a screenshot of every page
+node tests/ui/ui-smoke-test.js            # full run (24 combinations)
+node tests/ui/ui-smoke-test.js --quick    # Admin only, light theme
+node tests/ui/ui-smoke-test.js --shots out/   # also save a screenshot of every page
 ```
 
 ## Releases

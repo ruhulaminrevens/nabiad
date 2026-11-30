@@ -78,7 +78,7 @@ downloads `nabiad-perf-<time>.json` (summary table and every run). Also write on
 - Not complete until: no incomplete runs for the Tally tabs, no suspected timeouts, every p95 within target (or a documented reason), and `consistent_release: true`.
 
 ## Self-test (developers)
-`python3 tools/perf-capture-selftest.py` runs the tool against the demo build with synthetic data: it checks that every tab and sub-tab is measured, that an unknown route is flagged, that usable time contains no quiet-window wait, and that the export has no tokens, query strings or storage references.
+`python3 tests/perf/perf-capture-selftest.py` runs the tool against the demo build with synthetic data: it checks that every tab and sub-tab is measured, that an unknown route is flagged, that usable time contains no quiet-window wait, and that the export has no tokens, query strings or storage references.
 
 ## Optional: DevTools Performance panel
 F12 → **Performance** → record → do the slow action → stop. A red bar in "Main" is a long task. In **Network** keep "Disable cache" unchecked to see what a second visit really downloads. Do not share HAR files; they contain tokens.

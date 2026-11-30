@@ -40,6 +40,6 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: UI smoke test (demo mode, every page, 3 roles, phone + desktop, light + dark, bn + en)
-        run: node tools/ui-smoke-test.js
+        run: node tests/ui/ui-smoke-test.js
       - name: Inventory order rate test (demo mode)
-        run: node tools/inventory-rate-test.js
+        run: node tests/ui/inventory-rate-test.js
