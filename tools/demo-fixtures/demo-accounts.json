@@ -1,0 +1,90 @@
+[
+ {
+  "code": "DBBL-10",
+  "holder": "Sample Distribution",
+  "bank": "DBBL",
+  "branch": "Kaliganj",
+  "acno": "00001000",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 0
+ },
+ {
+  "code": "IBBL-11",
+  "holder": "Sample Traders",
+  "bank": "IBBL",
+  "branch": "Tongi",
+  "acno": "00001001",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 1
+ },
+ {
+  "code": "BRAC-12",
+  "holder": "Sample Factory",
+  "bank": "BRAC",
+  "branch": "Gazipur",
+  "acno": "00001002",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 2
+ },
+ {
+  "code": "CITY-13",
+  "holder": "Sample Foods",
+  "bank": "CITY",
+  "branch": "Uttara",
+  "acno": "00001003",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 3
+ },
+ {
+  "code": "DBBL-14",
+  "holder": "Sample Distribution",
+  "bank": "DBBL",
+  "branch": "Kaliganj",
+  "acno": "00001004",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 4
+ },
+ {
+  "code": "IBBL-15",
+  "holder": "Sample Traders",
+  "bank": "IBBL",
+  "branch": "Tongi",
+  "acno": "00001005",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 5
+ },
+ {
+  "code": "BRAC-16",
+  "holder": "Sample Factory",
+  "bank": "BRAC",
+  "branch": "Gazipur",
+  "acno": "00001006",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 6
+ },
+ {
+  "code": "CITY-17",
+  "holder": "Sample Foods",
+  "bank": "CITY",
+  "branch": "Uttara",
+  "acno": "00001007",
+  "type": "CD",
+  "daily": true,
+  "status": "Active",
+  "sort": 7
+ }
+]

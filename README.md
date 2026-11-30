@@ -10,7 +10,7 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 
 [![Live](https://img.shields.io/badge/Live-app.nabiad.com-4f46e5?style=for-the-badge)](https://app.nabiad.com)
 &nbsp;
-![Version](https://img.shields.io/badge/version-6.104-0ea5e9?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-6.195-0ea5e9?style=for-the-badge)
 ![PWA](https://img.shields.io/badge/PWA-offline_ready-10b981?style=for-the-badge)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS_+_2FA-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)
 ![Language](https://img.shields.io/badge/বাংলা_|_English-toggle-f59e0b?style=for-the-badge)
@@ -35,6 +35,7 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 - [Local demo](#local-demo)
 - [Security & backup](#security--backup)
 - [Quality checks](#quality-checks)
+- [Releases](#releases)
 - [Design rules](#design-rules)
 - [Release notes](#release-notes)
 
@@ -147,10 +148,12 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 ├── schema*.sql              Database: base schema, v2–v6, then feature migrations
 ├── UI_BUTTONS.md            Button roles: same purpose, same look, everywhere
 ├── UI_TOKENS.md             Motion, focus, depth and dark-mode rules
-├── scripts/                 check-version.py, check-backup-tables.py, backup/ (off-site)
+├── scripts/                 check-version.py, check-backup-tables.py, check-perf-budget.py, backup/ (off-site)
+├── tools/                   ui-smoke-test.js + demo-fixtures/, tally-bridge/ (Windows app), perf tools
+├── CHANGELOG.md             Release notes per version (used by the release workflow)
 ├── vendor/                  supabase.js · xlsx · exceljs · html2canvas · ocr
 ├── docs/                    module-access.md and README screenshots
-└── .github/workflows/       checks.yml · offsite-backup.yml · offsite-storage-backup.yml
+└── .github/workflows/       checks.yml · release.yml · offsite-backup.yml · offsite-storage-backup.yml · build-bridge-windows.yml
 ```
 
 ---
@@ -211,7 +214,8 @@ The preview compares the selected A/C, cheque number and exact amount against th
 If `SUPABASE_URL` in `config.js` is empty, the app runs in **DEMO mode**. All data then stays in that browser, and you can log in as admin, staff or boss with one click.
 
 ```bash
-# optional: put sample data in dev/accounts.json and dev/history.json, then:
+# optional: put sample data in dev/accounts.json and dev/history.json
+# (made-up examples: tools/demo-fixtures/demo-*.json, copy without the "demo-" prefix), then:
 python -m http.server 8765
 # open http://localhost:8765
 ```
@@ -242,6 +246,28 @@ Every pull request and every push to `main` runs [`checks.yml`](.github/workflow
 - Shell syntax check on the backup scripts
 - `scripts/check-version.py`, which makes sure `index.html` and `sw.js` carry the same version
 - `scripts/check-backup-tables.py`, which makes sure the backup table lists agree
+- `scripts/check-perf-budget.py`, which keeps the compressed size of the app files inside their budget
+- Tally Bridge unit tests against a mock Tally server
+- **UI smoke test** (`tools/ui-smoke-test.js`): demo mode with made-up data, every page for Admin, Staff and Boss, phone and desktop width, light and dark, বাংলা and English. It fails on any script error, failed request or sideways page scroll.
+
+Run the UI smoke test locally:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium   # once
+node tools/ui-smoke-test.js            # full run (24 combinations)
+node tools/ui-smoke-test.js --quick    # Admin only, light theme
+node tools/ui-smoke-test.js --shots out/   # also save a screenshot of every page
+```
+
+## Releases
+
+Every app version bumps `sw.js` and the `?v=` strings in `index.html`, and adds a section to [CHANGELOG.md](CHANGELOG.md). When it reaches `main`:
+
+1. GitHub Pages deploys the site to https://app.nabiad.com.
+2. [`release.yml`](.github/workflows/release.yml) publishes a GitHub Release `v<version>` with that CHANGELOG section. Existing tags are never moved.
+3. Open apps show **Update now**, and after updating, the *What's new* panel lists the changes once.
+
+The Windows Bridge has its own installer workflow and `bridge-v*` releases.
 
 Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones never keep a stale copy.
 
@@ -259,6 +285,13 @@ Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones 
 
 | Version | What's new |
 |---|---|
+| **v6.195** | Collection Entry: account box shows code and holder; list toolbar on one line with a smaller search box |
+| **v6.194** | Inventory orders: per-line carton or piece rate (offer, slab, party rate), highlighted when it differs from the standard rate, editable by anyone who can save the order |
+| **v6.193** | *What's new* panel (once per release, Settings, Ctrl K, Shift N), version and offline status in Settings, automated UI smoke test in CI, automatic GitHub Releases |
+| **v6.192** | Skip-to-content, screen-reader announcements, `?` keyboard shortcut help |
+| **v6.180–v6.191** | Tally Dashboard v3, Distribution collection Tally posting pilot and status, collection table and register layout |
+| **v6.155–v6.179** | Performance work (parallel loading, caching, perf budget in CI), Dashboard v3, Collection v2, Cash Register v2, Reminders v2, Inventory pages v2, Tally Dashboard and Bridge app |
+| **v6.105–v6.154** | Many page-by-page refinements; see the merged pull requests |
 | **v6.104** | README rewritten with fresh screenshots; three Bank Closing notices now translate fully in English mode |
 | **v6.103** | Dashboard "today" strip, Reminders grouped by day, Settings summary and section navigation, Admin overview with live team, backup and activity panels |
 | **v6.102** | UI polish on every page (motion, focus glow, depth, dark cards), `UI_TOKENS.md`, Collection Entry *Clear* button fix |
