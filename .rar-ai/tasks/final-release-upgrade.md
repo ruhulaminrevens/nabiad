@@ -1,4 +1,4 @@
-# Task: final-release-upgrade (v6.192)
+# Task: final-release-upgrade (v6.193)
 
 - Owner/agent: Claude (session), approved by project owner in chat 2026-11-30
 - Branch: `ai/final-release-upgrade`, base `1a2fc5b` (main)
@@ -8,7 +8,9 @@
 - Skip-to-content button and `main` landmark; route changes announced to screen readers.
 - Toasts announce themselves (`role=alert` for errors, `status` otherwise).
 - `?` opens a keyboard-shortcut help dialog (only shortcuts that already exist; button follows UI_BUTTONS.md).
-- Version bump in `sw.js` and `index.html`.
+- Collection Entry: after picking an account the box shows `CODE (HOLDER)`; the saved account stays the plain code.
+- Collection Entry list toolbar (tabs, search, View / Export) stays on one line with a smaller search box (screens wider than 900px).
+- Version bump in `sw.js` and `index.html` (6.193-collection-entry-polish).
 
 ## Evidence (2026-11-30, Linux sandbox)
 - `node --check app.js sw.js`: PASS. `scripts/check-version.py`: PASS. `scripts/check-perf-budget.py`: PASS.

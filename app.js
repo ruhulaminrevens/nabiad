@@ -6425,7 +6425,7 @@ async function vDcol(v) {
      <div class="dcx-b entry-actions"><button class="btn big" type="button" id="dc-clear">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" id="dc-add">${ico("plus")} যোগ করুন</button></div>
     </div><div class="hint rd" id="dc-err" style="min-height:0;margin-top:8px"></div><datalist id="dc-dl-a"></datalist></div>
    <div class="card flush dcx-list"><div class="ch"><h3>এই তারিখের কালেকশন</h3><span class="tag" id="dc-cnt">0</span></div>
-    <div class="noprint dcx-tools"><div class="chips dcx-tabs" id="dc-sc"></div>${searchBox("dc-q", innerWidth < 560 ? bi("খুঁজুন…", "Search…") : "খুঁজুন — পার্টি, ASM, Account, টাকা…")}<button type="button" id="dc-register" class="btn pri">${ico("table")}<span>${bi("দেখুন / Export", "View / Export")}</span></button></div>
+    <div class="noprint dcx-tools"><div class="chips dcx-tabs" id="dc-sc"></div>${searchBox("dc-q", bi("খুঁজুন…", "Search…"))}<button type="button" id="dc-register" class="btn pri">${ico("table")}<span>${bi("দেখুন / Export", "View / Export")}</span></button></div>
     <div class="chips dcx-acc noprint" id="dc-ac"></div>
     <div id="dc-list"></div></div></div><div id="dc-selbar" class="selbar hide"></div>`;
   const list = $("#dc-list", v), err = m => $("#dc-err", v).textContent = m || "";
@@ -6445,9 +6445,12 @@ async function vDcol(v) {
   const picker = suggest(pIn, () => parties.filter(p => p.active).map(p => ({ value: p.name, label: p.asm || "", sub: "", html: `<span class="sgn"><b>${esc(p.name)}</b><em>${esc([p.asm, p.district].filter(Boolean).join(" · "))}</em></span>` })), it => { if (it) { fill(byName(it.value)); } else { $("#dc-ph", v).innerHTML = ""; } });
   pIn.addEventListener("picked", () => cIn.focus());
   const accItems = () => dcAccounts().map(c => { const a = (S.accounts || []).find(x => x.code === c); return { value: c, label: a?.holder || "", sub: a?.bank || "", html: `<span class="sgn"><b><i class="bdot" style="background:${dcBrand(c)}"></i> ${esc(c)}</b><em>${esc([a?.holder, a?.bank].filter(Boolean).join(" · "))}</em></span>` }; });
-  const cPick = suggest(cIn, accItems, it => { if (it) cIn.value = it.value; qa(); });
+  /* the box shows "CODE (HOLDER)" after a pick; the saved account is always the plain code */
+  const accCode = () => { const t = cIn.value.trim(); return cIn.dataset.label && t === cIn.dataset.label ? cIn.dataset.code : t; };
+  const setAcc = it => { const code = it?.value || "", full = code && it.label ? `${code} (${it.label})` : code; cIn.value = full; cIn.dataset.code = code; cIn.dataset.label = full; };
+  const cPick = suggest(cIn, accItems, it => { if (it) setAcc(it); qa(); });
   cIn.addEventListener("picked", () => mIn.focus());
-  cIn.addEventListener("keydown", e => { if (e.key === "Enter" && !e.defaultPrevented) { e.preventDefault(); if (cIn.value.trim()) mIn.focus(); else err("Account লিখুন বা বাছুন"); } });
+  cIn.addEventListener("keydown", e => { if (e.key === "Enter" && !e.defaultPrevented) { e.preventDefault(); if (accCode()) mIn.focus(); else err("Account লিখুন বা বাছুন"); } });
   aIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); cIn.focus(); } });
   const newBtn = () => { const t = pIn.value.trim(); $("#dc-ph", v).innerHTML = t && !picker.get() && !byName(t) ? `<a href="#" id="dc-new" class="rd">+ "${esc(t.slice(0, 30))}" নতুন পার্টি তৈরি করুন</a>` : ($("#dc-ph", v).innerHTML && picker.get() ? $("#dc-ph", v).innerHTML : ""); const a = $("#dc-new", v); if (a) a.onclick = e => { e.preventDefault(); createParty(t); }; };
   pIn.addEventListener("input", newBtn);
@@ -6456,14 +6459,14 @@ async function vDcol(v) {
   $("#dc-add", v).onclick = add;
   const clearForm = () => { err(""); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; pIn.focus(); };
   $("#dc-clear", v).onclick = clearForm;
-  function createParty(name) { dpartyModal({ name, asm: aIn.value, account: cIn.value }, saved => { if (!saved) return; parties = DPARTY; picker.set({ value: saved.name, label: saved.asm || "", sub: saved.account || "" }); fill(saved); mIn.focus(); }); }
+  function createParty(name) { dpartyModal({ name, asm: aIn.value, account: accCode() }, saved => { if (!saved) return; parties = DPARTY; picker.set({ value: saved.name, label: saved.asm || "", sub: saved.account || "" }); fill(saved); mIn.focus(); }); }
   async function add() {
     if (!moduleCan("collection", "entry")) return err(writeDenied().message);
     if (busy) return; err("");
     const typed = pIn.value.trim(); let party = picker.get() ? byName(picker.get().value) : byName(typed);
     if (!typed) return err("পার্টি বাছুন"), pIn.focus();
     if (!party) { if (ask(bi(`"${typed}" পার্টি তালিকায় নেই। নতুন পার্টি তৈরি করবেন?`, `"${typed}" is not in the party list. Create a new party?`))) createParty(typed); return; }
-    const amount = evalAmt(mIn.value), account = cIn.value.trim(), d = $("#dc-d", v).value;
+    const amount = evalAmt(mIn.value), account = accCode(), d = $("#dc-d", v).value;
     if (!d) return err("তারিখ দিন");
     if (!account) return err("Account লিখুন (যেমন DBBL-17)"), cIn.focus();
     if (isNaN(amount) || amount <= 0) return err("টাকার অঙ্ক ঠিক নেই"), mIn.focus();
