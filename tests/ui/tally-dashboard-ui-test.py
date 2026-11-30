@@ -5,7 +5,7 @@ ROOT = sys.argv[1]; TAG = sys.argv[2]; FULL = TAG == "after"
 srv = subprocess.Popen(["python3","-m","http.server","8977","--directory",ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
 CFG = 'window.NABIAD_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",START_DATE:"2026-11-14"};'
 ACC = open("/tmp/uitest/accs.json").read()
-TALLY = re.sub(r'\bDEMO\b','false',open(ROOT+'/tally.js').read())
+TALLY = re.sub(r'\bDEMO\b','false',open(ROOT+'/src/tally.js').read())
 MOCK = r'''
 window.__calls=[]; window.__aborts=[];
 const co=["Niramoy Traders- Naogaon","Nabiad-Cash & Bank","Nabiad Savar Coil Factory","Nabiad Distribution Ltd.","Lalmatia Depo","Nabiad-ChawkBazar-2026","Nabiad Detergent Factory","N.Zaman Veg. Cr.","N.Zaman Ch."];

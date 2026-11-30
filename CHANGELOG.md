@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.198
+
+**App code moved to `src/`** (repository structure, no visible change)
+
+- `app.js`, `i18n.js`, `inv.js`, `tally.js`, `cashbook.js`, `cheque-verification.js`, `style.css`, `inv.css`, `cashbook.css` and `tally.css` now live in `src/`. `index.html`, the service worker's offline list and install check, and the app's own version detection point at the new paths in the same release.
+- `index.html`, `sw.js`, `config.js` and `manifest.json` stay at the root.
+- The app looks and works the same; phones update to v6.198 the usual way.
+
+No database, schema or stored-data change.
+
 ## v6.197
 
 **App icons moved to `assets/icons/`** (repository structure, no visible change)
