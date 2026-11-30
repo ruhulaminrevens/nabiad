@@ -1,10 +1,10 @@
 """Self-test for tools/perf-capture.js against the demo build (synthetic data only, no network, no production).
 Checks: it loads, measures routes + Tally tabs + reconciliation sub-tabs, reports route_changed / usable vs settled,
 flags a missing route as incomplete, exports no tokens/URLs/queries, and never leaves the page with changed data.
-Run: python3 tools/perf-capture-selftest.py"""
+Run: python3 tests/perf/perf-capture-selftest.py"""
 import asyncio, json, pathlib, subprocess, sys, time, re
 from playwright.async_api import async_playwright
-root = pathlib.Path(__file__).resolve().parent.parent
+root = pathlib.Path(__file__).resolve().parents[2]
 PORT = 8979
 CFG = 'window.NABIAD_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",START_DATE:"2026-11-14"};'
 async def main():

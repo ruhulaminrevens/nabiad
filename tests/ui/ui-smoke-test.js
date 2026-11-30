@@ -7,13 +7,13 @@
  * Fails on any page error, console error, or sideways page scroll.
  *
  *   npm i --no-save playwright && npx playwright install chromium   (once)
- *   node tools/ui-smoke-test.js [--quick] [--shots DIR]
+ *   node tests/ui/ui-smoke-test.js [--quick] [--shots DIR]
  */
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 
-const ROOT = path.resolve(__dirname, ".."), FIX = path.join(__dirname, "demo-fixtures");
+const ROOT = path.resolve(__dirname, "..", ".."), FIX = path.join(ROOT, "tests", "fixtures");
 const args = process.argv.slice(2);
 const QUICK = args.includes("--quick");
 const SHOTS = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;

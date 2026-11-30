@@ -1,5 +1,5 @@
 # Task repo-structure-r2 — Organize docs/
-- State: REVIEW
+- State: DONE (PR #180 merged 2026-11-30, squash 707ebf8)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Task branch / base SHA: claude/project-thread-830q95 / 35ba777 (after R1)

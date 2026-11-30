@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* Inventory order rate test — demo mode only, made-up data (tools/demo-fixtures).
+/* Inventory order rate test — demo mode only, made-up data (tests/fixtures).
  *
  * Checks that a user who can save an order can change the carton rate or the piece
  * rate of each line, that both stay in step, that a changed rate is highlighted and
  * can be reset to the standard rate, that the saved order keeps the line rate and
  * value, and that Boss (read-only) cannot edit rates.
  *
- *   node tools/inventory-rate-test.js
+ *   node tests/ui/inventory-rate-test.js
  */
 "use strict";
 const { chromium } = require("playwright");

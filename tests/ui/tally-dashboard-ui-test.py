@@ -1,4 +1,4 @@
-# Tally Dashboard full-path UI test: real tally.js against a mocked Supabase (v4 response shapes). Usage: python3 tools/tally-dashboard-ui-test.py <repo dir> <before|after>  (needs Playwright + Chrome and the private dev fixtures in /tmp/uitest)
+# Tally Dashboard full-path UI test: real tally.js against a mocked Supabase (v4 response shapes). Usage: python3 tests/ui/tally-dashboard-ui-test.py <repo dir> <before|after>  (needs Playwright + Chrome and the private dev fixtures in /tmp/uitest)
 import asyncio, subprocess, time, re, json, sys
 from playwright.async_api import async_playwright
 ROOT = sys.argv[1]; TAG = sys.argv[2]; FULL = TAG == "after"
