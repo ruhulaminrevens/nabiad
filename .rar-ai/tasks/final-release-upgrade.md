@@ -16,7 +16,7 @@
 - NOT RUN: authenticated browser test against production data; Windows Bridge tests (untouched).
 
 ## Not done, needs separate owner approval (DB or accounting scope)
-RLS initplan rewrite (see docs/PERF_PLAN.md), Day-close wizard, anomaly alerts, party aging, approval workflow, stuck-posting alert (Bridge), `anon` grant removal on `profiles`.
+RLS initplan rewrite (see docs/performance/PERF_PLAN.md), Day-close wizard, anomaly alerts, party aging, approval workflow, stuck-posting alert (Bridge), `anon` grant removal on `profiles`.
 
 ## v6.193 release (branch `claude/project-thread-830q95`, built on `ai/final-release-upgrade` f2983ef)
 - Owner request 2026-11-30 (project thread): final, complete release. Frontend, tests, CI, docs and release workflow only.

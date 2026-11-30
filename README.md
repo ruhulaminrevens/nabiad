@@ -117,7 +117,7 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 | Audit log | ✅ | — | ✅ |
 | Users, module access, backups, accounts, cheque books | ✅ | — | — |
 
-**Module access:** an Admin can give each user *Entry* and *Edit* rights per module (Cheque, Bank, Cash, Collection, Inventory). Details are in [docs/module-access.md](docs/module-access.md).
+**Module access:** an Admin can give each user *Entry* and *Edit* rights per module (Cheque, Bank, Cash, Collection, Inventory). Details are in [docs/guides/module-access.md](docs/guides/module-access.md).
 
 ---
 
@@ -146,13 +146,11 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 ├── manifest.json            PWA manifest + icons
 ├── history.enc              Old balance history (AES-GCM encrypted; key lives in the DB)
 ├── database/                migrations/ (schema*.sql) + migration-manifest.json (run order, status)
-├── UI_BUTTONS.md            Button roles: same purpose, same look, everywhere
-├── UI_TOKENS.md             Motion, focus, depth and dark-mode rules
 ├── scripts/                 check-version.py, check-backup-tables.py, check-perf-budget.py, backup/ (off-site)
 ├── tools/                   ui-smoke-test.js + demo-fixtures/, tally-bridge/ (Windows app), perf tools
 ├── CHANGELOG.md             Release notes per version (used by the release workflow)
 ├── vendor/                  supabase.js · xlsx · exceljs · html2canvas · ocr
-├── docs/                    module-access.md and README screenshots
+├── docs/                    guides/, design/ (UI_BUTTONS, UI_TOKENS), performance/, screenshots/; index in docs/README.md
 └── .github/workflows/       checks.yml · release.yml · offsite-backup.yml · offsite-storage-backup.yml · build-bridge-windows.yml
 ```
 
@@ -275,8 +273,8 @@ Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones 
 
 ## Design rules
 
-- **Buttons:** [UI_BUTTONS.md](UI_BUTTONS.md). A button with the same purpose looks the same on every page.
-- **Motion, focus and depth:** [UI_TOKENS.md](UI_TOKENS.md). Hover lift is 1 px, press scale is 0.97, the focus ring uses one glow token, and nothing animates longer than 0.2 s. Reduced-motion is respected, and dark mode raises depth with a faint accent tint.
+- **Buttons:** [UI_BUTTONS.md](docs/design/UI_BUTTONS.md). A button with the same purpose looks the same on every page.
+- **Motion, focus and depth:** [UI_TOKENS.md](docs/design/UI_TOKENS.md). Hover lift is 1 px, press scale is 0.97, the focus ring uses one glow token, and nothing animates longer than 0.2 s. Reduced-motion is respected, and dark mode raises depth with a faint accent tint.
 - **Language:** every label is written for both বাংলা and English with `bi(bn, en)`, so the English mode has no Bangla text.
 
 ---

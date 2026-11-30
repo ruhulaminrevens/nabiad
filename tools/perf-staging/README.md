@@ -9,4 +9,4 @@ bash grow.sh 1 1000000          # load; then 1000001 3000000 / 3000001 5000000 /
 python3 bench.py 1M             # single-user timings of the Tally RPCs -> bench_1M.json
 ./conc.sh postgres 10 40 1 name # pgbench: clients, seconds, bridge-like writer 0|1, label -> p50/p95/p99
 ```
-Results and thresholds: docs/PERF_PLAN.md and docs/perf/staging-2026-11-26.json. The functions in schema.sql are copies of the production RPC bodies with `my_role()` stubbed, minus the free-text pattern escaping.
+Results and thresholds: docs/performance/PERF_PLAN.md and docs/performance/staging-2026-11-26.json. The functions in schema.sql are copies of the production RPC bodies with `my_role()` stubbed, minus the free-text pattern escaping.

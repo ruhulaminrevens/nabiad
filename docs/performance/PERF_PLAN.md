@@ -98,7 +98,7 @@ After the Bridge 1.2.2 (bridge 0.3.2) full load: 302,654 non-cancelled vouchers 
 Rerun: `select company, count(*) filter (where abs((select sum((e->>'amount')::numeric) from jsonb_array_elements(entries) e))>=0.01) unbalanced from tally_vouchers where not deleted and not cancelled and jsonb_array_length(entries)>0 group by 1;` (read-only; or the Tally Dashboard > Reconciliation > Debit/credit check).
 
 ### Staging scale test (local PostgreSQL 16, synthetic data, no cloud cost)
-Environment: PostgreSQL 16.15, 2 vCPU, 8 GB RAM, shared_buffers 256 MB, synthetic rows (9 companies with production's shares, production's voucher-type mix, 2 entries per voucher for 92 %, 1.5 % shared GUIDs). Not Supabase compute: use for the shape of the curve. Production calibration: the same snapshot refresh took 6.6-37 s (median about 12 s) at 318k rows while the Bridge was loading. Raw data: `docs/perf/staging-2026-11-26.json`; scripts: `tools/perf-staging/`.
+Environment: PostgreSQL 16.15, 2 vCPU, 8 GB RAM, shared_buffers 256 MB, synthetic rows (9 companies with production's shares, production's voucher-type mix, 2 entries per voucher for 92 %, 1.5 % shared GUIDs). Not Supabase compute: use for the shape of the curve. Production calibration: the same snapshot refresh took 6.6-37 s (median about 12 s) at 318k rows while the Bridge was loading. Raw data: `docs/performance/staging-2026-11-26.json`; scripts: `tools/perf-staging/`.
 
 Single user, median of 2-3 runs (ms):
 
@@ -167,7 +167,7 @@ Measure first (`tools/perf-capture.js`, `pg_stat_statements`, `cron.job_run_deta
 
 ### Not done (and why)
 - `statement_timeout` for explorer RPCs: not applied; needs its own test so the Bridge's role is unaffected. Trigger in the table above.
-- Real signed-in browser numbers: need the owner's capture (`docs/PERF_MEASURE.md`, `tools/perf-capture.js`). Performance stabilization is **not** declared complete until those exist.
+- Real signed-in browser numbers: need the owner's capture (`docs/performance/PERF_MEASURE.md`, `tools/perf-capture.js`). Performance stabilization is **not** declared complete until those exist.
 - 24 h soak with the Bridge running at the same time as real users: not possible in the sandbox.
 
 ### Automated browser benchmark (`tools/perf-browser-bench.py`, run before each release; not in CI)
@@ -230,7 +230,7 @@ Note: the old recon_cash paging was not deterministic when rows tie (same date/t
 | Gate | Status |
 |---|---|
 | Both reconciliation timeouts fixed **in production** | **v4 APPLIED 2026-11-25 19:08 UTC (owner "Yes", Bridge idle per screenshot, fresh backup 20261125-1905).** Database side verified (below). **Still OPEN until the owner capture shows `tally_recon_cash` and `tally_balance_check` without suspected timeouts in the real UI** (a direct database result does not close a UI/RPC issue). |
-| Corrected authenticated browser capture | **Open.** Capture tool v2 is ready (`tools/perf-capture.js`, `docs/PERF_MEASURE.md`); the owner has not run it on production yet. |
+| Corrected authenticated browser capture | **Open.** Capture tool v2 is ready (`tools/perf-capture.js`, `docs/performance/PERF_MEASURE.md`); the owner has not run it on production yet. |
 | Performance targets verified on production | **Open** (depends on the capture). |
 | PWA update consistency | Mechanism verified, one hardening change made (below); consistency on production is confirmed by `NabiadPerf.versions()`, **open until the owner runs it**. |
 | Accounting validation | **Done** (below). |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Automated browser benchmark (demo data, no network, headless Chrome). NOT run in CI (needs Playwright + Chrome); run before a release:
     python3 tools/perf-browser-bench.py [--cpu 4] [--repeat 7]
-Measures page-switch time (hash change -> skeleton gone) per route, plus script-evaluation long tasks at start-up, prints p50/p95 and fails if a threshold from docs/PERF_PLAN.md is exceeded.
+Measures page-switch time (hash change -> skeleton gone) per route, plus script-evaluation long tasks at start-up, prints p50/p95 and fails if a threshold from docs/performance/PERF_PLAN.md is exceeded.
 Demo data exercises rendering and JS only; real latency (network, database) must be captured with tools/perf-capture.js on production."""
 import argparse, asyncio, json, pathlib, statistics, subprocess, sys, time
 from playwright.async_api import async_playwright
