@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.195
+
+**Collection Entry polish** (frontend only)
+
+- After you pick an Account, the box shows `CODE (HOLDER)`, e.g. `DBBL-017 (NABIAD DISTRIBUTION LTD)`. The saved account is still the plain code, so lists, chips and Tally mapping are unchanged.
+- The list toolbar (All / Pending / Approved / Cancelled, search, View / Export) stays on one line on wide screens, with a smaller search box.
+
+No database, schema or stored-data change.
+
 ## v6.194
 
 **Editable item rates on inventory orders** (frontend only)

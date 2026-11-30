@@ -32,3 +32,7 @@ RLS initplan rewrite (see docs/PERF_PLAN.md), Day-close wizard, anomaly alerts, 
 - Owner request 2026-11-30: users must be able to edit item rates per order (offer/standard/slab rates; ctn and pcs rate).
 - Frontend only: per-line carton + piece rate (pcs/ctn parsed from item name), custom-rate highlight and reset, rate editable by anyone allowed to save the order (Admin; Staff with Inventory Entry/Edit). Standard rates stay Admin-only. No schema change: `inv_orders.lines` already stores `{q, r}` per line and `inv_order_calc` computes value.
 - Evidence (2026-11-30, Chromium demo mode): `tools/inventory-rate-test.js` 27/27 PASS (staff 1366/390 px, boss read-only); `tools/ui-smoke-test.js` 576 page views, 0 problems; version and perf checks PASS.
+
+## v6.195 Collection Entry polish (branch `ai/final-release-upgrade`, merged main 1b25cc4)
+- Owner request 2026-11-30 (screenshots): account box shows `CODE (HOLDER)` after a pick, saved value stays the plain code; list toolbar on one line with a smaller search box. Frontend only; no schema, Supabase, Tally or Bridge change.
+- Evidence: Chromium demo mode, account label and saved plain code verified, toolbar single row at 1920/1600/1366 px, no page errors.
