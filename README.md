@@ -10,7 +10,7 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 
 [![Live](https://img.shields.io/badge/Live-app.nabiad.com-4f46e5?style=for-the-badge)](https://app.nabiad.com)
 &nbsp;
-![Version](https://img.shields.io/badge/version-6.193-0ea5e9?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-6.194-0ea5e9?style=for-the-badge)
 ![PWA](https://img.shields.io/badge/PWA-offline_ready-10b981?style=for-the-badge)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS_+_2FA-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)
 ![Language](https://img.shields.io/badge/বাংলা_|_English-toggle-f59e0b?style=for-the-badge)
@@ -285,6 +285,7 @@ Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones 
 
 | Version | What's new |
 |---|---|
+| **v6.194** | Inventory orders: per-line carton or piece rate (offer, slab, party rate), highlighted when it differs from the standard rate, editable by anyone who can save the order |
 | **v6.193** | *What's new* panel (once per release, Settings, Ctrl K, Shift N), version and offline status in Settings, automated UI smoke test in CI, automatic GitHub Releases |
 | **v6.192** | Skip-to-content, screen-reader announcements, `?` keyboard shortcut help |
 | **v6.180–v6.191** | Tally Dashboard v3, Distribution collection Tally posting pilot and status, collection table and register layout |

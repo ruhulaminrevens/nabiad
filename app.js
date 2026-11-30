@@ -1091,6 +1091,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.194", d: "2026-11-30", items: [
+    ["ইনভেন্টরি অর্ডারে প্রতিটি আইটেমের রেট বদলানো যায় (অফার / স্ল্যাব / পার্টি রেট) — কার্টন রেট বা পিস রেট, যেটা সুবিধা", "Inventory orders: change each item's rate per order (offer, slab or party rate) as a carton rate or a piece rate"],
+    ["স্ট্যান্ডার্ড রেট থেকে আলাদা রেট হলুদ দেখায়, ↺ চাপলে স্ট্যান্ডার্ড রেটে ফেরে", "A rate that differs from the standard rate is highlighted; ↺ puts the standard rate back"],
+    ["অর্ডার সেভ করার অধিকার যার আছে সে-ই রেট বদলাতে পারে; স্ট্যান্ডার্ড রেট বদলানো শুধু Admin-এর", "Anyone who can save the order can change its rates; only Admin changes the standard rates"]] },
   { v: "6.193", d: "2026-11-30", items: [
     ["নতুন \"কী নতুন\" প্যানেল: প্রতিটি রিলিজের পর একবার দেখায়, সেটিংস ও সার্চ থেকেও খোলা যায়", "New \"What's new\" panel: shown once after each release, also opens from Settings and search"],
     ["সেটিংসে অ্যাপ সংস্করণ, রিলিজ তারিখ ও সিস্টেম অবস্থা এক নজরে", "Settings shows the app version, release date and system status at a glance"],

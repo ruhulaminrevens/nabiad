@@ -239,6 +239,10 @@ const rmStockAt = (code, d) => { const r = rmLedgerRows(code, "", d); return r.c
 function rmPatch(d, code, r, x, m, removed = false) { INV.rmd = INV.rmd.filter(z => !(String(z.date).slice(0, 10) === d && z.product === code)); if (!removed) INV.rmd.push({ date: d, product: code, ready_bag: r, delivery_bag: x, remarks: m || null }); }
 
 /* ---------- shared UI pieces ---------- */
+/* v6.194: pieces per carton from the item name ("…-30p", "…-144p", "…-30p-(RED)"); 0 when unknown.
+   Tally sells per piece (e.g. Signal Plus Coil-30p · 64.17/pcs); Nabiad stores the carton rate. */
+const ivPcs = it => { const m = [...String(it?.name || "").matchAll(/(?:^|[-\s(])(\d{1,4})\s*p(?![a-z])/gi)]; const n = m.length ? +m[m.length - 1][1] : 0; return n > 1 ? n : 0; };
+const ivR2 = n => Math.round((+n || 0) * 100) / 100;
 const ivCan = () => ({ admin: S.me.role === "admin", entry: moduleCan("inventory", "entry"), edit: moduleCan("inventory", "edit"), write: moduleOpen("inventory") });
 const ivDl = (id, vals) => `<datalist id="${id}">${[...new Set(vals.filter(Boolean))].sort().map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
 const ivTile = (c, ic, lab, val, sub) => `<div class="kc iv-k magic-card" style="--kc:${c}"><span>${ico(ic)} ${lab}</span><div class="kv"><b class="num">${val}</b></div>${sub ? `<small class="mut">${sub}</small>` : ""}</div>`;
@@ -265,6 +269,11 @@ function ivOrderModal(ch, o, done) {
   const staffLock = !isNew && !C.admin && o.status === "cancel";
   const ro = !(isNew ? C.entry : C.edit) || staffLock || ivLocked(cur.date), used = Object.keys(cur.lines);
   const items = ivItemsFor(ch, used), rateOf = it => ch === "nir" ? it.rate_nir : it.rate_dist;
+  /* v6.194: the rate is editable per order line (offer / slab / party rate) by anyone who can save this order.
+     The standard rate stays in Items & rates; a changed line rate is highlighted and can be reset. */
+  const rCust = (it, r) => rateOf(it) != null && r !== "" && r != null && Math.abs(+r - +rateOf(it)) > 0.004;
+  const rTip = it => bi("কার্টন রেট", "Carton rate") + (rateOf(it) != null ? " · " + bi("স্ট্যান্ডার্ড", "standard") + " " + money(rateOf(it)) : "");
+  const rStd = (it, r) => rateOf(it) != null ? `${bi("স্ট্যা.", "Std")} ${money(rateOf(it))}${ro ? "" : ` <button type="button" class="rbk" data-rbk="${it.id}" ${rCust(it, r) ? "" : "hidden"} title="${bi("স্ট্যান্ডার্ড রেটে ফেরান", "Back to standard rate")}" aria-label="${bi("স্ট্যান্ডার্ড রেটে ফেরান", "Back to standard rate")}">↺</button>`}` : bi("রেট নেই", "no rate");
   const past = INV.orders.filter(x => x.ch === ch);
   const F2 = { q: "", only: !isNew }, invalid = new Set();
   const fld = (id, lab, val, type = "text", extra = "") => `<div><label class="f">${lab}</label><input class="in" id="io-${id}" type="${type}" value="${esc(val ?? "")}" ${ro ? "disabled" : ""} ${extra}></div>`;
@@ -276,6 +285,7 @@ function ivOrderModal(ch, o, done) {
     ${ivLockNote(cur.date)}${staffLock ? `<div class="alert am">${bi("Cancel হওয়া অর্ডার শুধু admin বদলাতে পারেন", "Only an admin can change a cancelled order")}</div>` : ""}
     <div class="iv-fg">${head2}${stSel}</div>
     <div class="iv-lh"><b>${bi("পণ্য ও পরিমাণ", "Items & quantity")}</b><input class="in sm" id="io-q" placeholder="${bi("আইটেম খুঁজুন…", "Find item…")}"><label class="iv-chk"><input type="checkbox" id="io-only" ${F2.only ? "checked" : ""}> ${bi("শুধু পরিমাণ দেওয়া", "Only filled")}</label></div>
+    <div class="iv-lnh" aria-hidden="true"><span>${bi("আইটেম", "Item")}</span><span>${bi("পরিমাণ (ctn)", "Qty (ctn)")}</span><span>${bi("কার্টন রেট", "Ctn rate")}</span><span>${bi("পিস রেট", "Pcs rate")}</span><span>${bi("মূল্য", "Value")}</span></div>
     <div class="iv-lines" id="io-lines"></div>
     <div class="iv-ltot" id="io-tot"></div>
     <div class="iv-fg two">${fld("free", bi("ফ্রি / অফার", "Free / offer"), cur.free)}${fld("remarks", bi("মন্তব্য", "Remarks"), cur.remarks)}</div>
@@ -289,8 +299,12 @@ function ivOrderModal(ch, o, done) {
     const tot = () => { let q = 0, val = 0; Object.values(cur.lines).forEach(l => { q += +l.q || 0; val += (+l.q || 0) * (+l.r || 0); }); $("#io-tot", root).innerHTML = `<span>${bi("মোট পরিমাণ", "Total qty")} <b class="num">${ivQ(q)}</b></span><span>${bi("মোট মূল্য", "Total value")} <b class="num">৳ ${money(Math.round(val * 100) / 100)}</b></span>`; };
     const lines = () => {
       const q = ivSearch(F2.q), vis = items.filter(it => (!q || ivSearch(it.name).includes(q)) && (q || !F2.only || +cur.lines[it.id]?.q));
-      $("#io-lines", root).innerHTML = vis.length ? vis.map(it => { const l = lineVal(String(it.id)); return `<div class="iv-ln ${+l.q ? "has" : ""}" data-id="${it.id}"><span class="nm">${esc(it.name)}${it.active === false ? ` <i class="tag">${bi("নিষ্ক্রিয়", "inactive")}</i>` : ""}<small class="mut">${esc(it.unit || "ctn")}</small></span><input class="in num q" type="number" min="0" step="any" inputmode="decimal" value="${+l.q || ""}" placeholder="0" ${ro ? "disabled" : ""} aria-label="${esc(it.name)} qty"><input class="in num r" type="number" min="0" step="any" inputmode="decimal" value="${l.r ?? ""}" ${ro || !C.admin ? "disabled" : ""} title="${bi("রেট", "Rate")}" aria-label="${esc(it.name)} rate"><b class="num v">${+l.q ? money0(l.q * l.r) : ""}</b></div>`; }).join("") : `<div class="mut c" style="padding:14px">${bi("কোনো আইটেম নেই", "No items")}</div>`;
-      $$(".iv-ln", root).forEach(row => { const id = row.dataset.id, qi = $(".q", row), ri = $(".r", row);
+      $("#io-lines", root).innerHTML = vis.length ? vis.map(it => { const l = lineVal(String(it.id)); return `<div class="iv-ln ${+l.q ? "has" : ""}" data-id="${it.id}"><span class="nm">${esc(it.name)}${it.active === false ? ` <i class="tag">${bi("নিষ্ক্রিয়", "inactive")}</i>` : ""}<small class="mut">${esc(it.unit || "ctn")}</small></span><input class="in num q" type="number" min="0" step="any" inputmode="decimal" value="${+l.q || ""}" placeholder="0" ${ro ? "disabled" : ""} aria-label="${esc(it.name)} qty"><span class="rw rc"><input class="in num r${rCust(it, l.r) ? " cust" : ""}" type="number" min="0" step="any" inputmode="decimal" value="${l.r ?? ""}" ${ro ? "disabled" : ""} title="${esc(rTip(it))}" aria-label="${esc(it.name)} ${bi("কার্টন রেট", "carton rate")}"><small class="rs">${rStd(it, l.r)}</small></span><span class="rw rp">${ivPcs(it) ? `<input class="in num pr" type="number" min="0" step="any" inputmode="decimal" value="${l.r !== "" && l.r != null ? ivR2(l.r / ivPcs(it)) : ""}" ${ro ? "disabled" : ""} title="${bi(`পিস রেট (${ivPcs(it)} পিস/কার্টন)`, `Piece rate (${ivPcs(it)} pcs/ctn)`)}" aria-label="${esc(it.name)} ${bi("পিস রেট", "piece rate")}"><small class="rs">${ivPcs(it)} ${bi("পিস/কার্টন", "pcs/ctn")}</small>` : `<span class="mut xs c">—</span>`}</span><b class="num v">${+l.q ? money0(l.q * l.r) : ""}</b></div>`; }).join("") : `<div class="mut c" style="padding:14px">${bi("কোনো আইটেম নেই", "No items")}</div>`;
+      $$(".iv-ln", root).forEach(row => { const id = row.dataset.id, qi = $(".q", row), ri = $(".r", row), pi = $(".pr", row), it = INV.byId[id], pc = ivPcs(it);
+        const mark = () => { const c = rCust(it, ri.value); ri.classList.toggle("cust", c); const b = $("[data-rbk]", row); if (b) b.hidden = !c; };
+        if (pi) { pi.oninput = () => { ri.value = pi.value === "" ? "" : ivR2(num(pi.value) * pc); mark(); upd(); }; ri.addEventListener("input", () => { pi.value = ri.value === "" ? "" : ivR2(num(ri.value) / pc); }); }
+        ri.addEventListener("input", mark);
+        const rb = $("[data-rbk]", row); if (rb) rb.onclick = () => { const sr = rateOf(it); ri.value = sr ?? ""; if (pi) pi.value = sr != null ? ivR2(sr / pc) : ""; mark(); upd(); ri.focus(); };
         const upd = () => { drafts.set(id, { q: qi.value, r: ri.value });
           const qv = num(qi.value), rv = num(ri.value), valid = qi.validity.valid && ri.validity.valid && (qv <= 0 || ri.value !== "");
           if (valid) invalid.delete(id); else invalid.add(id);
@@ -574,7 +588,7 @@ function ivEntry(box, ch, changed) {
   const lines = () => Object.fromEntries(cart.map(l => [String(l.id), { q: l.q, r: l.r }]));
   function drawCart() {
     const e = $b("cart"); if (!e) return; const tq = ivSum(cart, l => l.q), tv = ivSum(cart, l => l.q * l.r);
-    e.innerHTML = cart.length ? `<div class="iv-cl">${cart.map((l, i) => `<div class="iv-cr"><span class="nm">${esc(ivItemName(l.id))}</span><input class="in num" data-cq="${i}" value="${l.q}" inputmode="decimal" aria-label="qty"><span class="rt">× ${C.admin ? `<input class="in num" data-cr="${i}" value="${l.r}" inputmode="decimal" aria-label="rate">` : money(l.r)}</span><b class="num">${money0(l.q * l.r)}</b><button class="btn sm" data-cx="${i}" title="${bi("বাদ দিন", "Remove")}">${ico("x")}</button></div>`).join("")}</div><div class="iv-ltot"><span>${cart.length} ${bi("আইটেম", "items")}</span><span>${bi("মোট", "Total")} <b class="num">${ivQ(tq)}</b> ctn</span><span>৳ <b class="num">${money(Math.round(tv * 100) / 100)}</b></span></div>`
+    e.innerHTML = cart.length ? `<div class="iv-cl">${cart.map((l, i) => `<div class="iv-cr"><span class="nm">${esc(ivItemName(l.id))}</span><input class="in num" data-cq="${i}" value="${l.q}" inputmode="decimal" aria-label="qty"><span class="rt">× ${C.write ? `<input class="in num" data-cr="${i}" value="${l.r}" inputmode="decimal" aria-label="${bi("কার্টন রেট", "carton rate")}" title="${bi("কার্টন রেট — অফার/স্ল্যাব/পার্টি রেট দিতে বদলান", "Carton rate — change it for an offer, slab or party rate")}">` : money(l.r)}</span><b class="num">${money0(l.q * l.r)}</b><button class="btn sm" data-cx="${i}" title="${bi("বাদ দিন", "Remove")}">${ico("x")}</button></div>`).join("")}</div><div class="iv-ltot"><span>${cart.length} ${bi("আইটেম", "items")}</span><span>${bi("মোট", "Total")} <b class="num">${ivQ(tq)}</b> ctn</span><span>৳ <b class="num">${money(Math.round(tv * 100) / 100)}</b></span></div>`
       : "";
     $$("[data-cq]", e).forEach(x => x.onchange = () => { const n = evalAmt(x.value); if (isNaN(n) || n <= 0) cart.splice(+x.dataset.cq, 1); else cart[+x.dataset.cq].q = n; drawCart(); });
     $$("[data-cr]", e).forEach(x => x.onchange = () => { const n = evalAmt(x.value); if (!isNaN(n) && n >= 0) cart[+x.dataset.cr].r = n; drawCart(); });

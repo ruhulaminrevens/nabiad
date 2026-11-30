@@ -19,7 +19,7 @@ const QUICK = args.includes("--quick");
 const SHOTS = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
 const DEMO_CONFIG = 'window.NABIAD_CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", START_DATE: "2026-11-14", PENDING_ALERT_DAYS: 3, CLOSING_REMIND_HOUR: 17, SKIP_FRIDAY: true };';
 const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".jpg": "image/jpeg", ".wasm": "application/wasm" };
-const IGNORE = [/\/dev\/(dist_parties|inv\/)/, /fonts\.g/, /favicon/, /ERR_FAILED/, /ERR_INTERNET_DISCONNECTED/];
+const IGNORE = [/\/dev\/dist_parties/, /fonts\.g/, /favicon/, /ERR_FAILED/, /ERR_INTERNET_DISCONNECTED/];
 
 function serve() {
   const srv = http.createServer((req, res) => {
@@ -73,7 +73,8 @@ async function combo(browser, base, role, width, theme, lang) {
   return { keys, problems };
 }
 
-(async () => {
+module.exports = { serve };
+if (require.main === module) (async () => {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`;
   const browser = await chromium.launch();
   const roles = QUICK ? ["admin"] : ["admin", "staff", "boss"], themes = QUICK ? ["light"] : ["light", "dark"];

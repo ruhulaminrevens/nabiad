@@ -1,0 +1,119 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "name": "Sample Coil-30p",
+   "grp": "coil",
+   "unit": "ctn",
+   "rate_nir": 1800,
+   "rate_dist": 1925,
+   "in_nir": true,
+   "in_dist": true,
+   "sort": 1,
+   "active": true
+  },
+  {
+   "id": 2,
+   "name": "Sample Jumbo Coil-60p-(RED)",
+   "grp": "coil",
+   "unit": "ctn",
+   "rate_nir": 2000,
+   "rate_dist": 2050,
+   "in_nir": true,
+   "in_dist": true,
+   "sort": 2,
+   "active": true
+  },
+  {
+   "id": 3,
+   "name": "Sample Wash Powder-500g-48p",
+   "grp": "detergent",
+   "unit": "ctn",
+   "rate_nir": 2300,
+   "rate_dist": 2352,
+   "in_nir": false,
+   "in_dist": true,
+   "sort": 3,
+   "active": true
+  },
+  {
+   "id": 4,
+   "name": "Sample Tiles Cleaner-1000ml-12p",
+   "grp": "cleaner",
+   "unit": "ctn",
+   "rate_nir": null,
+   "rate_dist": 756,
+   "in_nir": false,
+   "in_dist": true,
+   "sort": 4,
+   "active": true
+  },
+  {
+   "id": 5,
+   "name": "Sample Gift Box",
+   "grp": "other",
+   "unit": "ctn",
+   "rate_nir": null,
+   "rate_dist": 500,
+   "in_nir": false,
+   "in_dist": true,
+   "sort": 5,
+   "active": true
+  }
+ ],
+ "orders": [
+  {
+   "ch": "dist",
+   "date": "2026-11-28",
+   "party": "Sample Store-Tongi",
+   "location": "Gazipur",
+   "asm": "Sample-ASM",
+   "transport": "Own-Trans",
+   "lines": {
+    "1": {
+     "q": 10,
+     "r": 1925
+    },
+    "2": {
+     "q": 5,
+     "r": 1980
+    }
+   },
+   "status": "pending",
+   "delivery_date": null,
+   "free": "",
+   "remarks": ""
+  },
+  {
+   "ch": "dist",
+   "date": "2026-11-20",
+   "party": "Sample Traders-Mawna",
+   "location": "Gazipur",
+   "asm": "Sample-ASM",
+   "transport": "Own-Trans",
+   "lines": {
+    "3": {
+     "q": 2,
+     "r": 2352
+    }
+   },
+   "status": "ok",
+   "delivery_date": "2026-11-21",
+   "free": "",
+   "remarks": ""
+  }
+ ],
+ "demand": [],
+ "rmp": [
+  {
+   "code": "tamarind",
+   "name": "Tamarind Powder",
+   "bag_kg": 50,
+   "opening_date": "2026-09-30",
+   "opening_bag": 0,
+   "sort": 1,
+   "active": true
+  }
+ ],
+ "rmd": []
+}
