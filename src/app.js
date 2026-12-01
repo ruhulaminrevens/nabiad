@@ -351,7 +351,7 @@ async function fetchAll(table, order = "id", columns = "*") {
   for (let from = step; ; from += step) { const { data, error } = await mk(from); if (error) throw error; out = out.concat(data); if (data.length < step) break; }
   return out;
 }
-/* v6.210: pages of a filtered query with a full, unique order. The first page carries the exact count; the remaining pages are requested
+/* v6.211: pages of a filtered query with a full, unique order. The first page carries the exact count; the remaining pages are requested
    together (2 round trips instead of one per 1,000 rows). If rows were added after the count, the tail is read page by page as before. */
 async function fetchPaged(build, step = 1000) {
   const first = await build(true).range(0, step - 1); if (first.error) throw first.error;
@@ -503,7 +503,7 @@ const DemoAPI = {
     S.demoAccounts = await (await fetch("dev/accounts.json")).json();
     if (!demoStore.accounts) demoStore.accounts = S.demoAccounts;
   },
-  save() { localStorage.setItem(DEMO_KEY, JSON.stringify(demoStore)); },
+  save() { if (S.viewAs) throw viewAsDenied(); localStorage.setItem(DEMO_KEY, JSON.stringify(demoStore)); },
   async session() {
     const s = sessionStorage.getItem("nabiad_demo_user");
     if (!s) return null;
@@ -579,10 +579,10 @@ const API = DEMO ? DemoAPI : SbAPI;
 const CACHE_KEY = "nabiad_cache_v2";
 /* v6.176: the offline cache is written once, shortly after the last change (it used to re-read and re-serialise every cheque on every change), and always before the page is hidden or closed. */
 let saveT = 0;
-function saveCache() { if (DEMO) return; clearTimeout(saveT); saveT = setTimeout(saveCacheNow, 400); }
+function saveCache() { if (DEMO || S.viewAs) return; clearTimeout(saveT); saveT = setTimeout(saveCacheNow, 400); }
 function flushCache() { if (saveT) { clearTimeout(saveT); saveCacheNow(); } }
 window.addEventListener("pagehide", flushCache); document.addEventListener("visibilitychange", () => { if (document.hidden) flushCache(); });
-function saveCacheNow() { saveT = 0; if (DEMO || !S.me) return; try { const old = readCache() || {}; localStorage.setItem(CACHE_KEY, JSON.stringify({ u: S.me?.id, me: S.me, t: Date.now(), accounts: S.accounts, books: S.books, marks: S.marks, cheques: S.cheques.filter(c => !c.pending), reminders: S.reminders, lastBal: S.lastBal, lastCash: S.lastCash, snap: S.snap || (old.u === S.me?.id ? old.snap : null) }));
+function saveCacheNow() { saveT = 0; if (DEMO || !S.me || S.viewAs) return;   /* v6.210: never cache a "view as user" preview as this device's user */ try { const old = readCache() || {}; localStorage.setItem(CACHE_KEY, JSON.stringify({ u: S.me?.id, me: S.me, t: Date.now(), accounts: S.accounts, books: S.books, marks: S.marks, cheques: S.cheques.filter(c => !c.pending), reminders: S.reminders, lastBal: S.lastBal, lastCash: S.lastCash, snap: S.snap || (old.u === S.me?.id ? old.snap : null) }));
   window.dispatchEvent(new Event("pwa-state"));
 } catch { } }
 function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch { return null; } }
@@ -593,7 +593,7 @@ const OB_KEY = "nabiad_outbox_v1", DEAD_KEY = "nabiad_outbox_dead_v1";
 const Outbox = {
   list() { try { return JSON.parse(localStorage.getItem(OB_KEY) || "[]"); } catch { return []; } },
   save(a) { localStorage.setItem(OB_KEY, JSON.stringify(a)); syncBadge(); },
-  add(kind, payload) { const a = this.list(); a.push({ k: kind, p: payload, at: Date.now(), u: S.me?.id }); this.save(a); },
+  add(kind, payload) { if (S.viewAs) throw viewAsDenied(); const a = this.list(); a.push({ k: kind, p: payload, at: Date.now(), u: S.me?.id }); this.save(a); },
   has(chequeId) { return this.list().some(x => x.k === "cheque" && x.p.id === chequeId); },
   count() { return this.list().length; },
   /* dead-letter: entries the server refused are parked here (never silently dropped) until a person retries or discards them */
@@ -605,7 +605,7 @@ const Outbox = {
   discard(i) { const d = this.dead(); d.splice(i, 1); this.saveDead(d); },
   busy: false,
   async flush() {
-    if (DEMO || this.busy || !navigator.onLine || !sb) return;
+    if (DEMO || S.viewAs || this.busy || !navigator.onLine || !sb) return;
     let a = this.list(); if (!a.length) return syncBadge();
     this.busy = true; syncBadge(); let done = 0, dropped = [];
     try { await sb.auth.getSession(); } catch { }
@@ -918,7 +918,7 @@ function shell() {
       <nav class="nav">${nav}</nav>
       ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}
       <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
-    <div class="mainwrap">
+    <div class="mainwrap">${S.viewAs ? viewAsBar() : ""}
       <header class="topbar"><div class="tb-brand"><div class="logo" style="width:30px;height:30px"><img src="assets/icons/icon.svg" alt="Nabiad"></div>NABIAD</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs">${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
         <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
@@ -936,8 +936,8 @@ function shell() {
       card.style.setProperty("--magic-y", `${event.clientY - top}px`);
     });
   }
-  const lo = async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };
-  $("#logout").onclick = lo;
+  const lo = S.viewAs ? () => viewAsEnd() : async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };   /* v6.210: in a preview, "log out" ends the preview */
+  $("#logout").onclick = lo; $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
   { let m = false; try { m = localStorage.getItem("nabiad_side") === "min"; } catch { } sideMin(m, false); }
@@ -1106,6 +1106,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.210", d: "2026-12-01", items: [
+    ["Admin → Users: \"ইউজার হিসেবে দেখুন\" — কোনো Staff বা Boss অ্যাপ কেমন দেখেন তা শুধু-দেখার প্রিভিউতে দেখুন; কিছু সেভ হয় না, শুরু ও শেষ অডিট লগে লেখা থাকে", "Admin → Users: \"View as user\" shows the app the way a Staff or Boss user sees it, as a read-only preview; nothing is saved, and the start and end are written to the audit log"]] },
   { v: "6.196", d: "2026-11-30", items: [
     ["কালেকশন তালিকার সার্চ বক্স আবার বড়; প্যানেলের প্রস্থ অনুযায়ী ট্যাব, সার্চ ও View / Export নিজে সাজে", "Collection list search box is wider again; tabs, search and View / Export adapt to the panel width"]] },
   { v: "6.195", d: "2026-11-30", items: [
@@ -3910,11 +3912,12 @@ async function vAdmin(v) {
         <div class="row" style="gap:6px;margin-bottom:12px"><span class="pill">${esc(u.role)}</span><span class="tag ${u.active ? "ok" : "off"}">${u.active ? (LANG === "en" ? "Active" : "সক্রিয়") : (LANG === "en" ? "Inactive" : "নিষ্ক্রিয়")}</span>${secM[u.id]?.has_2fa ? `<span class="tag ok" title="2FA">${ico("lock")} 2FA</span>` : ""}${secM[u.id]?.sessions ? `<span class="tag" title="${LANG === "en" ? "Signed-in devices" : "লগইন ডিভাইস"}">${ico("phone")} ${secM[u.id].sessions}</span>` : ""}${u.role === "staff" ? `<span class="tag ${u.edit_days ? "ok" : "off"}" title="${LANG === "en" ? "Edit window for own entries" : "নিজের এন্ট্রি এডিটের সময়"}">✎ ${u.edit_days ? u.edit_days + (LANG === "en" ? " day" : " দিন") : (LANG === "en" ? "Edit off" : "এডিট বন্ধ")}</span>` : ""}${u.id === S.me.id ? `<span class="mut xs">${LANG === "en" ? "This is you" : "এটা আপনি"}</span>` : ""}</div>
         <div class="adm-user-access mut sm">${u.role === "admin" ? bi("পূর্ণ অ্যাডমিন অ্যাক্সেস", "Full Admin access") : u.module_access == null ? bi("রোলের ডিফল্ট", "Role defaults") :
           MODULE_ACCESS.filter(([key]) => u.module_access[key]?.entry || u.module_access[key]?.edit).map(([key,bn,en]) => esc(bi(bn,en) + " · " + [u.module_access[key].entry && bi("এন্ট্রি","Entry"),u.module_access[key].edit && bi("এডিট","Edit")].filter(Boolean).join(" + "))).join("<br>") || bi("এন্ট্রি ও এডিট বন্ধ", "Entry and edit disabled")}</div>
-        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${LANG === "en" ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${LANG === "en" ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${LANG === "en" ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}</div></div>`).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
+        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${LANG === "en" ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${LANG === "en" ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${LANG === "en" ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
         $$("[data-ed]", out).forEach(b => b.onclick = () => editUserModal(us.find(u => u.id === b.dataset.ed), refresh));
         $$("[data-sc]", out).forEach(b => b.onclick = () => userSecModal(us.find(u => u.id === b.dataset.sc), refresh));
         $$("[data-pw]", out).forEach(b => b.onclick = () => resetPwModal(us.find(u => u.id === b.dataset.pw)));
         $$("[data-ma]", out).forEach(b => b.onclick = () => moduleAccessModal(us.find(u => u.id === b.dataset.ma), refresh));
+        $$("[data-va]", out).forEach(b => b.onclick = () => viewAsStart(us.find(u => u.id === b.dataset.va)));
       };
       for (const [id,key] of [["u-find","q"],["u-role","role"],["u-state","status"]]) {
         const el = $("#" + id, out); el.value = F[key]; el.oninput = () => { F[key] = el.value; list(); };
@@ -4891,7 +4894,9 @@ function lockInit() {
 }
 function lockOff() { lockOn = false; lastAct = Date.now(); try { localStorage.removeItem(LOCKED_KEY); } catch { } delete document.documentElement.dataset.lock; $("#lockroot")?.remove(); }
 function lockNow() {
-  if (!S.me || lockOn) return; lockOn = true; try { localStorage.setItem(LOCKED_KEY, "1"); } catch { }
+  if (!S.me || lockOn) return;
+  if (S.viewAs) { try { localStorage.setItem(LOCKED_KEY, "1"); } catch { } return viewAsEnd("lock"); }   /* v6.210: end the preview first, then lock as the Admin */
+  lockOn = true; try { localStorage.setItem(LOCKED_KEY, "1"); } catch { }
   document.documentElement.dataset.lock = "1"; $("#modal-root").innerHTML = "";
   const en = LANG === "en"; let el = $("#lockroot"); if (!el) { el = document.createElement("div"); el.id = "lockroot"; document.body.appendChild(el); }
   el.innerHTML = `<div class="lkc card"><div style="display:grid;place-items:center">${avaEl(S.me.id, S.me.name, S.me.email, "xl")}</div><h2>🔒 ${en ? "Locked" : "লক করা আছে"}</h2><div class="mut sm">${esc(S.me.name || "")} · ${esc(S.me.email || "")}</div>

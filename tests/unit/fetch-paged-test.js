@@ -1,4 +1,4 @@
-/* fetchPaged (src/app.js, v6.210): same rows in the same order as the old one-page-at-a-time loop, fewer round trips.
+/* fetchPaged (src/app.js, v6.211): same rows in the same order as the old one-page-at-a-time loop, fewer round trips.
  * No browser, no network: the function is taken from src/app.js and run against an in-memory stand-in for the Supabase query builder
  * with 50 ms per request.  node tests/unit/fetch-paged-test.js */
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");

@@ -3,12 +3,24 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.210
+## v6.211
 
 **Balance history loads in two round trips instead of one per 1,000 rows** (performance)
 
 - The Dashboard trend (45 days), Cash pages, Bank reports and the 90-day history read the `balances` table in pages of 1,000 rows. These pages were requested one after another; they are now requested together after the first one. The whole history (about 13,000 rows) takes 2 round trips instead of 14; the Dashboard's 45 days take 2 instead of 3. Each round trip to the database (Tokyo) costs the full distance from Bangladesh.
 - Same rows in the same order (test `tests/unit/fetch-paged-test.js` compares with the old loop). Rows saved while the pages load are still read.
+
+## v6.210
+
+**Admin can view the app as a selected user** (read-only preview)
+
+- Admin Panel → Users: new "View as user" button on every Staff and Boss card. The app then shows that user's role and module access: the same menus, pages and buttons. An amber bar at the top says whose view it is, with "Exit preview".
+- Read-only: while the preview is on, every save, edit, delete, approval, upload and password or 2FA change is refused in the browser. The Admin stays signed in as themself, so the database still checks every request as the Admin.
+- Audit: a preview starts only after the database has written `view_as_start` to the audit log under the Admin's name; `view_as_end` is written when it ends. Reloading the page, logging out or the auto-lock ends the preview.
+- Data is loaded with the Admin's account, so a few lists (such as reminders) can show more than the user sees. The bar and the start dialog say so.
+- New database step `database/migrations/schema_view_as_audit.sql` (one function, `admin_log_view_as`). Until it is applied the button explains that and no preview starts.
+
+No change to 2FA, posted-collection rules or Tally posting.
 
 ## v6.209
 

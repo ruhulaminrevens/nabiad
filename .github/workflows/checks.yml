@@ -66,5 +66,7 @@ jobs:
         run: node tests/ui/collection-delete-guard-test.js
       - name: Collection edit guard test (mocked Supabase, fails closed)
         run: node tests/ui/collection-edit-guard-test.js
+      - name: Admin "view as user" test (demo mode, read-only, audit-logged)
+        run: node tests/ui/view-as-test.js
       - name: Collection Tally cancel status test (mocked Supabase)
         run: node tests/ui/collection-tally-cancel-status-test.js
