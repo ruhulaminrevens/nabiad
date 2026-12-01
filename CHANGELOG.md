@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.213
+
+**The app measures its own speed** (performance; owner's choice "Auto measure in app")
+
+- For every page you open, the app notes how long it took until the page showed its content, and once per load how long start-up took. Every few pages it sends these numbers to the database, where only the Admin can read them (`select * from perf_summary(7);`).
+- Only the page name, the time in milliseconds, how many database requests it made, desktop or mobile, and the network type are sent. No amounts, party names, record ids or passwords. Nothing is sent in demo mode, offline, or while the Admin uses "View as user".
+- New database step `database/migrations/schema_perf_samples.sql` (one new table, kept 90 days). Until it is applied the app tries once, then stops sending; nothing else changes.
+
 ## v6.212
 
 **Sales team groundwork: levels, managers and team scope in "View as user"** (phase 1 of the SM / ASM / RSM roles)

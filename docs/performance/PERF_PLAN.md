@@ -329,3 +329,6 @@ Not planned: dropping the 9 unused indexes (largest is 2.3 MB on `tally_vouchers
 ### P1 result and P3 (2026-12-01 evening)
 - P1 applied 13:24 UTC (backup #33). cron: snapshot 13:30 full 20.7 s, then 13:40 0.085 s and 13:50 0.044 s (skipped); recon 13:35 full 16.3 s. The 24-hour acceptance read is still due.
 - P3 (v6.211): `fetchPaged` in `src/app.js` reads `balances` ranges with the exact count on the first page and the other pages together. Round trips (test with a 50 ms stand-in): 2,400 rows 3 → 2, 13,327 rows 14 → 2; under 1,000 rows unchanged (1). Rows are identical to the old loop. Production page time is still to be confirmed with the owner's capture.
+
+### P2 replaced: the app measures itself (v6.213, owner's choice 2026-12-01)
+The owner chose "Auto measure in app" instead of the console capture. Each page change records the time until the page shows content (no skeleton, next paint), first visit or repeat, database request count, device class and network type, plus the start-up time once per load (skipped when the user typed before the first page, i.e. login or 2FA). Batches go to `perf_samples` (insert own rows, Admin read, 90-day prune; `schema_perf_samples.sql`). Read: `select * from perf_summary(7);`. Acceptance per page stays: cached ≤ 200 ms, network ≤ 1.5 s (p95). `tools/perf-capture.js` remains for detailed one-off investigations.
