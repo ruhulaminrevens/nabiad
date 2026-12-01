@@ -13,3 +13,9 @@ Record only approved durable decisions. Include date UTC, ID, decision, rational
 - Load-order rules: `audit.js` loads right after app.js (audit labels must be added before collection.js and inv.js, which inv.js overrides); `cash.js` must load before `cashbook.js` (reads CASH while loading).
 - Cost: each split added about 1 KB gzipped in total and one request (cached by the service worker).
 - Owner: Ruhul. Evidence: owner's choice "Stop R6 here" on a decision card in the project thread, 2026-12-01 03:28 UTC.
+
+## 2026-12-01 · D-REPO-03 · R7 cancelled: the Tally Bridge stays in tools/tally-bridge
+- Decision: Ruhul chose to keep `tools/tally-bridge/` where it is. R7 (moving the Bridge folder) is cancelled, not deferred.
+- Why: source-mode Bridge installs update themselves from `raw.githubusercontent.com/ruhulaminrevens/nabiad/main/tools/tally-bridge/` (`updater.py` SUBDIR); `.github/workflows/build-bridge-windows.yml` and the CI Bridge unittest also use the path. Moving it would silently stop updates on any source-mode install until a dual-path Bridge release was installed on the Tally PC, for a cosmetic gain only.
+- Rule: do not rename or move `tools/tally-bridge/`, `update_manifest.json` or the files it lists. If a move is ever wanted, it needs a Bridge release that reads both paths, confirmed installed on every Bridge PC, before the folder moves.
+- Owner: Ruhul. Evidence: owner's choice "Keep it where it is" on a decision card in the project thread, 2026-12-01 03:30 UTC.
