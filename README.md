@@ -140,6 +140,7 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 │   ├── i18n.js              বাংলা → English dictionary and live translator
 │   ├── cheque-verification.js  Bank statement verification
 │   ├── app.js               Data layer, router, dashboard, cheque, bank entry, admin pages
+│   ├── audit.js             Audit log, Audit & Security page (backup, restore, sessions)
 │   ├── collection.js        Distribution Collection + shared A4 report-sheet helpers
 │   ├── cash.js              Cash daily record, summary, reports, Cash Register + Tally cash vouchers
 │   ├── reports.js           Bank and Cheque report page with its interactive dashboards

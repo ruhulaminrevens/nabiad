@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.202
+
+**Audit and Security code split out of `app.js`** (code organization, no visible change)
+
+- The audit log, the Audit & Security page with its Backup and Security tabs, backup restore, sessions and their API calls move unchanged from `src/app.js` into the new `src/audit.js`, loaded right after `app.js`. `app.js` shrinks by 592 lines.
+- Permission checks are unchanged, and the database still enforces them.
+- The service worker caches the new file for offline use; the performance budget covers it.
+
+No database, schema, Tally posting or stored-data change.
+
 ## v6.201
 
 **Bank and Cheque report code split out of `app.js`** (code organization, no visible change)
