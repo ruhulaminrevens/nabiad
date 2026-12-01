@@ -1106,6 +1106,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.212", d: "2026-12-01", items: [
+    ["সেলস টিম: ASM তালিকায় প্রত্যেকের লেভেল (SM / ASM / RSM) ও ম্যানেজার; Admin → Users-এ লগইনকে সেলস পার্সনের সাথে যুক্ত করুন; \"ইউজার হিসেবে দেখুন\" তখন শুধু তার টিমের পার্টি ও কালেকশন দেখায়", "Sales team: each person in the ASM list gets a level (SM / ASM / RSM) and a manager; link a login to a sales person in Admin → Users; \"View as user\" then shows only that team's parties and collections"]] },
   { v: "6.210", d: "2026-12-01", items: [
     ["Admin → Users: \"ইউজার হিসেবে দেখুন\" — কোনো Staff বা Boss অ্যাপ কেমন দেখেন তা শুধু-দেখার প্রিভিউতে দেখুন; কিছু সেভ হয় না, শুরু ও শেষ অডিট লগে লেখা থাকে", "Admin → Users: \"View as user\" shows the app the way a Staff or Boss user sees it, as a read-only preview; nothing is saved, and the start and end are written to the audit log"]] },
   { v: "6.196", d: "2026-11-30", items: [
@@ -3890,13 +3892,15 @@ async function vAdmin(v) {
       $("#ac-add", out).onclick = () => accountModal(null, refresh); list();
     } else if (tab === "usr") {
       out.innerHTML = `<div class="card empty">লোড হচ্ছে…</div>`;
-      let us, secM = {};
+      let us, secM = {}, team = [];
       try {
-        const [users, security] = await Promise.all([API.users(), API.userSec().catch(() => [])]);
+        const [users, security, asms] = await Promise.all([API.users(), API.userSec().catch(() => []), API.asms().catch(() => [])]);
         if (!out.isConnected) return;
-        us = users; security.forEach(x => secM[x.user_id] = x);
+        us = users; team = asms; security.forEach(x => secM[x.user_id] = x);
       } catch (e) { if (out.isConnected) out.innerHTML = `<div class="alert rd">${esc(e.message)}</div>`; return; }
       const accessReady = DEMO || us.some(u => Object.hasOwn(u, "module_access"));
+      const salesReady = DEMO || us.some(u => Object.hasOwn(u, "sales_person_id"));   /* v6.212: schema_sales_scope.sql applied */
+      const salesOf = u => team.find(a => a.id === u.sales_person_id);
       const F = userFilters;
       out.innerHTML = metrics([[bi("ব্যবহারকারী", "Users"), us.length], [bi("সক্রিয়", "Active"), us.filter(u => u.active).length], [bi("কাস্টম অ্যাক্সেস", "Custom access"), us.filter(u => u.role !== "admin" && u.module_access != null).length]]) +
         `<div class="card adm-tools"><div class="adm-toolbar">${searchBox("u-find", bi("নাম বা ইমেইল", "Name or email"))}<button class="btn pri" id="u-new">${ico("plus")}<span>${bi("নতুন ব্যবহারকারী", "New user")}</span></button></div>
@@ -3912,12 +3916,14 @@ async function vAdmin(v) {
         <div class="row" style="gap:6px;margin-bottom:12px"><span class="pill">${esc(u.role)}</span><span class="tag ${u.active ? "ok" : "off"}">${u.active ? (LANG === "en" ? "Active" : "সক্রিয়") : (LANG === "en" ? "Inactive" : "নিষ্ক্রিয়")}</span>${secM[u.id]?.has_2fa ? `<span class="tag ok" title="2FA">${ico("lock")} 2FA</span>` : ""}${secM[u.id]?.sessions ? `<span class="tag" title="${LANG === "en" ? "Signed-in devices" : "লগইন ডিভাইস"}">${ico("phone")} ${secM[u.id].sessions}</span>` : ""}${u.role === "staff" ? `<span class="tag ${u.edit_days ? "ok" : "off"}" title="${LANG === "en" ? "Edit window for own entries" : "নিজের এন্ট্রি এডিটের সময়"}">✎ ${u.edit_days ? u.edit_days + (LANG === "en" ? " day" : " দিন") : (LANG === "en" ? "Edit off" : "এডিট বন্ধ")}</span>` : ""}${u.id === S.me.id ? `<span class="mut xs">${LANG === "en" ? "This is you" : "এটা আপনি"}</span>` : ""}</div>
         <div class="adm-user-access mut sm">${u.role === "admin" ? bi("পূর্ণ অ্যাডমিন অ্যাক্সেস", "Full Admin access") : u.module_access == null ? bi("রোলের ডিফল্ট", "Role defaults") :
           MODULE_ACCESS.filter(([key]) => u.module_access[key]?.entry || u.module_access[key]?.edit).map(([key,bn,en]) => esc(bi(bn,en) + " · " + [u.module_access[key].entry && bi("এন্ট্রি","Entry"),u.module_access[key].edit && bi("এডিট","Edit")].filter(Boolean).join(" + "))).join("<br>") || bi("এন্ট্রি ও এডিট বন্ধ", "Entry and edit disabled")}</div>
-        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${LANG === "en" ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${LANG === "en" ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${LANG === "en" ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
+        ${u.role !== "admin" && salesOf(u) ? `<div class="adm-user-sales mut sm">${ico("users")} ${bi("সেলস", "Sales")}: <b>${esc(salesOf(u).name)}</b>${salesOf(u).level ? ` · ${esc(salesOf(u).level)}` : ""}</div>` : ""}
+        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${LANG === "en" ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${LANG === "en" ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${LANG === "en" ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${salesReady && u.role !== "admin" ? `<button class="btn sm" data-sp="${esc(u.id)}">${ico("users")} ${bi("সেলস পার্সন", "Sales person")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
         $$("[data-ed]", out).forEach(b => b.onclick = () => editUserModal(us.find(u => u.id === b.dataset.ed), refresh));
         $$("[data-sc]", out).forEach(b => b.onclick = () => userSecModal(us.find(u => u.id === b.dataset.sc), refresh));
         $$("[data-pw]", out).forEach(b => b.onclick = () => resetPwModal(us.find(u => u.id === b.dataset.pw)));
         $$("[data-ma]", out).forEach(b => b.onclick = () => moduleAccessModal(us.find(u => u.id === b.dataset.ma), refresh));
         $$("[data-va]", out).forEach(b => b.onclick = () => viewAsStart(us.find(u => u.id === b.dataset.va)));
+        $$("[data-sp]", out).forEach(b => b.onclick = () => salesPersonModal(us.find(u => u.id === b.dataset.sp), team, refresh));
       };
       for (const [id,key] of [["u-find","q"],["u-role","role"],["u-state","status"]]) {
         const el = $("#" + id, out); el.value = F[key]; el.oninput = () => { F[key] = el.value; list(); };

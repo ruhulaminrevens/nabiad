@@ -32,3 +32,10 @@ createdb "$db2"
 trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db2" -f tests/db/supabase-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db2" -f tests/db/view-as-audit-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Sales Person scope (own throw-away database)
+db3="nabiad_test_sales_$$"
+createdb "$db3"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db3" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3" -f tests/db/sales-scope-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

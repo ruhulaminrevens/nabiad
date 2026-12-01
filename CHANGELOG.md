@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.212
+
+**Sales team groundwork: levels, managers and team scope in "View as user"** (phase 1 of the SM / ASM / RSM roles)
+
+- Party list → ASM list: the Admin can give each sales person a level (SM, ASM or RSM) and a manager. Nobody can report to themself or to someone below them.
+- Admin → Users: new "Sales person" button links a login to a sales person. The card shows the link.
+- "View as user" for a linked login shows only the parties of that sales person and everyone below them (RSM → ASM → SM), with their collections, opening / sales ledger and distribution orders. The bar shows the team and party count.
+- New database step `database/migrations/schema_sales_scope.sql` (two columns, one link column on profiles, a loop guard and the scope functions). It changes nobody's access. Until it is applied, the new buttons stay hidden.
+
+No Sales Person login role yet (phase 2). No change to 2FA, posted-collection rules or Tally posting.
+
 ## v6.211
 
 **Balance history loads in two round trips instead of one per 1,000 rows** (performance)

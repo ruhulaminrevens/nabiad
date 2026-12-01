@@ -42,7 +42,7 @@ Object.assign(SbAPI, {
   async dpartyDelete(id) { const { error } = await sb.from("dist_parties").delete().eq("id", id); if (error) throw error.code === "23503" ? new Error(DC_INUSE) : error; },
   async dpartyUsage(id) { const { count, error } = await sb.from("dist_collections").select("id", { count: "exact", head: true }).eq("party_id", id); if (error) throw error; return count || 0; },
   async asmUsage(name) { const { count, error } = await sb.from("dist_collections").select("id", { count: "exact", head: true }).eq("asm", name); if (error) throw error; return count || 0; },
-  async asms() { try { return (await fetchAll("dist_asms", "name")).map(a => ({ id: a.id, name: a.name, active: a.active !== false })); } catch (e) { if (/dist_asms|relation|schema cache/i.test(e.message || "")) return []; throw e; } },
+  async asms() { try { const raw = await fetchAll("dist_asms", "name"); SALES_LEVELS = raw.some(a => Object.hasOwn(a, "level")); return raw.map(a => ({ id: a.id, name: a.name, active: a.active !== false, level: a.level || "", manager_id: a.manager_id || null })); } catch (e) { if (/dist_asms|relation|schema cache/i.test(e.message || "")) return []; throw e; } },
   async purposes() { try { const r = (await fetchAll("cheque_purposes", "created_at")).sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100) || String(a.created_at).localeCompare(String(b.created_at))); return r.map(a => a.name); } catch (e) { if (/cheque_purposes|relation|schema cache/i.test(e.message || "")) return PURP_X; throw e; } },
   async purposeDelete(name) { const { data, error } = await sb.from("cheque_purposes").delete().eq("name", name).select(); if (error) throw error; if (!data.length) throw new Error("admin_only"); },
   async purposeRename(o, n) { const { data, error } = await sb.rpc("purpose_rename", { p_old: o, p_new: n }); if (error) throw error; return data; },
@@ -50,6 +50,7 @@ Object.assign(SbAPI, {
   async asmAdd(name) { const { data, error } = await sb.from("dist_asms").insert({ name, entered_by: S.me.name }).select().single(); if (error) throw error.code === "23505" ? new Error("এই নামে ASM আগেই আছে") : error; return { id: data.id, name: data.name, active: true }; },
   async asmRename(a, to) { if (a.id) { const { error } = await sb.from("dist_asms").update({ name: to }).eq("id", a.id); if (error) throw error.code === "23505" ? new Error("এই নামে ASM আগেই আছে") : error; } await this.dpartyRenameAsm(a.name, to); },
   async asmActive(id, on) { const { error } = await sb.from("dist_asms").update({ active: on }).eq("id", id); if (error) throw error; },
+  async asmSetLevel(id, level, manager_id) { const { error } = await sb.from("dist_asms").update({ level: level || null, manager_id: manager_id || null }).eq("id", id); if (error) throw /sales_manager_(self|loop)/.test(error.message || "") ? new Error(bi("এই ম্যানেজার দেওয়া যাবে না: কেউ নিজের বা নিজের নিচের কারো অধীনে থাকতে পারে না।", "This manager is not allowed: nobody can report to themself or to someone below them.")) : error; },
   async asmDelete(id) { const { error } = await sb.from("dist_asms").delete().eq("id", id); if (error) throw error.code === "23503" ? new Error(DC_INUSE) : error; },
   async dpartyRenameAsm(from, to) { const { error } = await sb.from("dist_parties").update({ asm: to || null }).eq("asm", from); if (error) throw error; },
   async dcolParty(id, from, to) { let out = [], f = 0; for (;;) { const { data, error } = await sb.from("dist_collections").select("*").eq("party_id", id).gte("date", from).lte("date", to).order("date").order("created_at").order("id").range(f, f + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) break; f += 1000; } return out.map(dcRow); },
@@ -118,6 +119,7 @@ Object.assign(DemoAPI, {
   async asmAdd(name) { await this.asms(); if (demoStore.dasms.some(a => norm(a.name) === norm(name))) throw new Error("এই নামে ASM আগেই আছে"); const a = { id: crypto.randomUUID(), name, active: true }; demoStore.dasms.push(a); this.save(); return { ...a }; },
   async asmRename(a, to) { await this.asms(); if (demoStore.dasms.some(x => x.id !== a.id && norm(x.name) === norm(to))) throw new Error("এই নামে ASM আগেই আছে"); const o = demoStore.dasms.find(x => x.id === a.id); if (o) o.name = to; await this.dpartyRenameAsm(a.name, to); },
   async asmActive(id, on) { await this.asms(); const o = demoStore.dasms.find(x => x.id === id); if (o) o.active = on; this.save(); },
+  async asmSetLevel(id, level, manager_id) { await this.asms(); const o = demoStore.dasms.find(x => x.id === id); if (!o) return; if (salesBelow(demoStore.dasms, id).includes(manager_id) || manager_id === id) throw new Error(bi("এই ম্যানেজার দেওয়া যাবে না: কেউ নিজের বা নিজের নিচের কারো অধীনে থাকতে পারে না।", "This manager is not allowed: nobody can report to themself or to someone below them.")); this.aud("dist_asms", "update", o.name, { level: o.level || null, manager_id: o.manager_id || null }, { level: level || null, manager_id: manager_id || null }); o.level = level || ""; o.manager_id = manager_id || null; this.save(); },
   async asmDelete(id) { await this.asms(); const o = demoStore.dasms.find(x => x.id === id); if (!o) return; if (demoStore.dparties.some(p => p.asm === o.name) || demoStore.dcols.some(r => r.asm === o.name)) throw new Error(DC_INUSE); demoStore.dasms = demoStore.dasms.filter(x => x.id !== id); this.save(); },
   async dpartyDelete(id) { await this.dparties(); if (demoStore.dcols.some(r => r.party_id === id)) throw new Error(DC_INUSE); const o = demoStore.dparties.find(x => x.id === id); o && this.aud("dist_parties", "delete", "Party " + o.name, o, null); demoStore.dparties = demoStore.dparties.filter(x => x.id !== id); this.save(); },
   async dpartyRenameAsm(from, to) { await this.dparties(); demoStore.dparties.forEach(p => { if (p.asm === from) p.asm = to; }); this.save(); },
@@ -138,10 +140,13 @@ Object.assign(AU_F, { date: "তারিখ", asm: "ASM", account: "Account", d
 ["party_id", "decided_at"].forEach(k => AU_SKIP.add(k));
 
 /* ---------- shared state + helpers ---------- */
-let DPARTY = null, DPARTY_T = 0, DASM = [];
+let DPARTY = null, DPARTY_T = 0, DASM = [], SALES_LEVELS = DEMO;   /* SALES_LEVELS: database has dist_asms.level / manager_id (schema_sales_scope.sql) */
+/* v6.212: sales team (SM / ASM / RSM). Everyone below a sales person, following manager_id (depth-limited like the database). */
+const SALES_LV = ["SM", "ASM", "RSM"];
+function salesBelow(asms, id) { const out = [], seen = new Set([id]); let q = [id]; for (let d = 0; d < 50 && q.length; d++) { const next = asms.filter(a => a.manager_id && q.includes(a.manager_id) && !seen.has(a.id)).map(a => a.id); next.forEach(x => { seen.add(x); out.push(x); }); q = next; } return out; }
 async function dpLoad(force) {
   if (DPARTY && !force && Date.now() - DPARTY_T < 300000) return DPARTY;
-  try { const [pp, aa] = await Promise.all([API.dparties(), API.asms().catch(() => DASM)]); DPARTY = pp; DASM = aa; DPARTY_T = Date.now(); if (!DEMO) try { localStorage.setItem(DP_KEY, JSON.stringify({ u: S.me?.id, p: DPARTY })); } catch { } }
+  try { const [pp, aa] = await Promise.all([API.dparties(), API.asms().catch(() => DASM)]); DPARTY = pp; DASM = aa; DPARTY_T = Date.now(); if (!DEMO) try { if (!S.viewAs) localStorage.setItem(DP_KEY, JSON.stringify({ u: S.me?.id, p: DPARTY })); } catch { } }
   catch (e) {
     if (DPARTY) return DPARTY;
     try { const c = JSON.parse(localStorage.getItem(DP_KEY) || "null"); if (c && c.u === S.me?.id) { DPARTY = c.p; return DPARTY; } } catch { }
@@ -912,7 +917,7 @@ async function vDparty(v) {
     modal(`<h2>ASM / Salesman তালিকা</h2><div class="mut sm" style="margin-bottom:8px">${admin ? bi("নাম বদলালে সংশ্লিষ্ট পার্টি আপডেট হবে। আগের কালেকশনে পুরনো নাম থাকবে।", "Renaming updates linked parties. Past collections keep the old name.") : ""}</div>${canAdd ? `<button class="btn pri sm" id="am-add" style="margin-bottom:10px">${ico("plus")} নতুন ASM</button>` : ""}<div class="ivd-find"><span class="ivd-find-i" aria-hidden="true">${ico("search")}</span><input class="in" id="am-q" type="search" autocomplete="off" placeholder="${bi("ASM খুঁজুন…", "Find ASM…")}"></div>
       <div class="iv-cg" id="am-f" style="margin:8px 0">${[["", bi("সব", "All"), rows.length], ["on", bi("সক্রিয়", "Active"), rows.filter(r => r.active).length], ["off", bi("নিষ্ক্রিয়", "Inactive"), rows.filter(r => !r.active).length], ["zero", bi("পার্টি নেই", "No parties"), rows.filter(r => !r.n).length]].map(([k, l, n]) => `<button type="button" class="chip sm${k ? "" : " on"}" data-amf="${k}">${l} <b>${n}</b></button>`).join("")}</div>
       <p class="mut xs" style="margin:0 0 8px">${bi("নামে চাপলে শুধু সেই ASM-এর পার্টি দেখাবে।", "Tap a name to show only that ASM's parties.")}</p>
-      <div class="am-list">${rows.map((r, i) => { const mxn = Math.max(1, ...rows.map(x => x.n)); return `<div class="am-it${r.active ? "" : " dim"}" data-amq="${esc(norm(r.name))}" data-amk="${r.active ? "on" : "off"}${r.n ? "" : " zero"}"><button type="button" class="am-nm" data-amgo="${i}" title="${bi("এই ASM-এর পার্টি দেখুন", "Show this ASM's parties")}"><b>${esc(r.name)}</b><span class="am-meta"><i class="gx-bar sm"><s style="width:${(r.n / mxn * 100).toFixed(1)}%"></s></i><span class="num">${r.n} ${bi("পার্টি", r.n === 1 ? "party" : "parties")}</span>${r.active ? `<span class="dst approved">${bi("সক্রিয়", "Active")}</span>` : `<span class="dst cancelled">${bi("নিষ্ক্রিয়", "Inactive")}</span>`}</span></button>${admin ? `<div class="am-act"><button class="iconbtn sm" data-rn="${i}" title="${bi("নাম বদলান", "Rename")}" aria-label="${bi("নাম বদলান", "Rename")}">${ico("edit")}</button>${r.id ? `<button class="iconbtn sm ${r.active ? "" : "gr"}" data-ac="${i}" title="${r.active ? bi("নিষ্ক্রিয় করুন", "Mark inactive") : bi("সক্রিয় করুন", "Mark active")}" aria-label="${r.active ? bi("নিষ্ক্রিয় করুন", "Mark inactive") : bi("সক্রিয় করুন", "Mark active")}">${ico(r.active ? "xmark" : "check")}</button><button class="iconbtn sm rd" data-dl="${i}" title="${bi("মুছুন", "Delete")}" aria-label="${bi("মুছুন", "Delete")}">${ico("trash")}</button>` : ""}</div>` : ""}</div>`; }).join("") || `<div class="empty">${bi("কোনো ASM নেই", "No ASM yet")}</div>`}</div><div class="hint rd" id="am-e"></div><div class="row" style="margin-top:14px"><button class="btn" id="am-x">বন্ধ</button></div>`, (root, close) => {
+      <div class="am-list">${rows.map((r, i) => { const mxn = Math.max(1, ...rows.map(x => x.n)); return `<div class="am-it${r.active ? "" : " dim"}" data-amq="${esc(norm(r.name))}" data-amk="${r.active ? "on" : "off"}${r.n ? "" : " zero"}"><button type="button" class="am-nm" data-amgo="${i}" title="${bi("এই ASM-এর পার্টি দেখুন", "Show this ASM's parties")}"><b>${esc(r.name)}</b><span class="am-meta"><i class="gx-bar sm"><s style="width:${(r.n / mxn * 100).toFixed(1)}%"></s></i><span class="num">${r.n} ${bi("পার্টি", r.n === 1 ? "party" : "parties")}</span>${r.level ? `<span class="tag sl-lv">${esc(r.level)}</span>` : ""}${r.manager_id && DASM.find(a => a.id === r.manager_id) ? `<span class="mut xs">↑ ${esc(DASM.find(a => a.id === r.manager_id).name)}</span>` : ""}${r.active ? `<span class="dst approved">${bi("সক্রিয়", "Active")}</span>` : `<span class="dst cancelled">${bi("নিষ্ক্রিয়", "Inactive")}</span>`}</span></button>${admin ? `<div class="am-act">${r.id && SALES_LEVELS ? `<button class="iconbtn sm" data-lv="${i}" title="${bi("লেভেল ও ম্যানেজার", "Level and manager")}" aria-label="${bi("লেভেল ও ম্যানেজার", "Level and manager")}">${ico("sliders")}</button>` : ""}<button class="iconbtn sm" data-rn="${i}" title="${bi("নাম বদলান", "Rename")}" aria-label="${bi("নাম বদলান", "Rename")}">${ico("edit")}</button>${r.id ? `<button class="iconbtn sm ${r.active ? "" : "gr"}" data-ac="${i}" title="${r.active ? bi("নিষ্ক্রিয় করুন", "Mark inactive") : bi("সক্রিয় করুন", "Mark active")}" aria-label="${r.active ? bi("নিষ্ক্রিয় করুন", "Mark inactive") : bi("সক্রিয় করুন", "Mark active")}">${ico(r.active ? "xmark" : "check")}</button><button class="iconbtn sm rd" data-dl="${i}" title="${bi("মুছুন", "Delete")}" aria-label="${bi("মুছুন", "Delete")}">${ico("trash")}</button>` : ""}</div>` : ""}</div>`; }).join("") || `<div class="empty">${bi("কোনো ASM নেই", "No ASM yet")}</div>`}</div><div class="hint rd" id="am-e"></div><div class="row" style="margin-top:14px"><button class="btn" id="am-x">বন্ধ</button></div>`, (root, close) => {
       $("#am-x", root).onclick = close; const e = m => $("#am-e", root).textContent = m || "";
       $(".modal", root).classList.add("iv-modal");
       let amF = ""; const amFilt = () => { const q = norm($("#am-q", root).value); $$(".am-it", root).forEach(it => { it.hidden = !((!q || it.dataset.amq.includes(q)) && (!amF || it.dataset.amk.split(" ").includes(amF))); }); };
@@ -922,6 +927,7 @@ async function vDparty(v) {
       const again = async () => { await dpLoad(true); list = DPARTY; filters(); draw(); openAsm(); };
       const add = $("#am-add", root); if (add) add.onclick = () => askText("নতুন ASM / Salesman", "নাম লিখুন (যেমন: Rahim-ASM-Bogura)", "", async n => { if (names.has(n) || [...names.keys()].some(k => norm(k) === norm(n))) throw new Error("এই নামে ASM আগেই আছে"); await API.asmAdd(n); toast("✔ ASM যোগ হয়েছে"); again(); });
       $$("[data-rn]", root).forEach(b => b.onclick = () => { const r = rows[+b.dataset.rn]; askText("ASM-এর নাম বদলান", "নতুন নাম", r.name, async n => { if (n === r.name) return; await API.asmRename(r, n); toast("✔ ASM-এর নাম বদলানো হয়েছে"); again(); }); });
+      $$("[data-lv]", root).forEach(b => b.onclick = () => salesLevelModal(rows[+b.dataset.lv], again));
       $$("[data-ac]", root).forEach(b => b.onclick = async () => { const r = rows[+b.dataset.ac]; try { await API.asmActive(r.id, !r.active); toast(r.active ? "✔ নিষ্ক্রিয় করা হয়েছে" : "✔ সক্রিয় করা হয়েছে"); again(); } catch (x) { e(dcErr(x)); } });
       $$("[data-dl]", root).forEach(b => b.onclick = async () => {
         const r = rows[+b.dataset.dl]; e("");
@@ -934,4 +940,23 @@ async function vDparty(v) {
       });
     });
   };
+}
+
+/* v6.212: Admin sets a sales person's level (SM / ASM / RSM) and manager. Used for the territory scope of "view as user" now,
+   and for the Sales Person logins later. The database refuses a manager loop. */
+function salesLevelModal(r, after) {
+  const below = new Set(salesBelow(DASM, r.id)), managers = DASM.filter(a => a.id !== r.id && !below.has(a.id) && (a.active || a.id === r.manager_id)).sort((a, b) => a.name.localeCompare(b.name));
+  modal(`<h2>${ico("sliders")} ${esc(r.name)}</h2>
+    <label class="f" for="sl-lv">${bi("লেভেল", "Level")}</label><select class="in" id="sl-lv"><option value="">—</option>${SALES_LV.map(l => `<option ${r.level === l ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <label class="f" for="sl-mg" style="margin-top:12px">${bi("যার অধীনে (ম্যানেজার)", "Reports to (manager)")}</label><select class="in" id="sl-mg"><option value="">${bi("কেউ না", "Nobody")}</option>${managers.map(a => `<option value="${esc(a.id)}" ${a.id === r.manager_id ? "selected" : ""}>${esc(a.name)}${a.level ? " · " + esc(a.level) : ""}</option>`).join("")}</select>
+    <p class="mut xs" style="margin-top:10px">${bi("একজন সেলস পার্সন নিজের পার্টি ও তার নিচের সবার পার্টি দেখবেন (যেমন RSM → ASM → SM)।", "A sales person sees their own parties and the parties of everyone below them (for example RSM → ASM → SM).")}</p>
+    <div class="hint rd" id="sl-e" role="alert"></div>
+    <div class="modal-actions row"><button class="btn pri" id="sl-ok" type="button">${ico("save")} ${bi("সেভ", "Save")}</button><button class="btn s-close" id="sl-x" type="button">${bi("বাতিল", "Cancel")}</button></div>`, (root, close) => {
+    $("#sl-x", root).onclick = close;
+    $("#sl-ok", root).onclick = async () => {
+      const b = $("#sl-ok", root); b.disabled = true;
+      try { await API.asmSetLevel(r.id, $("#sl-lv", root).value, $("#sl-mg", root).value || null); close(); toast(bi("✔ সেভ হয়েছে", "✔ Saved")); after && after(); }
+      catch (e) { b.disabled = false; $("#sl-e", root).textContent = dcErr(e); }
+    };
+  });
 }
