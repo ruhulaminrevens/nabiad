@@ -603,3 +603,101 @@ Object.assign(DemoAPI, {
   async userActivity() { return []; }, async pushMine() { return null; }, async pushOn() {}, async pushOff() {}, async pushSummary() {}, async pushTest() { return { ok: 0 }; }, async mfaLevel() { return { currentLevel: "aal1", nextLevel: "aal1" }; }, async mfaNeeded() { return false; }, async mfaFactor() { return null; },
 });
 
+
+/* =================== v6.210: Admin "view as user" (read-only preview) ===================
+   An Admin can see the app the way a chosen Staff or Boss user sees it: that user's role, module access, menus, pages and buttons.
+   It is NOT impersonation. The Admin's own session stays signed in, so the server still treats every request as the Admin, and:
+   - every write is refused in the browser while the preview is on (Supabase client wrapper below + Outbox + demo save);
+   - anything that got past the browser would still be recorded under the Admin's name by the database;
+   - a preview only starts after the database has written "view_as_start" to the audit log (admin_log_view_as, schema_view_as_audit.sql),
+     and "view_as_end" is written when it ends. Nothing is kept on the device: reloading the page ends the preview.
+   Any non-Admin role can be previewed (nothing here is tied to staff/boss). For territory-scoped roles (planned SM / ASM / RSM, who see only
+   their own parties), the scope must be enforced by the database; the preview then has to read through Admin-only "read as user" functions
+   that apply the target's scope, because data loaded with the Admin's account would show every party. */
+const VA_READ_RPC = new Set(["tally_balance_check", "tally_dashboard_summary", "tally_ledger_list", "tally_ledger_statement", "tally_voucher_search",
+  "tally_overview", "tally_recon_cash", "tally_recon_changes", "tally_recon_coverage", "tally_recon_shared", "tally_sync_health", "tally_sync_runs_list",
+  "tally_voucher_filters", "distribution_collection_posting_status", "user_logins", "admin_sessions", "admin_user_security"]);   /* read-only RPCs; every other RPC is refused */
+const viewAsDenied = () => Object.assign(new Error(bi("এটা শুধু-দেখার প্রিভিউ: কিছু সেভ বা বদলানো যাবে না। নিজের হিসেবে কাজ করতে প্রিভিউ বন্ধ করুন।",
+  "This is a read-only preview: nothing can be saved or changed. Exit the preview to work as yourself.")), { code: "view_as_read_only" });
+let VA = null;   /* { me, sb, target } while a preview is on */
+function vaWrap(obj, blocked, sub = {}) {
+  return new Proxy(obj, { get(o, k) {
+    if (blocked.includes(k)) return () => { throw viewAsDenied(); };
+    if (Object.hasOwn(sub, k)) return sub[k];
+    const v = Reflect.get(o, k, o); return typeof v === "function" ? v.bind(o) : v;
+  } });
+}
+/* the Supabase client used while a preview is on: reads pass through, every write path throws */
+function viewAsClient(real) {
+  const auth = vaWrap(real.auth, ["updateUser", "signUp", "resetPasswordForEmail", "linkIdentity", "unlinkIdentity"],
+    real.auth.mfa ? { mfa: vaWrap(real.auth.mfa, ["enroll", "unenroll", "challenge", "verify", "challengeAndVerify"]) } : {});
+  const storage = vaWrap(real.storage, ["createBucket", "updateBucket", "deleteBucket", "emptyBucket"],
+    { from: b => vaWrap(real.storage.from(b), ["upload", "update", "remove", "move", "copy", "uploadToSignedUrl", "createSignedUploadUrl"]) });
+  return vaWrap(real, ["schema", "rest"], {
+    from: t => vaWrap(real.from(t), ["insert", "upsert", "update", "delete"]),
+    rpc: (name, args, opts) => { if (!VA_READ_RPC.has(name)) throw viewAsDenied(); return real.rpc(name, args, opts); },
+    auth, storage, functions: vaWrap(real.functions, ["invoke"])
+  });
+}
+const vaRole = r => ({ staff: "Staff", boss: "Boss", admin: "Admin" }[r] || String(r || ""));
+function viewAsBar() {
+  const t = VA?.target || S.me;
+  return `<div class="va-bar" role="status"><span class="va-ic">${ico("eye")}</span><div class="va-t"><b>${bi("ইউজার হিসেবে দেখছেন", "Viewing as")} ${esc(t.name || t.email || "")} · ${esc(vaRole(t.role))}</b>
+    <span>${bi("শুধু দেখা: কিছু সেভ হবে না। মেনু, পেজ ও বাটন এই ইউজারের মতো; ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়েছে।", "Read-only: nothing is saved. Menus, pages and buttons match this user; data is loaded with your Admin account.")}</span></div>
+    <button type="button" class="btn sm va-exit" id="va-exit">${bi("প্রিভিউ বন্ধ", "Exit preview")}</button></div>`;
+}
+const viewAsLogErr = e => /admin_log_view_as|PGRST202|schema cache|does not exist/i.test(`${e?.code || ""} ${e?.message || ""}`)
+  ? bi("প্রিভিউ চালু করা যায়নি: আগে ডাটাবেসে schema_view_as_audit.sql প্রয়োগ করুন (প্রতিটি প্রিভিউ অডিট লগে লেখা থাকে)।", "Preview not started: apply schema_view_as_audit.sql to the database first (every preview is written to the audit log).")
+  : bi("প্রিভিউ চালু করা যায়নি, কারণ অডিট লগে লেখা যায়নি: ", "Preview not started because it could not be written to the audit log: ") + (e?.message || e);
+function viewAsStart(u) {
+  if (!u || VA || S.me?.role !== "admin" || u.role === "admin" || u.id === S.me.id) return;
+  if (!DEMO && !navigator.onLine) return toast(bi("প্রিভিউর জন্য ইন্টারনেট লাগবে", "Connect to the internet to start a preview"), "err");
+  if (Outbox.count()) return toast(bi("আগে না-সিঙ্ক হওয়া এন্ট্রিগুলো সিঙ্ক করুন, তারপর প্রিভিউ চালু করুন।", "Sync the unsynced entries first, then start the preview."), "err");
+  const access = u.module_access == null ? bi("রোলের ডিফল্ট", "Role defaults") : MODULE_ACCESS.filter(([k]) => u.module_access[k]?.entry || u.module_access[k]?.edit)
+    .map(([k, bn, en]) => bi(bn, en) + " · " + [u.module_access[k].entry && bi("এন্ট্রি", "Entry"), u.module_access[k].edit && bi("এডিট", "Edit")].filter(Boolean).join(" + ")).join(", ") || bi("এন্ট্রি ও এডিট বন্ধ", "Entry and edit disabled");
+  modal(`<h2>${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</h2>
+    <div class="uh" style="margin:4px 0 12px">${avaEl(u.id, u.name, u.email)}<div class="ue"><b>${esc(u.name || "—")}</b><div class="mut xs">${esc(u.email || "")} · ${esc(vaRole(u.role))}${u.active ? "" : " · " + bi("নিষ্ক্রিয়", "Inactive")}</div></div></div>
+    <p class="mut sm">${bi("মডিউল অ্যাক্সেস", "Module access")}: ${esc(access)}</p>
+    <ul class="va-list sm">
+      <li>${bi("অ্যাপ এই ইউজারের রোল ও মডিউল অ্যাক্সেস দিয়ে দেখাবে: একই মেনু, পেজ ও বাটন।", "The app shows this user's role and module access: the same menus, pages and buttons.")}</li>
+      <li>${bi("শুধু দেখা। প্রিভিউতে কোনো সেভ, এডিট, ডিলিট বা অনুমোদন হবে না।", "Read-only. Nothing can be saved, edited, deleted or approved during the preview.")}</li>
+      <li>${bi("ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়, তাই কিছু তালিকায় (যেমন রিমাইন্ডার) ইউজারের চেয়ে বেশি দেখা যেতে পারে।", "Data is loaded with your Admin account, so some lists (such as reminders) can show more than this user sees.")}</li>
+      <li>${bi("শুরু ও শেষ দুটোই আপনার নামে অডিট লগে লেখা হবে। পেজ রিলোড করলে প্রিভিউ বন্ধ হয়।", "The start and end are written to the audit log under your name. Reloading the page ends the preview.")}</li>
+    </ul><div class="hint rd" id="va-e" role="alert"></div>
+    <div class="modal-actions row"><button class="btn pri" id="va-go" type="button">${ico("eye")} ${bi("প্রিভিউ শুরু", "Start preview")}</button><button class="btn s-close" id="va-x" type="button">${bi("বাতিল", "Cancel")}</button></div>`, (root, close) => {
+    $("#va-x", root).onclick = close;
+    $("#va-go", root).onclick = async () => {
+      const b = $("#va-go", root); b.disabled = true; $("#va-e", root).textContent = "";
+      try { await API.viewAsLog(u.id, "view_as_start"); } catch (e) { b.disabled = false; $("#va-e", root).textContent = viewAsLogErr(e); return; }
+      clearTimeout(saveT); saveT = 0;
+      VA = { me: S.me, sb, target: u };
+      S.viewAs = true;
+      if (sb) sb = viewAsClient(sb);
+      S.me = { id: u.id, email: u.email, name: u.name, role: u.role, edit_days: u.edit_days || 0, module_access: u.module_access ?? null };
+      close(); DIRTY = false;
+      shell(); if (location.hash === "#/dash") route(); else location.hash = "#/dash";
+      toast(bi(`${u.name || u.email} হিসেবে দেখছেন (শুধু দেখা)`, `Viewing as ${u.name || u.email} (read-only)`));
+    };
+  });
+}
+/* end the preview: write "view_as_end" with the Admin's own client, then reload so nothing from the preview stays in memory */
+async function viewAsEnd(reason) {
+  if (!VA) return;
+  const { me, target } = VA, real = VA.sb;
+  $$("#va-exit").forEach(b => b.disabled = true);
+  S.viewAs = false; S.me = me; if (real) sb = real;
+  try { await Promise.race([API.viewAsLog(target.id, "view_as_end"), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn("view_as_end not logged", e); }
+  VA = null;
+  if (reason !== "lock") location.hash = "#/admin?tab=usr";
+  location.reload();
+}
+Object.assign(SbAPI, {
+  async viewAsLog(id, event) { const { error } = await (VA?.sb || sb).rpc("admin_log_view_as", { p_target: id, p_event: event }); if (error) throw error; }
+});
+Object.assign(DemoAPI, {
+  async viewAsLog(id, event) {   /* re-read from storage so nothing changed during the preview is saved with the log line */
+    try { const s = JSON.parse(localStorage.getItem(DEMO_KEY) || "null"); if (s) { demoStore = s; demoStore.audit ||= []; } } catch { }
+    const u = (demoStore.users || []).find(x => x.id === id); if (!u || u.role === "admin") throw new Error("user_not_previewable");
+    this.aud("users", "update", u.email, null, { event, role: u.role }); this.save();
+  }
+});
