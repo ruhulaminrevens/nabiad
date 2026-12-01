@@ -45,3 +45,5 @@ jobs:
         run: node tests/ui/ui-smoke-test.js
       - name: Inventory order rate test (demo mode)
         run: node tests/ui/inventory-rate-test.js
+      - name: 2FA start-up gate test (mocked Supabase, fails closed)
+        run: node tests/ui/mfa-gate-test.js

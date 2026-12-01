@@ -4890,9 +4890,49 @@ function lockNow() {
   $("#lk-out", el).onclick = async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };
 }
 /* 2FA login gate — shown before any data loads when the account has 2FA and this session is not yet verified */
-function mfaGate() {
+/* 2FA assurance level of the session saved on this device (Supabase auth storage), read without a network call or token refresh.
+   Returns null when no session is stored or it cannot be read. */
+function mfaStoredLevel() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i); if (!/^sb-.+-auth-token$/.test(k)) continue;
+      const v = JSON.parse(localStorage.getItem(k) || "null"), s = v?.currentSession || v; if (!s?.access_token) continue;
+      const b = s.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"), jwt = JSON.parse(atob(b + "===".slice((b.length + 3) % 4)));
+      const cur = jwt.aal || "aal1", factors = (s.user?.factors || []).filter(f => f.status === "verified").length;
+      return { currentLevel: cur, nextLevel: factors ? "aal2" : cur, stored: true };
+    }
+  } catch { }
+  return null;
+}
+/* Stop here when 2FA cannot be confirmed. Nothing (cached data included) is shown until it is. Never resolves. */
+function mfaBlocked(offline) {
+  return new Promise(() => {
+    const en = LANG === "en";
+    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>🔐 ${en ? "Two-step verification needed" : "টু-স্টেপ ভেরিফিকেশন দরকার"}</h2>
+      <div class="mut sm" id="mf-why" style="margin:6px 0 14px">${offline ? (en ? "Connect to the internet to verify your 2FA code, then try again." : "2FA কোড যাচাই করতে ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।") : (en ? "Your 2FA status could not be checked. Try again in a moment." : "আপনার 2FA অবস্থা যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।")}</div>
+      <div class="row"><button class="btn pri" id="mf-retry" style="flex:1">${en ? "Try again" : "আবার চেষ্টা"}</button><button class="btn" id="mf-out">${en ? "Sign out" : "লগআউট"}</button></div></div></div>`;
+    $("#mf-retry").onclick = () => location.reload();
+    $("#mf-out").onclick = async () => { try { await API.logout(); } catch { } try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };
+  });
+}
+/* Boot-time 2FA rule, failing closed:
+   - a user with a verified factor must reach aal2 (code screen); offline without aal2 stops at mfaBlocked;
+   - Admin and Boss must have a verified factor (enrolment screen); offline without one stops at mfaBlocked;
+   - any error while checking stops at mfaBlocked instead of continuing. */
+async function mfaCheck() {
+  let lvl; try { lvl = await API.mfaLevel(); } catch (e) { console.warn("mfa level", e); return mfaBlocked(!navigator.onLine); }
+  if (lvl.currentLevel === "aal2") return;
+  if (lvl.nextLevel === "aal2") { if (!navigator.onLine) return mfaBlocked(true); return mfaGate(); }
+  if (!["admin", "boss"].includes(S.me.role)) return;
+  if (!navigator.onLine) return mfaBlocked(true);
+  let f; try { f = await API.mfaFactor(); } catch (e) { console.warn("mfa factor", e); return mfaBlocked(!navigator.onLine); }
+  return f ? mfaGate(f) : mfaForceEnroll();   // a factor added on another device is not in this session yet
+}
+function mfaGate(known) {
   return new Promise(async res => {
-    const en = LANG === "en"; const f = await API.mfaFactor(); if (!f) return res();
+    const en = LANG === "en"; let f = known;
+    if (!f) { try { f = await API.mfaFactor(); } catch (e) { console.warn("mfa factor", e); return mfaBlocked(!navigator.onLine); } }
+    if (!f) return mfaBlocked(false);
     $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>🔐 ${en ? "Two-step verification" : "টু-স্টেপ ভেরিফিকেশন"}</h2>
       <div class="mut sm" style="margin:6px 0 14px">${en ? "Open your authenticator app and enter the 6-digit code." : "অথেন্টিকেটর অ্যাপ খুলে ৬ অঙ্কের কোডটি দিন।"}</div>
       <input class="in big" id="mf-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="text-align:center;letter-spacing:.4em;font-size:22px"><div class="hint rd" id="mf-e"></div>
@@ -4978,7 +5018,7 @@ function mfaForceEnroll() {
       const all = (await sb.auth.mfa.listFactors()).data?.all || [];
       for (const f of all) if (f.factor_type === "totp" && f.status !== "verified") { try { await sb.auth.mfa.unenroll({ factorId: f.id }); } catch { } }
       const r = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Nabiad " + Date.now().toString(36) }); if (r.error) throw r.error; d = r.data;
-    } catch (e) { console.warn("mfa enroll", e); toast(bi("2FA চালু করা যায়নি — পরে সেটিংস থেকে চালু করুন", "Could not start 2FA setup — turn it on later in Settings"), "err"); return res(); }
+    } catch (e) { console.warn("mfa enroll", e); return mfaBlocked(!navigator.onLine); }   // 2FA is required for this role: do not continue without it
     $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>🔐 ${en ? "2FA is required for your role" : "আপনার রোলের জন্য 2FA বাধ্যতামূলক"}</h2>
       <ol class="mut sm" style="margin:8px 0 10px 18px;line-height:1.7;text-align:left"><li>${en ? "Install Google Authenticator or Microsoft Authenticator on your phone." : "ফোনে Google Authenticator বা Microsoft Authenticator ইনস্টল করুন।"}</li><li>${en ? "Scan this QR code (or type the key)." : "এই QR কোড স্ক্যান করুন (বা নিচের কী টাইপ করুন)।"}</li><li>${en ? "Enter the 6-digit code it shows." : "অ্যাপে যে ৬ অঙ্কের কোড দেখাবে সেটি দিন।"}</li></ol>
       <div style="display:grid;place-items:center;margin:8px 0"><img src="${esc(d.totp.qr_code)}" alt="QR" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:6px"></div>
@@ -5000,8 +5040,7 @@ async function boot() {
     if (!inited) { startI18n(); await API.init(); inited = true; }
     if (!S.me) S.me = await API.session();
     if (!S.me) return loginView();
-    if (!DEMO && navigator.onLine) { try { if (await API.mfaNeeded()) await mfaGate(); } catch (e) { console.warn("mfa", e); } }
-    if (!DEMO && navigator.onLine && ["admin", "boss"].includes(S.me.role)) { try { if (!(await API.mfaFactor())) await mfaForceEnroll(); } catch (e) { console.warn("mfa force", e); } }
+    if (!DEMO) await mfaCheck();
     lockInit();
     loadAvatars();
     let mo = null;

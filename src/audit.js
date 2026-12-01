@@ -572,8 +572,16 @@ Object.assign(SbAPI, {
   async pushOff(endpoint) { await sb.from("push_subs").delete().eq("endpoint", endpoint); },
   async pushSummary(endpoint, on) { const { error } = await sb.from("push_subs").update({ summary: on }).eq("endpoint", endpoint); if (error) throw error; },
   async pushTest() { const { data, error } = await sb.functions.invoke("notify", { body: {} }); if (error) throw error; return data; },
-  async mfaNeeded() { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!data && data.nextLevel === "aal2" && data.currentLevel !== "aal2"; },
-  async mfaFactor() { const { data } = await sb.auth.mfa.listFactors(); return (data?.totp || []).find(f => f.status === "verified") || null; },
+  // 2FA checks fail closed: an error is thrown, never read as "2FA not needed".
+  async mfaLevel() {
+    if (navigator.onLine) {
+      try { const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (error) throw error; if (data?.currentLevel) return data; }
+      catch (e) { if (!isNetErr(e)) throw e; }
+    }
+    const l = mfaStoredLevel(); if (!l) throw new Error("mfa_level_unavailable"); return l;   // offline: the session saved on this device, without a token refresh
+  },
+  async mfaNeeded() { const l = await this.mfaLevel(); return l.nextLevel === "aal2" && l.currentLevel !== "aal2"; },
+  async mfaFactor() { const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error; return (data?.totp || []).find(f => f.status === "verified") || null; },
 });
 Object.assign(DemoAPI, {
   async audit(f) {
@@ -592,6 +600,6 @@ Object.assign(DemoAPI, {
   async auditItemCatalog() { return (await this.ivStore()).items; },
   async userSessions() { return [{ id: "d1", created_at: new Date().toISOString(), last_seen: new Date().toISOString(), user_agent: navigator.userAgent, ip: "demo", aal: "aal1", mine: true }]; },
   async revokeSessions() { return 0; }, async reset2fa() { }, async setUserEmail(id, e) { const u = (demoStore.users || []).find(x => x.id === id); if (u) { u.email = e; this.save(); } }, async deleteUser(id) { demoStore.users = (demoStore.users || []).filter(x => x.id !== id); this.save(); },
-  async userActivity() { return []; }, async pushMine() { return null; }, async pushOn() {}, async pushOff() {}, async pushSummary() {}, async pushTest() { return { ok: 0 }; }, async mfaNeeded() { return false; }, async mfaFactor() { return null; },
+  async userActivity() { return []; }, async pushMine() { return null; }, async pushOn() {}, async pushOff() {}, async pushSummary() {}, async pushTest() { return { ok: 0 }; }, async mfaLevel() { return { currentLevel: "aal1", nextLevel: "aal1" }; }, async mfaNeeded() { return false; }, async mfaFactor() { return null; },
 });
 
