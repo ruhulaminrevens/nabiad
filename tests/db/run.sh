@@ -13,3 +13,6 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
 done
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_cancel.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-cancel-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_correction_auto.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_correction_auto.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-correction-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
