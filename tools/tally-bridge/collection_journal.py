@@ -511,12 +511,19 @@ def read_voucher_states(company: str, voucher_date: date, guid: str, tally_url: 
     return states
 
 
-def build_cancel_import(company: str, voucher_date: date, master_id: str) -> bytes:
-    """Build a company-scoped Tally request that cancels one Journal, found by its Master ID."""
+def build_cancel_import(company: str, voucher_date: date, master_id: str, narration: str) -> bytes:
+    """Build a company-scoped Tally request that cancels one Journal, found by its Master ID.
+
+    Tally refuses a VOUCHER element with no children ("Cannot process 'empty' object: VOUCHER"),
+    so the request carries the voucher's current narration, unchanged, as Tally's own sample does.
+    """
     if company != DISTRIBUTION_COMPANY:
         raise ValueError("Company is outside the Distribution posting scope")
     if not master_id or not master_id.isascii() or not master_id.isdecimal():
         raise ValueError("The Tally Master ID is required to cancel a voucher")
+    narration = (narration or "").strip()
+    if not narration:
+        raise ValueError("The voucher narration is required to cancel a voucher")
     envelope = Element("ENVELOPE")
     header = SubElement(envelope, "HEADER")
     for tag, value in (("VERSION", "1"), ("TALLYREQUEST", "Import"), ("TYPE", "Data"), ("ID", "Vouchers")):
@@ -525,10 +532,11 @@ def build_cancel_import(company: str, voucher_date: date, master_id: str) -> byt
     variables = SubElement(SubElement(body, "DESC"), "STATICVARIABLES")
     SubElement(variables, "SVCURRENTCOMPANY").text = company
     message = SubElement(SubElement(body, "DATA"), "TALLYMESSAGE")
-    SubElement(message, "VOUCHER", {
+    voucher = SubElement(message, "VOUCHER", {
         "DATE": voucher_date.strftime("%d-%b-%Y"), "TAGNAME": "Master ID", "TAGVALUE": master_id,
         "VCHTYPE": "Journal", "ACTION": "Cancel",
     })
+    SubElement(voucher, "NARRATION").text = narration
     return tostring(envelope, encoding="utf-8")
 
 
@@ -608,11 +616,12 @@ def run_distribution_cancel(row: dict, *, cfg: dict, auth_headers: dict) -> str:
             raise RuntimeError("Tally shows the voucher cancelled, but Nabiad could not save it")
         return result
 
-    if current().cancelled:
+    state = current()
+    if state.cancelled:
         return confirm("already")
     if row.get("reserved"):
         raise RuntimeError("A Tally cancel was attempted but is not visible. Check the voucher in Tally.")
-    payload = build_cancel_import(DISTRIBUTION_COMPANY, voucher_date, master_id).decode("utf-8")
+    payload = build_cancel_import(DISTRIBUTION_COMPANY, voucher_date, master_id, state.narration).decode("utf-8")
     if rpc("reserve_distribution_cancel_send", identity) is not True:
         raise RuntimeError("This cancel may already have been attempted. Check the voucher in Tally.")
     validate_cancel_import(tally_post(cfg["tally_url"], payload))
