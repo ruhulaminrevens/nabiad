@@ -32,3 +32,4 @@ tools/tally-bridge/packaging/icon.ico
 # Local environment files (never commit secrets)
 .env
 .env.*
+_site/
