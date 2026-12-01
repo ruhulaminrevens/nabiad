@@ -1,16 +1,16 @@
 {
  "files": {
   "bridge.py": "8fdd6399a1015e410a1973216dea7531b2a0718e7c7d1027db0c020ec896049f",
-  "collection_journal.py": "f7c48116c4893cfb566742429a6656f90c141efef6277a1b177198743d363469",
-  "nabiad_bridge_app.pyw": "057309dc7f7af36887e90e89775a8481f80f65110f90dcb2f878058ae19d2e69",
+  "collection_journal.py": "4859480ba32be98d194d0f15ab0159d0e6a07b053f47053974341d5fe05e454c",
+  "nabiad_bridge_app.pyw": "38f913e36cc0429a0df9b32dadb8ab9cc5a2189a58fdeed305afbe6ebb49e4f4",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "কোনো Approved collection Tally-তে পাঠানো না গেলে (যেমন পার্টির ledger mapping নেই), Bridge এখন app-কে কারণ জানায়। তাই app-এ শুধু Queued না দেখিয়ে যাচাইয়ের সতর্কতা দেখায়।",
- "notes_en": "When an approved collection cannot be sent to Tally (for example the party has no ledger mapping), the Bridge now tells the app why so it shows a review warning instead of staying on Queued.",
- "released": "2026-11-29",
- "version": "1.3.3"
+ "notes_bn": "Nabiad-এ পোস্ট হওয়া কোনো Distribution collection বাতিল করলে Bridge এখন Tally-র Journal-ও বাতিল করতে পারে (মালিক চালু করার পর)। Tally থেকে আবার পড়ে নিশ্চিত হয়, একই বাতিল দুবার পাঠায় না, আর সন্দেহ থাকলে হাতে যাচাইয়ের জন্য রেখে দেয়।",
+ "notes_en": "When a posted Distribution collection is cancelled in Nabiad, the Bridge can now cancel its Journal in Tally too (after the owner turns it on). It reads the voucher back to confirm, never sends a cancel twice, and leaves anything uncertain for a manual check.",
+ "released": "2026-12-01",
+ "version": "1.4.0"
 }

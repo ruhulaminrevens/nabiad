@@ -349,15 +349,19 @@ async function vDcol(v) {
       posted: ["ok", bi("Tally-তে পোস্ট হয়েছে", "Posted to Tally"), ""],
       manual_pending: ["bad", bi("Tally-তে হাতে ব্যবস্থা বাকি", "Manual Tally action pending"), bi("হাতে ব্যবস্থা", "Action needed")],
       manual_complete: ["done", bi("Tally-তে হাতে ব্যবস্থা সম্পন্ন", "Manual Tally action complete"), bi("সম্পন্ন", "Done")],
+      cancel_queued: ["wait", bi("Bridge Tally voucher বাতিল করবে (Cancel করার ২ মিনিট পর)", "The Bridge will cancel the Tally voucher (2 minutes after Cancel)"), bi("বাতিল বাকি", "Cancel queued")],
+      cancel_pending: ["wait", bi("Tally-তে বাতিল পাঠানো হয়েছে, যাচাই বাকি", "Cancel sent to Tally, verification pending"), bi("বাতিল যাচাই", "Verifying cancel")],
+      cancel_review: ["bad", bi("Tally voucher বাতিল করা যায়নি — Tally-তে দেখে হাতে ব্যবস্থা নিন", "Could not cancel the Tally voucher — check Tally and act by hand"), bi("হাতে ব্যবস্থা", "Action needed")],
+      tally_cancelled: ["done", bi("Tally-তে voucher বাতিল হয়েছে", "Voucher cancelled in Tally"), bi("বাতিল হয়েছে", "Cancelled")],
     };
     const queuedFor = status.posting_status === "queued" && status.queued_at ? Date.now() - Date.parse(status.queued_at) : 0;
     const kind = kinds[queuedFor > 3 * 60e3 ? "stalled" : status.posting_status];
     if (!kind) return "";
-    const [tone, title0, label] = kind, number = status.tally_voucher_number, why = status.posting_status === "review" ? String(status.review_reason || "") : "";
+    const [tone, title0, label] = kind, number = status.tally_voucher_number, why = ["review", "cancel_review"].includes(status.posting_status) ? String(status.review_reason || "") : "";
     const title = why ? title0 + " — " + why : title0;
     const mark = tone === "ok" ? ico("check") : tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
     const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
-    const action = status.posting_status === "manual_pending"
+    const action = ["manual_pending", "cancel_queued", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
       : "";
     return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(why)}</span>` : "") + action;

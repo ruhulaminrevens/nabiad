@@ -1,5 +1,5 @@
 {
- "released": "2026-11-29",
- "notes_en": "When an approved collection cannot be sent to Tally (for example the party has no ledger mapping), the Bridge now tells the app why so it shows a review warning instead of staying on Queued.",
- "notes_bn": "কোনো Approved collection Tally-তে পাঠানো না গেলে (যেমন পার্টির ledger mapping নেই), Bridge এখন app-কে কারণ জানায়। তাই app-এ শুধু Queued না দেখিয়ে যাচাইয়ের সতর্কতা দেখায়।"
+ "released": "2026-12-01",
+ "notes_en": "When a posted Distribution collection is cancelled in Nabiad, the Bridge can now cancel its Journal in Tally too (after the owner turns it on). It reads the voucher back to confirm, never sends a cancel twice, and leaves anything uncertain for a manual check.",
+ "notes_bn": "Nabiad-এ পোস্ট হওয়া কোনো Distribution collection বাতিল করলে Bridge এখন Tally-র Journal-ও বাতিল করতে পারে (মালিক চালু করার পর)। Tally থেকে আবার পড়ে নিশ্চিত হয়, একই বাতিল দুবার পাঠায় না, আর সন্দেহ থাকলে হাতে যাচাইয়ের জন্য রেখে দেয়।"
 }

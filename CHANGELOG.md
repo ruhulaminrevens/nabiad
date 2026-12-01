@@ -3,6 +3,18 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.205
+
+**Cancelling a posted collection can also cancel its Tally voucher** (Tally posting, off until the owner turns it on)
+
+- New database step `database/migrations/schema_distribution_posting_cancel.sql` and Bridge 1.4.0. When the owner turns on `automatic_cancel_enabled`, the Bridge cancels the Journal in Tally for a posted Distribution collection that was cancelled in Nabiad at least 2 minutes earlier.
+- The Bridge reads the voucher from Tally first. If it is already cancelled (done by hand), it only records that. Otherwise it reserves the cancel once, sends it, reads the voucher back and records it only when Tally shows it cancelled. An unconfirmed attempt is never sent again; it waits for the Admin.
+- If anything does not match (voucher missing, Master ID or number changed, Tally error), the app shows "Action needed" with the reason, and "Mark Tally action complete" works as before.
+- New chips in Collection Entry: "Cancel queued", "Verifying cancel", "Cancelled" (in Tally) and "Action needed" with the reason.
+- A collection whose Tally voucher has been cancelled can no longer be approved again; enter a new collection instead.
+
+Until the database step is applied and the switch is on, nothing changes: cancelled collections keep the manual Tally step.
+
 ## v6.204
 
 **A collection sent to Tally can no longer be deleted** (financial integrity fix)

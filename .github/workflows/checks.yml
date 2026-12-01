@@ -12,12 +12,19 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:  # throw-away database for the SQL migration checks; no project data
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - name: JavaScript syntax
         run: for f in src/app.js src/audit.js src/collection.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/cheque-verification.js src/i18n.js config.js sw.js; do node --check "$f"; done
       - name: Shell syntax
-        run: for f in scripts/backup/*.sh; do bash -n "$f"; done
+        run: for f in scripts/backup/*.sh tests/db/run.sh; do bash -n "$f"; done
       - name: Version strings agree (index.html vs sw.js)
         run: python3 scripts/check-version.py
       - name: Backup table lists agree
@@ -28,6 +35,12 @@ jobs:
         run: python3 scripts/check-perf-budget.py
       - name: Tally bridge tests (mock server only)
         run: python3 -m unittest discover -s tools/tally-bridge -p 'test_*.py'
+      - name: Distribution posting SQL checks (throw-away Postgres)
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: tests/db/run.sh
 
   ui-smoke:
     runs-on: ubuntu-latest
@@ -49,3 +62,5 @@ jobs:
         run: node tests/ui/mfa-gate-test.js
       - name: Collection delete guard test (mocked Supabase)
         run: node tests/ui/collection-delete-guard-test.js
+      - name: Collection Tally cancel status test (mocked Supabase)
+        run: node tests/ui/collection-tally-cancel-status-test.js
