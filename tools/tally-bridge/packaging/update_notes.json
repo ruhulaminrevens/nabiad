@@ -1,5 +1,5 @@
 {
  "released": "2026-12-01",
- "notes_en": "Fixes automatic voucher cancel: Tally refused the cancel request because it carried no voucher details (\"Cannot process 'empty' object: VOUCHER\"). The request now includes the voucher's unchanged narration, as in Tally's own sample.",
- "notes_bn": "স্বয়ংক্রিয় voucher বাতিল ঠিক করা হয়েছে: আগের request-এ voucher-এর কোনো তথ্য না থাকায় Tally সেটা নিচ্ছিল না (\"Cannot process 'empty' object: VOUCHER\")। এখন request-এ voucher-এর narration অপরিবর্তিত অবস্থায় যায়, Tally-র নিজের উদাহরণের মতো।"
+ "notes_en": "An Admin-approved edit of a posted Distribution collection (party, account, amount or date) now updates the same Journal in Tally automatically, once the owner turns it on in the database. The Bridge alters the original voucher, reads it back, and only then records it. If Tally does not match, the app shows the reason to the Admin and nothing is sent again.",
+ "notes_bn": "Posting হয়ে যাওয়া Distribution collection-এ Admin যে সংশোধন (party, account, amount বা তারিখ) অনুমোদন করবেন, তা এখন Tally-র একই Journal-এ স্বয়ংক্রিয়ভাবে update হবে, owner database-এ চালু করার পর। Bridge আসল voucher-টাই পরিবর্তন করে, Tally থেকে আবার পড়ে মিলিয়ে তারপর রেকর্ড করে। না মিললে app-এ Admin কারণ দেখতে পাবেন, আর আবার পাঠানো হয় না।"
 }

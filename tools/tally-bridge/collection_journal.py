@@ -671,6 +671,55 @@ def run_distribution_cancel_worker(
     return 1 if failures else 0
 
 
+def run_distribution_correction_worker(
+    cfg: dict, auth_headers: dict, party_ledgers: dict[UUID, str],
+    *, can_continue: Callable[[], bool] = lambda: True,
+    should_try: Callable[[UUID], bool] = lambda _: True,
+    on_verified: Callable[[str], None] = print,
+    on_review: Callable[[UUID, str], None] = lambda _, message: print(message),
+) -> int:
+    """Send, to Tally, edits of posted collections that the Admin approved (when enabled in the database)."""
+    from bridge import http_json
+
+    base = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/"
+    try:  # not installed yet (404) or unreachable: posting is unaffected, try again next poll
+        rows = http_json("POST", base + "list_distribution_correction_work", auth_headers, {}) or []
+    except Exception:
+        return 0
+    failures = 0
+    for row in rows:
+        if not can_continue():
+            break
+        try:
+            collection_id, approval_id = UUID(row["collection_id"]), UUID(row["approval_id"])
+        except (KeyError, TypeError, ValueError):
+            failures += 1  # not a correction row; never guess which voucher it means
+            continue
+        if not should_try(collection_id):
+            continue
+        try:
+            verified = run_distribution_correction(
+                collection_id=collection_id, approval_id=approval_id,
+                cfg=cfg, auth_headers=auth_headers, party_ledgers=party_ledgers,
+            )
+        except OSError:
+            raise  # Tally or the app is unreachable: nothing to review, the poller retries
+        except (ValueError, RuntimeError, KeyError, TypeError) as exc:
+            failures += 1
+            on_review(collection_id, f"Collection {collection_id} correction requires review: {exc}")
+            try:  # best effort: the app then shows the reason to the Admin
+                http_json("POST", base + "report_distribution_correction_review", auth_headers, {
+                    "p_collection_id": str(collection_id), "p_approval_id": str(approval_id),
+                    "p_reason": str(exc)[:300],
+                })
+            except Exception:
+                pass
+            continue
+        if verified is not None:
+            on_verified(f"Updated Distribution Journal {verified.voucher_number} in Tally")
+    return 1 if failures else 0
+
+
 def run_distribution_worker(
     cfg: dict, auth_headers: dict, party_ledgers: dict[UUID, str],
     *, can_continue: Callable[[], bool] = lambda: True,
@@ -710,6 +759,11 @@ def run_distribution_worker(
                 http_json("POST", report_url, auth_headers, {"p_collection_id": str(collection_id), "p_reason": str(exc)[:300]})
             except Exception:
                 pass
+    if can_continue():
+        failures += run_distribution_correction_worker(
+            cfg, auth_headers, party_ledgers, can_continue=can_continue, should_try=should_try,
+            on_verified=on_verified, on_review=on_review,
+        )
     if can_continue():
         failures += run_distribution_cancel_worker(
             cfg, auth_headers, can_continue=can_continue, should_try=should_try,
