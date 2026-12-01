@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.200
+
+**Cash pages' code split out of `app.js`** (code organization, no visible change)
+
+- The Cash daily record, summary board, category reports and the Cash Register with Tally cash vouchers, plus the shared amount parser, move unchanged from `src/app.js` into the new `src/cash.js`, loaded after `collection.js` and before `cashbook.js`. `app.js` shrinks by 661 lines.
+- The service worker caches the new file for offline use; the performance budget covers it.
+
+No database, schema, Tally posting or stored-data change.
+
 ## v6.199
 
 **Distribution Collection code split out of `app.js`** (code organization, no visible change)

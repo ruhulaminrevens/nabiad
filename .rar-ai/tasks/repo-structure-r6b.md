@@ -1,0 +1,11 @@
+# Task repo-structure-r6b — Split Cash pages out of app.js (v6.200)
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Scope: src/app.js lines 4811–5471 (Cash daily record, summary board, category reports, Cash Register and Tally cash vouchers, and the shared amount parser evalAmt) moved byte for byte into new src/cash.js (4-line header added), loaded after collection.js and before cashbook.js. index.html, sw.js CORE, CI syntax loop, perf budget (cash.js 32,000 B gz), README, CHANGELOG v6.200. Decision D-REPO-01 (R6, one module per PR). R6a (collection.js, v6.199) is DONE.
+- Exclusions: no logic change; no database, Tally posting, permission or route change.
+- Safety analysis (acorn script over every src/*.js): no top-level code outside the block reads a moved name while loading, except cashbook.js reading CASH, which is why cash.js loads before cashbook.js. The block reads no name from another src file while loading. index.html inline code uses none of the moved names. evalAmt is used by collection.js, inv.js and cashbook.js only inside functions.
+- Sizes (gzip -9, as check-perf-budget.py measures): app.js 222,914 → 206,035 B; cash.js 18,505 B; total +1,626 B (0.7%, separate gzip streams) and one more request, cached by the service worker.
+- Tests (cloud container, Chromium, demo mode, 2026-12-01): UI smoke 576 page views, 0 problems; inventory rate test all passed; Cash Book, Cash Review, Cash Summary, Cash Reports, Cash Ledger, Collection Entry and Inventory render for Admin with the same element counts as main and no page errors; upgrade from v6.199 to v6.200 2/2 runs clean (cache nabiad-v6.200, RUN_V 6.200); check-version, perf budget, backup tables, node --check OK.
+- Rollback: revert the merge commit on main.
+- Next safe action: owner approval to merge (production deploy); then the next module split.

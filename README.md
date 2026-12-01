@@ -139,8 +139,9 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 │   ├── style.css            Design system, responsive layout, print styles (+ inv.css, cashbook.css, tally.css)
 │   ├── i18n.js              বাংলা → English dictionary and live translator
 │   ├── cheque-verification.js  Bank statement verification
-│   ├── app.js               Data layer, router, dashboard, cheque, bank, cash, admin pages
+│   ├── app.js               Data layer, router, dashboard, cheque, bank, admin pages
 │   ├── collection.js        Distribution Collection + shared A4 report-sheet helpers
+│   ├── cash.js              Cash daily record, summary, reports, Cash Register + Tally cash vouchers
 │   ├── inv.js               Inventory module
 │   ├── tally.js             Tally Dashboard
 │   └── cashbook.js          Cash Book, ledgers, Tally import, register export
