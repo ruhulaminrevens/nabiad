@@ -604,7 +604,7 @@ Object.assign(DemoAPI, {
 });
 
 
-/* =================== v6.207: Admin "view as user" (read-only preview) ===================
+/* =================== v6.208: Admin "view as user" (read-only preview) ===================
    An Admin can see the app the way a chosen Staff or Boss user sees it: that user's role, module access, menus, pages and buttons.
    It is NOT impersonation. The Admin's own session stays signed in, so the server still treats every request as the Admin, and:
    - every write is refused in the browser while the preview is on (Supabase client wrapper below + Outbox + demo save);
