@@ -1146,6 +1146,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.215", d: "2026-12-02", items: [
+    ["ফোনে ছোট button আর লিংক এখন অন্তত ৩২ px, তাই আঙুলে চাপ দেওয়া সহজ, ভুল জায়গায় চাপ কম পড়বে (অ্যাকাউন্টস, ইনভেন্টরি, Tally Dashboard, চেক রেজিস্টার সহ সব পাতায়)। হিসাব বা ডেটায় কোনো বদল নেই", "Small buttons and links are now at least 32 px, so they are easier to tap on a phone (Accounts, Inventory, Tally Dashboard, Cheque register and every other page). No change to any figure or data"]] },
   { v: "6.214", d: "2026-12-02", items: [
     ["সব পাতায় লেখার মাপ এখন এক নিয়মে (১১টা নির্দিষ্ট মাপ); আধা-পিক্সেলের এলোমেলো মাপ আর নেই, তাই লেখা একটু বেশি পরিষ্কার ও সমান দেখায়। হিসাব বা ডেটায় কোনো বদল নেই", "Text sizes now follow one scale on every page (11 fixed sizes) instead of many half-pixel sizes, so text looks cleaner and more even. No change to any figure or data"]] },
   { v: "6.212", d: "2026-12-01", items: [

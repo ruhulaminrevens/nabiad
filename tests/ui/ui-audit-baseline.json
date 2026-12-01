@@ -22,7 +22,7 @@
    "dash": {
     "hscroll": 0,
     "noName": 0,
-    "small": 11,
+    "small": 0,
     "fonts": 11,
     "btnKinds": 3,
     "lowContrast": 3
@@ -30,7 +30,7 @@
    "entry": {
     "hscroll": 0,
     "noName": 0,
-    "small": 2,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 6,
     "lowContrast": 3
@@ -38,7 +38,7 @@
    "status": {
     "hscroll": 0,
     "noName": 0,
-    "small": 1,
+    "small": 0,
     "fonts": 9,
     "btnKinds": 4,
     "lowContrast": 6
@@ -46,7 +46,7 @@
    "cheques": {
     "hscroll": 0,
     "noName": 1,
-    "small": 8,
+    "small": 0,
     "fonts": 5,
     "btnKinds": 5,
     "lowContrast": 0
@@ -54,7 +54,7 @@
    "closing": {
     "hscroll": 0,
     "noName": 0,
-    "small": 1,
+    "small": 0,
     "fonts": 7,
     "btnKinds": 4,
     "lowContrast": 8
@@ -62,7 +62,7 @@
    "crep": {
     "hscroll": 0,
     "noName": 1,
-    "small": 7,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 5,
     "lowContrast": 25
@@ -70,7 +70,7 @@
    "reports": {
     "hscroll": 0,
     "noName": 1,
-    "small": 6,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 4,
     "lowContrast": 23
@@ -78,7 +78,7 @@
    "cash": {
     "hscroll": 0,
     "noName": 1,
-    "small": 2,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 5,
     "lowContrast": 8
@@ -118,7 +118,7 @@
    "dsum": {
     "hscroll": 0,
     "noName": 1,
-    "small": 2,
+    "small": 0,
     "fonts": 6,
     "btnKinds": 3,
     "lowContrast": 1
@@ -142,7 +142,7 @@
    "accounts": {
     "hscroll": 0,
     "noName": 0,
-    "small": 33,
+    "small": 0,
     "fonts": 6,
     "btnKinds": 3,
     "lowContrast": 0
@@ -174,7 +174,7 @@
    "settings": {
     "hscroll": 0,
     "noName": 1,
-    "small": 1,
+    "small": 0,
     "fonts": 9,
     "btnKinds": 3,
     "lowContrast": 2
@@ -182,7 +182,7 @@
    "admin": {
     "hscroll": 0,
     "noName": 0,
-    "small": 3,
+    "small": 0,
     "fonts": 5,
     "btnKinds": 0,
     "lowContrast": 0
@@ -190,7 +190,7 @@
    "ivdash": {
     "hscroll": 0,
     "noName": 1,
-    "small": 33,
+    "small": 0,
     "fonts": 10,
     "btnKinds": 6,
     "lowContrast": 0
@@ -222,15 +222,15 @@
    "ivrep": {
     "hscroll": 0,
     "noName": 1,
-    "small": 7,
+    "small": 0,
     "fonts": 10,
-    "btnKinds": 9,
+    "btnKinds": 8,
     "lowContrast": 0
    },
    "tallydash": {
     "hscroll": 0,
     "noName": 0,
-    "small": 39,
+    "small": 0,
     "fonts": 9,
     "btnKinds": 9,
     "lowContrast": 0
@@ -240,7 +240,7 @@
    "dash": {
     "hscroll": 0,
     "noName": 0,
-    "small": 8,
+    "small": 0,
     "fonts": 10,
     "btnKinds": 2,
     "lowContrast": 3
@@ -248,7 +248,7 @@
    "entry": {
     "hscroll": 0,
     "noName": 0,
-    "small": 8,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 6,
     "lowContrast": 3
@@ -264,7 +264,7 @@
    "cheques": {
     "hscroll": 0,
     "noName": 1,
-    "small": 7,
+    "small": 0,
     "fonts": 6,
     "btnKinds": 5,
     "lowContrast": 0
@@ -272,7 +272,7 @@
    "closing": {
     "hscroll": 0,
     "noName": 0,
-    "small": 1,
+    "small": 0,
     "fonts": 6,
     "btnKinds": 4,
     "lowContrast": 9
@@ -280,7 +280,7 @@
    "crep": {
     "hscroll": 0,
     "noName": 1,
-    "small": 6,
+    "small": 0,
     "fonts": 7,
     "btnKinds": 5,
     "lowContrast": 25
@@ -288,7 +288,7 @@
    "reports": {
     "hscroll": 0,
     "noName": 1,
-    "small": 6,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 4,
     "lowContrast": 25
@@ -336,7 +336,7 @@
    "dsum": {
     "hscroll": 0,
     "noName": 1,
-    "small": 2,
+    "small": 0,
     "fonts": 6,
     "btnKinds": 3,
     "lowContrast": 1
@@ -360,7 +360,7 @@
    "accounts": {
     "hscroll": 0,
     "noName": 0,
-    "small": 25,
+    "small": 0,
     "fonts": 6,
     "btnKinds": 4,
     "lowContrast": 0
@@ -400,7 +400,7 @@
    "admin": {
     "hscroll": 0,
     "noName": 0,
-    "small": 3,
+    "small": 0,
     "fonts": 7,
     "btnKinds": 0,
     "lowContrast": 2
@@ -408,7 +408,7 @@
    "ivdash": {
     "hscroll": 0,
     "noName": 1,
-    "small": 32,
+    "small": 0,
     "fonts": 9,
     "btnKinds": 6,
     "lowContrast": 0
@@ -440,7 +440,7 @@
    "ivrep": {
     "hscroll": 0,
     "noName": 1,
-    "small": 1,
+    "small": 0,
     "fonts": 9,
     "btnKinds": 9,
     "lowContrast": 0
@@ -448,7 +448,7 @@
    "tallydash": {
     "hscroll": 0,
     "noName": 0,
-    "small": 30,
+    "small": 0,
     "fonts": 9,
     "btnKinds": 9,
     "lowContrast": 0

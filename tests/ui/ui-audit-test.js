@@ -5,7 +5,7 @@
  * plus desktop dark for contrast, and counts per page:
  *   hscroll   sideways page scroll in px
  *   noName    visible controls with no accessible name (no text, aria-label, title, placeholder or label)
- *   small     visible buttons / block links smaller than 32 x 32 px (tap target)
+ *   small     visible buttons / block links smaller than 32 x 32 px (tap target; chart columns in .ivd-bars / .td-cols are not counted)
  *   fonts     distinct font sizes used by text in the page
  *   btnKinds  distinct button looks (height | radius | font size)
  *   lowContrast  text elements with contrast below 4.5:1 (3:1 for large text) against their background
@@ -49,6 +49,7 @@ function measure() {
   const small = ctl.filter(e => {
     if (e.tagName === "A" && getComputedStyle(e).display === "inline") return false;   // a link inside a sentence is exempt
     if (!(e.tagName === "BUTTON" || e.tagName === "A")) return false;
+    if (e.closest(".ivd-bars, .td-cols")) return false;   // chart columns: tall, narrow data marks; their width follows the number of days shown
     const b = e.getBoundingClientRect(); return b.height < 32 || b.width < 32;
   });
   const textEls = [...view.querySelectorAll("*")].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));

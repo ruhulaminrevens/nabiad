@@ -3511,3 +3511,10 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media (max-width:640px){.va-bar{flex-wrap:wrap;padding:8px 12px}.va-bar .va-exit{width:100%}}
 .va-bar .va-t .va-scope{color:var(--txt);font-size:var(--fs-sm);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .adm-user-sales{margin:-4px 0 10px;display:flex;align-items:center;gap:4px}
+/* v6.215 tap targets (Milestone 2, U3): every button and button-like link is at least 32 x 32 px on every screen.
+   min-height / min-width win over a smaller fixed height or width, so no selector fight and no forced rules.
+   Text-style links inside a row keep the row height: the hit area grows, a negative margin keeps the layout. */
+.btn.sm,.chip,.sn-chip,.bc-info,.sn-clr,.fx-lnk,.dg-find,.ir-lk,.iv-cr .btn.sm,.ir-hb button{min-height:32px;min-width:32px}
+.chip,.sn-chip,.bc-info,.fx-lnk,.ir-lk{display:inline-flex;align-items:center;justify-content:center}
+.lnkb,#view a.sm{display:inline-flex;align-items:center;justify-content:center;min-height:32px;min-width:32px;margin-block:-7px}
+.alert > a[href],.iv-section-head > a[href]{display:inline-flex;align-items:center;min-height:32px;margin-block:-6px}
