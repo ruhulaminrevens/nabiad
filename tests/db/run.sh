@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Apply the Distribution posting migrations to a throw-away database and run the SQL checks.
+#   PGHOST=... PGPORT=... PGUSER=... tests/db/run.sh
+set -euo pipefail
+export PGOPTIONS="-c client_min_messages=warning"
+cd "$(dirname "$0")/../.."
+db="nabiad_test_$$"
+createdb "$db"
+trap 'dropdb --if-exists "$db"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/supabase-stub.sql
+for f in schema_distribution_posting_queue schema_distribution_posting_automatic schema_distribution_posting_review schema_distribution_posting_cancel; do
+  psql -q -v ON_ERROR_STOP=1 -d "$db" -f "database/migrations/$f.sql"
+done
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_cancel.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-cancel-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

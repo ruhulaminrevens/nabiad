@@ -468,6 +468,184 @@ def run_distribution_correction(
         raise RuntimeError("The correction exists in Tally but its verified revision could not be saved")
     return verified
 
+@dataclass(frozen=True)
+class TallyVoucherState:
+    guid: str
+    voucher_number: str
+    master_id: str | None
+    narration: str
+    cancelled: bool
+
+
+def read_voucher_states(company: str, voucher_date: date, guid: str, tally_url: str) -> list[TallyVoucherState]:
+    """Read one day of the Day Book and return every voucher with this GUID, cancelled or not."""
+    from bridge import USE_SELECTED_COMPANY, child_text, local, parse_root, request_xml, tally_post
+
+    if company != DISTRIBUTION_COMPANY or company in USE_SELECTED_COMPANY:
+        raise ValueError("Voucher lookup requires the explicit Distribution company")
+    day = voucher_date.strftime("%d-%b-%Y")
+    request = request_xml("Day Book", company, {"SVCURRENTDATE": day, "SVFROMDATE": day, "SVTODATE": day})
+    root = parse_root(tally_post(tally_url, request))
+    if root.tag != "ENVELOPE" or any(
+        local(node.tag) == "LINEERROR"
+        or (local(node.tag) == "STATUS" and (node.text or "").strip() == "0")
+        for node in root.iter()
+    ):
+        raise RuntimeError("Tally did not return a usable Day Book")
+    states = []
+    for voucher in root.iter():
+        if local(voucher.tag) != "VOUCHER":
+            continue
+        if (child_text(voucher, "GUID") or voucher.get("REMOTEID")) != guid:
+            continue
+        if child_text(voucher, "DATE") != voucher_date.strftime("%Y%m%d"):
+            raise RuntimeError("Tally returned a voucher outside the requested date")
+        if (child_text(voucher, "VOUCHERTYPENAME") or voucher.get("VCHTYPE")) != "Journal":
+            raise RuntimeError("The Tally voucher is not a Journal")
+        if child_text(voucher, "ISDELETED").lower() == "yes":
+            continue
+        states.append(TallyVoucherState(
+            guid, child_text(voucher, "VOUCHERNUMBER"), child_text(voucher, "MASTERID") or None,
+            child_text(voucher, "NARRATION"), child_text(voucher, "ISCANCELLED").lower() == "yes",
+        ))
+    return states
+
+
+def build_cancel_import(company: str, voucher_date: date, master_id: str) -> bytes:
+    """Build a company-scoped Tally request that cancels one Journal, found by its Master ID."""
+    if company != DISTRIBUTION_COMPANY:
+        raise ValueError("Company is outside the Distribution posting scope")
+    if not master_id or not master_id.isascii() or not master_id.isdecimal():
+        raise ValueError("The Tally Master ID is required to cancel a voucher")
+    envelope = Element("ENVELOPE")
+    header = SubElement(envelope, "HEADER")
+    for tag, value in (("VERSION", "1"), ("TALLYREQUEST", "Import"), ("TYPE", "Data"), ("ID", "Vouchers")):
+        SubElement(header, tag).text = value
+    body = SubElement(envelope, "BODY")
+    variables = SubElement(SubElement(body, "DESC"), "STATICVARIABLES")
+    SubElement(variables, "SVCURRENTCOMPANY").text = company
+    message = SubElement(SubElement(body, "DATA"), "TALLYMESSAGE")
+    SubElement(message, "VOUCHER", {
+        "DATE": voucher_date.strftime("%d-%b-%Y"), "TAGNAME": "Master ID", "TAGVALUE": master_id,
+        "VCHTYPE": "Journal", "ACTION": "Cancel",
+    })
+    return tostring(envelope, encoding="utf-8")
+
+
+def validate_cancel_import(response: str) -> None:
+    """Require Tally to report one changed voucher, nothing created or deleted, and no errors."""
+    try:
+        root = fromstring(response)
+    except ParseError as exc:
+        raise RuntimeError("Tally returned an unreadable cancel response") from exc
+    if root.tag == "ENVELOPE":
+        result = root.find("BODY/DATA/IMPORTRESULT")
+        success = root.findtext("HEADER/STATUS") == "1"
+    else:
+        result = root if root.tag == "RESPONSE" else None
+        success = result is not None
+    changed = (result.findtext("CANCELLED", "0"), result.findtext("ALTERED", "0")) if result is not None else None
+    if (
+        not success or result is None or root.find(".//LINEERROR") is not None
+        or changed not in (("1", "0"), ("0", "1"))
+        or result.findtext("CREATED", "0") != "0" or result.findtext("DELETED", "0") != "0"
+        or any(result.findtext(tag, "0") != "0" for tag in ("COMBINED", "IGNORED", "ERRORS"))
+    ):
+        raise RuntimeError("Tally did not confirm cancelling exactly one voucher")
+
+
+def run_distribution_cancel(row: dict, *, cfg: dict, auth_headers: dict) -> str:
+    """Cancel one posted Journal whose collection was cancelled in Nabiad. Never sends twice.
+
+    Returns "cancelled" after a confirmed send, or "already" when Tally already shows it cancelled.
+    Raises ValueError/RuntimeError when the Admin must check Tally by hand.
+    """
+    from bridge import http_json, tally_post
+
+    collection_id = UUID(row["collection_id"])
+    guid, master_id = row.get("tally_guid") or "", row.get("tally_master_id") or ""
+    voucher_number = row.get("tally_voucher_number") or ""
+    voucher_date = date.fromisoformat(row["voucher_date"])
+    short_code = str(collection_id).replace("-", "")[:8]
+    rpc_url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/"
+    identity = {"p_collection_id": str(collection_id)}
+
+    def rpc(name, payload):
+        return http_json("POST", rpc_url + name, auth_headers, payload)
+
+    def current():
+        states = read_voucher_states(DISTRIBUTION_COMPANY, voucher_date, guid, cfg["tally_url"])
+        if len(states) != 1:
+            raise RuntimeError("The posted Tally voucher was not found once. Check it in Tally.")
+        state = states[0]
+        narration = state.narration.strip()
+        own = narration.endswith(f" #{short_code}") or narration == f"nabiad-distribution-collection:{collection_id}"
+        # Tally may clear the narration of a cancelled voucher; GUID, Master ID and number still identify it.
+        if state.voucher_number != voucher_number or (state.master_id or "") != master_id or not (own or state.cancelled):
+            raise RuntimeError("The Tally voucher no longer matches this collection. Check it in Tally.")
+        return state
+
+    if not guid or not voucher_number:
+        raise ValueError("The posted voucher identity is incomplete")
+    def confirm(result):
+        if rpc("confirm_distribution_cancel", {**identity, "p_tally_guid": guid}) is not True:
+            raise RuntimeError("Tally shows the voucher cancelled, but Nabiad could not save it")
+        return result
+
+    if current().cancelled:
+        return confirm("already")
+    if row.get("reserved"):
+        raise RuntimeError("A Tally cancel was attempted but is not visible. Check the voucher in Tally.")
+    payload = build_cancel_import(DISTRIBUTION_COMPANY, voucher_date, master_id).decode("utf-8")
+    if rpc("reserve_distribution_cancel_send", identity) is not True:
+        raise RuntimeError("This cancel may already have been attempted. Check the voucher in Tally.")
+    validate_cancel_import(tally_post(cfg["tally_url"], payload))
+    if not current().cancelled:
+        raise RuntimeError("Tally did not show the voucher as cancelled. Check it in Tally.")
+    return confirm("cancelled")
+
+
+def run_distribution_cancel_worker(
+    cfg: dict, auth_headers: dict,
+    *, can_continue: Callable[[], bool] = lambda: True,
+    should_try: Callable[[UUID], bool] = lambda _: True,
+    on_verified: Callable[[str], None] = print,
+    on_review: Callable[[UUID, str], None] = lambda _, message: print(message),
+) -> int:
+    """Cancel, in Tally, the Journals of collections cancelled in Nabiad (when enabled in the database)."""
+    from bridge import http_json
+
+    base = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/"
+    try:  # not installed yet (404) or unreachable: posting is unaffected, try again next poll
+        rows = http_json("POST", base + "list_distribution_cancel_work", auth_headers, {}) or []
+    except Exception:
+        return 0
+    failures = 0
+    for row in rows:
+        if not can_continue():
+            break
+        collection_id = UUID(row["collection_id"])
+        if not should_try(collection_id):
+            continue
+        try:
+            result = run_distribution_cancel(row, cfg=cfg, auth_headers=auth_headers)
+        except OSError:
+            raise  # Tally or the app is unreachable: nothing to review, the poller retries
+        except (ValueError, RuntimeError, KeyError, TypeError) as exc:
+            failures += 1
+            on_review(collection_id, f"Collection {collection_id} cancel requires review: {exc}")
+            try:  # best effort: the app then shows the reason and the manual button
+                http_json("POST", base + "report_distribution_cancel_review", auth_headers,
+                          {"p_collection_id": str(collection_id), "p_reason": str(exc)[:300]})
+            except Exception:
+                pass
+            continue
+        number = row.get("tally_voucher_number")
+        on_verified(f"Cancelled Distribution Journal {number} in Tally" if result == "cancelled"
+                    else f"Distribution Journal {number} was already cancelled in Tally")
+    return 1 if failures else 0
+
+
 def run_distribution_worker(
     cfg: dict, auth_headers: dict, party_ledgers: dict[UUID, str],
     *, can_continue: Callable[[], bool] = lambda: True,
@@ -507,6 +685,11 @@ def run_distribution_worker(
                 http_json("POST", report_url, auth_headers, {"p_collection_id": str(collection_id), "p_reason": str(exc)[:300]})
             except Exception:
                 pass
+    if can_continue():
+        failures += run_distribution_cancel_worker(
+            cfg, auth_headers, can_continue=can_continue, should_try=should_try,
+            on_verified=on_verified, on_review=on_review,
+        )
     return 1 if failures else 0
 
 
