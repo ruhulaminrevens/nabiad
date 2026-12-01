@@ -22,6 +22,8 @@ jobs:
         run: python3 scripts/check-version.py
       - name: Backup table lists agree
         run: python3 scripts/check-backup-tables.py
+      - name: Migration files match their recorded checksums
+        run: python3 scripts/check-migrations.py
       - name: Performance budget
         run: python3 scripts/check-perf-budget.py
       - name: Tally bridge tests (mock server only)
