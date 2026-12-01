@@ -23,7 +23,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 11,
-    "fonts": 15,
+    "fonts": 11,
     "btnKinds": 3,
     "lowContrast": 3
    },
@@ -31,7 +31,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 2,
-    "fonts": 13,
+    "fonts": 8,
     "btnKinds": 6,
     "lowContrast": 3
    },
@@ -39,7 +39,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 1,
-    "fonts": 13,
+    "fonts": 9,
     "btnKinds": 4,
     "lowContrast": 6
    },
@@ -47,7 +47,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 8,
-    "fonts": 8,
+    "fonts": 5,
     "btnKinds": 5,
     "lowContrast": 0
    },
@@ -55,7 +55,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 1,
-    "fonts": 11,
+    "fonts": 7,
     "btnKinds": 4,
     "lowContrast": 8
    },
@@ -63,7 +63,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 7,
-    "fonts": 13,
+    "fonts": 8,
     "btnKinds": 5,
     "lowContrast": 25
    },
@@ -71,7 +71,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 6,
-    "fonts": 12,
+    "fonts": 8,
     "btnKinds": 4,
     "lowContrast": 23
    },
@@ -79,7 +79,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 2,
-    "fonts": 11,
+    "fonts": 8,
     "btnKinds": 5,
     "lowContrast": 8
    },
@@ -87,7 +87,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 9,
+    "fonts": 8,
     "btnKinds": 2,
     "lowContrast": 0
    },
@@ -95,7 +95,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 9,
+    "fonts": 7,
     "btnKinds": 2,
     "lowContrast": 1
    },
@@ -111,7 +111,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 12,
+    "fonts": 8,
     "btnKinds": 5,
     "lowContrast": 0
    },
@@ -119,7 +119,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 2,
-    "fonts": 9,
+    "fonts": 6,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -127,7 +127,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 8,
+    "fonts": 6,
     "btnKinds": 2,
     "lowContrast": 1
    },
@@ -135,7 +135,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 7,
+    "fonts": 4,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -143,7 +143,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 33,
-    "fonts": 9,
+    "fonts": 6,
     "btnKinds": 3,
     "lowContrast": 0
    },
@@ -151,7 +151,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 8,
+    "fonts": 6,
     "btnKinds": 4,
     "lowContrast": 2
    },
@@ -167,7 +167,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 10,
+    "fonts": 7,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -175,7 +175,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 1,
-    "fonts": 12,
+    "fonts": 9,
     "btnKinds": 3,
     "lowContrast": 2
    },
@@ -183,7 +183,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 3,
-    "fonts": 7,
+    "fonts": 5,
     "btnKinds": 0,
     "lowContrast": 0
    },
@@ -191,7 +191,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 33,
-    "fonts": 14,
+    "fonts": 10,
     "btnKinds": 6,
     "lowContrast": 0
    },
@@ -199,7 +199,7 @@
     "hscroll": 0,
     "noName": 3,
     "small": 0,
-    "fonts": 9,
+    "fonts": 7,
     "btnKinds": 5,
     "lowContrast": 0
    },
@@ -207,7 +207,7 @@
     "hscroll": 0,
     "noName": 2,
     "small": 0,
-    "fonts": 14,
+    "fonts": 9,
     "btnKinds": 6,
     "lowContrast": 1
    },
@@ -215,7 +215,7 @@
     "hscroll": 0,
     "noName": 5,
     "small": 0,
-    "fonts": 11,
+    "fonts": 7,
     "btnKinds": 4,
     "lowContrast": 2
    },
@@ -223,7 +223,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 7,
-    "fonts": 14,
+    "fonts": 10,
     "btnKinds": 9,
     "lowContrast": 0
    },
@@ -231,7 +231,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 39,
-    "fonts": 14,
+    "fonts": 9,
     "btnKinds": 9,
     "lowContrast": 0
    }
@@ -241,15 +241,15 @@
     "hscroll": 0,
     "noName": 0,
     "small": 8,
-    "fonts": 14,
-    "btnKinds": 3,
+    "fonts": 10,
+    "btnKinds": 2,
     "lowContrast": 3
    },
    "entry": {
     "hscroll": 0,
     "noName": 0,
     "small": 8,
-    "fonts": 13,
+    "fonts": 8,
     "btnKinds": 6,
     "lowContrast": 3
    },
@@ -257,7 +257,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 12,
+    "fonts": 8,
     "btnKinds": 4,
     "lowContrast": 6
    },
@@ -265,7 +265,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 7,
-    "fonts": 8,
+    "fonts": 6,
     "btnKinds": 5,
     "lowContrast": 0
    },
@@ -273,7 +273,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 1,
-    "fonts": 12,
+    "fonts": 6,
     "btnKinds": 4,
     "lowContrast": 9
    },
@@ -281,7 +281,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 6,
-    "fonts": 12,
+    "fonts": 7,
     "btnKinds": 5,
     "lowContrast": 25
    },
@@ -289,7 +289,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 6,
-    "fonts": 12,
+    "fonts": 8,
     "btnKinds": 4,
     "lowContrast": 25
    },
@@ -297,7 +297,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 10,
+    "fonts": 7,
     "btnKinds": 5,
     "lowContrast": 8
    },
@@ -305,7 +305,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 8,
+    "fonts": 7,
     "btnKinds": 2,
     "lowContrast": 0
    },
@@ -313,7 +313,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 8,
+    "fonts": 6,
     "btnKinds": 2,
     "lowContrast": 1
    },
@@ -329,7 +329,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 12,
+    "fonts": 8,
     "btnKinds": 5,
     "lowContrast": 0
    },
@@ -337,7 +337,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 2,
-    "fonts": 9,
+    "fonts": 6,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -345,7 +345,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 9,
+    "fonts": 6,
     "btnKinds": 2,
     "lowContrast": 1
    },
@@ -353,7 +353,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 7,
+    "fonts": 5,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -361,7 +361,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 25,
-    "fonts": 9,
+    "fonts": 6,
     "btnKinds": 4,
     "lowContrast": 0
    },
@@ -369,7 +369,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 8,
+    "fonts": 6,
     "btnKinds": 4,
     "lowContrast": 2
    },
@@ -385,7 +385,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 9,
+    "fonts": 7,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -393,7 +393,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 0,
-    "fonts": 12,
+    "fonts": 9,
     "btnKinds": 4,
     "lowContrast": 2
    },
@@ -409,7 +409,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 32,
-    "fonts": 13,
+    "fonts": 9,
     "btnKinds": 6,
     "lowContrast": 0
    },
@@ -417,7 +417,7 @@
     "hscroll": 0,
     "noName": 3,
     "small": 0,
-    "fonts": 9,
+    "fonts": 7,
     "btnKinds": 5,
     "lowContrast": 0
    },
@@ -425,7 +425,7 @@
     "hscroll": 0,
     "noName": 2,
     "small": 0,
-    "fonts": 13,
+    "fonts": 9,
     "btnKinds": 6,
     "lowContrast": 1
    },
@@ -433,7 +433,7 @@
     "hscroll": 0,
     "noName": 5,
     "small": 0,
-    "fonts": 11,
+    "fonts": 6,
     "btnKinds": 5,
     "lowContrast": 2
    },
@@ -441,7 +441,7 @@
     "hscroll": 0,
     "noName": 1,
     "small": 1,
-    "fonts": 13,
+    "fonts": 9,
     "btnKinds": 9,
     "lowContrast": 0
    },
@@ -449,14 +449,14 @@
     "hscroll": 0,
     "noName": 0,
     "small": 30,
-    "fonts": 14,
+    "fonts": 9,
     "btnKinds": 9,
     "lowContrast": 0
    }
   },
   "desk-dark": {
    "dash": {
-    "lowContrast": 1
+    "lowContrast": 0
    },
    "entry": {
     "lowContrast": 1
