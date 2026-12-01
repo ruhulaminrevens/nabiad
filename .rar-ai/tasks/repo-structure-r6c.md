@@ -1,0 +1,11 @@
+# Task repo-structure-r6c — Split Bank and Cheque reports out of app.js (v6.201)
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Scope: src/app.js lines 4509–4810 (Bank and Cheque report page vReports with its br*/cq* dashboard helpers) moved byte for byte into new src/reports.js (4-line header added), loaded after cash.js. index.html, sw.js CORE, CI syntax loop, perf budget (reports.js 20,000 B gz), README, CHANGELOG v6.201. Decision D-REPO-01 (R6). R6b (cash.js, v6.200) is DONE.
+- Exclusions: no logic change; no database, Tally posting, permission or route change.
+- Safety analysis (acorn script over every src/*.js): no top-level code outside the block reads any of the 19 moved names while loading; the block reads no name from another src file while loading; index.html uses none of them. The moved names are only used by the Reports route (ROUTES.reports.f, resolved lazily).
+- Sizes (gzip -9, as check-perf-budget.py measures): app.js 206,035 → 193,680 B; reports.js 13,539 B; total +1,184 B (0.6%) and one more request, cached by the service worker.
+- Tests (cloud container, Chromium, demo mode, 2026-12-01): UI smoke 576 page views, 0 problems; inventory rate test all passed; Reports page Bank and Cheque tabs give the same element, chart and text counts as main with no page errors; upgrade from v6.200 to v6.201 2/2 runs clean (cache nabiad-v6.201, RUN_V 6.201); check-version, perf budget, backup tables, node --check OK.
+- Rollback: revert the merge commit on main.
+- Next safe action: owner approval to merge (production deploy).

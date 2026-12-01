@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.201
+
+**Bank and Cheque report code split out of `app.js`** (code organization, no visible change)
+
+- The Bank and Cheque report page and its interactive dashboards move unchanged from `src/app.js` into the new `src/reports.js`, loaded after `cash.js`. `app.js` shrinks by 302 lines.
+- The service worker caches the new file for offline use; the performance budget covers it.
+
+No database, schema, Tally posting or stored-data change.
+
 ## v6.200
 
 **Cash pages' code split out of `app.js`** (code organization, no visible change)
