@@ -189,7 +189,7 @@ class CancelWorkerTests(unittest.TestCase):
         self.assertEqual([r["p_collection_id"] for r in reports], [rows[0]["collection_id"], rows[1]["collection_id"]])
         self.assertEqual(tally.imports, [])
 
-    def test_posting_worker_also_runs_the_cancel_batch(self):
+    def test_posting_worker_also_runs_the_correction_and_cancel_batches(self):
         names = []
 
         def app(_m, url, _h, payload=None):
@@ -198,7 +198,8 @@ class CancelWorkerTests(unittest.TestCase):
 
         with patch("bridge.http_json", side_effect=app):
             self.assertEqual(run_distribution_worker(CFG, {}, {}), 0)
-        self.assertEqual(names, ["list_distribution_posting_work", "list_distribution_cancel_work"])
+        self.assertEqual(names, ["list_distribution_posting_work", "list_distribution_correction_work",
+                                 "list_distribution_cancel_work"])
 
 
 if __name__ == "__main__":

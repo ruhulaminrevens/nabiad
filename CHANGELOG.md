@@ -15,6 +15,18 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 No change to 2FA, posted-collection rules or Tally posting.
 
+## v6.209
+
+**A collection posted in Tally can be edited again, and the edit reaches Tally** (Tally posting, off until the owner turns it on)
+
+- In Collection Entry, the Edit button is back for an approved collection that is posted in Tally. If the party, account, amount or date was wrong after approval, fix it in Nabiad.
+- After saving, the Admin sees what is in Tally now and the new values, and authorizes the Tally update. The row then shows "Update queued" and Bridge 1.5.0 changes the same Journal in Tally (same voucher number, Master ID and GUID), reads it back, and only then records it. "Later" leaves the row as "Update needs approval" with a button to authorize it.
+- Only the values the Admin approved are sent. If the collection is edited again, or the voucher was changed in Tally, the approval no longer applies and nothing is sent. An attempt Tally did not confirm is never sent again: the row shows "Action needed" with the reason.
+- A collection that is queued, being verified, being updated in Tally or cancelled still cannot be edited. A posted collection must keep a party from the party list.
+- Cancelling a posted collection now reaches Tally about 10 seconds after Cancel instead of 2 minutes.
+
+New database step `database/migrations/schema_distribution_posting_correction_auto.sql` (owner applies it). Until it is applied and `automatic_correction_enabled` is on, approved edits wait and nothing is sent to Tally.
+
 ## v6.208
 
 **Long Tally reasons no longer stretch the Collection Entry table**

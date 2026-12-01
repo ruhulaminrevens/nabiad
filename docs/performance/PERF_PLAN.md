@@ -294,3 +294,34 @@ Pre-checks: owner confirmed Sync Center idle (screenshot, last run finished 18:3
 After apply: cron `tally_recon_refresh` `5,35 * * * *` active; snapshots `balance`, `coverage_7`, `shared` written (4,792 shared pairs = table rows); partial index `tally_vouchers_cancel_del` present; execute granted only to `authenticated` for the 4 public RPCs, none for anon on any function; `tally_shared_pairs`, `tally_snapshot`, `fn_backup_*`, `policy_backup_20261125` have RLS on and no anon/authenticated select.
 Timings as `authenticated` admin (MFA claim aal2) in a rolled-back transaction: `tally_balance_check(all)` 13 ms (was 11.1 s timeout), `tally_recon_coverage(7)` 4 ms (was 8.0 s), `tally_recon_shared` 120 ms first call (was 1.4-3.0 s), `tally_recon_changes` 9 ms (was 3.2 s), `tally_recon_cash` default 288-502 ms (was 12-15.5 s timeout; 155 exception rows), Distribution 51-126 ms, live one-company balance 440-620 ms (Niramoy, Cash & Bank). One reading of 4.7 s for the live Niramoy check coincided with the 19:10 overview-snapshot job (12-20 s every 10 min); repeated steady-state runs gave 0.5-0.6 s. Debit = credit: 0 unbalanced. staff, boss, anon: denied (`admin only` / `permission denied`).
 Watch: `tally_snapshot_refresh` takes 12-20 s per 10-min run (threshold for action: > 20 % of the interval = 120 s); the first `tally_recon_refresh` cron run is at :35 and its duration must be read from `cron.job_run_details`.
+
+---
+## Update 2026-12-01: Milestone 1 baseline and backlog (app 6.209, main `c0c9dcc`)
+
+### What is and is not measured
+- **Authenticated browser capture on production: still never run.** `tools/perf-capture.js` v2 is ready; it needs the owner (20 minutes, Admin login, `PERF_MEASURE.md` steps 1, 3, 4, 6). Until then no page-speed claim for production is made.
+- Database, measured read-only on production (pg_stat_statements since 2026-11-14, `cron.job_run_details` for 3 days):
+
+| Rank by total time | Calls | Mean | Max | What |
+|---|---|---|---|---|
+| 1 `tally_snapshot_refresh()` (cron every 10 min) | 838 | 21.6 s | 84.9 s | Tally overview + filters snapshot |
+| 2 `tally_recon_refresh()` (cron :05/:35) | 275 | 18.6 s | 57.5 s | debit = credit, coverage, shared GUIDs |
+| 3 Bridge upsert into `tally_vouchers` | 7,478 | 59 ms | 2.3 s | sync write path |
+| 4 `balances` range pages (Dashboard, Cash, Bank reports) | 1,838 | 184 ms | 3.7 s | 1,000-row pages, fetched one after another |
+| 5 `list_distribution_posting_work()` (Bridge poll) | 47,392 | 5 ms | 3.1 s | posting queue |
+
+  cron, last 3 days: snapshot avg 23.1 s, p95 56.7 s, max 85 s (432 runs, the documented 12-20 s has grown); recon avg 19.1 s, p95 21.8 s (144 runs). `tally_sync_runs`: the Bridge syncs once a day around 18:00 UTC, so nearly all of these ~70 minutes a day recompute an identical result. RLS policies already use `(select my_role())` (evaluated once per query). Core tables are small (cheques 422, accounts 67, balances 13,327, dist_collections 2,712 rows); `tally_vouchers` 319,878.
+- Browser, demo build (`tools/perf-startup.js`, synthetic data, no network): reload to usable view p50 184 ms (1x CPU) / 575 ms (4x CPU), worst long task 0 / 126 ms. JS coverage at the first view: about 170 KB of 1.3 MB source runs (app.js 15 %, inv.js 3 %, tally.js 4 %, cashbook.js 3 %). JavaScript is not the bottleneck on a desktop; a slow phone and the network are unmeasured.
+- Delivery: every release changes every `?v=`, so each user re-downloads all app JS + CSS (about 505 KB gzip) per release; there were 17 releases between v6.193 and v6.209 (2026-11-30 to 2026-12-01).
+
+### Backlog (priority order; each item one PR; financial behaviour unchanged)
+| # | Item | Acceptance | Risk / approval |
+|---|---|---|---|
+| P1 | Skip the Tally summary recompute when `tally_vouchers` / `tally_ledgers` did not change (`schema_tally_snapshot_skip_unchanged.sql`, task `perf-m1-tally-refresh-skip`) | 24 h after applying: ≤ 8 full computes per job a day, skipped runs p95 < 1 s, both cron jobs < 10 min a day in total (from ~70), no "Stale" tag on the Tally Dashboard | SQL migration: owner's yes + backup. Worst case a summary up to 6 h old if a write's counters were lost |
+| P2 | Owner's authenticated capture (`NabiadPerf.auto()` + `versions()`) on the office PC, and `cold()` once on a phone | File received; every network p95 ≤ 1.5 s and cached p95 ≤ 200 ms, or a named bottleneck per page | Needs the owner; read-only |
+| P3 | Fetch `balances` range pages in parallel (count first, then all pages at once, as `fetchAll` already does) in `balancesRange` / `historyAll` | Round trips for the whole balance history (13,327 rows): 14 one after another to 2; Dashboard 45 days: 3 to 2. Same rows, same totals (test compares) | App code only; version bump |
+| P4 | Per-file release versions, so a release re-downloads only changed files | A release that changes one file downloads only that file; offline install still verifies the live shell | Changes the version policy enforced by `check-version.py` and `sw.js`: owner decision |
+| P5 | 30-second pollers on cheque pages reload 6 tables; ask "anything changed?" first | Idle open tab: 1 small request per 30 s instead of 6 | Needs a change marker (schema); after P2 shows it matters |
+| P6 | Load `tally.js` / `inv.js` only when their pages open | Only if P2 shows slow cold start on a phone | Script load order (D-REPO-02) must be proven unchanged |
+
+Not planned: dropping the 9 unused indexes (largest is 2.3 MB on `tally_vouchers`, negligible write cost), Singapore move or compute upgrade (no threshold in the table above is reached).

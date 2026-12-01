@@ -12,7 +12,19 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
   psql -q -v ON_ERROR_STOP=1 -d "$db" -f "database/migrations/$f.sql"
 done
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_cancel.sql  # applying twice must also work
+# The posted-collection lock is applied before the cancel and correction checks, so they prove both flows still work with it.
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posted_lock.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-cancel-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_correction_auto.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_correction_auto.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-correction-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posted_lock.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posted-lock-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Tally summary refresh: skip the recompute when the Tally tables did not change
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-snapshot-skip-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Admin "view as user" audit function (own throw-away database)
 db2="nabiad_test_va_$$"
