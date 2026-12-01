@@ -21,3 +21,7 @@ Rules
 - Dark mode: raise surface depth with a faint `--pri` tint, not new colours.
 - Buttons follow `UI_BUTTONS.md`.
 - Applies to every page: the polish rules sit at the end of `style.css` (global selectors), not per page.
+
+Quality ratchet (Milestone 2, U1)
+- `tests/ui/ui-audit-test.js` measures every demo page (desktop, phone, dark): sideways scroll, unnamed controls, tap targets under 32 px, font sizes, button looks, low-contrast text, plus CSS hex colours and `!important`.
+- CI fails when any number rises above `tests/ui/ui-audit-baseline.json`. After a change that lowers numbers, run `node tests/ui/ui-audit-test.js --update` and commit the new baseline.

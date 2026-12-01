@@ -1146,6 +1146,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.214", d: "2026-12-02", items: [
+    ["সব পাতায় লেখার মাপ এখন এক নিয়মে (১১টা নির্দিষ্ট মাপ); আধা-পিক্সেলের এলোমেলো মাপ আর নেই, তাই লেখা একটু বেশি পরিষ্কার ও সমান দেখায়। হিসাব বা ডেটায় কোনো বদল নেই", "Text sizes now follow one scale on every page (11 fixed sizes) instead of many half-pixel sizes, so text looks cleaner and more even. No change to any figure or data"]] },
   { v: "6.212", d: "2026-12-01", items: [
     ["সেলস টিম: ASM তালিকায় প্রত্যেকের লেভেল (SM / ASM / RSM) ও ম্যানেজার; Admin → Users-এ লগইনকে সেলস পার্সনের সাথে যুক্ত করুন; \"ইউজার হিসেবে দেখুন\" তখন শুধু তার টিমের পার্টি ও কালেকশন দেখায়", "Sales team: each person in the ASM list gets a level (SM / ASM / RSM) and a manager; link a login to a sales person in Admin → Users; \"View as user\" then shows only that team's parties and collections"]] },
   { v: "6.210", d: "2026-12-01", items: [

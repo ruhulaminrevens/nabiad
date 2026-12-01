@@ -60,6 +60,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: UI smoke test (demo mode, every page, 3 roles, phone + desktop, light + dark, bn + en)
         run: node tests/ui/ui-smoke-test.js
+      - name: UI quality ratchet (demo mode; fails if any page gets worse than tests/ui/ui-audit-baseline.json)
+        run: node tests/ui/ui-audit-test.js
       - name: Inventory order rate test (demo mode)
         run: node tests/ui/inventory-rate-test.js
       - name: 2FA start-up gate test (mocked Supabase, fails closed)

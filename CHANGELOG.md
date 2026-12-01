@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.214
+
+**One type scale for the whole app** (Milestone 2, UI/UX foundation, step U2) and a UI quality check in CI (step U1)
+
+- Every font size in `style.css`, `inv.css`, `cashbook.css` and `tally.css` now uses one of 11 size tokens (`--fs-2xs` 10 px ... `--fs-5xl` 32 px). About 630 sizes moved by at most 1.5 px (most by 0 or 0.5 px), for example 12.5 px to 13 px and 10.5 px to 11 px. Print layouts and chart labels keep their own sizes.
+- New CI check `tests/ui/ui-audit-test.js` measures every demo page (desktop, phone, dark) and fails if a page gets worse: sideways scroll, unnamed controls, small tap targets, number of font sizes, button looks, low-contrast text, CSS colours and `!important`.
+- No change to any calculation, total, permission or data.
+
 ## v6.213
 
 **The app measures its own speed** (performance; owner's choice "Auto measure in app")
