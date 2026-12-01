@@ -14,5 +14,6 @@
   - Owner maintenance: `set local nabiad.allow_posted_change = 'on'` works only in a direct database session (no `request.jwt.claims`), never through the API.
 - Acceptance: `tests/db/run.sh` passes with the lock applied before the cancel and correction checks (both flows still work), and the new file checks every rule; without the lock the new file fails at the first rule.
 - Evidence (2026-12-01, local PostgreSQL 16): `tests/db/run.sh` 88 checks PASS (32 new). Negative run without the lock: FAIL at "queued: delete refused". `check-migrations.py` and `check-backup-tables.py` pass.
+- Applied: by the owner in the SQL Editor 2026-12-01 13:09 UTC; verified read-only (trigger enabled, body matches the file, not callable by users).
 - Activation (owner): backup (`select make_backup('manual');`), then run the file in the Supabase SQL Editor. Merge is a records-only deploy (no app change).
 - Rollback: `drop trigger if exists guard_distribution_posted_collection on public.dist_collections;`
