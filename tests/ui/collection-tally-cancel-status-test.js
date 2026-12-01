@@ -67,12 +67,16 @@ const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
 const ROWS = [{ id: "c-1", date: today, party: "Example Party", asm: "ASM", account: "BBL-1001", amount: 1000, status: "cancelled", created_at: today + "T04:00:00Z", user_id: "u1" }];
 const st = (posting_status, review_reason = null) => [{ collection_id: "c-1", tally_voucher_number: "101", posting_status, queued_at: null, review_reason }];
 
+const LONG = "Tally did not confirm cancelling exactly one voucher (reply=ENVELOPE status=1 created=0 altered=0 cancelled=0 deleted=0 combined=0 ignored=0 errors=0 error=Cannot process 'empty' object: VOUCHER!)";
+
 // name, posting status rows, expected chip label, manual button shown, reason shown
+// Every case also checks that the collection table does not scroll sideways and the tooltip keeps the full reason.
 const CASES = [
   ["manual step when automatic cancel is off", st("manual_pending"), "Action needed", true, ""],
   ["queued for the Bridge", st("cancel_queued"), "Cancel queued", true, ""],
   ["sent, waiting for read-back", st("cancel_pending"), "Verifying cancel", false, ""],
   ["Bridge stopped: reason and manual button", st("cancel_review", "Voucher not found once"), "Action needed", true, "Voucher not found once"],
+  ["long Tally answer: short reason, full text in tooltip, table fits", st("cancel_review", LONG), "Action needed", true, "Tally did not confirm cancelling exactly one voucher"],
   ["cancelled in Tally", st("tally_cancelled"), "Cancelled", false, ""],
   ["manual action already complete", st("manual_complete"), "Done", false, ""],
 ];
@@ -89,9 +93,13 @@ async function run(browser, base, [name, status, label, manual, reason]) {
     chip: document.querySelector("tr.dcr .tps span")?.textContent || "",
     manual: !!document.querySelector("tr.dcr [data-tally-complete]"),
     reason: document.querySelector("tr.dcr .tpr")?.textContent || "",
+    tooltip: document.querySelector("tr.dcr .tpr")?.title || "",
+    fits: [...document.querySelectorAll(".tw")].every(t => t.scrollWidth <= t.clientWidth + 1),
   }));
   await ctx.close();
-  const ok = got.chip === "Tally · " + label && got.manual === manual && got.reason === reason && !errors.length;
+  const fullReason = status[0].review_reason || "";
+  const ok = got.chip === "Tally · " + label && got.manual === manual && got.reason === reason
+    && got.tooltip === (reason ? fullReason : "") && got.fits && !errors.length;
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${JSON.stringify(got)}${errors.length ? "  errors: " + errors.join(" | ") : ""}`);
   return ok;
 }

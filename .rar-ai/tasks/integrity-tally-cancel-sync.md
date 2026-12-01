@@ -15,3 +15,11 @@
 - Activation (each step needs the owner's yes): 1) merge (deploys app 6.205; installed Bridges update to 1.4.0, which does nothing until step 3); 2) backup, then apply the migration; 3) set `automatic_cancel_enabled = true`; 4) watch the first cancel.
 - Rollback: set `automatic_cancel_enabled = false` (stops new cancels; audit columns stay). Code: revert the merge commit.
 - 2026-12-01 live: merged (#195), migration applied by the owner in the SQL Editor, switch on 07:32 UTC. First live cancel (a ৳20 test) was reserved and sent 2 minutes after Cancel; Tally answered within 0.4 s in a form the Bridge did not accept, so it stopped with "Action needed" (as designed) and the owner finished by hand. Bridge 1.4.1 puts Tally's answer (counts, error text) in the review reason so the next test shows the cause.
+
+## 2026-12-01 Bridge 1.4.2: live cancel fix
+
+Bridge 1.4.1 showed Tally's answer to the cancel request: status=1, every count 0,
+LINEERROR "Cannot process 'empty' object: VOUCHER". Tally refuses a VOUCHER element
+with no children. The request now carries the voucher's current narration, unchanged,
+as in Tally's own cancel sample. Lookup (TAGNAME "Master ID"), read-back by GUID and the
+reserve-once rule are unchanged, so a wrong or unconfirmed cancel still stops for review.

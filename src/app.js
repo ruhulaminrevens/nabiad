@@ -567,7 +567,7 @@ let saveT = 0;
 function saveCache() { if (DEMO || S.viewAs) return; clearTimeout(saveT); saveT = setTimeout(saveCacheNow, 400); }
 function flushCache() { if (saveT) { clearTimeout(saveT); saveCacheNow(); } }
 window.addEventListener("pagehide", flushCache); document.addEventListener("visibilitychange", () => { if (document.hidden) flushCache(); });
-function saveCacheNow() { saveT = 0; if (DEMO || !S.me || S.viewAs) return;   /* v6.208: never cache a "view as user" preview as this device's user */ try { const old = readCache() || {}; localStorage.setItem(CACHE_KEY, JSON.stringify({ u: S.me?.id, me: S.me, t: Date.now(), accounts: S.accounts, books: S.books, marks: S.marks, cheques: S.cheques.filter(c => !c.pending), reminders: S.reminders, lastBal: S.lastBal, lastCash: S.lastCash, snap: S.snap || (old.u === S.me?.id ? old.snap : null) }));
+function saveCacheNow() { saveT = 0; if (DEMO || !S.me || S.viewAs) return;   /* v6.210: never cache a "view as user" preview as this device's user */ try { const old = readCache() || {}; localStorage.setItem(CACHE_KEY, JSON.stringify({ u: S.me?.id, me: S.me, t: Date.now(), accounts: S.accounts, books: S.books, marks: S.marks, cheques: S.cheques.filter(c => !c.pending), reminders: S.reminders, lastBal: S.lastBal, lastCash: S.lastCash, snap: S.snap || (old.u === S.me?.id ? old.snap : null) }));
   window.dispatchEvent(new Event("pwa-state"));
 } catch { } }
 function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch { return null; } }
@@ -921,7 +921,7 @@ function shell() {
       card.style.setProperty("--magic-y", `${event.clientY - top}px`);
     });
   }
-  const lo = S.viewAs ? () => viewAsEnd() : async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };   /* v6.208: in a preview, "log out" ends the preview */
+  const lo = S.viewAs ? () => viewAsEnd() : async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };   /* v6.210: in a preview, "log out" ends the preview */
   $("#logout").onclick = lo; $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
@@ -1091,7 +1091,7 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
-  { v: "6.208", d: "2026-12-01", items: [
+  { v: "6.210", d: "2026-12-01", items: [
     ["Admin → Users: \"ইউজার হিসেবে দেখুন\" — কোনো Staff বা Boss অ্যাপ কেমন দেখেন তা শুধু-দেখার প্রিভিউতে দেখুন; কিছু সেভ হয় না, শুরু ও শেষ অডিট লগে লেখা থাকে", "Admin → Users: \"View as user\" shows the app the way a Staff or Boss user sees it, as a read-only preview; nothing is saved, and the start and end are written to the audit log"]] },
   { v: "6.196", d: "2026-11-30", items: [
     ["কালেকশন তালিকার সার্চ বক্স আবার বড়; প্যানেলের প্রস্থ অনুযায়ী ট্যাব, সার্চ ও View / Export নিজে সাজে", "Collection list search box is wider again; tabs, search and View / Export adapt to the panel width"]] },
@@ -4881,7 +4881,7 @@ function lockInit() {
 function lockOff() { lockOn = false; lastAct = Date.now(); try { localStorage.removeItem(LOCKED_KEY); } catch { } delete document.documentElement.dataset.lock; $("#lockroot")?.remove(); }
 function lockNow() {
   if (!S.me || lockOn) return;
-  if (S.viewAs) { try { localStorage.setItem(LOCKED_KEY, "1"); } catch { } return viewAsEnd("lock"); }   /* v6.208: end the preview first, then lock as the Admin */
+  if (S.viewAs) { try { localStorage.setItem(LOCKED_KEY, "1"); } catch { } return viewAsEnd("lock"); }   /* v6.210: end the preview first, then lock as the Admin */
   lockOn = true; try { localStorage.setItem(LOCKED_KEY, "1"); } catch { }
   document.documentElement.dataset.lock = "1"; $("#modal-root").innerHTML = "";
   const en = LANG === "en"; let el = $("#lockroot"); if (!el) { el = document.createElement("div"); el.id = "lockroot"; document.body.appendChild(el); }

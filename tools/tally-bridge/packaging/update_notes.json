@@ -1,5 +1,5 @@
 {
  "released": "2026-12-01",
- "notes_en": "When Tally does not confirm a voucher cancel, the Bridge now shows what Tally answered (counts and error text) as the reason in the app, so the cause can be found quickly.",
- "notes_bn": "Tally কোনো voucher বাতিল নিশ্চিত না করলে, Bridge এখন Tally ঠিক কী উত্তর দিয়েছে (কয়টা বদলেছে, কোন error) সেটা app-এ কারণ হিসেবে দেখায়, যাতে দ্রুত কারণ বোঝা যায়।"
+ "notes_en": "Fixes automatic voucher cancel: Tally refused the cancel request because it carried no voucher details (\"Cannot process 'empty' object: VOUCHER\"). The request now includes the voucher's unchanged narration, as in Tally's own sample.",
+ "notes_bn": "স্বয়ংক্রিয় voucher বাতিল ঠিক করা হয়েছে: আগের request-এ voucher-এর কোনো তথ্য না থাকায় Tally সেটা নিচ্ছিল না (\"Cannot process 'empty' object: VOUCHER\")। এখন request-এ voucher-এর narration অপরিবর্তিত অবস্থায় যায়, Tally-র নিজের উদাহরণের মতো।"
 }

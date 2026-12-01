@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.208
+## v6.210
 
 **Admin can view the app as a selected user** (read-only preview)
 
@@ -14,6 +14,25 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - New database step `database/migrations/schema_view_as_audit.sql` (one function, `admin_log_view_as`). Until it is applied the button explains that and no preview starts.
 
 No change to 2FA, posted-collection rules or Tally posting.
+
+## v6.208
+
+**Long Tally reasons no longer stretch the Collection Entry table**
+
+- When the Bridge reports why a Tally step needs attention, the row now shows the short reason on at most two lines. Tally's full answer (counts and error text) is in the tooltip.
+- The collection table no longer scrolls sideways because of a long reason.
+
+No database, schema or Tally posting change.
+
+## v6.207
+
+**Admin can delete a cancelled collection once its Tally voucher is no longer active**
+
+- In Collection Entry, the Admin delete button comes back for a cancelled collection whose Tally voucher has been cancelled (confirmed by the Bridge) or whose manual Tally action has been marked complete.
+- A collection whose Tally voucher is still active (posted, queued, cancel pending or "Action needed") still cannot be deleted. Delete re-checks the status first and fails closed, as before.
+- The Tally posting record is kept as the audit trail after the delete.
+
+No database, schema or Tally posting change.
 
 ## v6.206
 

@@ -71,18 +71,22 @@ def run(tally, app, row=ROW):
 
 class CancelImportTests(unittest.TestCase):
     def test_cancel_request_targets_one_journal_by_master_id_in_distribution(self):
-        root = fromstring(build_cancel_import("Nabiad Distribution Ltd.", date(2026, 11, 29), "991"))
+        root = fromstring(build_cancel_import("Nabiad Distribution Ltd.", date(2026, 11, 29), "991", " X-1 & Co #1a2b3c4d "))
         self.assertEqual(root.findtext("BODY/DESC/STATICVARIABLES/SVCURRENTCOMPANY"), "Nabiad Distribution Ltd.")
         vouchers = root.findall("BODY/DATA/TALLYMESSAGE/VOUCHER")
         self.assertEqual(len(vouchers), 1)
         self.assertEqual(vouchers[0].attrib, {"DATE": "29-Nov-2026", "TAGNAME": "Master ID", "TAGVALUE": "991",
                                               "VCHTYPE": "Journal", "ACTION": "Cancel"})
-        self.assertEqual(list(vouchers[0]), [])  # no ledger lines, no narration change
+        # Tally refuses an empty VOUCHER; only the unchanged narration is sent, no ledger lines.
+        self.assertEqual([child.tag for child in vouchers[0]], ["NARRATION"])
+        self.assertEqual(vouchers[0].findtext("NARRATION"), "X-1 & Co #1a2b3c4d")
         for bad in ("", "99a", "١٢"):
             with self.assertRaises(ValueError):
-                build_cancel_import("Nabiad Distribution Ltd.", date(2026, 11, 29), bad)
+                build_cancel_import("Nabiad Distribution Ltd.", date(2026, 11, 29), bad, "X-1 #1a2b3c4d")
         with self.assertRaises(ValueError):
-            build_cancel_import("Other Company", date(2026, 11, 29), "991")
+            build_cancel_import("Other Company", date(2026, 11, 29), "991", "X-1 #1a2b3c4d")
+        with self.assertRaises(ValueError):
+            build_cancel_import("Nabiad Distribution Ltd.", date(2026, 11, 29), "991", "  ")
 
     def test_response_must_show_exactly_one_changed_voucher_and_no_side_effects(self):
         validate_cancel_import(OK_CANCEL)
