@@ -2,9 +2,11 @@
 /* Collection delete guard test — mocked Supabase client, no network, no real data.
  *
  * A Distribution collection that is in the Tally posting queue must not be
- * deleted from Collection Entry (it would leave a Tally voucher with no record
- * in Nabiad). The Admin must cancel it instead. The check fails closed: if the
- * posting status cannot be read, delete is blocked.
+ * deleted from Collection Entry while its Tally voucher is active (it would leave
+ * a Tally voucher with no record in Nabiad). The Admin must cancel it instead;
+ * once the voucher is cancelled in Tally or the manual Tally action is marked
+ * complete, the cancelled collection may be deleted. The check fails closed: if
+ * the posting status cannot be read, delete is blocked.
  *
  *   node tests/ui/collection-delete-guard-test.js
  */
@@ -65,15 +67,20 @@ function serve() {
 
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
 const row = (id, party, amount) => ({ id, date: today, party, asm: "ASM", account: "BBL-1001", amount, status: "approved", created_at: today + "T04:00:00Z", user_id: "u1" });
-const ROWS = [row("posted-1", "Posted Party", 1000), row("free-1", "Free Party", 500)];
+const ROWS = [row("posted-1", "Posted Party", 1000), row("free-1", "Free Party", 500), { ...row("void-1", "Void Party", 20), status: "cancelled" }];
 const POSTED = [{ collection_id: "posted-1", tally_voucher_number: "3226", posting_status: "posted" }];
+const VOID = st => [{ collection_id: "void-1", tally_voucher_number: "102", posting_status: st }];
 
 // name, scenario, which row's delete to click (or null), expected: { buttons: [...ids with a delete button], deleted: [...] }
 const CASES = [
-  ["posted collection has no delete button", { statusAtLoad: POSTED, statusAtClick: POSTED }, null, { buttons: ["free-1"], deleted: [] }],
-  ["collection not in Tally posting can be deleted", { statusAtLoad: POSTED, statusAtClick: [] }, "free-1", { buttons: ["free-1"], deleted: ["dist_collections:free-1"] }],
-  ["status check fails at click: delete blocked", { statusAtLoad: [], statusAtClick: "error" }, "posted-1", { buttons: ["posted-1", "free-1"], deleted: [] }],
-  ["posted after the page loaded: delete blocked", { statusAtLoad: [], statusAtClick: POSTED }, "posted-1", { buttons: ["posted-1", "free-1"], deleted: [] }],
+  ["posted collection has no delete button", { statusAtLoad: [...POSTED, ...VOID("cancel_review")], statusAtClick: POSTED }, null, { buttons: ["free-1"], deleted: [] }],
+  ["collection not in Tally posting can be deleted", { statusAtLoad: [...POSTED, ...VOID("cancel_review")], statusAtClick: [] }, "free-1", { buttons: ["free-1"], deleted: ["dist_collections:free-1"] }],
+  ["status check fails at click: delete blocked", { statusAtLoad: [], statusAtClick: "error" }, "posted-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: [] }],
+  ["posted after the page loaded: delete blocked", { statusAtLoad: [], statusAtClick: POSTED }, "posted-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: [] }],
+  ["cancelled, manual Tally action complete: can be deleted", { statusAtLoad: VOID("manual_complete"), statusAtClick: VOID("manual_complete") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: ["dist_collections:void-1"] }],
+  ["cancelled, voucher cancelled in Tally: can be deleted", { statusAtLoad: VOID("tally_cancelled"), statusAtClick: VOID("tally_cancelled") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: ["dist_collections:void-1"] }],
+  ["cancelled, Tally cancel still pending: no delete button", { statusAtLoad: VOID("cancel_pending"), statusAtClick: VOID("cancel_pending") }, null, { buttons: ["posted-1", "free-1"], deleted: [] }],
+  ["Tally cancel became pending after load: delete blocked", { statusAtLoad: [], statusAtClick: VOID("cancel_queued") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: [] }],
 ];
 
 async function run(browser, base, [name, sc, click, want]) {

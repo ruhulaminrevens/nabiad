@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.207
+
+**Admin can delete a cancelled collection once its Tally voucher is no longer active**
+
+- In Collection Entry, the Admin delete button comes back for a cancelled collection whose Tally voucher has been cancelled (confirmed by the Bridge) or whose manual Tally action has been marked complete.
+- A collection whose Tally voucher is still active (posted, queued, cancel pending or "Action needed") still cannot be deleted. Delete re-checks the status first and fails closed, as before.
+- The Tally posting record is kept as the audit trail after the delete.
+
+No database, schema or Tally posting change.
+
 ## v6.206
 
 **A collection sent to Tally can no longer be edited** (financial integrity fix)
