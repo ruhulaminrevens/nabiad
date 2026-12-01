@@ -1,0 +1,11 @@
+# Task repo-structure-r6a — Split Distribution Collection out of app.js (v6.199)
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Scope: src/app.js lines 6221–7104 (Distribution Collection + shared A4 report-sheet helpers) moved byte-for-byte into new src/collection.js (4-line header added), loaded right after app.js. index.html, sw.js CORE, CI syntax loop, perf budget (collection.js 40,000 B gz), README, CHANGELOG v6.199. Decision D-REPO-01 (R6, one module per PR).
+- Exclusions: no logic change; inv.js header comment still says it uses app.js helpers such as repSheet (now in collection.js; same globals); no database change.
+- Safety analysis: the block's top-level statements only extend objects app.js has already created (ICON, SbAPI, DemoAPI, AU_T, AU_F, AU_SKIP) and read app.js constants (pbBar, pbRange, pbBind); no top-level code in app.js, inv.js, tally.js, cashbook.js, i18n.js or cheque-verification.js reads a collection.js name while loading (checked by script); routes resolve lazily (ROUTES[k].f()), and boot() runs on DOMContentLoaded after every script.
+- Sizes: app.js 256,622 → 223,243 B gz; collection.js 34,319 B gz; total +940 B gz (0.4%, separate gzip streams) and one more request, cached by the service worker.
+- Tests (cloud container, Chromium, demo mode, 2026-11-30): UI smoke 576 page views, 0 problems; inventory rate test all passed; Collection Entry / Summary / Reports / Parties render for Admin with no page errors and collection globals present; upgrade from v6.198 to v6.199 2/2 runs clean (cache nabiad-v6.199, RUN_V 6.199); check-version, perf budget, backup tables, node --check OK.
+- Rollback: revert the merge commit on main.
+- Next safe action: owner approval to merge (production deploy); then the next module split.
