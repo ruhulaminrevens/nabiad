@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.215
+
+**Bigger tap targets** (Milestone 2, UI/UX foundation, step U3a)
+
+- Every button and button-like link is now at least 32 x 32 px on phone and desktop. Measured on the demo build: small tap targets 69 -> 0 on phone and 92 -> 0 on desktop (chart columns, which are tall data marks, are not counted).
+- Done with one block at the end of `style.css` (`min-height` / `min-width`), no forced rules. Text links inside rows keep the row height.
+- No change to any calculation, total, permission or data.
+
 ## v6.214
 
 **One type scale for the whole app** (Milestone 2, UI/UX foundation, step U2) and a UI quality check in CI (step U1)
