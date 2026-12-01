@@ -4,7 +4,7 @@ that protect the v6.175-6.177 fixes from being undone by accident. Raise a budge
 import gzip, pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "src"   # app JS/CSS live in src/ since v6.198
-BUDGET_GZ = {"app.js": 290_000, "collection.js": 40_000, "inv.js": 80_000, "cashbook.js": 36_000, "tally.js": 36_000, "i18n.js": 40_000, "style.css": 60_000, "tally.css": 14_000}
+BUDGET_GZ = {"app.js": 290_000, "collection.js": 40_000, "cash.js": 32_000, "inv.js": 80_000, "cashbook.js": 36_000, "tally.js": 36_000, "i18n.js": 40_000, "style.css": 60_000, "tally.css": 14_000}
 bad = []
 for f, cap in BUDGET_GZ.items():
     p = src / f

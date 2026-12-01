@@ -1,5 +1,5 @@
 # Task repo-structure-r6a — Split Distribution Collection out of app.js (v6.199)
-- State: REVIEW
+- State: DONE (PR #185, released v6.199 on 2026-12-01)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Scope: src/app.js lines 6221–7104 (Distribution Collection + shared A4 report-sheet helpers) moved byte-for-byte into new src/collection.js (4-line header added), loaded right after app.js. index.html, sw.js CORE, CI syntax loop, perf budget (collection.js 40,000 B gz), README, CHANGELOG v6.199. Decision D-REPO-01 (R6, one module per PR).
