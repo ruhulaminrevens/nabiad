@@ -13,6 +13,7 @@ Start with the [project README](../README.md) for setup, features and the releas
 
 - [Admin module access](guides/module-access.md): Entry and Edit rights per module, and the release check.
 - [Tally Dashboard](guides/tally-dashboard.md): the admin-only view of the TallyPrime mirror, and how to apply its SQL.
+- [Publishing to GitHub Pages](guides/pages-deploy.md): which files app.nabiad.com serves, the one-time switch-over and how to roll back.
 
 ## Design
 
