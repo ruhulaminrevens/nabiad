@@ -611,9 +611,8 @@ Object.assign(DemoAPI, {
    - anything that got past the browser would still be recorded under the Admin's name by the database;
    - a preview only starts after the database has written "view_as_start" to the audit log (admin_log_view_as, schema_view_as_audit.sql),
      and "view_as_end" is written when it ends. Nothing is kept on the device: reloading the page ends the preview.
-   Any non-Admin role can be previewed (nothing here is tied to staff/boss). For territory-scoped roles (planned SM / ASM / RSM, who see only
-   their own parties), the scope must be enforced by the database; the preview then has to read through Admin-only "read as user" functions
-   that apply the target's scope, because data loaded with the Admin's account would show every party. */
+   Any non-Admin role can be previewed (nothing here is tied to staff/boss). For a login linked to a sales person (v6.212), the database
+   function admin_view_as_scope returns that person's team and parties, and viewAsApplyScope narrows the distribution reads to them. */
 const VA_READ_RPC = new Set(["tally_balance_check", "tally_dashboard_summary", "tally_ledger_list", "tally_ledger_statement", "tally_voucher_search",
   "tally_overview", "tally_recon_cash", "tally_recon_changes", "tally_recon_coverage", "tally_recon_shared", "tally_sync_health", "tally_sync_runs_list",
   "tally_voucher_filters", "distribution_collection_posting_status", "user_logins", "admin_sessions", "admin_user_security"]);   /* read-only RPCs; every other RPC is refused */
@@ -643,7 +642,8 @@ const vaRole = r => ({ staff: "Staff", boss: "Boss", admin: "Admin" }[r] || Stri
 function viewAsBar() {
   const t = VA?.target || S.me;
   return `<div class="va-bar" role="status"><span class="va-ic">${ico("eye")}</span><div class="va-t"><b>${bi("ইউজার হিসেবে দেখছেন", "Viewing as")} ${esc(t.name || t.email || "")} · ${esc(vaRole(t.role))}</b>
-    <span>${bi("শুধু দেখা: কিছু সেভ হবে না। মেনু, পেজ ও বাটন এই ইউজারের মতো; ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়েছে।", "Read-only: nothing is saved. Menus, pages and buttons match this user; data is loaded with your Admin account.")}</span></div>
+    <span>${bi("শুধু দেখা: কিছু সেভ হবে না। মেনু, পেজ ও বাটন এই ইউজারের মতো; ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়েছে।", "Read-only: nothing is saved. Menus, pages and buttons match this user; data is loaded with your Admin account.")}</span>
+    ${VA?.scope?.scoped ? `<span class="va-scope">${ico("users")} ${bi("সেলস টিম", "Sales team")}: <b>${esc(VA.scope.person?.name || "")}</b>${VA.scope.person?.level ? " · " + esc(VA.scope.person.level) : ""} · ${bi(`${(VA.scope.party_ids || []).length}টি পার্টি`, `${(VA.scope.party_ids || []).length} parties`)}${(VA.scope.team || []).length > 1 ? " · " + bi(`টিমে ${VA.scope.team.length} জন`, `${VA.scope.team.length} people in team`) : ""}</span>` : ""}</div>
     <button type="button" class="btn sm va-exit" id="va-exit">${bi("প্রিভিউ বন্ধ", "Exit preview")}</button></div>`;
 }
 const viewAsLogErr = e => /admin_log_view_as|PGRST202|schema cache|does not exist/i.test(`${e?.code || ""} ${e?.message || ""}`)
@@ -661,19 +661,22 @@ function viewAsStart(u) {
     <ul class="va-list sm">
       <li>${bi("অ্যাপ এই ইউজারের রোল ও মডিউল অ্যাক্সেস দিয়ে দেখাবে: একই মেনু, পেজ ও বাটন।", "The app shows this user's role and module access: the same menus, pages and buttons.")}</li>
       <li>${bi("শুধু দেখা। প্রিভিউতে কোনো সেভ, এডিট, ডিলিট বা অনুমোদন হবে না।", "Read-only. Nothing can be saved, edited, deleted or approved during the preview.")}</li>
-      <li>${bi("ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়, তাই কিছু তালিকায় (যেমন রিমাইন্ডার) ইউজারের চেয়ে বেশি দেখা যেতে পারে।", "Data is loaded with your Admin account, so some lists (such as reminders) can show more than this user sees.")}</li>
+      <li>${u.sales_person_id ? bi("এই ইউজার একজন সেলস পার্সনের সাথে যুক্ত: পার্টি, কালেকশন, লেজার ও ডিস্ট্রিবিউশন অর্ডার শুধু তার টিমের দেখাবে।", "This user is linked to a sales person: parties, collections, ledger and distribution orders show only their team's.") : bi("ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়, তাই কিছু তালিকায় (যেমন রিমাইন্ডার) ইউজারের চেয়ে বেশি দেখা যেতে পারে।", "Data is loaded with your Admin account, so some lists (such as reminders) can show more than this user sees.")}</li>
       <li>${bi("শুরু ও শেষ দুটোই আপনার নামে অডিট লগে লেখা হবে। পেজ রিলোড করলে প্রিভিউ বন্ধ হয়।", "The start and end are written to the audit log under your name. Reloading the page ends the preview.")}</li>
     </ul><div class="hint rd" id="va-e" role="alert"></div>
     <div class="modal-actions row"><button class="btn pri" id="va-go" type="button">${ico("eye")} ${bi("প্রিভিউ শুরু", "Start preview")}</button><button class="btn s-close" id="va-x" type="button">${bi("বাতিল", "Cancel")}</button></div>`, (root, close) => {
     $("#va-x", root).onclick = close;
     $("#va-go", root).onclick = async () => {
       const b = $("#va-go", root); b.disabled = true; $("#va-e", root).textContent = "";
+      let scope;
+      try { scope = await API.viewAsScope(u.id); } catch (e) { b.disabled = false; $("#va-e", root).textContent = bi("প্রিভিউ চালু করা যায়নি (সেলস টিম পড়া যায়নি): ", "Preview not started (could not read the sales team): ") + (e?.message || e); return; }
       try { await API.viewAsLog(u.id, "view_as_start"); } catch (e) { b.disabled = false; $("#va-e", root).textContent = viewAsLogErr(e); return; }
       clearTimeout(saveT); saveT = 0;
-      VA = { me: S.me, sb, target: u };
+      VA = { me: S.me, sb, target: u, scope };
       S.viewAs = true;
       if (sb) sb = viewAsClient(sb);
       S.me = { id: u.id, email: u.email, name: u.name, role: u.role, edit_days: u.edit_days || 0, module_access: u.module_access ?? null };
+      viewAsApplyScope(scope);
       close(); DIRTY = false;
       shell(); if (location.hash === "#/dash") route(); else location.hash = "#/dash";
       toast(bi(`${u.name || u.email} হিসেবে দেখছেন (শুধু দেখা)`, `Viewing as ${u.name || u.email} (read-only)`));
@@ -700,4 +703,61 @@ Object.assign(DemoAPI, {
     const u = (demoStore.users || []).find(x => x.id === id); if (!u || u.role === "admin") throw new Error("user_not_previewable");
     this.aud("users", "update", u.email, null, { event, role: u.role }); this.save();
   }
+});
+
+/* =================== v6.212: sales team scope (SM / ASM / RSM), phase 1 ===================
+   The Admin links a login to a sales person (profiles.sales_person_id). The database (schema_sales_scope.sql) decides which
+   parties that person may see: their own parties plus the parties of everyone below them. "View as user" for a linked user
+   then shows only those parties and their collections, opening / sales ledger and distribution orders. No Sales login role
+   exists yet (phase 2), so nobody's own access changes. */
+function salesPersonModal(u, team, after) {
+  if (!u || u.role === "admin") return;
+  const opts = [...team].filter(a => a.active || a.id === u.sales_person_id).sort((a, b) => a.name.localeCompare(b.name));
+  modal(`<h2>${ico("users")} ${bi("সেলস পার্সন", "Sales person")} · ${esc(u.name || u.email || "")}</h2>
+    <label class="f" for="sp-sel">${bi("এই লগইন কোন সেলস পার্সনের", "This login belongs to")}</label>
+    <select class="in" id="sp-sel"><option value="">${bi("কেউ না", "Nobody")}</option>${opts.map(a => `<option value="${esc(a.id)}" ${a.id === u.sales_person_id ? "selected" : ""}>${esc(a.name)}${a.level ? " · " + esc(a.level) : ""}</option>`).join("")}</select>
+    <p class="mut xs" style="margin-top:10px">${bi("\"ইউজার হিসেবে দেখুন\" তখন শুধু এই সেলস পার্সন ও তার টিমের পার্টি দেখাবে। লেভেল ও ম্যানেজার: পার্টি তালিকা → ASM তালিকা।", "\"View as user\" then shows only this sales person's and their team's parties. Level and manager: Party list → ASM list.")}</p>
+    <div class="hint rd" id="sp-e" role="alert"></div>
+    <div class="modal-actions row"><button class="btn pri" id="sp-ok" type="button">${ico("save")} ${bi("সেভ", "Save")}</button><button class="btn s-close" id="sp-x" type="button">${bi("বাতিল", "Cancel")}</button></div>`, (root, close) => {
+    $("#sp-x", root).onclick = close;
+    $("#sp-ok", root).onclick = async () => {
+      const b = $("#sp-ok", root); b.disabled = true;
+      try { await API.setSalesPerson(u.id, $("#sp-sel", root).value || null); close(); toast(bi("✔ সেভ হয়েছে", "✔ Saved")); after && after(); }
+      catch (e) { b.disabled = false; $("#sp-e", root).textContent = e.message || String(e); }
+    };
+  });
+}
+/* scope = { scoped, person: {id, name, level}, team: [names], party_ids: [ids] } — applied to the read calls while a preview is on */
+function viewAsApplyScope(scope) {
+  if (!scope?.scoped) return;
+  const ids = new Set(scope.party_ids || []), team = new Set((scope.team || []).map(norm));
+  const names = new Set(), byId = new Map();
+  const inParty = (id, name) => (id && ids.has(id)) || (!id && name && names.has(norm(name)));
+  const wrap = (k, f) => { const orig = API[k]; if (typeof orig !== "function") return; API[k] = async function (...a) { return f(await orig.apply(this, a)); }; };
+  wrap("dparties", list => { const out = (list || []).filter(p => ids.has(p.id)); out.forEach(p => { names.add(norm(p.name)); byId.set(p.id, p); }); return out; });
+  wrap("asms", list => (list || []).filter(a => team.has(norm(a.name))));
+  wrap("dcolRange", rows => (rows || []).filter(r => inParty(r.party_id, r.party)));
+  wrap("dcolParty", rows => (rows || []).filter(r => inParty(r.party_id, r.party)));
+  wrap("ovdAll", d => d && ({ ...d, opening: (d.opening || []).filter(o => inParty(o.party_id, o.party_name)), sales: (d.sales || []).filter(x => inParty(x.party_id, x.party_name)) }));
+  wrap("invAll", d => d && ({ ...d, orders: (d.orders || []).filter(o => o.ch !== "dist" || inParty(o.party_id, o.party)) }));
+  /* forget data loaded before the preview, so every page reloads through the scope */
+  try { DPARTY = null; DPARTY_T = 0; DASM = []; } catch { }
+  try { INV = null; INV_T = 0; OVD = null; Object.keys(IV_COL).forEach(k => delete IV_COL[k]); } catch { }
+  try { Object.keys(DCACHE).forEach(k => delete DCACHE[k]); } catch { }
+  /* names first, so rows that carry only a party name match too */
+  API.dparties().catch(() => { });
+}
+const scopeMissing = e => /admin_view_as_scope|PGRST202|schema cache|does not exist/i.test(`${e?.code || ""} ${e?.message || ""}`);
+Object.assign(SbAPI, {
+  async viewAsScope(id) { const { data, error } = await (VA?.sb || sb).rpc("admin_view_as_scope", { p_target: id }); if (error) { if (scopeMissing(error)) return { scoped: false }; throw error; } return data || { scoped: false }; },
+  async setSalesPerson(id, personId) { const { data, error } = await sb.from("profiles").update({ sales_person_id: personId }).eq("id", id).select("id"); if (error) throw error; if (!data?.length) throw writeDenied(); }
+});
+Object.assign(DemoAPI, {
+  async viewAsScope(id) {
+    const u = (demoStore.users || []).find(x => x.id === id); if (!u?.sales_person_id) return { scoped: false };
+    const asms = await this.asms(), parties = await this.dparties(), person = asms.find(a => a.id === u.sales_person_id); if (!person) return { scoped: false };
+    const teamIds = [person.id, ...salesBelow(asms, person.id)], team = asms.filter(a => teamIds.includes(a.id)).map(a => a.name), tn = new Set(team.map(n => norm(n)));
+    return { scoped: true, person: { id: person.id, name: person.name, level: person.level || null }, team, party_ids: parties.filter(p => p.asm && tn.has(norm(p.asm))).map(p => p.id) };
+  },
+  async setSalesPerson(id, personId) { const u = (demoStore.users || []).find(x => x.id === id); if (S.me.role !== "admin" || !u || u.role === "admin") throw writeDenied(); this.aud("users", "update", u.email, { sales_person_id: u.sales_person_id || null }, { sales_person_id: personId }); u.sales_person_id = personId; this.save(); }
 });

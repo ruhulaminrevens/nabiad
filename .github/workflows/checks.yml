@@ -66,5 +66,7 @@ jobs:
         run: node tests/ui/collection-edit-guard-test.js
       - name: Admin "view as user" test (demo mode, read-only, audit-logged)
         run: node tests/ui/view-as-test.js
+      - name: Sales team scope test (demo mode)
+        run: node tests/ui/sales-scope-test.js
       - name: Collection Tally cancel status test (mocked Supabase)
         run: node tests/ui/collection-tally-cancel-status-test.js
