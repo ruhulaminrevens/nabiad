@@ -9,7 +9,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 - In Collection Entry, the Admin delete button is hidden for a collection that is in Tally posting (queued, posted, in review or awaiting manual action).
 - Delete re-checks the posting status first. If the collection was sent to Tally after the page loaded, or the status cannot be checked, delete is refused with a message to cancel instead. Cancelling keeps the "Manual Tally action pending" step visible.
-- Why: on 2026-11-28 a posted test collection (৳1,000, Tally voucher 3226) was deleted, which left a verified posting with no record in Nabiad.
+- Why: on 2026-11-28 a posted test collection (৳1,000) was deleted, which left a verified posting with no record in Nabiad.
 
 No database, schema or Tally posting change. Collections that were never sent to Tally can still be deleted as before.
 
