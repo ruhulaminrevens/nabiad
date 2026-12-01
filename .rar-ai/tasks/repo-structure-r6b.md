@@ -1,5 +1,5 @@
 # Task repo-structure-r6b — Split Cash pages out of app.js (v6.200)
-- State: REVIEW
+- State: DONE (PR #186, released v6.200 on 2026-12-01)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Scope: src/app.js lines 4811–5471 (Cash daily record, summary board, category reports, Cash Register and Tally cash vouchers, and the shared amount parser evalAmt) moved byte for byte into new src/cash.js (4-line header added), loaded after collection.js and before cashbook.js. index.html, sw.js CORE, CI syntax loop, perf budget (cash.js 32,000 B gz), README, CHANGELOG v6.200. Decision D-REPO-01 (R6, one module per PR). R6a (collection.js, v6.199) is DONE.
