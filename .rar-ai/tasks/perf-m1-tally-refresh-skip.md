@@ -1,6 +1,6 @@
 # Task perf-m1-tally-refresh-skip — Skip the Tally summary recompute when the Tally data has not changed
 
-- State: Review (SQL not applied)
+- State: Applied 2026-12-01 13:24 UTC (PR #204 merged as c4604aa); 24-hour acceptance check pending
 - Owner: Nabiad project owner (Milestone 1, Maximum Performance Engineering, asked 2026-12-01). Implementation: Claude.
 - Repository / target: `ruhulaminrevens/nabiad` / `main`. Baseline `c0c9dcc` (app 6.209, Bridge 1.5.0).
 - Updated UTC: 2026-12-01
@@ -12,3 +12,4 @@
 - Risks: if a write's counters were lost (crash before the statistics flush) the summary can be up to 6 hours old; the next sync or the 6-hour limit corrects it. The Bridge write path, readers, RLS and financial tables are untouched.
 - Activation (owner's yes): Bridge idle, `select make_backup('manual');`, run the file in the SQL Editor, run the verify queries in its header.
 - Rollback: the ROLLBACK block at the end of the migration file.
+- Production result (2026-12-01): backup #33 at 13:22 UTC, SQL applied 13:24 UTC. cron: snapshot 13:30 full compute 20.7 s, 13:40 skipped 0.085 s, 13:50 skipped 0.044 s; recon 13:35 full 16.3 s. Snapshot refreshed_at keeps moving (no Stale tag).

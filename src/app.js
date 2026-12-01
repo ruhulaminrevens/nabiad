@@ -351,6 +351,21 @@ async function fetchAll(table, order = "id", columns = "*") {
   for (let from = step; ; from += step) { const { data, error } = await mk(from); if (error) throw error; out = out.concat(data); if (data.length < step) break; }
   return out;
 }
+/* v6.211: pages of a filtered query with a full, unique order. The first page carries the exact count; the remaining pages are requested
+   together (2 round trips instead of one per 1,000 rows). If rows were added after the count, the tail is read page by page as before. */
+async function fetchPaged(build, step = 1000) {
+  const first = await build(true).range(0, step - 1); if (first.error) throw first.error;
+  let out = first.data || []; if (out.length < step) return out;
+  const total = first.count;
+  if (Number.isFinite(total) && total > step) {
+    const pages = []; for (let f = step; f < total; f += step) pages.push(build(false).range(f, f + step - 1));
+    const rest = await Promise.all(pages); for (const r of rest) { if (r.error) throw r.error; out = out.concat(r.data || []); }
+    if ((rest.at(-1)?.data || []).length < step) return out;
+  }
+  for (let from = out.length; ; from += step) { const { data, error } = await build(false).range(from, from + step - 1); if (error) throw error; out = out.concat(data || []); if (!data || data.length < step) break; }
+  return out;
+}
+const balRangeQ = (from, to) => count => sb.from("balances").select("date,code,total,block", count ? { count: "exact" } : undefined).gte("date", from).lte("date", to).order("date").order("code");
 /* BACKUP_TABLES:start - table -> stable order column(s). Keep equal to public.nabiad_restore_tables() + profiles, leaf_marks (run scripts/check-backup-tables.py) */
 const BACKUP_TABLES = {
   accounts: "code", dist_asms: "id", dist_parties: "id", inv_items: "id", rm_products: "code", cheque_purposes: "id",
@@ -429,7 +444,7 @@ const SbAPI = {
     const { error } = await q; if (error && isNetErr(error) && !overwrite) { Outbox.add("bal", payload); return; }
     if (error) { if (error.code === "23505") throw new Error("এই তারিখের ব্যালেন্স আগেই সেভ করা আছে — শুধু Admin বদলাতে পারবে"); throw error; }
   },
-  async historyAll(from, to) { const out = []; for (let i = 0; ; i += 1000) { const { data, error } = await sb.from("balances").select("date,code,total,block").gte("date", from).lte("date", to).order("date").order("code").range(i, i + 999); if (error) throw error; data.forEach(r => out.push({ date: r.date, code: r.code, total: r.total == null ? null : Number(r.total), block: r.block == null ? null : Number(r.block) })); if (data.length < 1000) break; } return out; },
+  async historyAll(from, to) { return (await fetchPaged(balRangeQ(from, to))).map(r => ({ date: r.date, code: r.code, total: r.total == null ? null : Number(r.total), block: r.block == null ? null : Number(r.block) })); },
   async history(code, from, to) { const { data, error } = await sb.from("balances").select("date,total,block,remark").eq("code", code).gte("date", from).lte("date", to).order("date"); if (error) throw error; return data.map(r => ({ date: r.date, total: Number(r.total), block: r.block == null ? null : Number(r.block), remark: r.remark })); },
   async balanceCount() { const { count } = await sb.from("balances").select("date", { count: "exact", head: true }); return count || 0; },
   async balanceStats() {
@@ -4262,8 +4277,7 @@ const auV = (value, key) => value == null || value === "" ? "—" : typeof value
 /* =================== v6: API extensions =================== */
 Object.assign(SbAPI, {
   async balancesRange(from, to, { preserveMissing = false } = {}) {
-    let out = [], f = 0;
-    for (;;) { const { data, error } = await sb.from("balances").select("date,code,total,block").gte("date", from).lte("date", to).order("date").order("code").range(f, f + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) break; f += 1000; }
+    const out = await fetchPaged(balRangeQ(from, to));
     return out.map(r => ({ date: r.date, code: r.code, total: preserveMissing && r.total == null ? null : Number(r.total) || 0, block: Number(r.block) || 0 }));
   },
   async cashOn(d) { const { data, error } = await sb.from("cash_records").select("*").eq("date", d).maybeSingle(); if (error) throw error; return data; },
