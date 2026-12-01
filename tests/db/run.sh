@@ -20,3 +20,8 @@ psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_p
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-correction-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posted_lock.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posted-lock-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Tally summary refresh: skip the recompute when the Tally tables did not change
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-snapshot-skip-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

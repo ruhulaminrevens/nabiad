@@ -1,14 +1,16 @@
 # Project checkpoint
 
-- Status: Repository modernization finished (R1–R6, S1, S2). Post-modernization validation and hardening in progress.
-- Updated UTC: 2026-12-01 05:00
-- Repository / default branch: `ruhulaminrevens/nabiad` / `main` (public repository, no branch protection; see Security below)
-- Verified baseline: `main` at `c7695c674d83` ("Mark S2 done", PR #191). Latest release `v6.202`, published 2026-12-01 03:22 UTC.
-- App version: `sw.js` VERSION `6.202`. Every `?v=` in `index.html` matches (`scripts/check-version.py`).
-- Bridge in repository: desktop app `APP_VERSION 1.3.3` (`tools/tally-bridge/nabiad_bridge_app.pyw`), engine `bridge.py` 0.3.2. The version installed on the Bridge PC is not verified from here.
-- Production database: Supabase project `mtzxcwuojiajsanearsz` (named in `config.js`).
-- Work branch for this checkpoint: `claude/project-thread-830q95`.
-- Current objective: Close the security findings (MFA fail-open, repository exposure, `history.enc` key access), add migration checksums, then start the financial-integrity and Tally reliability tasks.
+- Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
+- Updated UTC: 2026-12-01 12:45
+- Repository / default branch: `ruhulaminrevens/nabiad` / `main` (public repository; ruleset `protect-main`: PR + checks `checks` and `ui-smoke` required, no force-push).
+- Verified baseline: `main` at `c0c9dcc` (PR #202). App `sw.js` VERSION `6.209`; Bridge source `APP_VERSION 1.5.0`. The version installed on the Bridge PC is not verified from here.
+- Production database: Supabase project `mtzxcwuojiajsanearsz` (Tokyo). Migrations 31 and 32 (posting cancel, posting correction) were applied by the owner on 2026-12-01 and both switches are on; their manifest record is updated by PR #203.
+- Open PRs from other tasks: #199 (Admin view as user), #203 (database lock for posted collections). Both need owner approval and SQL steps.
+- Current objective: Milestone 1, Maximum Performance Engineering. Baseline and backlog: `docs/performance/PERF_PLAN.md` (update 2026-12-01). First task: `tasks/perf-m1-tally-refresh-skip.md`.
+
+## Earlier checkpoint (2026-12-01 05:00, baseline `c7695c6`, v6.202)
+
+The sections below are the earlier checkpoint. Where they disagree with the lines above, the lines above win (for example: MFA fail-closed is merged as v6.203, branch protection is on).
 
 ## Merged work (verified with the GitHub API, 2026-12-01)
 
