@@ -13,3 +13,10 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
 done
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_distribution_posting_cancel.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/distribution-posting-cancel-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Admin "view as user" audit function (own throw-away database)
+db2="nabiad_test_va_$$"
+createdb "$db2"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db2" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db2" -f tests/db/view-as-audit-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
