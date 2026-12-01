@@ -1,5 +1,90 @@
 # Project checkpoint
 
+- Status: Repository modernization finished (R1–R6, S1, S2). Post-modernization validation and hardening in progress.
+- Updated UTC: 2026-12-01 05:00
+- Repository / default branch: `ruhulaminrevens/nabiad` / `main` (public repository, no branch protection; see Security below)
+- Verified baseline: `main` at `c7695c674d83` ("Mark S2 done", PR #191). Latest release `v6.202`, published 2026-12-01 03:22 UTC.
+- App version: `sw.js` VERSION `6.202`. Every `?v=` in `index.html` matches (`scripts/check-version.py`).
+- Bridge in repository: desktop app `APP_VERSION 1.3.3` (`tools/tally-bridge/nabiad_bridge_app.pyw`), engine `bridge.py` 0.3.2. The version installed on the Bridge PC is not verified from here.
+- Production database: Supabase project `mtzxcwuojiajsanearsz` (named in `config.js`).
+- Work branch for this checkpoint: `claude/project-thread-830q95`.
+- Current objective: Close the security findings (MFA fail-open, repository exposure, `history.enc` key access), add migration checksums, then start the financial-integrity and Tally reliability tasks.
+
+## Merged work (verified with the GitHub API, 2026-12-01)
+
+| PR | Merged (UTC date) | Commit | Change |
+|---|---|---|---|
+| #179 | 2026-11-30 | 35ba777 | R1: SQL migrations moved to `database/` with a run-order manifest |
+| #180 | 2026-11-30 | 707ebf8 | R2: `docs/` split into guides, design and performance |
+| #181 | 2026-11-30 | 5645c8e | R3: browser tests and demo fixtures moved to `tests/` |
+| #182 | 2026-11-30 | a3aa0eb | R4: app icons moved to `assets/icons/` (v6.197) |
+| #183 | 2026-11-30 | 29b85a3 | R5: app code moved to `src/` (v6.198) |
+| #184 | 2026-12-01 | fdce84c | S1: `.env` ignored; project registered with RAR AI Project OS |
+| #185 | 2026-12-01 | b10da35 | R6a: Distribution Collection split from `app.js` (v6.199) |
+| #186 | 2026-12-01 | 37af3ee | R6b: Cash pages split (v6.200) |
+| #187 | 2026-12-01 | ed860ab | R6c: Bank and Cheque reports split (v6.201) |
+| #188 | 2026-12-01 | cbe6f99 | R6d: Audit and Security split (v6.202) |
+| #189 | 2026-12-01 | 2af6ac0 | R6 closed, R7 cancelled (D-REPO-02, D-REPO-03) |
+| #190 | 2026-12-01 | ad06b04 | S2: Pages publishes only the app's files (workflow `pages.yml`) |
+| #191 | 2026-12-01 | c7695c6 | S2 marked done after the owner switched Pages to Actions |
+
+Task records: `.rar-ai/tasks/repo-structure-r1.md` … `repo-structure-r6d.md` and `repo-structure-s2.md`. Decisions: D-REPO-01, D-REPO-02 and D-REPO-03 in `.rar-ai/DECISIONS.md`.
+
+## Decisions in force
+
+- D-REPO-01: progressive, behaviour-preserving relocation. One focused change per PR.
+- D-REPO-02: R6 stopped after four splits. The 2FA gate and lock screen stay in `src/app.js`. Script load order in `index.html` is fixed.
+- D-REPO-03: R7 cancelled. The Bridge stays in `tools/tally-bridge/`.
+- Merging to `main` deploys production (Pages workflow runs on every push to `main` when the `PAGES_DEPLOY` variable is set). Every merge needs the owner's approval.
+- Database migrations, Tally posting, Pages settings, branch protection and repository visibility each need separate owner approval.
+
+## Tests and evidence (what was actually run)
+
+- CI on `c7695c6`: workflows "Checks" and "Pages" both succeeded (2026-12-01 04:20 UTC, GitHub Actions API).
+- Live site: the owner confirmed app.nabiad.com loads after the S2 switch. The container cannot reach app.nabiad.com, so the live service worker version was not read from here.
+- Local, during R4–R6 (mock data, Chromium): `tests/ui/ui-smoke-test.js` (576 page views), `tests/ui/inventory-rate-test.js`, an old-to-new service worker upgrade check, and a load-order dependency check. These are mock tests, not staging or production tests.
+- RAR doctor (RAR AI Project OS 2.1.0, 2026-12-01): 79/100, grade B. Warnings: task branch name, `ENGINEERING_FRAMEWORK.md` missing, template sync (5 conflicts, 1 create), no validation checks configured, validation never run, secret scan has review items.
+- RAR scan (2026-12-01): high = 0, review = 36. All 36 are file-name matches (SQL and design files), not secret values.
+- Full-history secret search (`git log -p`): only the public Supabase publishable key and base64 data from bundled wasm. No private keys or service-role keys found.
+- Production read-only checks (Supabase, 2026-12-01): `my_role()` matches `database/migrations/schema_v6.sql`. 2 active admin/boss users, 1 with verified 2FA. 5 active users, 1 with 2FA. Supabase's own migration history lists 12 entries; most repository SQL files were applied by hand. A catalog check found every object of the 29 non-conditional files present and 81 of 82 latest function bodies identical to the repository (the one difference is the unapplied conditional `my_role()`); see `database/evidence/production-2026-12-01.md`. All 30 files are byte-identical to the pre-R1 files.
+- Supabase security advisor (2026-12-01): 15 tables with RLS and no policy (backups and internal tables, deny-all by default), 55 SECURITY DEFINER functions callable by signed-in users (expected design, each checks `my_role()` inside; needs a review pass), leaked-password protection disabled.
+
+Not verified yet: authenticated production workflows, Android offline behaviour on a real device, the Bridge version on the Bridge PC, Tally posting in production, financial reconciliation against Tally.
+
+## Security findings (open)
+
+1. MFA fail-open in the browser (`src/app.js` `boot()`, `mfaGate()`, `mfaForceEnroll()`, `src/audit.js` `mfaNeeded()`): errors let the app continue. The server already blocks aal1 sessions for users who have a factor, so the main impact is showing cached data. A fail-closed fix is being prepared for review.
+2. Server-side 2FA for admin/boss (`database/migrations/schema_mfa_required_admin.sql`, status conditional): blocked until the second admin/boss user enrols. Applying it now would lock that user out.
+3. `history.enc`: AES-GCM encrypted, but the key in `app_secrets` is readable by every active role (`p_sec_read`). Owner decision needed: restrict to admin, or stop publishing `history.enc` if the one-time import is finished.
+4. Repository is public and `main` has no protection. Changing either needs owner approval.
+5. Leaked-password protection is off in Supabase Auth (owner setting).
+
+## Pending / next safe actions
+
+- Review and merge the MFA fail-closed PR (Task 2).
+- Migration checksums and production evidence: added with this checkpoint (`scripts/check-migrations.py` in CI, `database/evidence/`). Do not apply migrations.
+- Owner decisions on items 2–5 above.
+- `dist-fast-posting`: Bridge Windows installer build and live Tally acceptance still pending (see `tasks/dist-fast-posting.md`).
+- Five stale open PRs (#13, #14, #17, #94, #95, last updated 2026-11-20 to 2026-11-23) should be reviewed and closed by the owner.
+
+## Production / rollback
+
+- Rollback of an app release: revert the merge commit on `main` (a new commit, no force-push). The Pages workflow redeploys automatically.
+- Rollback of the Pages switch: set Pages source back to "Deploy from a branch" and unset `PAGES_DEPLOY` (see `docs/guides/pages-deploy.md`).
+- No database change was made during modernization or this checkpoint.
+
+## Handoff
+
+Read `AGENTS.md`, `.rar-ai/PROTOCOL.md`, `.rar-ai/DECISIONS.md` and this file before starting. Verify `main` again; this checkpoint is evidence only for `c7695c6`.
+
+---
+
+## Historical record (superseded)
+
+Everything below was recorded before 2026-11-28 and is kept for history. Where it conflicts with the sections above, the sections above win. The setup branch `ai/setup-rar-os` and the commits named below are no longer the current baseline.
+
+### Setup checkpoint (2026-11-27)
+
 - Status: Setup documentation updated locally
 - Updated UTC: 2026-11-27 16:16
 - Repository / default branch: `ruhulaminrevens/nabiad` / `main`
@@ -11,36 +96,36 @@
 - Local status: Two documentation edits and existing untracked `Nabiad.txt`.
 - Current objective: Record agreed posting rules and prepare a scoped Distribution collection pilot.
 
-## Completed / verified
+### Completed / verified
 
 - Read the repository instructions, application source and CI definitions. The current Bridge reads TallyPrime data into Supabase.
 - Matched three existing Nabiad collections dated 16 November 2026 (BDT 500,000 total) to three separate Distribution Journal vouchers in the supplied screenshots. The Distribution intercompany ledger shows the debit side. The owner confirmed the corresponding party-ledger credit and the manual process for the separate Cash & Bank company.
 - The owner confirmed first-send approval, permission for subsequent updates, manual cancellation handling, and a completion marker in Nabiad.
 
-## Pending / dependencies
+### Pending / dependencies
 
 - Check open issues and PRs for overlap. Agree the pilot owner, task branch and isolated Tally test company.
 - Verify exact Tally company and ledger mappings, the collection-to-party mapping, and how to persist and retrieve a unique voucher reference. Confirm which roles can approve changes and record manual completion.
 - Design handling for an uncertain response, historical approved collections and vouchers already entered manually. Verify that existing collections cannot be sent as new postings during rollout.
 - Confirm the separate requirements for later Cash Book and inventory delivery automation.
 
-## Tests and evidence
+### Tests and evidence
 
 Application tests and live posting tests were not run during documentation setup. Evidence so far is repository inspection, Git ref verification, the supplied screenshots and owner confirmation. Record pilot test commands, environment, UTC time, and results when available.
 
-## Production / rollback
+### Production / rollback
 
 Live version, current backup health, and rollback evidence remain unverified. Posting implementation, migration and deployment await separate approval.
 
-## Next safe action
+### Next safe action
 
 Review these documents, then agree an isolated test-company pilot for one Distribution bank deposit. Check preview, approval, duplicate prevention, authorized correction and manual cancellation completion before considering rollout.
 
-## Handoff
+### Handoff
 
 Local documentation edits await review. The remote branch verification above applies to the setup commit that existed before these edits.
 
-## Distribution posting pilot
+### Distribution posting pilot
 
 Local task branch: `ai/distribution-tally-posting`, based on setup commit `b5b5051`.
 The local Journal preparation code checks approval, rollout eligibility, company,
@@ -52,7 +137,7 @@ The owner confirmed there is no separate Tally test company and selected Nabiad 
 
 Next: verify the target company and ledger mappings with read-only access. Ask the owner to approve the exact first live voucher before any production posting.
 
-## Fast Distribution posting
+### Fast Distribution posting
 
 Bridge 1.3.1 candidate checks the approved Distribution queue independently of mirror runs.
 See [task dist-fast-posting](tasks/dist-fast-posting.md) for validation and rollout status.
