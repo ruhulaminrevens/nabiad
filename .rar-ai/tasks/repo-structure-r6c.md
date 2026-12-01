@@ -1,5 +1,5 @@
 # Task repo-structure-r6c — Split Bank and Cheque reports out of app.js (v6.201)
-- State: REVIEW
+- State: DONE (PR #187, released v6.201 on 2026-12-01)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Scope: src/app.js lines 4509–4810 (Bank and Cheque report page vReports with its br*/cq* dashboard helpers) moved byte for byte into new src/reports.js (4-line header added), loaded after cash.js. index.html, sw.js CORE, CI syntax loop, perf budget (reports.js 20,000 B gz), README, CHANGELOG v6.201. Decision D-REPO-01 (R6). R6b (cash.js, v6.200) is DONE.

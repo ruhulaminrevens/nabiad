@@ -1,0 +1,11 @@
+# Task repo-structure-r6d — Split Audit and Security out of app.js (v6.202)
+- State: REVIEW
+- Owner / agent / device alias: Ruhul / Claude Code (cloud)
+- Repository / target branch: ruhulaminrevens/nabiad / main
+- Scope: src/app.js lines 4666–5257 (audit log, Audit & Security page vSecurity with vAudit / vBackup / vSec, backup restore, sessions, AU_T / AU_F label additions, and the audit, backup and session methods added to SbAPI and DemoAPI) moved byte for byte into new src/audit.js (5-line header added), loaded right after app.js. index.html, sw.js CORE, CI syntax loop, perf budget (audit.js 26,000 B gz), README, CHANGELOG v6.202. Decision D-REPO-01 (R6). R6c (reports.js, v6.201) is DONE.
+- Exclusions: no logic change; no permission, role, RLS, database, Tally posting or route change. BACKUP_TABLES stays in app.js (check-backup-tables.py reads it there).
+- Safety analysis: acorn script over every src/*.js found no load-time reader of the 27 moved names outside the block, and the block reads nothing from another src file while loading. The block's load-time statements only add AU_T / AU_F labels and SbAPI / DemoAPI methods; nothing copies or iterates those objects while loading (API = DEMO ? DemoAPI : SbAPI keeps the reference). collection.js and inv.js also add AU_T labels (inv.js overrides inv_* in Bangla), so audit.js loads before both, keeping the old order. The final AU_T / AU_F / AU_SKIP contents were checked identical to main.
+- Sizes (gzip -9, as check-perf-budget.py measures): app.js 193,680 → 177,486 B; audit.js 17,296 B; total +1,102 B (0.6%) and one more request, cached by the service worker.
+- Tests (cloud container, Chromium, demo mode, 2026-12-01): Admin Audit log / Backup / Security tabs and Boss Audit & Security page give the same element and text counts as main with no page errors; a staff user opening #/audit behaves the same as on main; AU_T / AU_F / AU_SKIP identical; UI smoke 576 page views, 0 problems; inventory rate test all passed; upgrade from v6.201 to v6.202 2/2 runs clean (cache nabiad-v6.202, RUN_V 6.202); check-version, perf budget, backup tables, node --check OK.
+- Rollback: revert the merge commit on main.
+- Next safe action: owner approval to merge (production deploy).
