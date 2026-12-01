@@ -388,7 +388,7 @@ async function vDcol(v) {
     const actionable = vis.filter(r => ["approved", "cancelled"].some(s => dcCan(r, s))), gm = dpGeoMap();
     list.innerHTML = vis.length ? `<div class="tw cards"><table><thead><tr><th style="width:34px">${actionable.length ? `<input type="checkbox" id="dc-all" title="সব বাছুন">` : ""}</th><th class="r">#</th><th>পার্টি</th><th>Account</th><th class="r">টাকা</th><th>অবস্থা</th><th class="r noprint">কাজ</th></tr></thead><tbody>${vis.map((r, i) => {
       const acts = [["approved", "check", "gr", "Approve (ঠিক আছে)"], ["cancelled", "xmark", "rd", "Cancel"]].filter(([s]) => dcCan(r, s)).map(([s, ic, c, t]) => `<button class="iconbtn sm cpi ${c}" data-st="${s}" data-id="${r.id}" title="${t}">${ico(ic)}</button>`).join("") + (r.status !== "pending" && dcCan(r, "pending") ? `<button class="iconbtn sm cpi vi" data-st="pending" data-id="${r.id}" title="Pending-এ ফেরত" aria-label="Pending-এ ফেরত">${ico("refresh")}</button>` : "");
-      return `<tr class="dcr ${r.status}"><td>${dcCan(r, "approved") || dcCan(r, "cancelled") ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? "checked" : ""}>` : ""}</td><td class="r mut">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="b"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num b">${money0(r.amount)}</td><td><div class="dcst">${dcStDot(r)}${tallyStatus(r)}${r.decided_by ? `<div class="dcdec mut xs" title="${esc(r.decided_by + (r.decision_note ? " · " + r.decision_note : ""))}">${esc(r.decided_by)}${r.decision_note ? " · " + esc(r.decision_note) : ""}</div>` : ""}</div></td><td class="r noprint"><div class="dcacts">${acts}${tallyCorrectionBtn(r)}${dcCanEdit(r) ? `<button class="iconbtn sm cpi am" data-ed="${r.id}" title="এডিট" aria-label="এডিট">${ico("edit")}</button>` : ""}${S.me.role === "admin" && !r.pending_sync && !r.tallyPosting ? `<button class="iconbtn sm cpi rd" data-dl="${r.id}" title="মুছুন" aria-label="মুছুন">${ico("trash")}</button>` : ""}</div></td></tr>`;
+      return `<tr class="dcr ${r.status}"><td>${dcCan(r, "approved") || dcCan(r, "cancelled") ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? "checked" : ""}>` : ""}</td><td class="r mut">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="b"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num b">${money0(r.amount)}</td><td><div class="dcst">${dcStDot(r)}${tallyStatus(r)}${r.decided_by ? `<div class="dcdec mut xs" title="${esc(r.decided_by + (r.decision_note ? " · " + r.decision_note : ""))}">${esc(r.decided_by)}${r.decision_note ? " · " + esc(r.decision_note) : ""}</div>` : ""}</div></td><td class="r noprint"><div class="dcacts">${acts}${tallyCorrectionBtn(r)}${dcCanEdit(r) && !r.tallyPosting ? `<button class="iconbtn sm cpi am" data-ed="${r.id}" title="এডিট" aria-label="এডিট">${ico("edit")}</button>` : ""}${S.me.role === "admin" && !r.pending_sync && !r.tallyPosting ? `<button class="iconbtn sm cpi rd" data-dl="${r.id}" title="মুছুন" aria-label="মুছুন">${ico("trash")}</button>` : ""}</div></td></tr>`;
     }).join("")}<tr class="tot"><td></td><td></td><td colspan="2">${bi("মোট (" + vis.filter(r => r.status !== "cancelled").length + "টি, Cancelled বাদে)", "Total (" + vis.filter(r => r.status !== "cancelled").length + " entries, excl. Cancelled)")}</td><td class="r num">${money0(dcSum(vis.filter(r => r.status !== "cancelled")))}</td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="dcx-empty"><span class="ei">${ico("wallet")}</span><b>${rows.length ? "খোঁজার সাথে কিছু মেলেনি" : "এই তারিখে এখনো কোনো এন্ট্রি নেই"}</b><span class="mut">${rows.length ? "ফিল্টার বা সার্চ বদলে দেখুন" : "উপরের ফর্ম থেকে প্রথম কালেকশনটি যোগ করুন"}</span>${rows.length ? `<button class="btn sm" id="dc-clr">ফিল্টার মুছুন</button>` : ""}</div>`;
     labelTables(list); const cl = $("#dc-clr", list); if (cl) cl.onclick = () => { F.st = ""; F.ac = ""; F.q = ""; $("#dc-q", v).value = ""; draw(); };
     $$("[data-sel]", list).forEach(x => x.onchange = () => { x.checked ? sel.add(x.dataset.sel) : sel.delete(x.dataset.sel); selbar(); });
@@ -451,7 +451,10 @@ async function vDcol(v) {
         }
       };
     });
-    $$("[data-ed]", list).forEach(b => b.onclick = () => dcEditModal(rows.find(r => r.id === b.dataset.ed), load));
+    $$("[data-ed]", list).forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === b.dataset.ed);
+      // An edit is not sent to Tally, so a collection in Tally posting must not be edited. Fail closed if the check fails.
+      const blocked = await dcPostingBlocks(r); if (blocked) { if (blocked !== true) { r.tallyPosting = blocked; draw(); } return; }
+      dcEditModal(r, load); });
     $$("[data-dl]", list).forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === b.dataset.dl);
       // A collection sent to Tally must stay in Nabiad: cancel it instead, so the manual Tally step stays visible. Fail closed if the check fails.
       if (!r.pending_sync && API.dcolPostingStatus) { let st; try { st = await API.dcolPostingStatus([r.id]); } catch (e) { return toast(bi("Tally posting অবস্থা যাচাই করা যায়নি, তাই মুছে ফেলা বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Tally posting status, so delete is blocked. Try again later."), "err"); }
@@ -535,6 +538,17 @@ async function dcRegisterVisual(el, format) {
     return cbRegisterPdf(pages);
   } finally { stage.remove(); }
 }
+/* Edits are not sent to Tally. Returns the posting row when the collection is in Tally posting, or true when
+   the status cannot be checked (after telling the user); returns null when the edit may go ahead. */
+async function dcPostingBlocks(r) {
+  if (!r || r.pending_sync || !API.dcolPostingStatus) return null;
+  let st;
+  try { st = await API.dcolPostingStatus([r.id]); } catch (e) { toast(bi("Tally posting অবস্থা যাচাই করা যায়নি, তাই এডিট বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Tally posting status, so editing is blocked. Try again later."), "err"); return true; }
+  if (!st || !st.length) return null;
+  toast(bi("এই collection Tally-তে পাঠানো হয়েছে। এডিট Tally-তে যায় না, তাই এডিট বন্ধ। ভুল হলে বাতিল (Cancel) করে নতুন collection দিন।", "This collection has been sent to Tally. Edits are not sent to Tally, so editing is blocked. If it is wrong, cancel it and enter a new collection."), "err");
+  return st[0];
+}
+
 function dcEditModal(r, after) {
   modal(`<h2>কালেকশন এডিট</h2><div class="fgrid">
    <div class="s2"><label class="f">তারিখ</label><input class="in" type="date" id="de-d" value="${r.date}"></div>
@@ -553,7 +567,7 @@ function dcEditModal(r, after) {
       const patch = { date, party: m ? m.name : party, party_id: m ? m.id : (party === r.party ? r.party_id : null), asm: $("#de-a", root).value.trim(), account, amount };
       const save = $("#de-ok", root); if (save.disabled) return; save.disabled = true;
       err("");
-      try { await API.dcolUpdate(r.id, patch); DCACHE.dcol = null; close(); toast("✔ সেভ হয়েছে"); after && after({ ...r, ...patch }); } catch (e) { err(dcErr(e)); } finally { save.disabled = false; }
+      try { if (await dcPostingBlocks(r)) { close(); after && after(r); return; } await API.dcolUpdate(r.id, patch); DCACHE.dcol = null; close(); toast("✔ সেভ হয়েছে"); after && after({ ...r, ...patch }); } catch (e) { err(dcErr(e)); } finally { save.disabled = false; }
     };
   });
 }

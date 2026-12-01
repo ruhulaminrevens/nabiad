@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.206
+
+**A collection sent to Tally can no longer be edited** (financial integrity fix)
+
+- In Collection Entry, the Edit button is hidden for a collection that is in Tally posting (queued, posted, in review, cancelled or awaiting manual action).
+- Edit and Save both re-check the posting status first. If the collection was sent to Tally after the page loaded, or the status cannot be checked, the edit is refused with a message to cancel it and enter a new collection.
+- Why: an edit after posting is not sent to Tally, so the amount or party in Nabiad and Tally could drift apart.
+
+No database, schema or Tally posting change. Collections that were never sent to Tally can still be edited as before.
+
 ## v6.205
 
 **Cancelling a posted collection can also cancel its Tally voucher** (Tally posting, off until the owner turns it on)
