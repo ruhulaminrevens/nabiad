@@ -28,3 +28,7 @@ tools/tally-bridge/dist/
 tools/tally-bridge/build/
 tools/tally-bridge/installer-out/
 tools/tally-bridge/packaging/icon.ico
+
+# Local environment files (never commit secrets)
+.env
+.env.*

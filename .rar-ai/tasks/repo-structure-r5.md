@@ -1,5 +1,5 @@
 # Task repo-structure-r5 — Move app code into src/ (v6.198)
-- State: REVIEW
+- State: DONE (PR #183 merged 2026-11-30, squash 29b85a3, released v6.198)
 - Owner / agent / device alias: Ruhul / Claude Code (cloud)
 - Repository / target branch: ruhulaminrevens/nabiad / main
 - Task branch / base SHA: claude/project-thread-830q95 / a3aa0eb (v6.197)
