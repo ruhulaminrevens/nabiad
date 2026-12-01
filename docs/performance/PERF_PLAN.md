@@ -325,3 +325,7 @@ Watch: `tally_snapshot_refresh` takes 12-20 s per 10-min run (threshold for acti
 | P6 | Load `tally.js` / `inv.js` only when their pages open | Only if P2 shows slow cold start on a phone | Script load order (D-REPO-02) must be proven unchanged |
 
 Not planned: dropping the 9 unused indexes (largest is 2.3 MB on `tally_vouchers`, negligible write cost), Singapore move or compute upgrade (no threshold in the table above is reached).
+
+### P1 result and P3 (2026-12-01 evening)
+- P1 applied 13:24 UTC (backup #33). cron: snapshot 13:30 full 20.7 s, then 13:40 0.085 s and 13:50 0.044 s (skipped); recon 13:35 full 16.3 s. The 24-hour acceptance read is still due.
+- P3 (v6.210): `fetchPaged` in `src/app.js` reads `balances` ranges with the exact count on the first page and the other pages together. Round trips (test with a 50 ms stand-in): 2,400 rows 3 → 2, 13,327 rows 14 → 2; under 1,000 rows unchanged (1). Rows are identical to the old loop. Production page time is still to be confirmed with the owner's capture.

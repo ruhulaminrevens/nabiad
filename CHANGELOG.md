@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.210
+
+**Balance history loads in two round trips instead of one per 1,000 rows** (performance)
+
+- The Dashboard trend (45 days), Cash pages, Bank reports and the 90-day history read the `balances` table in pages of 1,000 rows. These pages were requested one after another; they are now requested together after the first one. The whole history (about 13,000 rows) takes 2 round trips instead of 14; the Dashboard's 45 days take 2 instead of 3. Each round trip to the database (Tokyo) costs the full distance from Bangladesh.
+- Same rows in the same order (test `tests/unit/fetch-paged-test.js` compares with the old loop). Rows saved while the pages load are still read.
+
 ## v6.209
 
 **A collection posted in Tally can be edited again, and the edit reaches Tally** (Tally posting, off until the owner turns it on)
