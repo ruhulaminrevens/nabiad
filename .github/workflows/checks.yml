@@ -47,3 +47,5 @@ jobs:
         run: node tests/ui/inventory-rate-test.js
       - name: 2FA start-up gate test (mocked Supabase, fails closed)
         run: node tests/ui/mfa-gate-test.js
+      - name: Collection delete guard test (mocked Supabase)
+        run: node tests/ui/collection-delete-guard-test.js
