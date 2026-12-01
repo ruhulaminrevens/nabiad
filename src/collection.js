@@ -364,7 +364,9 @@ async function vDcol(v) {
     const action = ["manual_pending", "cancel_queued", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
       : "";
-    return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(why)}</span>` : "") + action;
+    // The row shows the short reason; Tally's full answer (counts, error text) stays in the tooltip.
+    const short = why.replace(/\s*\(reply=[\s\S]*$/, "");
+    return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(short)}</span>` : "") + action;
   }
   const tallyCorrectionBtn = r => r.tallyPosting?.posting_status === "posted" && r.status === "approved"
     ? `<button type="button" class="iconbtn sm cpi vi" data-tally-correction="${esc(r.id)}" title="${bi("Tally সংশোধন দেখুন", "Review Tally correction")}" aria-label="${bi("Tally সংশোধন দেখুন", "Review Tally correction")}">${ico("link")}</button>`

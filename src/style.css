@@ -781,7 +781,7 @@ tr.dim td{opacity:.55}
 .dsi.approved{--c:var(--gr);--cs:var(--gr-soft)} .dsi.pending{--c:var(--am);--cs:var(--am-soft)} .dsi.cancelled{--c:var(--rd);--cs:var(--rd-soft)}
 .dsi svg{width:20px;height:20px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--cs);color:var(--c);stroke-width:2.8;flex:none}
 .dsi-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.tpr{flex:1 0 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.3;color:var(--rd)}
+.tpr{flex:1 0 100%;min-width:0;max-width:340px;overflow:hidden;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10.5px;line-height:1.3;color:var(--rd)}
 .dcdec{font-size:11px;color:var(--mut)} .dcdec::before{content:"by ";opacity:.65}
 .iconbtn.sm{width:30px;height:30px;border-radius:9px} .iconbtn.sm svg{width:15px;height:15px}
 .iconbtn.dca.gr:hover{background:var(--gr-soft);color:var(--gr)} .iconbtn.dca.am:hover{background:var(--am-soft);color:var(--am)} .iconbtn.dca.rd:hover,.iconbtn.rd:hover{background:var(--rd-soft);color:var(--rd)}
