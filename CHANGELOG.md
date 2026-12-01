@@ -3,6 +3,18 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.203
+
+**2FA check fails closed** (security fix)
+
+- If the app cannot confirm two-step verification at start-up, it now stops on a screen with "Try again" and "Sign out" instead of opening, cached data included. Before, an error during the check let the app continue.
+- A user who has 2FA must enter the code before anything is shown. Offline, the app reads the session saved on the device: if it was verified with 2FA (or the user has no 2FA and is not Admin or Boss), offline use works as before. Otherwise it asks to connect to the internet.
+- Admin and Boss must finish 2FA setup. If setup cannot start, the app no longer opens with a "turn it on later" message.
+- A 2FA factor added on another device is now asked for on this one too.
+- Login, 2FA setup in Settings, and the Admin "reset 2FA" recovery are unchanged. Demo mode has no 2FA.
+
+No database, schema, Tally posting or stored-data change. The database still refuses data to a session without 2FA for any user who has 2FA turned on.
+
 ## v6.202
 
 **Audit and Security code split out of `app.js`** (code organization, no visible change)
