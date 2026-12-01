@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.208
+
+**Long Tally reasons no longer stretch the Collection Entry table**
+
+- When the Bridge reports why a Tally step needs attention, the row now shows the short reason on at most two lines. Tally's full answer (counts and error text) is in the tooltip.
+- The collection table no longer scrolls sideways because of a long reason.
+
+No database, schema or Tally posting change.
+
 ## v6.207
 
 **Admin can delete a cancelled collection once its Tally voucher is no longer active**
