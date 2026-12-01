@@ -100,6 +100,15 @@ class CancelImportTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 validate_cancel_import(bad)
 
+    def test_rejection_tells_the_admin_what_tally_answered(self):
+        with self.assertRaises(RuntimeError) as caught:
+            validate_cancel_import(OK_CANCEL.replace("<CANCELLED>1</CANCELLED>", "<CANCELLED>0</CANCELLED>")
+                                   .replace("<IGNORED>0", "<IGNORED>1"))
+        self.assertIn("status=1 created=0 altered=0 cancelled=0 deleted=0 combined=0 ignored=1 errors=0", str(caught.exception))
+        with self.assertRaises(RuntimeError) as caught:
+            validate_cancel_import("<RESPONSE><LINEERROR>Voucher does not exist!</LINEERROR></RESPONSE>")
+        self.assertIn("reply=RESPONSE error=Voucher does not exist!", str(caught.exception))
+
 
 class CancelRunTests(unittest.TestCase):
     def test_active_voucher_is_reserved_cancelled_read_back_and_confirmed(self):

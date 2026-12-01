@@ -1,5 +1,5 @@
 {
  "released": "2026-12-01",
- "notes_en": "When a posted Distribution collection is cancelled in Nabiad, the Bridge can now cancel its Journal in Tally too (after the owner turns it on). It reads the voucher back to confirm, never sends a cancel twice, and leaves anything uncertain for a manual check.",
- "notes_bn": "Nabiad-এ পোস্ট হওয়া কোনো Distribution collection বাতিল করলে Bridge এখন Tally-র Journal-ও বাতিল করতে পারে (মালিক চালু করার পর)। Tally থেকে আবার পড়ে নিশ্চিত হয়, একই বাতিল দুবার পাঠায় না, আর সন্দেহ থাকলে হাতে যাচাইয়ের জন্য রেখে দেয়।"
+ "notes_en": "When Tally does not confirm a voucher cancel, the Bridge now shows what Tally answered (counts and error text) as the reason in the app, so the cause can be found quickly.",
+ "notes_bn": "Tally কোনো voucher বাতিল নিশ্চিত না করলে, Bridge এখন Tally ঠিক কী উত্তর দিয়েছে (কয়টা বদলেছে, কোন error) সেটা app-এ কারণ হিসেবে দেখায়, যাতে দ্রুত কারণ বোঝা যায়।"
 }

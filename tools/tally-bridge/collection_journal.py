@@ -551,7 +551,23 @@ def validate_cancel_import(response: str) -> None:
         or result.findtext("CREATED", "0") != "0" or result.findtext("DELETED", "0") != "0"
         or any(result.findtext(tag, "0") != "0" for tag in ("COMBINED", "IGNORED", "ERRORS"))
     ):
-        raise RuntimeError("Tally did not confirm cancelling exactly one voucher")
+        raise RuntimeError(f"Tally did not confirm cancelling exactly one voucher ({describe_import_result(root)})")
+
+
+def describe_import_result(root) -> str:
+    """Short, data-free summary of a Tally import answer, shown to the Admin as the review reason."""
+    result = root.find("BODY/DATA/IMPORTRESULT") if root.tag == "ENVELOPE" else root
+    parts = [f"reply={root.tag}"]
+    if root.tag == "ENVELOPE":
+        parts.append(f"status={root.findtext('HEADER/STATUS', '-')}")
+    for tag in ("CREATED", "ALTERED", "CANCELLED", "DELETED", "COMBINED", "IGNORED", "ERRORS"):
+        value = result.findtext(tag) if result is not None else None
+        if value is not None:
+            parts.append(f"{tag.lower()}={value.strip()}")
+    errors = [" ".join((node.text or "").split()) for node in root.iter() if node.tag == "LINEERROR"]
+    if errors:
+        parts.append("error=" + "; ".join(errors)[:120])
+    return " ".join(parts)[:220]
 
 
 def run_distribution_cancel(row: dict, *, cfg: dict, auth_headers: dict) -> str:

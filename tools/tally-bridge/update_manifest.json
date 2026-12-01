@@ -1,16 +1,16 @@
 {
  "files": {
   "bridge.py": "8fdd6399a1015e410a1973216dea7531b2a0718e7c7d1027db0c020ec896049f",
-  "collection_journal.py": "4859480ba32be98d194d0f15ab0159d0e6a07b053f47053974341d5fe05e454c",
-  "nabiad_bridge_app.pyw": "38f913e36cc0429a0df9b32dadb8ab9cc5a2189a58fdeed305afbe6ebb49e4f4",
+  "collection_journal.py": "138e277fad8cd38567607286ac5bab6039dce6431a9ad7e1f876af830b3d7322",
+  "nabiad_bridge_app.pyw": "66198ae303cd7d7ba4187fdc1298755a9375e4a3d8c89fd50c24fb0239ca9daf",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "Nabiad-এ পোস্ট হওয়া কোনো Distribution collection বাতিল করলে Bridge এখন Tally-র Journal-ও বাতিল করতে পারে (মালিক চালু করার পর)। Tally থেকে আবার পড়ে নিশ্চিত হয়, একই বাতিল দুবার পাঠায় না, আর সন্দেহ থাকলে হাতে যাচাইয়ের জন্য রেখে দেয়।",
- "notes_en": "When a posted Distribution collection is cancelled in Nabiad, the Bridge can now cancel its Journal in Tally too (after the owner turns it on). It reads the voucher back to confirm, never sends a cancel twice, and leaves anything uncertain for a manual check.",
+ "notes_bn": "Tally কোনো voucher বাতিল নিশ্চিত না করলে, Bridge এখন Tally ঠিক কী উত্তর দিয়েছে (কয়টা বদলেছে, কোন error) সেটা app-এ কারণ হিসেবে দেখায়, যাতে দ্রুত কারণ বোঝা যায়।",
+ "notes_en": "When Tally does not confirm a voucher cancel, the Bridge now shows what Tally answered (counts and error text) as the reason in the app, so the cause can be found quickly.",
  "released": "2026-12-01",
- "version": "1.4.0"
+ "version": "1.4.1"
 }
