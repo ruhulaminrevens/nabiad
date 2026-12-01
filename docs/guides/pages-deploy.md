@@ -10,7 +10,7 @@ The build script fails if a file that `index.html`, the service worker's offline
 
 ## Switching over (owner only, one time)
 
-Until these steps are done, the workflow only builds and checks; Pages keeps serving `main` from the branch as before.
+Done on 2026-12-01. Kept here for a new repository or if the setting is ever reset.
 
 1. Settings → Pages → Build and deployment → Source: **GitHub Actions**. The custom domain app.nabiad.com and HTTPS stay as they are.
 2. Settings → Secrets and variables → Actions → Variables → New repository variable: name `PAGES_DEPLOY`, value `actions`.
