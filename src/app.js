@@ -1006,11 +1006,51 @@ async function route() {
   document.title = tr(ROUTES[k].t) + " · NABIAD Smart Finance Suite"; { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
+  perfWatch(k, v, tok);
   try { const c = await ROUTES[k].f()(v) || null; if (tok !== ROUTE_TOK) { try { c && c(); } catch { } return; } cleanup = c; }
   catch (e) { console.error(e); if (tok !== ROUTE_TOK) return; v.innerHTML = `<div class="alert rd">${bi("ত্রুটি", "Error")}: ${esc(e.message || e)}</div>`; }
   window.scrollTo(0, 0);
 }
 let ROUTE_TOK = 0;
+/* v6.213 speed samples (owner's choice 2026-12-01): time from a page change until the page shows content (no skeleton, next paint),
+   plus the start-up time once per load. Sent in small batches to perf_samples (Admin-only read). Only page key, ms, request count,
+   device class and network type are sent: no amounts, names, ids or query text. Off in demo, offline and Admin "view as user". */
+const PERF = { q: [], seen: new Set(), sent: 0, off: false, started: false, timer: 0, touched: false };
+["keydown", "pointerdown"].forEach(e => document.addEventListener(e, () => { PERF.touched = true; }, { once: true, capture: true, passive: true }));   // login / 2FA typed before the first page: no start-up sample
+try { performance.setResourceTimingBufferSize?.(1500); } catch { }
+function perfWatch(route, v, tok) {
+  if (DEMO || PERF.off || typeof VA !== "undefined" && VA || PERF.sent + PERF.q.length >= 300) return;
+  const cold = !PERF.started && !PERF.touched, kind = cold ? "start" : "page", t0 = cold ? 0 : performance.now(); PERF.started = true;
+  const chk = () => {
+    if (tok !== ROUTE_TOK || performance.now() - t0 > 20000) return;   // left the page, or never became ready: not a sample
+    if (v.isConnected && v.children.length && !v.querySelector(".skel")) return requestAnimationFrame(() => perfAdd(kind, route, t0));
+    setTimeout(chk, 25);
+  };
+  setTimeout(chk, 0);
+}
+function perfAdd(kind, route, t0) {
+  const t1 = performance.now(); let requests = 0;
+  try { requests = performance.getEntriesByType("resource").filter(e => e.startTime >= t0 && e.startTime <= t1 && /\.supabase\.co\//.test(e.name)).length; } catch { }
+  const c = navigator.connection, mobile = matchMedia("(max-width: 760px)").matches;
+  PERF.q.push({ app_version: String(RUN_V || "?").slice(0, 20), kind, route: String(route).toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30) || "unknown",
+    ms: Math.min(120000, Math.round(t1 - t0)), first_visit: !PERF.seen.has(route), requests: Math.min(500, requests),
+    device: ((mobile ? "mobile" : "desktop") + (navigator.deviceMemory ? "-" + navigator.deviceMemory + "gb" : "")).slice(0, 40), net: c?.effectiveType ? String(c.effectiveType).slice(0, 10) : null });
+  PERF.seen.add(route);
+  if (!PERF.timer) PERF.timer = setTimeout(perfFlush, PERF.q.length >= 20 ? 0 : 60000);
+}
+async function perfFlush() {
+  PERF.timer = 0;
+  if (DEMO || PERF.off || !PERF.q.length || !sb || !S.me || typeof VA !== "undefined" && VA || !navigator.onLine) return;
+  const rows = PERF.q.splice(0, 50);
+  try {
+    const { error } = await sb.from("perf_samples").insert(rows);
+    if (error) { if (/perf_samples|PGRST205|42P01|42501|schema cache|does not exist|permission/i.test(`${error.code || ""} ${error.message || ""}`)) PERF.off = true; return; }   // table not there yet, or not allowed: stop quietly
+    PERF.sent += rows.length;
+    try { performance.clearResourceTimings(); } catch { }
+  } catch { }
+  if (PERF.q.length && !PERF.timer) PERF.timer = setTimeout(perfFlush, 60000);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && PERF.q.length) { clearTimeout(PERF.timer); perfFlush(); } });
 /* ---------- button roles: ONE look per purpose, everywhere (see .btn.s-* in style.css) ----------
    Close/Cancel, Save, Edit, View, Delete, Print, Share are recognised from the label (EN + BN) and given
    the same colour/pattern on every page. Add data-role="edit|view|del|close|print|share|save" to force one. */

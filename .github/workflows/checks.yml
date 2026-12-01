@@ -25,6 +25,8 @@ jobs:
         run: for f in src/app.js src/audit.js src/collection.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/cheque-verification.js src/i18n.js config.js sw.js; do node --check "$f"; done
       - name: Paged balance reads (fetchPaged)
         run: node tests/unit/fetch-paged-test.js
+      - name: App speed samples (perf_samples)
+        run: node tests/unit/perf-samples-test.js
       - name: Shell syntax
         run: for f in scripts/backup/*.sh tests/db/run.sh; do bash -n "$f"; done
       - name: Version strings agree (index.html vs sw.js)
