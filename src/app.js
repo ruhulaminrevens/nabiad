@@ -1146,6 +1146,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.224", d: "2026-12-02", items: [
+    ["Collection Entry-তে (Admin) এখন দ্বিতীয় চিপ 'C&B': collection-টি Tally-র Nabiad-Cash & Bank-এ post হয়েছে কি না, voucher নম্বরসহ। Owner চালু করার পর Bridge 1.7.0 নিজে থেকেই সেখানে Journal দেবে (bank Dr, Nabiad Distribution Ltd. Cr)।", "Collection Entry (Admin) now shows a second chip 'C&B': whether the collection is posted to Nabiad-Cash & Bank in Tally, with its voucher number. Once the owner turns it on, Bridge 1.7.0 posts the Journal there itself (bank Dr, Nabiad Distribution Ltd. Cr)."],
+    ["Cash & Bank voucher চালু থাকলে collection মুছে ফেলা যাবে না; Cancel করলে Bridge সেটিও বাতিল করবে।", "A collection with an active Cash & Bank voucher cannot be deleted; on Cancel the Bridge cancels that voucher too."]
+  ] },
   { v: "6.222", d: "2026-12-02", items: [
     ["গ্রুপ ফাইন্যান্স আরো পরিষ্কার: যোগফল এখন 'Combined' (company-গুলোর যোগ, ভেতরের লেনদেন বাদ দেওয়া হয়নি); তথ্য না থাকলে '—' দেখায়, ০ নয়।", "Group Finance is clearer: totals are labelled 'Combined' (sum of companies, internal trades not removed); missing data shows '—', never 0."],
     ["প্রতিটি card-এ শেষ এন্ট্রির তারিখ আর শেষ সফল sync আলাদা দেখায়; cash/bank এখন 'মুভমেন্ট' হিসেবে লেখা।", "Each card shows the last entry date and the last successful sync separately; cash/bank are labelled as movement."]

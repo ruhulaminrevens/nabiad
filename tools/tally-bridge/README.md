@@ -78,6 +78,25 @@ and in the app's **Collection Entry** status after refreshing. A row that requir
 For rollback, exit the desktop worker or disable the existing `distribution_posting_enabled` setting
 on the posting PC. Reconcile any reserved voucher in Tally before taking manual action.
 
+### Cash & Bank mirror (Bridge 1.7.0)
+
+After a Distribution Journal is verified, the same worker can post the matching Journal in
+`Nabiad-Cash & Bank`: Dr the bank ledger of the collection's account, Cr `Nabiad Distribution Ltd.`,
+narration `<account>....<party> #<code>`. When the Distribution Journal is corrected (Admin-approved
+edit) the same Cash & Bank voucher is altered; when the collection is cancelled it is cancelled.
+It needs all three switches:
+
+1. Database: `schema_cashbank_collection_posting.sql` applied, then
+   `update distribution_posting_settings set cashbank_enabled = true, cashbank_eligible_from = now() where singleton;`
+   Only collections approved after `cashbank_eligible_from` are mirrored; earlier manual entries are not touched.
+2. Bridge `config.json`: `"cashbank_posting_enabled": true`.
+3. Bridge `config.json`: `"cashbank_account_ledgers"`, the app account to Tally ledger map, for example
+   `{"BBL-1001": "BRAC Bank-Nabiad Distribution-91001", "DBBL-017": "DBBL-Nabiad Distribution Ltd.-Begum Bazar-17"}`.
+   An account that is not in the map is not posted; the app shows the reason and the entry is made by hand.
+
+Keep `Nabiad-Cash & Bank` loaded in TallyPrime. Rollback: set `cashbank_enabled = false` (database) or
+`cashbank_posting_enabled` to false (Bridge). Vouchers already posted stay; nothing is deleted.
+
 ## Where the data goes
 Per company, the engine upserts by `(company, guid)`, so running anything twice never creates duplicates, and an interrupted
 full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for a re-read day are flagged `deleted=true`

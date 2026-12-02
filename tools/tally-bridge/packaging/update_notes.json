@@ -1,5 +1,5 @@
 {
- "released": "2026-12-01",
- "notes_en": "An Admin-approved edit of a posted Distribution collection (party, account, amount or date) now updates the same Journal in Tally automatically, once the owner turns it on in the database. The Bridge alters the original voucher, reads it back, and only then records it. If Tally does not match, the app shows the reason to the Admin and nothing is sent again.",
- "notes_bn": "Posting হয়ে যাওয়া Distribution collection-এ Admin যে সংশোধন (party, account, amount বা তারিখ) অনুমোদন করবেন, তা এখন Tally-র একই Journal-এ স্বয়ংক্রিয়ভাবে update হবে, owner database-এ চালু করার পর। Bridge আসল voucher-টাই পরিবর্তন করে, Tally থেকে আবার পড়ে মিলিয়ে তারপর রেকর্ড করে। না মিললে app-এ Admin কারণ দেখতে পাবেন, আর আবার পাঠানো হয় না।"
+ "released": "2026-12-02",
+ "notes_en": "Approved Distribution collections can now also be posted to Nabiad-Cash & Bank: one Journal per collection, Dr the bank ledger of its account, Cr Nabiad Distribution Ltd., after the Distribution Journal is verified. Edits and cancels follow automatically. Off until the owner turns it on in the database and in the Bridge config (cashbank_posting_enabled, cashbank_account_ledgers). Every voucher is read back from Tally before it is recorded; nothing is sent twice.",
+ "notes_bn": "Approve হওয়া Distribution collection এখন Nabiad-Cash & Bank-এও post হতে পারবে: প্রতিটি collection-এর জন্য একটি Journal, account-এর bank ledger Dr, Nabiad Distribution Ltd. Cr, Distribution Journal যাচাই হওয়ার পর। Edit ও Cancel নিজে থেকেই মিলবে। Owner database ও Bridge config-এ (cashbank_posting_enabled, cashbank_account_ledgers) চালু না করা পর্যন্ত বন্ধ থাকবে। প্রতিটি voucher Tally থেকে আবার পড়ে মিলিয়ে তারপর রেকর্ড হয়; কিছুই দুবার পাঠানো হয় না।"
 }

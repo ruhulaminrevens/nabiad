@@ -95,6 +95,18 @@ Object.assign(SbAPI, {
     if (error) throw error;
     return data || [];
   },
+  /* Cash & Bank mirror voucher (schema_cashbank_collection_posting.sql). Not installed yet: no state. */
+  async dcolCashbankStatus(ids) {
+    const { data, error } = await sb.rpc("cashbank_collection_posting_status", { p_collection_ids: ids });
+    if (error?.code === "PGRST202") return [];
+    if (error) throw error;
+    return data || [];
+  },
+  async dcolCompleteCashbank(id) {
+    const { data, error } = await sb.rpc("complete_cashbank_manual", { p_collection_id: id });
+    if (error) throw error;
+    if (data !== true) throw new Error(bi("সম্পন্ন হিসেবে রাখা যায়নি", "Could not mark the Cash & Bank action complete"));
+  },
   async dcolStatus(ids, st, note) { const { data, error } = await sb.rpc("dist_set_status", { ids, st, note: note || null }); if (error) throw error; return data; }
 });
 Object.assign(DemoAPI, {
@@ -332,6 +344,15 @@ async function vDcol(v) {
       } catch (e) {
         console.warn("Collection Tally status unavailable", e.code);
       }
+      if (API.dcolCashbankStatus) try {
+        const status = await API.dcolCashbankStatus([...ids]);
+        if (rows !== loadedRows) return;
+        const byId = new Map(status.map(item => [item.collection_id, item]));
+        rows.forEach(row => { row.cashbankPosting = byId.get(row.id); });
+        if (status.length) draw();
+      } catch (e) {
+        console.warn("Collection Cash & Bank status unavailable", e.code);
+      }
     }
   }
   let wkKey = "", wkRows = [];
@@ -375,6 +396,37 @@ async function vDcol(v) {
       : "";
     // The row shows the short reason; Tally's full answer (counts, error text) stays in the tooltip.
     const short = why.replace(/\s*\(reply=[\s\S]*$/, "");
+    return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(short)}</span>` : "") + action + cashbankStatus(r);
+  }
+  // Second chip: the mirror Journal in Nabiad-Cash & Bank (Dr bank, Cr Nabiad Distribution Ltd.).
+  function cashbankStatus(r) {
+    const status = r.cashbankPosting;
+    if (!status) return "";
+    const kinds = {
+      queued: ["wait", bi("Distribution voucher-এর পর Cash & Bank-এ যাবে", "Goes to Cash & Bank after the Distribution voucher"), bi("বাকি", "Queued")],
+      review: ["bad", bi("Cash & Bank-এ পাঠানো যায়নি — কারণ ঠিক করুন বা হাতে entry দিন", "Not sent to Cash & Bank — fix the reason or enter it by hand"), bi("যাচাই দরকার", "Review needed")],
+      verification_pending: ["wait", bi("Cash & Bank যাচাই বাকি", "Cash & Bank verification pending"), bi("যাচাই বাকি", "Verifying")],
+      posted: ["ok", bi("Cash & Bank-এ পোস্ট হয়েছে", "Posted to Cash & Bank"), ""],
+      correction_queued: ["wait", bi("Bridge Cash & Bank voucher update করবে", "The Bridge will update the Cash & Bank voucher"), bi("Update বাকি", "Update queued")],
+      correction_pending: ["wait", bi("Cash & Bank-এ update পাঠানো হয়েছে, যাচাই বাকি", "Update sent to Cash & Bank, verification pending"), bi("Update যাচাই", "Verifying update")],
+      correction_review: ["bad", bi("Cash & Bank voucher update করা যায়নি — Tally-তে দেখে নিন", "Could not update the Cash & Bank voucher — check Tally"), bi("হাতে ব্যবস্থা", "Action needed")],
+      cancel_queued: ["wait", bi("Bridge Cash & Bank voucher বাতিল করবে", "The Bridge will cancel the Cash & Bank voucher"), bi("বাতিল বাকি", "Cancel queued")],
+      cancel_pending: ["wait", bi("Cash & Bank-এ বাতিল পাঠানো হয়েছে, যাচাই বাকি", "Cancel sent to Cash & Bank, verification pending"), bi("বাতিল যাচাই", "Verifying cancel")],
+      cancel_review: ["bad", bi("Cash & Bank voucher বাতিল করা যায়নি — Tally-তে দেখে হাতে ব্যবস্থা নিন", "Could not cancel the Cash & Bank voucher — check Tally and act by hand"), bi("হাতে ব্যবস্থা", "Action needed")],
+      manual_pending: ["bad", bi("Cash & Bank-এ হাতে ব্যবস্থা বাকি", "Manual Cash & Bank action pending"), bi("হাতে ব্যবস্থা", "Action needed")],
+      manual_complete: ["done", bi("Cash & Bank-এ হাতে ব্যবস্থা সম্পন্ন", "Manual Cash & Bank action complete"), bi("সম্পন্ন", "Done")],
+      tally_cancelled: ["done", bi("Cash & Bank voucher বাতিল হয়েছে", "Cash & Bank voucher cancelled"), bi("বাতিল হয়েছে", "Cancelled")],
+    };
+    const kind = kinds[status.posting_status];
+    if (!kind) return "";
+    const [tone, title0, label] = kind, number = status.tally_voucher_number, why = tone === "bad" ? String(status.review_reason || "") : "";
+    const title = why ? title0 + " — " + why : title0;
+    const mark = tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
+    const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>C&amp;B${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
+    const action = r.status === "cancelled" && ["manual_pending", "cancel_review"].includes(status.posting_status)
+      ? `<button type="button" class="btn sm" data-cb-complete="${esc(r.id)}">${bi("Cash & Bank-এ সম্পন্ন", "Mark Cash & Bank action complete")}</button>`
+      : "";
+    const short = why.replace(/\s*\(reply=[\s\S]*$/, "");
     return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(short)}</span>` : "") + action;
   }
   const tallyCorrectionBtn = r => r.tallyPosting?.posting_status === "correction_needed" && r.status === "approved"
@@ -399,7 +451,7 @@ async function vDcol(v) {
     const actionable = vis.filter(r => ["approved", "cancelled"].some(s => dcCan(r, s))), gm = dpGeoMap();
     list.innerHTML = vis.length ? `<div class="tw cards"><table><thead><tr><th style="width:34px">${actionable.length ? `<input type="checkbox" id="dc-all" title="সব বাছুন">` : ""}</th><th class="r">#</th><th>পার্টি</th><th>Account</th><th class="r">টাকা</th><th>অবস্থা</th><th class="r noprint">কাজ</th></tr></thead><tbody>${vis.map((r, i) => {
       const acts = [["approved", "check", "gr", "Approve (ঠিক আছে)"], ["cancelled", "xmark", "rd", "Cancel"]].filter(([s]) => dcCan(r, s)).map(([s, ic, c, t]) => `<button class="iconbtn sm cpi ${c}" data-st="${s}" data-id="${r.id}" title="${t}">${ico(ic)}</button>`).join("") + (r.status !== "pending" && dcCan(r, "pending") ? `<button class="iconbtn sm cpi vi" data-st="pending" data-id="${r.id}" title="Pending-এ ফেরত" aria-label="Pending-এ ফেরত">${ico("refresh")}</button>` : "");
-      return `<tr class="dcr ${r.status}"><td>${dcCan(r, "approved") || dcCan(r, "cancelled") ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? "checked" : ""}>` : ""}</td><td class="r mut">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="b"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num b">${money0(r.amount)}</td><td><div class="dcst">${dcStDot(r)}${tallyStatus(r)}${r.decided_by ? `<div class="dcdec mut xs" title="${esc(r.decided_by + (r.decision_note ? " · " + r.decision_note : ""))}">${esc(r.decided_by)}${r.decision_note ? " · " + esc(r.decision_note) : ""}</div>` : ""}</div></td><td class="r noprint"><div class="dcacts">${acts}${tallyCorrectionBtn(r)}${dcCanEdit(r) && (!r.tallyPosting || dcEditablePosting(r, r.tallyPosting)) ? `<button class="iconbtn sm cpi am" data-ed="${r.id}" title="এডিট" aria-label="এডিট">${ico("edit")}</button>` : ""}${S.me.role === "admin" && !r.pending_sync && (!r.tallyPosting || dcTallySettled(r, r.tallyPosting)) ? `<button class="iconbtn sm cpi rd" data-dl="${r.id}" title="মুছুন" aria-label="মুছুন">${ico("trash")}</button>` : ""}</div></td></tr>`;
+      return `<tr class="dcr ${r.status}"><td>${dcCan(r, "approved") || dcCan(r, "cancelled") ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? "checked" : ""}>` : ""}</td><td class="r mut">${i + 1}</td><td><b>${esc(r.party)}</b><div class="mut xs">${esc([r.asm || "—", dpGeoOf(gm, r).district].filter(Boolean).join(" · "))}</div></td><td class="b"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account || "—")}</td><td class="r num b">${money0(r.amount)}</td><td><div class="dcst">${dcStDot(r)}${tallyStatus(r)}${r.decided_by ? `<div class="dcdec mut xs" title="${esc(r.decided_by + (r.decision_note ? " · " + r.decision_note : ""))}">${esc(r.decided_by)}${r.decision_note ? " · " + esc(r.decision_note) : ""}</div>` : ""}</div></td><td class="r noprint"><div class="dcacts">${acts}${tallyCorrectionBtn(r)}${dcCanEdit(r) && (!r.tallyPosting || dcEditablePosting(r, r.tallyPosting)) ? `<button class="iconbtn sm cpi am" data-ed="${r.id}" title="এডিট" aria-label="এডিট">${ico("edit")}</button>` : ""}${S.me.role === "admin" && !r.pending_sync && (!r.tallyPosting || dcTallySettled(r, r.tallyPosting)) && dcCashbankSettled(r, r.cashbankPosting) ? `<button class="iconbtn sm cpi rd" data-dl="${r.id}" title="মুছুন" aria-label="মুছুন">${ico("trash")}</button>` : ""}</div></td></tr>`;
     }).join("")}<tr class="tot"><td></td><td></td><td colspan="2">${bi("মোট (" + vis.filter(r => r.status !== "cancelled").length + "টি, Cancelled বাদে)", "Total (" + vis.filter(r => r.status !== "cancelled").length + " entries, excl. Cancelled)")}</td><td class="r num">${money0(dcSum(vis.filter(r => r.status !== "cancelled")))}</td><td colspan="2"></td></tr></tbody></table></div>` : `<div class="dcx-empty"><span class="ei">${ico("wallet")}</span><b>${rows.length ? "খোঁজার সাথে কিছু মেলেনি" : "এই তারিখে এখনো কোনো এন্ট্রি নেই"}</b><span class="mut">${rows.length ? "ফিল্টার বা সার্চ বদলে দেখুন" : "উপরের ফর্ম থেকে প্রথম কালেকশনটি যোগ করুন"}</span>${rows.length ? `<button class="btn sm" id="dc-clr">ফিল্টার মুছুন</button>` : ""}</div>`;
     labelTables(list); const cl = $("#dc-clr", list); if (cl) cl.onclick = () => { F.st = ""; F.ac = ""; F.q = ""; $("#dc-q", v).value = ""; draw(); };
     $$("[data-sel]", list).forEach(x => x.onchange = () => { x.checked ? sel.add(x.dataset.sel) : sel.delete(x.dataset.sel); selbar(); });
@@ -425,6 +477,20 @@ async function vDcol(v) {
         }
       };
     });
+    $$("[data-cb-complete]", list).forEach(button => {
+      button.onclick = async () => {
+        if (!ask(bi("আপনি কি Tally-র Nabiad-Cash & Bank-এ এই voucher-এর ব্যবস্থা সম্পন্ন করেছেন?", "Have you completed the manual action for this voucher in Nabiad-Cash & Bank in Tally?"))) return;
+        button.disabled = true;
+        try {
+          await API.dcolCompleteCashbank(button.dataset.cbComplete);
+          await load();
+        } catch (e) {
+          toast(dcErr(e));
+        } finally {
+          button.disabled = false;
+        }
+      };
+    });
     $$("[data-ed]", list).forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === b.dataset.ed);
       // A posted collection may be edited; the Admin then authorizes the Tally update. Fail closed if the check fails.
       const blocked = await dcPostingBlocks(r); if (blocked) { if (blocked !== true) { r.tallyPosting = blocked; draw(); } return; }
@@ -432,7 +498,9 @@ async function vDcol(v) {
     $$("[data-dl]", list).forEach(b => b.onclick = async () => { const r = rows.find(x => x.id === b.dataset.dl);
       // A collection sent to Tally must stay in Nabiad: cancel it instead, so the manual Tally step stays visible. Fail closed if the check fails.
       if (!r.pending_sync && API.dcolPostingStatus) { let st; try { st = await API.dcolPostingStatus([r.id]); } catch (e) { return toast(bi("Tally posting অবস্থা যাচাই করা যায়নি, তাই মুছে ফেলা বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Tally posting status, so delete is blocked. Try again later."), "err"); }
-        if (st.length && !dcTallySettled(r, st[0])) { r.tallyPosting = st[0]; draw(); return toast(bi("এই collection-এর Tally voucher এখনও চালু আছে, তাই মুছে ফেলা যাবে না। আগে বাতিল (Cancel) করুন। Tally-তে voucher বাতিল হলে বা হাতে ব্যবস্থা সম্পন্ন হলে মুছতে পারবেন।", "This collection still has an active Tally voucher, so it cannot be deleted. Cancel it first. You can delete it once the Tally voucher is cancelled or the manual action is complete."), "err"); } }
+        if (st.length && !dcTallySettled(r, st[0])) { r.tallyPosting = st[0]; draw(); return toast(bi("এই collection-এর Tally voucher এখনও চালু আছে, তাই মুছে ফেলা যাবে না। আগে বাতিল (Cancel) করুন। Tally-তে voucher বাতিল হলে বা হাতে ব্যবস্থা সম্পন্ন হলে মুছতে পারবেন।", "This collection still has an active Tally voucher, so it cannot be deleted. Cancel it first. You can delete it once the Tally voucher is cancelled or the manual action is complete."), "err"); }
+        if (API.dcolCashbankStatus) { let cb; try { cb = await API.dcolCashbankStatus([r.id]); } catch (e) { return toast(bi("Cash & Bank posting অবস্থা যাচাই করা যায়নি, তাই মুছে ফেলা বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Cash & Bank posting status, so delete is blocked. Try again later."), "err"); }
+          if (cb.length && !dcCashbankSettled(r, cb[0])) { r.cashbankPosting = cb[0]; draw(); return toast(bi("এই collection-এর Cash & Bank voucher এখনও চালু আছে, তাই মুছে ফেলা যাবে না। আগে Cancel করুন।", "This collection still has an active Cash & Bank voucher, so it cannot be deleted. Cancel it first."), "err"); } } }
       if (!ask(bi(`"${r.party}" — ৳ ${money0(r.amount)} মুছে ফেলবেন?`, `Delete "${r.party}" — ৳ ${money0(r.amount)}?`))) return; try { await API.dcolDelete(r.id); DCACHE.dcol = null; toast("✔ মুছে ফেলা হয়েছে"); load(); } catch (e) { toast(dcErr(e), "err"); } });
     selbar(); qa(); week();
   }
@@ -573,6 +641,8 @@ async function dcCorrectionModal(id, after) {
 /* A cancelled collection whose Tally voucher is no longer active (cancelled in Tally, or the manual Tally
    action marked complete) may be deleted by the Admin; the posting record stays as the audit trail. */
 const dcTallySettled = (r, st) => r.status === "cancelled" && !!st && (st.posting_status === "tally_cancelled" || st.posting_status === "manual_complete");
+/* No Cash & Bank voucher, or it is no longer active. */
+const dcCashbankSettled = (r, st) => !st || (r.status === "cancelled" && ["tally_cancelled", "manual_complete"].includes(st.posting_status));
 
 function dcEditModal(r, after) {
   modal(`<h2>কালেকশন এডিট</h2><div class="fgrid">

@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.224
+
+**Post collections to Nabiad-Cash & Bank in Tally (Bridge 1.7.0)**
+
+- After the Distribution Journal of an approved collection is verified, the Bridge can post the mirror Journal in **Nabiad-Cash & Bank**: Dr the bank ledger of the collection's account (Bridge config `cashbank_account_ledgers`), Cr `Nabiad Distribution Ltd.`, narration `<account>....<party> #<code>`. An Admin-approved edit of the Distribution Journal alters the same Cash & Bank voucher; a cancel cancels it. Each send, update and cancel is reserved once and read back from Tally; nothing is sent twice.
+- Collection Entry (Admin): a second status chip **C&B** with the Cash & Bank voucher number or the reason it is waiting; "Mark Cash & Bank action complete" for a cancelled collection whose voucher needs a manual step. Delete stays blocked while a Cash & Bank voucher is active (app and database).
+- New migration `schema_cashbank_collection_posting.sql` (not applied). Off until the owner sets `cashbank_enabled` + `cashbank_eligible_from` in the database and `cashbank_posting_enabled` in the Bridge config. Only collections approved after the switch are mirrored; earlier manual entries are untouched. DB checks: 70. Bridge tests: 16 new.
+
 ## v6.222
 
 **Group Finance review fixes (Milestone 2, Command Center)**

@@ -1,16 +1,17 @@
 {
  "files": {
   "bridge.py": "8fdd6399a1015e410a1973216dea7531b2a0718e7c7d1027db0c020ec896049f",
-  "collection_journal.py": "252bd6c6a8b0a2454962445604adf4fe9db89ff989d80c623632f399ccd1308c",
-  "nabiad_bridge_app.pyw": "317a23f1b53e8f61ea256425149371acde3b6c95a7ff340bc82357d7443dcb4e",
+  "cashbank_journal.py": "6a6c7f3673f76700afde7edc2f94b964d71ba13836d40c0a696117371be6cb9d",
+  "collection_journal.py": "420406b51112e6b74ab335ec8391e4dd8ffb5efccd5fb3a7edec6f7f29325c6f",
+  "nabiad_bridge_app.pyw": "23b3f5ef9ae5833091af4d0d946680a326c8b50597191458d4e5150e4def325a",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "Posting হয়ে যাওয়া Distribution collection-এ Admin যে সংশোধন (party, account, amount বা তারিখ) অনুমোদন করবেন, তা এখন Tally-র একই Journal-এ স্বয়ংক্রিয়ভাবে update হবে, owner database-এ চালু করার পর। Bridge আসল voucher-টাই পরিবর্তন করে, Tally থেকে আবার পড়ে মিলিয়ে তারপর রেকর্ড করে। না মিললে app-এ Admin কারণ দেখতে পাবেন, আর আবার পাঠানো হয় না।",
- "notes_en": "An Admin-approved edit of a posted Distribution collection (party, account, amount or date) now updates the same Journal in Tally automatically, once the owner turns it on in the database. The Bridge alters the original voucher, reads it back, and only then records it. If Tally does not match, the app shows the reason to the Admin and nothing is sent again.",
- "released": "2026-12-01",
- "version": "1.5.0"
+ "notes_bn": "Approve হওয়া Distribution collection এখন Nabiad-Cash & Bank-এও post হতে পারবে: প্রতিটি collection-এর জন্য একটি Journal, account-এর bank ledger Dr, Nabiad Distribution Ltd. Cr, Distribution Journal যাচাই হওয়ার পর। Edit ও Cancel নিজে থেকেই মিলবে। Owner database ও Bridge config-এ (cashbank_posting_enabled, cashbank_account_ledgers) চালু না করা পর্যন্ত বন্ধ থাকবে। প্রতিটি voucher Tally থেকে আবার পড়ে মিলিয়ে তারপর রেকর্ড হয়; কিছুই দুবার পাঠানো হয় না।",
+ "notes_en": "Approved Distribution collections can now also be posted to Nabiad-Cash & Bank: one Journal per collection, Dr the bank ledger of its account, Cr Nabiad Distribution Ltd., after the Distribution Journal is verified. Edits and cancels follow automatically. Off until the owner turns it on in the database and in the Bridge config (cashbank_posting_enabled, cashbank_account_ledgers). Every voucher is read back from Tally before it is recorded; nothing is sent twice.",
+ "released": "2026-12-02",
+ "version": "1.7.0"
 }
