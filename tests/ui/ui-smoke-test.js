@@ -7,7 +7,10 @@
  * Fails on any page error, console error, or sideways page scroll.
  *
  *   npm i --no-save playwright && npx playwright install chromium   (once)
- *   node tests/ui/ui-smoke-test.js [--quick] [--shots DIR]
+ *   node tests/ui/ui-smoke-test.js [--quick] [--shots DIR] [--jobs N]
+ *
+ * The 24 role/width/theme/language runs are independent (one browser context each), so they run
+ * N at a time (default 4, one per CI core). Same checks, same pages; results print in the usual order.
  */
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -17,6 +20,7 @@ const ROOT = path.resolve(__dirname, "..", ".."), FIX = path.join(ROOT, "tests",
 const args = process.argv.slice(2);
 const QUICK = args.includes("--quick");
 const SHOTS = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
+const JOBS = Math.max(1, +(args.includes("--jobs") ? args[args.indexOf("--jobs") + 1] : 4) || 4);
 const DEMO_CONFIG = 'window.NABIAD_CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", START_DATE: "2026-11-14", PENDING_ALERT_DAYS: 3, CLOSING_REMIND_HOUR: 17, SKIP_FRIDAY: true };';
 const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".jpg": "image/jpeg", ".wasm": "application/wasm" };
 const IGNORE = [/\/dev\/dist_parties/, /fonts\.g/, /favicon/, /ERR_FAILED/, /ERR_INTERNET_DISCONNECTED/];
@@ -66,6 +70,8 @@ async function combo(browser, base, role, width, theme, lang) {
     if (over > 1) problems.push(`${tag} #${k}: page scrolls sideways by ${over}px`);
     const h1 = await page.evaluate(() => !!document.querySelector("#view, main, .content"));
     if (!h1) problems.push(`${tag} #${k}: no content area`);
+    // Accounts Grid: every card must sit inside its bank's grid (a stray </div> once pushed cards out to full width)
+    if (k === "accounts") { const loose = await page.evaluate(() => document.querySelectorAll("#acf-out.acf-groups .acc:not(.acf-grid > .acc)").length); if (loose) problems.push(`${tag} #accounts: ${loose} account cards outside the grid`); }
     problems.push(...errs.map(e => `${tag} #${k}: ${e}`));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${role}-${width}-${theme}-${lang}-${k}.png`) }); }
   }
@@ -78,12 +84,18 @@ if (require.main === module) (async () => {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`;
   const browser = await chromium.launch();
   const roles = QUICK ? ["admin"] : ["admin", "staff", "boss"], themes = QUICK ? ["light"] : ["light", "dark"];
+  const runs = [];
+  for (const r of roles) for (const w of [390, 1366]) for (const t of themes) for (const l of ["bn", "en"]) runs.push([r, w, t, l]);
+  const results = new Array(runs.length); let next = 0;
+  await Promise.all(Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
+    while (next < runs.length) { const i = next++; results[i] = await combo(browser, base, ...runs[i]); }
+  }));
   let views = 0; const all = [];
-  for (const r of roles) for (const w of [390, 1366]) for (const t of themes) for (const l of ["bn", "en"]) {
-    const { keys, problems } = await combo(browser, base, r, w, t, l);
+  runs.forEach(([r, w, t, l], i) => {
+    const { keys, problems } = results[i];
     views += keys.length; all.push(...problems);
     console.log(`${problems.length ? "FAIL" : "ok  "} ${r.padEnd(5)} ${String(w).padStart(4)}px ${t.padEnd(5)} ${l}  ${keys.length} pages, ${problems.length} problems`);
-  }
+  });
   await browser.close(); srv.close();
   all.forEach(p => console.log("  - " + p));
   console.log(`${views} page views, ${all.length} problems`);

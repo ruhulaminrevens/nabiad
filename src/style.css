@@ -671,6 +671,7 @@ details summary{cursor:pointer;list-style:none} details summary::-webkit-details
 .lnkb{background:none;border:0;padding:0 2px;color:var(--pri);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer;text-decoration:underline}
 .acc .rt{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-md);color:var(--mut)}.acc .rt b{color:var(--ink);font-variant-numeric:tabular-nums}
 .acc .nomiss{font-size:var(--fs-md);color:var(--am,#b45309);border:1px dashed currentColor;border-radius:9px;padding:6px 10px}
+.acc .nomiss svg{width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px}
 .acc.picked{outline:2.5px solid var(--b1,var(--pri));outline-offset:1px}
 .acc .pick{display:inline-flex;cursor:pointer}.acc .pick input{display:none}
 .acc .pick i{width:18px;height:18px;border-radius:5px;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center}

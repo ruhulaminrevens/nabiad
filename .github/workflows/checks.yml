@@ -2,11 +2,18 @@ name: Checks
 
 on:
   pull_request:
+    paths-ignore: ["docs/**", ".rar-ai/**"]   # notes-only changes do not need the app tests
   push:
     branches: [main]
+    paths-ignore: ["docs/**", ".rar-ai/**"]
 
 permissions:
   contents: read
+
+# a newer push to the same PR cancels the run it replaces; runs on main are never cancelled
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -46,9 +53,10 @@ jobs:
           PGPASSWORD: postgres
         run: tests/db/run.sh
 
+  # The browser tests run as two jobs side by side (same tests as before, none skipped).
   ui-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,10 +66,23 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
-      - name: UI smoke test (demo mode, every page, 3 roles, phone + desktop, light + dark, bn + en)
-        run: node tests/ui/ui-smoke-test.js
+      - name: UI smoke test (demo mode, every page, 3 roles, phone + desktop, light + dark, bn + en; 4 at a time)
+        run: node tests/ui/ui-smoke-test.js --jobs 4
       - name: UI quality ratchet (demo mode; fails if any page gets worse than tests/ui/ui-audit-baseline.json)
         run: node tests/ui/ui-audit-test.js
+
+  ui-flows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright (Chromium)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
       - name: Inventory order rate test (demo mode)
         run: node tests/ui/inventory-rate-test.js
       - name: 2FA start-up gate test (mocked Supabase, fails closed)

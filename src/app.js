@@ -1146,6 +1146,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.217", d: "2026-12-02", items: [
+    ["অ্যাকাউন্টস Grid view: একই ব্যাংকের কার্ডগুলো আবার পাশাপাশি বসে (v6.216-এ প্রথম কার্ডের পরে বাকিগুলো পুরো চওড়া হয়ে যাচ্ছিল)", "Accounts Grid view: cards of the same bank sit side by side again (in v6.216 every card after the first went full width)"],
+    ["নম্বর ছাড়া মোবাইল ব্যাংকিং অ্যাকাউন্টের (যেমন Nagad) কার্ডে ফোনের ছবিটা আর বিশাল হয় না", "Mobile banking accounts without a number (e.g. Nagad) no longer show a huge phone icon on their card"]] },
   { v: "6.216", d: "2026-12-02", items: [
     ["অ্যাকাউন্টস: Grid view-এও এখন List view-এর মতো ব্যাংকের নাম অনুযায়ী A–Z গ্রুপ করা, প্রতিটা ব্যাংকের কার্ড নিজের রঙেই থাকে", "Accounts: Grid view is now grouped by bank name A–Z like List view; every bank keeps its own card colours"],
     ["অ্যাকাউন্টস ফিল্টারের চিপগুলো (সব, তথ্য অসম্পূর্ণ, Routing নেই …) আর একটার উপর আরেকটা ওঠে না (v6.215-এর ভুল ঠিক করা হলো)", "Accounts filter chips (All, Incomplete, No routing …) no longer overlap (fixes a v6.215 mistake)"],
@@ -3732,7 +3735,7 @@ async function vAccounts(v, F = { q: "", b: "", h: "", st: "Active", miss: "", v
       ${a.acno ? `<div class="no"><span>${esc(fmtAcno(a.acno))}</span><button class="btn sm ghost" data-cp="${esc(a.acno)}" title="কপি">${ico("copy")} কপি</button></div>` : isMFS(a) ? `<div class="nomiss" style="color:var(--mut,#8b93a7)">${ico("phone")} মোবাইল ব্যাংকিং (শাখা/Routing/SWIFT প্রযোজ্য নয়)</div>` : `<div class="nomiss">A/C নং দেওয়া নেই</div>`}
       ${a.routing || a.swift ? `<div class="rt">${a.routing ? `<span>Routing <b>${esc(a.routing)}</b> <button class="lnkb" data-cp="${esc(a.routing)}">কপি</button></span>` : ""}${a.swift ? `<span>SWIFT <b>${esc(a.swift)}</b></span>` : ""}</div>` : ""}
       </div><div class="acf-meta">${miss.length ? `<div class="cmpl"><div class="bar"><i style="width:${pct}%"></i></div><div class="cmpl-t"><span class="am xs">${pct}% · <span>বাকি:</span> ${miss.map(m => `<span>${m.l}</span>`).join(", ")}</span>${admin ? `<button class="lnkb" data-e="${esc(a.code)}">পূরণ করুন</button>` : ""}</div></div>` : ""}
-      <div class="mut sm">${n ? `${n}টি চেক · <a href="#/cheques" data-go="${esc(a.code)}">দেখুন</a>` : "এখনো চেক নেই"}${a.daily ? " · দৈনিক ক্লোজিং" : ""}${a.note ? ` · <span title="${esc(a.note)}">📝 ${esc(a.note.slice(0, 30))}</span>` : ""}</div></div></div></div></div>`;
+      <div class="mut sm">${n ? `${n}টি চেক · <a href="#/cheques" data-go="${esc(a.code)}">দেখুন</a>` : "এখনো চেক নেই"}${a.daily ? " · দৈনিক ক্লোজিং" : ""}${a.note ? ` · <span title="${esc(a.note)}">📝 ${esc(a.note.slice(0, 30))}</span>` : ""}</div></div></div></div>`;
     };
     const groups = [...byBank.values()].sort((a, b) => Number(!a.name) - Number(!b.name) || compare(a.name, b.name));
     out.className = listView ? "acf-list" : "acf-groups";
