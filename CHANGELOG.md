@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.224
+
+**Post collections to Nabiad-Cash & Bank in Tally (Bridge 1.7.0)**
+
+- The Bridge posts every bank-account collection from `cashbank_from_date` (owner: 2026-11-01) into **Nabiad-Cash & Bank**: Dr the bank ledger of the collection's account (Bridge config `cashbank_account_ledgers`), Cr `Nabiad Distribution Ltd.`, narration `<account> (<bank ledger>).......<party> #<code>`. Cash, bKash and NAGAD are never posted there. A collection in Distribution posting goes only after its Distribution Journal is verified, with its values.
+- No doubles: before sending, the Bridge finds the collection's hand entry in that day's Cash & Bank Day Book (same amount, same bank ledger, bank charge line allowed) and links it instead (all exact hand entries of a batch are linked first, so one collection's entry never blocks another with the same date and amount); a hand entry on another bank ledger stops the collection for the Admin. Edits and cancels follow on posted vouchers; linked hand entries are left for the manual step. Each send, update and cancel is reserved once and read back from Tally.
+- Collection Entry (Admin): a second status chip **C&B** with the Cash & Bank voucher number ("hand entry" for linked ones) or the reason it is waiting; "Mark Cash & Bank action complete" for a cancelled collection that needs it. Delete stays blocked while a Cash & Bank voucher is active (app and database).
+- New migration `schema_cashbank_collection_posting.sql` (not applied). Off until the owner sets `cashbank_enabled` + `cashbank_from_date` in the database and `cashbank_posting_enabled` in the Bridge config. DB checks: 89. Bridge tests: 22 new.
+
 ## v6.223
 
 **Profit & Loss page (Milestone 2, Command Center)**

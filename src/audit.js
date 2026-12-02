@@ -615,7 +615,7 @@ Object.assign(DemoAPI, {
    function admin_view_as_scope returns that person's team and parties, and viewAsApplyScope narrows the distribution reads to them. */
 const VA_READ_RPC = new Set(["tally_balance_check", "tally_dashboard_summary", "tally_ledger_list", "tally_ledger_statement", "tally_voucher_search",
   "tally_overview", "tally_recon_cash", "tally_recon_changes", "tally_recon_coverage", "tally_recon_shared", "tally_sync_health", "tally_sync_runs_list",
-  "tally_voucher_filters", "distribution_collection_posting_status", "user_logins", "admin_sessions", "admin_user_security"]);   /* read-only RPCs; every other RPC is refused */
+  "tally_voucher_filters", "distribution_collection_posting_status", "cashbank_collection_posting_status", "user_logins", "admin_sessions", "admin_user_security"]);   /* read-only RPCs; every other RPC is refused */
 const viewAsDenied = () => Object.assign(new Error(bi("এটা শুধু-দেখার প্রিভিউ: কিছু সেভ বা বদলানো যাবে না। নিজের হিসেবে কাজ করতে প্রিভিউ বন্ধ করুন।",
   "This is a read-only preview: nothing can be saved or changed. Exit the preview to work as yourself.")), { code: "view_as_read_only" });
 let VA = null;   /* { me, sb, target } while a preview is on */

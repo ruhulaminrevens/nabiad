@@ -1147,6 +1147,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.224", d: "2026-12-02", items: [
+    ["Collection Entry-তে (Admin) এখন দ্বিতীয় চিপ 'C&B': collection-টি Tally-র Nabiad-Cash & Bank-এ post হয়েছে কি না, voucher নম্বরসহ ('হাতে এন্ট্রি' মানে staff আগেই দিয়েছিল)। Owner চালু করার পর Bridge 1.7.0 ০১.১১.২০২৬ থেকে bank account-এর collection সেখানে নিজে থেকে post করবে; Cash, bKash, NAGAD যাবে না।", "Collection Entry (Admin) now shows a second chip 'C&B': whether the collection is in Nabiad-Cash & Bank in Tally, with its voucher number ('hand entry' means staff entered it already). Once the owner turns it on, Bridge 1.7.0 posts bank-account collections from 01.11.2026 there itself; Cash, bKash and NAGAD are not posted."],
+    ["Cash & Bank voucher চালু থাকলে collection মুছে ফেলা যাবে না; Cancel করলে Bridge সেটিও বাতিল করবে।", "A collection with an active Cash & Bank voucher cannot be deleted; on Cancel the Bridge cancels that voucher too."]
+  ] },
   { v: "6.223", d: "2026-12-02", items: [
     ["নতুন 'লাভ-ক্ষতি' (Profit & Loss) পাতা (Admin ও Boss): যেকোনো বছরের যেকোনো মাস বা মাসের range, আগের সময় বা গত বছরের সাথে তুলনা, সব company পাশাপাশি আর মাসভিত্তিক। Excel ও PDF।", "New Profit & Loss page (Admin and Boss): any month or month range of any year, compared with the previous period or last year, all companies side by side and month by month. Excel and PDF."],
     ["Opening/Closing stock Tally থেকে না আসা পর্যন্ত লাভ 'stock ছাড়া' লেখা থাকবে; চালু করতে একটি read-only SQL লাগবে।", "Until opening/closing stock comes from Tally, profit is labelled 'before stock'; one read-only SQL file turns it on."]

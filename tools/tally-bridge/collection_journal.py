@@ -10,6 +10,9 @@ from xml.etree.ElementTree import Element, ParseError, SubElement, fromstring, t
 DISTRIBUTION_COMPANY = "Nabiad Distribution Ltd."
 DEBIT_LEDGER = "Nabiad-Cash & Bank"
 NARRATION_ENTITY = "NABIAD DISTRIBUTION LTD"
+CASHBANK_COMPANY = "Nabiad-Cash & Bank"
+# The only Tally companies the Bridge may write vouchers to.
+POSTING_COMPANIES = frozenset({DISTRIBUTION_COMPANY, CASHBANK_COMPANY})
 
 
 @dataclass(frozen=True)
@@ -21,6 +24,7 @@ class CollectionJournal:
     credit_ledger: str
     amount: Decimal
     account: str | None = None
+    narration_text: str | None = None  # Cash & Bank mirror: "<account>....<party>"
 
     @property
     def short_code(self) -> str:
@@ -30,6 +34,8 @@ class CollectionJournal:
     @property
     def narration(self) -> str:
         """Human narration (bank account first). Without an account the legacy reference is used."""
+        if self.narration_text:
+            return f"{self.narration_text} #{self.short_code}"
         if not self.account:
             return self.reference
         return f"{self.account} ({NARRATION_ENTITY}) #{self.short_code}"
@@ -136,7 +142,7 @@ def post_collection_journal(
 
 def build_journal_import(journal: CollectionJournal) -> bytes:
     """Build a company-scoped Tally XML request for a single new voucher."""
-    if journal.company_name != DISTRIBUTION_COMPANY:
+    if journal.company_name not in POSTING_COMPANIES:
         raise ValueError("Company is outside the Distribution posting scope")
     envelope = Element("ENVELOPE")
     header = SubElement(envelope, "HEADER")
@@ -198,8 +204,8 @@ def lookup_collection_journal(journal: CollectionJournal, tally_url: str) -> lis
     """Read the company Day Book and verify a voucher with the exact reference."""
     from bridge import USE_SELECTED_COMPANY, child_text, local, parse_root, request_xml, tally_post
 
-    if journal.company_name != DISTRIBUTION_COMPANY or journal.company_name in USE_SELECTED_COMPANY:
-        raise ValueError("Voucher lookup requires the explicit Distribution company")
+    if journal.company_name not in POSTING_COMPANIES or journal.company_name in USE_SELECTED_COMPANY:
+        raise ValueError("Voucher lookup requires an explicit posting company")
     day = journal.voucher_date.strftime("%d-%b-%Y")
     request = request_xml(
         "Day Book", journal.company_name,
@@ -481,8 +487,8 @@ def read_voucher_states(company: str, voucher_date: date, guid: str, tally_url: 
     """Read one day of the Day Book and return every voucher with this GUID, cancelled or not."""
     from bridge import USE_SELECTED_COMPANY, child_text, local, parse_root, request_xml, tally_post
 
-    if company != DISTRIBUTION_COMPANY or company in USE_SELECTED_COMPANY:
-        raise ValueError("Voucher lookup requires the explicit Distribution company")
+    if company not in POSTING_COMPANIES or company in USE_SELECTED_COMPANY:
+        raise ValueError("Voucher lookup requires an explicit posting company")
     day = voucher_date.strftime("%d-%b-%Y")
     request = request_xml("Day Book", company, {"SVCURRENTDATE": day, "SVFROMDATE": day, "SVTODATE": day})
     root = parse_root(tally_post(tally_url, request))
@@ -517,8 +523,8 @@ def build_cancel_import(company: str, voucher_date: date, master_id: str, narrat
     Tally refuses a VOUCHER element with no children ("Cannot process 'empty' object: VOUCHER"),
     so the request carries the voucher's current narration, unchanged, as Tally's own sample does.
     """
-    if company != DISTRIBUTION_COMPANY:
-        raise ValueError("Company is outside the Distribution posting scope")
+    if company not in POSTING_COMPANIES:
+        raise ValueError("Company is outside the posting scope")
     if not master_id or not master_id.isascii() or not master_id.isdecimal():
         raise ValueError("The Tally Master ID is required to cancel a voucher")
     narration = (narration or "").strip()
@@ -769,6 +775,19 @@ def run_distribution_worker(
             cfg, auth_headers, can_continue=can_continue, should_try=should_try,
             on_verified=on_verified, on_review=on_review,
         )
+    if can_continue() and cfg.get("cashbank_posting_enabled") is True:
+        from cashbank_journal import cashbank_account_ledgers, run_cashbank_worker
+        try:
+            account_ledgers = cashbank_account_ledgers(cfg)
+        except ValueError as exc:  # reported at most once a minute by the desktop poller
+            failures += 1
+            if should_try(UUID(int=0)):
+                on_review(UUID(int=0), f"Cash & Bank posting is not configured: {exc}")
+        else:
+            failures += run_cashbank_worker(
+                cfg, auth_headers, account_ledgers, can_continue=can_continue, should_try=should_try,
+                on_verified=on_verified, on_review=on_review,
+            )
     return 1 if failures else 0
 
 

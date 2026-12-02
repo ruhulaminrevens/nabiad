@@ -1,5 +1,5 @@
 {
  "released": "2026-12-02",
- "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync is unchanged.",
- "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আগের মতোই।"
+ "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync and Cash & Bank posting (1.7.0) are unchanged.",
+ "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আর Cash & Bank posting (1.7.0) আগের মতোই।"
 }

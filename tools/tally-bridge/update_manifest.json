@@ -1,16 +1,17 @@
 {
  "files": {
   "bridge.py": "4c83beb05e55d3f6202b818c2ef10ef8a731f52148c9c957f52689ca1a15c8bf",
-  "collection_journal.py": "252bd6c6a8b0a2454962445604adf4fe9db89ff989d80c623632f399ccd1308c",
-  "nabiad_bridge_app.pyw": "3f71c8277e7d4ca5cc6a4dec8f544a06a60dc2be75450980d90c10483166270b",
+  "cashbank_journal.py": "2bbdbcff9402217447aa6556a2a8abc51b3e7e0fecfbca23b494de2ad0e07377",
+  "collection_journal.py": "420406b51112e6b74ab335ec8391e4dd8ffb5efccd5fb3a7edec6f7f29325c6f",
+  "nabiad_bridge_app.pyw": "29e77d32255b791a5d4431c34dd79de3bcad53cb3b1696f15748025db2ccefd1",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আগের মতোই।",
- "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync is unchanged.",
+ "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আর Cash & Bank posting (1.7.0) আগের মতোই।",
+ "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync and Cash & Bank posting (1.7.0) are unchanged.",
  "released": "2026-12-02",
- "version": "1.6.1"
+ "version": "1.7.1"
 }
