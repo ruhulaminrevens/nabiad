@@ -13,7 +13,8 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4.1"
+VERSION = "0.4.2"
+STOCK_TEST_COMPANIES = ["Lalmatia Depo"]  # stock is read for these only while "stock_snapshot" is not in the config (owner-approved test)
 TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
 
 
@@ -297,6 +298,11 @@ def month_ends(start, today, recent, backfill, done):
     return pick
 
 
+def stock_enabled(cfg, company):
+    v = cfg.get("stock_snapshot", STOCK_TEST_COMPANIES)
+    return company in v if isinstance(v, list) else bool(v)
+
+
 def fetch_stock(cfg, company, day, log, raw_dir=None):
     """Closing stock at `day` from the standard Stock Summary report (same date handling as the Day Book)."""
     time.sleep(cfg.get("pause_seconds", 2))
@@ -559,9 +565,10 @@ def main(argv=None):
                     if deadline and time.time() > deadline and not (si == len(segments) - 1 and i + bsize >= len(seg)):
                         log(f"{company}: time budget reached, stopping cleanly (progress saved)")
                         raise StopIteration
-            # Month-end closing stock for the Profit & Loss page. Off unless the config sets "stock_snapshot": true,
-            # until one company's figures are checked against Tally's own P&L. Selected-company reads need the guard first.
-            if cfg.get("stock_snapshot") and not a.skip_ledgers and (company not in USE_SELECTED_COMPANY or guard_done or not a.upload):
+            # Month-end closing stock for the Profit & Loss page. "stock_snapshot": true (all companies), false (none) or a
+            # list of company names; without the key only STOCK_TEST_COMPANIES, until their figures are checked against
+            # Tally's own P&L. Selected-company reads need the guard first.
+            if stock_enabled(cfg, company) and not a.skip_ledgers and (company not in USE_SELECTED_COMPANY or guard_done or not a.upload):
                 done = set(st.get("stock_done", []))
                 for day in month_ends(dt.date.fromisoformat(company_cfg(cfg, company)["start_date"]), today,
                                       int(cfg.get("stock_recent_months", 2)), int(cfg.get("stock_backfill_months", 6)), done):
