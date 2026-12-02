@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.226
+
+**Tally reconcile for Nabiad-Cash & Bank (Bank Closing, Cash Book, inter-company)**
+
+- New **Tally Reconcile** page (Cash menu, Admin and Boss). **Bank Closing** tab: per account, the app's daily change (closing − previous closing) against the Tally ledger movement of the mapped Nabiad-Cash & Bank bank ledger, with exact / within ৳1,000 / different counts, a list of the days that differ, and the Tally days after the last saved closing. The app closing stays the bank statement balance; absolute balances are not compared because of old opening differences.
+- **Drafts from Tally** (Admin): for dates without a saved closing, one Bank Closing draft per date = last saved closing + Tally movement, for mapped daily accounts (marked "Tally draft", saved by "Tally sync"). Staff check the statement and Save on the Bank Closing page; a saved closing or an existing draft is never changed. Bank Closing shows "Tally ±x" under Expected for Admin and Boss.
+- **Cash Book** tab: per day and side, the Cash Book's Tally vouchers against the mirror. The new `cash_tally_sync_from_mirror` copies new Cash-ledger Receipt/Payment vouchers (ref `(No. :<voucher no>)`) every 15 minutes for the last 14 days, and on the Admin's button; existing rows, party names and Cash Book edits are never touched, and a day side from the old Excel import is skipped.
+- **Inter-company** tab: Cash & Bank vouchers paired with each unit's vouchers (Bridge `counter_company`): same GUID, then same date + amount (auto, every 30 minutes); a unique same-amount pair within 3 days is suggested for the Admin to confirm. The Admin links any two by hand, marks a voucher missing on the other side, or ignores it; per-company summary of open counts and amounts; Excel export on every tab.
+- Admin **Tally ledger map** (app account → Cash & Bank bank ledger).
+- New migration `schema_cashbank_reconcile.sql` (order 41, not applied): backups first, map table, comparison, draft, sync and inter-company functions, two cron jobs. Map rows with real ledger names are seeded from the project files, not this repository. DB checks: `tests/db/cashbank-reconcile-test.sql` (32).
+
 ## v6.224
 
 **Post collections to Nabiad-Cash & Bank in Tally (Bridge 1.7.0)**
