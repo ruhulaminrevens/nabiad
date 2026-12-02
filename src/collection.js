@@ -407,6 +407,8 @@ async function vDcol(v) {
       review: ["bad", bi("Cash & Bank-এ পাঠানো যায়নি — কারণ ঠিক করুন বা হাতে entry দিন", "Not sent to Cash & Bank — fix the reason or enter it by hand"), bi("যাচাই দরকার", "Review needed")],
       verification_pending: ["wait", bi("Cash & Bank যাচাই বাকি", "Cash & Bank verification pending"), bi("যাচাই বাকি", "Verifying")],
       posted: ["ok", bi("Cash & Bank-এ পোস্ট হয়েছে", "Posted to Cash & Bank"), ""],
+      manual_entry: ["ok", bi("Cash & Bank-এ staff আগেই হাতে দিয়েছে (Bridge মিলিয়ে নিয়েছে)", "Already entered by hand in Cash & Bank (linked by the Bridge)"), bi("হাতে এন্ট্রি", "Hand entry")],
+      manual_changed: ["bad", bi("Collection বদলেছে, কিন্তু Cash & Bank-এর হাতে দেওয়া entry Bridge বদলায় না — Tally-তে ঠিক করুন", "The collection changed, but the Bridge does not change a hand entry in Cash & Bank — fix it in Tally"), bi("Tally-তে ঠিক করুন", "Fix in Tally")],
       correction_queued: ["wait", bi("Bridge Cash & Bank voucher update করবে", "The Bridge will update the Cash & Bank voucher"), bi("Update বাকি", "Update queued")],
       correction_pending: ["wait", bi("Cash & Bank-এ update পাঠানো হয়েছে, যাচাই বাকি", "Update sent to Cash & Bank, verification pending"), bi("Update যাচাই", "Verifying update")],
       correction_review: ["bad", bi("Cash & Bank voucher update করা যায়নি — Tally-তে দেখে নিন", "Could not update the Cash & Bank voucher — check Tally"), bi("হাতে ব্যবস্থা", "Action needed")],

@@ -76,6 +76,8 @@ const CASES = [
   ["switch off / not eligible: no chip", "approved", dist("posted"), [], "", false, "", false],
   ["queued after the Distribution voucher", "approved", dist("posted"), cb("queued"), "C&B · Queued", false, "", false],
   ["posted with voucher number", "approved", dist("posted"), cb("posted", "5210"), "C&B#5210", false, "", false],
+  ["hand entry linked", "approved", dist("posted"), cb("manual_entry", "5233"), "C&B · Hand entry#5233", false, "", false],
+  ["hand entry, collection changed", "approved", dist("posted"), cb("manual_changed", "5233"), "C&B · Fix in Tally#5233", false, "", false],
   ["no bank mapping: reason shown", "approved", dist("posted"), cb("review", null, "No Cash & Bank ledger is mapped for account Cash"), "C&B · Review needed", false, "No Cash & Bank ledger is mapped for account Cash", false],
   ["Distribution corrected: update queued", "approved", dist("posted"), cb("correction_queued", "5210"), "C&B · Update queued#5210", false, "", false],
   ["cancel queued: delete hidden", "cancelled", dist("tally_cancelled"), cb("cancel_queued", "5210"), "C&B · Cancel queued#5210", false, "", false],

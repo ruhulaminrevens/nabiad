@@ -126,8 +126,8 @@ class MappingTests(unittest.TestCase):
 
     def test_journal_is_dr_bank_cr_distribution_with_owner_narration(self):
         journal = cashbank_journal(CID, SNAP, "Example Traders-Town", MAP, LEDGERS)
-        self.assertEqual(journal.narration, "BBL-1001....Example Traders-Town #1a2b3c4d")
-        self.assertEqual(narration_text("BBL-1001", None), "BBL-1001")
+        self.assertEqual(journal.narration, "BBL-1001 (Bank A-Distribution-001).......Example Traders-Town #1a2b3c4d")
+        self.assertEqual(narration_text("BBL-1001", "Bank A", None), "BBL-1001 (Bank A)")
         root = fromstring(build_journal_import(journal))
         self.assertEqual(root.findtext("BODY/DESC/STATICVARIABLES/SVCURRENTCOMPANY"), CASHBANK_COMPANY)
         lines = [(e.findtext("LEDGERNAME"), e.findtext("ISDEEMEDPOSITIVE"), e.findtext("AMOUNT"))
@@ -137,6 +137,59 @@ class MappingTests(unittest.TestCase):
         for amount in (0, -1, "1.001", "NaN"):
             with self.assertRaises(ValueError):
                 cashbank_journal(CID, {**SNAP, "amount": amount}, None, MAP, LEDGERS)
+
+
+def hand(tally, ledgers, number="5233", guid="hand-1", day="20261202", narration="BBL-01.........Example"):
+    """A voucher staff entered by hand in Cash & Bank (no #code)."""
+    tally.next_id += 1
+    tally.vouchers[tally.next_id] = dict(date=day, narration=narration, entries=ledgers, cancelled=False,
+                                         guid=guid, number=number, master=str(tally.next_id), alter="1")
+
+
+class HandEntryTests(unittest.TestCase):
+    def test_hand_entry_with_bank_charge_split_is_linked_not_posted(self):
+        tally = FakeTally()
+        hand(tally, [("Bank A-Distribution-001", "-249950.00"), ("Bank Charge-Distribution Payment", "-50.00"),
+                     ("Nabiad Distribution LTD.", "250000.00")])
+        app = FakeApp([post_row()])
+        self.assertEqual(work(tally, app), 0)
+        self.assertEqual(app.names(), ["list_cashbank_posting_work", "record_cashbank_manual_match"])
+        self.assertEqual((app.calls[1][1]["p_tally_guid"], app.calls[1][1]["p_voucher_number"]), ("hand-1", "5233"))
+        self.assertEqual(tally.imports, [])
+
+    def test_claimed_hand_entry_is_skipped_and_the_collection_posted(self):
+        tally = FakeTally()
+        hand(tally, [("Bank A-Distribution-001", "-250000.00"), ("Nabiad Distribution LTD.", "250000.00")])
+        app = FakeApp([post_row(claimed_guids=["hand-1"])])
+        self.assertEqual(work(tally, app), 0)
+        self.assertEqual(app.names(), ["list_cashbank_posting_work", "reserve_cashbank_send", "confirm_cashbank_send"])
+        self.assertEqual(len(tally.imports), 1)
+
+    def test_other_amount_date_or_cancelled_hand_entries_are_ignored(self):
+        tally = FakeTally()
+        hand(tally, [("Bank A-Distribution-001", "-1.00"), ("Nabiad Distribution LTD.", "1.00")], guid="h1")
+        hand(tally, [("Bank A-Distribution-001", "-250000.00"), ("Nabiad Distribution LTD.", "250000.00")], guid="h2", day="20261203")
+        app = FakeApp([post_row()])
+        self.assertEqual(work(tally, app), 0)
+        self.assertNotIn("record_cashbank_manual_match", app.names())
+        self.assertEqual(len(tally.imports), 1)
+
+    def test_hand_entry_on_another_bank_stops_for_review(self):
+        tally, reviews = FakeTally(), []
+        hand(tally, [("Bank B-Distribution-002", "-250000.00"), ("Nabiad Distribution LTD.", "250000.00")])
+        app = FakeApp([post_row()])
+        self.assertEqual(work(tally, app, reviews), 1)
+        self.assertNotIn("reserve_cashbank_send", app.names())
+        self.assertIn("uses another bank ledger: Journal 5233 (Bank B-Distribution-002)", reviews[0])
+        self.assertEqual(tally.imports, [])
+
+    def test_link_refused_goes_to_review_without_posting(self):
+        tally, reviews = FakeTally(), []
+        hand(tally, [("Bank A-Distribution-001", "-250000.00"), ("Nabiad Distribution LTD.", "250000.00")])
+        app = FakeApp([post_row()], record_cashbank_manual_match=False)
+        self.assertEqual(work(tally, app, reviews), 1)
+        self.assertNotIn("reserve_cashbank_send", app.names())
+        self.assertEqual(tally.imports, [])
 
 
 class WorkerTests(unittest.TestCase):

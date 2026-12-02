@@ -1,7 +1,7 @@
 {
  "files": {
   "bridge.py": "131e2f46c90a9d6e1db99fa7fbbb9e0a9c70a06dbb78900dc93f17c264877783",
-  "cashbank_journal.py": "6a6c7f3673f76700afde7edc2f94b964d71ba13836d40c0a696117371be6cb9d",
+  "cashbank_journal.py": "685cddcb41434ee5fc80f05fcda1247bd879b8914a9c0a641747206ba24c8025",
   "collection_journal.py": "420406b51112e6b74ab335ec8391e4dd8ffb5efccd5fb3a7edec6f7f29325c6f",
   "nabiad_bridge_app.pyw": "23b3f5ef9ae5833091af4d0d946680a326c8b50597191458d4e5150e4def325a",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
@@ -10,8 +10,8 @@
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "Approve হওয়া Distribution collection এখন Nabiad-Cash & Bank-এও post হতে পারবে: প্রতিটি collection-এর জন্য একটি Journal, account-এর bank ledger Dr, Nabiad Distribution Ltd. Cr, Distribution Journal যাচাই হওয়ার পর। Edit ও Cancel নিজে থেকেই মিলবে। Owner database ও Bridge config-এ (cashbank_posting_enabled, cashbank_account_ledgers) চালু না করা পর্যন্ত বন্ধ থাকবে। প্রতিটি voucher Tally থেকে আবার পড়ে মিলিয়ে তারপর রেকর্ড হয়; কিছুই দুবার পাঠানো হয় না। এতে 1.6.0-ও আছে: Profit & Loss পাতার জন্য Tally group tree আর ledger opening balance পড়া।",
- "notes_en": "Approved Distribution collections can now also be posted to Nabiad-Cash & Bank: one Journal per collection, Dr the bank ledger of its account, Cr Nabiad Distribution Ltd., after the Distribution Journal is verified. Edits and cancels follow automatically. Off until the owner turns it on in the database and in the Bridge config (cashbank_posting_enabled, cashbank_account_ledgers). Every voucher is read back from Tally before it is recorded; nothing is sent twice. Also includes 1.6.0: Tally group tree and ledger opening balances for the Profit & Loss page.",
+ "notes_bn": "Bank account-এর approve হওয়া Distribution collection এখন Nabiad-Cash & Bank-এও post হবে (owner-এর দেওয়া তারিখ থেকে; Cash, bKash, NAGAD কখনো না): account-এর bank ledger Dr, Nabiad Distribution Ltd. Cr। Cash & Bank-এ আগে থেকে হাতে দেওয়া entry থাকলে Bridge সেটা খুঁজে মিলিয়ে নেয়, আবার post করে না, তাই double হয় না। Edit ও Cancel নিজে থেকেই মিলবে। Owner database ও Bridge config-এ (cashbank_posting_enabled, cashbank_account_ledgers) চালু না করা পর্যন্ত বন্ধ থাকবে। এতে 1.6.0-ও আছে: Profit & Loss পাতার জন্য Tally group tree আর ledger opening balance পড়া।",
+ "notes_en": "Approved Distribution collections on bank accounts can now also be posted to Nabiad-Cash & Bank (from the owner's start date; Cash, bKash and NAGAD never): Dr the bank ledger of the account, Cr Nabiad Distribution Ltd. A hand entry already in Cash & Bank is found and linked instead of posted, so nothing is doubled. Edits and cancels follow automatically. Off until the owner turns it on in the database and in the Bridge config (cashbank_posting_enabled, cashbank_account_ledgers). Also includes 1.6.0: Tally group tree and ledger opening balances for the Profit & Loss page.",
  "released": "2026-12-02",
  "version": "1.7.0"
 }

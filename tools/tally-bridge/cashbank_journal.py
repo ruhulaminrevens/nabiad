@@ -1,18 +1,24 @@
-"""Mirror posted Distribution collections into the Tally company "Nabiad-Cash & Bank".
+"""Post approved Distribution collections into the Tally company "Nabiad-Cash & Bank".
 
-Each collection that the Bridge has posted and verified in Nabiad Distribution Ltd. gets one
-Journal in Nabiad-Cash & Bank:
+Each bank-account collection in scope (database: from cashbank_from_date; cash, bKash and
+NAGAD never) gets one Journal in Nabiad-Cash & Bank:
 
     Dr  <bank ledger of the collection's account>   (from config "cashbank_account_ledgers")
     Cr  Nabiad Distribution Ltd.
-    Narration: "<account>....<party> #<first 8 characters of the collection id>"
+    Narration: "<account> (<bank ledger>).......<party> #<first 8 characters of the collection id>"
 
-The database decides what to do (list_cashbank_posting_work): post, correct (after the
-Distribution voucher was corrected) or cancel (after the collection was cancelled). Every
+Before the first send the Bridge looks for a hand entry of the same collection in that day's
+Cash & Bank Day Book (Journal, Cr Nabiad Distribution Ltd. with the same amount, Dr the same
+bank ledger, possibly split with a bank charge). If it finds one that no other collection has
+claimed, it links it instead of posting. A hand entry with the same date and amount but a
+different bank ledger stops the collection for the Admin's review, so nothing is doubled.
+
+The database decides what to do (list_cashbank_posting_work): post, correct or cancel. Every
 Tally write is reserved once in the database first and read back from Tally afterwards, the
 same way as the Distribution posting. A reservation that Tally did not confirm is never sent
 again; the app shows the reason to the Admin.
 """
+import re
 
 from collections.abc import Callable
 from datetime import date
@@ -56,10 +62,11 @@ def cashbank_account_ledgers(cfg: dict) -> dict[str, str]:
     return result
 
 
-def narration_text(account: str, party: str | None) -> str:
-    account_text = _clean(account, 40)
+def narration_text(account: str, ledger: str, party: str | None) -> str:
+    """Owner's format: "BBL-1001 (BRAC Bank-...-91001).......Party name" (the Bridge adds " #code")."""
+    head = f"{_clean(account, 40)} ({_clean(ledger, 80)})"
     party_text = _clean(party, 60)
-    return f"{account_text}....{party_text}" if party_text else account_text
+    return f"{head}.......{party_text}" if party_text else head
 
 
 def resolve_cashbank_ledgers(account: str | None, account_ledgers: dict[str, str], available: set[str]) -> tuple[str, str]:
@@ -97,7 +104,7 @@ def cashbank_journal(
         credit_ledger=credit,
         amount=amount,
         account=_clean(account, 40) or None,
-        narration_text=narration_text(account, party),
+        narration_text=narration_text(account, debit, party),
     )
 
 
@@ -105,10 +112,76 @@ def _same_voucher(found: VerifiedJournal, guid: str, master_id: str | None) -> b
     return found.guid == guid and (found.master_id or "") == (master_id or "")
 
 
-def run_cashbank_post(row: dict, journal: CollectionJournal, *, cfg: dict, rpc: Callable) -> VerifiedJournal:
-    """Create the mirror voucher once (or finish a reserved one) and record it after reading it back."""
+OWN_CODE = re.compile(r" #[0-9a-f]{8}$")
+
+
+def find_hand_entries(journal: CollectionJournal, tally_url: str, claimed: set[str]) -> tuple[list[VerifiedJournal], list[str]]:
+    """Unclaimed hand entries of this collection in the day's Cash & Bank Day Book.
+
+    Returns (exact matches: same bank ledger, other matches: described for the Admin)."""
+    from bridge import USE_SELECTED_COMPANY, child_text, local, parse_root, request_xml, tally_post
+
+    if journal.company_name != CASHBANK_COMPANY or CASHBANK_COMPANY in USE_SELECTED_COMPANY:
+        raise ValueError("Hand entry lookup requires the explicit Cash & Bank company")
+    day = journal.voucher_date.strftime("%d-%b-%Y")
+    root = parse_root(tally_post(tally_url, request_xml(
+        "Day Book", CASHBANK_COMPANY, {"SVCURRENTDATE": day, "SVFROMDATE": day, "SVTODATE": day})))
+    if root.tag != "ENVELOPE" or any(
+        local(node.tag) == "LINEERROR" or (local(node.tag) == "STATUS" and (node.text or "").strip() == "0")
+        for node in root.iter()
+    ):
+        raise RuntimeError("Tally did not return a usable Cash & Bank Day Book")
+    exact, other = [], []
+    for voucher in root.iter():
+        if local(voucher.tag) != "VOUCHER":
+            continue
+        guid = child_text(voucher, "GUID") or voucher.get("REMOTEID")
+        number = child_text(voucher, "VOUCHERNUMBER")
+        if (
+            child_text(voucher, "DATE") != journal.voucher_date.strftime("%Y%m%d")
+            or (child_text(voucher, "VOUCHERTYPENAME") or voucher.get("VCHTYPE")) != "Journal"
+            or child_text(voucher, "ISCANCELLED").lower() == "yes" or child_text(voucher, "ISDELETED").lower() == "yes"
+            or OWN_CODE.search((child_text(voucher, "NARRATION") or "").strip())
+            or not guid or not number or guid in claimed
+        ):
+            continue
+        try:
+            entries = [(child_text(e, "LEDGERNAME"), Decimal(child_text(e, "AMOUNT")))
+                       for e in voucher if local(e.tag) in ("ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST")]
+        except ArithmeticError:
+            continue
+        if (journal.credit_ledger, journal.amount) not in entries:
+            continue
+        debits = [name for name, amount in entries if amount < 0]
+        found = VerifiedJournal(journal, guid, number, child_text(voucher, "ALTERID") or None,
+                                child_text(voucher, "MASTERID") or None)
+        if journal.debit_ledger in debits:
+            exact.append(found)
+        else:
+            other.append(f"Journal {number} ({', '.join(debits) or 'no debit'})")
+    return exact, other
+
+
+def run_cashbank_post(row: dict, journal: CollectionJournal, *, cfg: dict, rpc: Callable) -> tuple[str, VerifiedJournal]:
+    """Link the hand entry, or create the voucher once (or finish a reserved one) and record it after reading it back.
+
+    Returns ("linked" | "posted", voucher)."""
     collection_id = str(row["collection_id"])
     tally_url = cfg["tally_url"]
+    if row.get("reserved") is not True and not lookup_collection_journal(journal, tally_url):
+        exact, other = find_hand_entries(journal, tally_url, set(row.get("claimed_guids") or []))
+        for entry in exact:
+            if rpc("record_cashbank_manual_match", {
+                "p_collection_id": collection_id, "p_snapshot": row["snapshot"],
+                "p_tally_guid": entry.guid, "p_voucher_number": entry.voucher_number,
+                "p_alter_id": entry.alter_id, "p_master_id": entry.master_id,
+            }) is True:
+                return "linked", entry
+        if exact:
+            raise RuntimeError("A matching hand entry exists in Cash & Bank but could not be linked. Check it in Tally.")
+        if other:
+            raise ValueError("A hand entry with the same date and amount uses another bank ledger: "
+                             + "; ".join(other)[:200] + ". Check it in Tally.")
     verified = post_collection_journal(
         journal,
         lookup=lambda _company, _reference: lookup_collection_journal(journal, tally_url),
@@ -123,7 +196,7 @@ def run_cashbank_post(row: dict, journal: CollectionJournal, *, cfg: dict, rpc: 
         "p_alter_id": verified.alter_id, "p_master_id": verified.master_id,
     }) is not True:
         raise RuntimeError("The Cash & Bank voucher exists in Tally but Nabiad could not save it")
-    return verified
+    return "posted", verified
 
 
 def run_cashbank_correction(
@@ -259,8 +332,9 @@ def run_cashbank_worker(
         try:
             if kind == "post":
                 journal = cashbank_journal(collection_id, row["snapshot"], row.get("party"), account_ledgers, get_ledgers())
-                verified = run_cashbank_post(row, journal, cfg=cfg, rpc=rpc)
-                on_verified(f"Verified Cash & Bank Journal {verified.voucher_number}")
+                result, verified = run_cashbank_post(row, journal, cfg=cfg, rpc=rpc)
+                on_verified(f"Linked Cash & Bank hand entry Journal {verified.voucher_number}" if result == "linked"
+                            else f"Verified Cash & Bank Journal {verified.voucher_number}")
             elif kind == "correct":
                 available = get_ledgers()
                 before = cashbank_journal(collection_id, row["previous"], row.get("party"), account_ledgers, available)

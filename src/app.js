@@ -1148,7 +1148,7 @@ function shortcutsHelp() {
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
   { v: "6.224", d: "2026-12-02", items: [
-    ["Collection Entry-তে (Admin) এখন দ্বিতীয় চিপ 'C&B': collection-টি Tally-র Nabiad-Cash & Bank-এ post হয়েছে কি না, voucher নম্বরসহ। Owner চালু করার পর Bridge 1.7.0 নিজে থেকেই সেখানে Journal দেবে (bank Dr, Nabiad Distribution Ltd. Cr)।", "Collection Entry (Admin) now shows a second chip 'C&B': whether the collection is posted to Nabiad-Cash & Bank in Tally, with its voucher number. Once the owner turns it on, Bridge 1.7.0 posts the Journal there itself (bank Dr, Nabiad Distribution Ltd. Cr)."],
+    ["Collection Entry-তে (Admin) এখন দ্বিতীয় চিপ 'C&B': collection-টি Tally-র Nabiad-Cash & Bank-এ post হয়েছে কি না, voucher নম্বরসহ ('হাতে এন্ট্রি' মানে staff আগেই দিয়েছিল)। Owner চালু করার পর Bridge 1.7.0 ০১.১১.২০২৬ থেকে bank account-এর collection সেখানে নিজে থেকে post করবে; Cash, bKash, NAGAD যাবে না।", "Collection Entry (Admin) now shows a second chip 'C&B': whether the collection is in Nabiad-Cash & Bank in Tally, with its voucher number ('hand entry' means staff entered it already). Once the owner turns it on, Bridge 1.7.0 posts bank-account collections from 01.11.2026 there itself; Cash, bKash and NAGAD are not posted."],
     ["Cash & Bank voucher চালু থাকলে collection মুছে ফেলা যাবে না; Cancel করলে Bridge সেটিও বাতিল করবে।", "A collection with an active Cash & Bank voucher cannot be deleted; on Cancel the Bridge cancels that voucher too."]
   ] },
   { v: "6.223", d: "2026-12-02", items: [
