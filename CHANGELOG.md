@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.222
+
+**Group Finance review fixes (Milestone 2, Command Center)**
+
+PR #214 was merged at v6.221 before these fixes; they ship here.
+
+- The totals row is labelled **Combined** (internal sales/purchases not eliminated, so not group external sales); figures with no ledger of that kind in the mirror show "—" (not available), never 0; each tile shows the last voucher date and the last successful Bridge sync separately (a company with no new entries still syncs), old last-entry dates are highlighted; cash/bank are labelled movement, not balance; non-accounting voucher types (orders, stock journals, BoM, physical stock) are excluded, because the mirror holds old Sales Order vouchers that name sales ledgers.
+- Phone 360/390 px: tile footer wraps, no sideways scroll. Company detail shows coverage start, last successful sync and last sync attempt.
+- `schema_group_bi.sql` (still not applied) returns null for kinds with no ledger, excludes non-accounting voucher types and adds sync fields. DB checks: 21.
+
 ## v6.221
 
 **Dashboard: Group Finance, one card per group company (Milestone 2, Command Center phase CC-2)**
@@ -10,7 +20,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - New **Group Finance** section on the Dashboard for Admin and Boss (jump bar: "Group"): group totals (sales, purchase, expense), the NABIAD CASH & BANK hub card (cash and bank in/out), then one tile per company in the owner's Company Master order with its category, sales, expense and last Tally entry (dot: last sync under 26 h green, under 3 days amber, older red). BHULTA GAUSIA FACTORY shows "Bridge pending" until it is added to the Bridge. Period: this month, last month or this year.
 - A tile opens the company detail: sales, purchase, expense, sales − purchase − expense, cash and bank in/out, monthly sales vs expense bars and the biggest expense heads.
 - New SQL `database/migrations/schema_group_bi.sql` (not applied; owner runs it): a monthly per-ledger summary of the Tally mirror (`tally_ledger_month`, no API access), rebuilt only when Tally data changed (same change signature as the Tally summary refresh), and `group_bi(from, to)` for Admin and Boss. Expense = Direct + Indirect Expenses (owner's choice); ledgers under a company's own expense sub-groups are counted by group name and marked approximate (*) until the Bridge sends the group tree. Checked against one company's Tally P&L: sales, purchase and indirect expenses match exactly.
-- Until the SQL is applied the section says "not set up yet". No change to any existing calculation, permission or financial table. DB checks: `tests/db/group-bi-test.sql` (18 checks).
+- Until the SQL is applied the section says "not set up yet". No change to any existing calculation, permission or financial table. DB checks: `tests/db/group-bi-test.sql`.
 
 ## v6.220
 

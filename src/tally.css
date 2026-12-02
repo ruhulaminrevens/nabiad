@@ -170,7 +170,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .grp-kv{min-width:0}.grp-kv b{font-weight:650;white-space:nowrap}
 .grp-link{text-align:center;color:var(--mut);font-size:var(--fs-sm);margin:8px 0}
 .grp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.grp-t{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-content:start;text-align:start;font:inherit;color:inherit;cursor:pointer;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);min-width:0;transition:border-color .15s}
+.grp-t{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;align-content:start;text-align:start;font:inherit;color:inherit;cursor:pointer;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);min-width:0;transition:border-color .15s}
 .grp-t:hover,.grp-hub:hover{border-color:var(--pri)}
 .grp-t:focus-visible,.grp-hub:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .grp-tn{grid-column:1/-1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -178,7 +178,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .grp-t.off{cursor:default;border-style:dashed;opacity:.85}
 .grp-pend{grid-column:1/-1;color:var(--am);font-size:var(--fs-sm);font-weight:600}
 .grp-f{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--mut);font-size:var(--fs-sm)}
-.grp-f i{width:8px;height:8px;border-radius:50%;background:var(--gr);flex:none}
+.grp-f i{width:8px;height:8px;margin-top:5px;border-radius:50%;background:var(--gr);flex:none}
 .grp-f.warn i{background:var(--am)}.grp-f.bad i{background:var(--rd)}.grp-f.bad{color:var(--rd)}
 .grp-note{margin:12px 0 0}
 .grp-kvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
@@ -191,3 +191,5 @@ html:has(.td-root) { scroll-behavior: smooth; }
 @media (max-width:420px){.grp-t{grid-template-columns:1fr}}
 
 #d-grp > .ch{flex-wrap:wrap;row-gap:8px}#d-grp-s{white-space:nowrap}
+.grp-cap{margin:-4px 0 8px}.grp-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 12px}.grp-f span{min-width:0}
+.grp-f em{font-style:normal}.grp-f em.grp-old{color:var(--am);font-weight:600}
