@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.221
+
+**Dashboard: Group Finance, one card per group company (Milestone 2, Command Center phase CC-2)**
+
+- New **Group Finance** section on the Dashboard for Admin and Boss (jump bar: "Group"): group totals (sales, purchase, expense), the NABIAD CASH & BANK hub card (cash and bank in/out), then one tile per company in the owner's Company Master order with its category, sales, expense and last Tally entry (dot: last sync under 26 h green, under 3 days amber, older red). BHULTA GAUSIA FACTORY shows "Bridge pending" until it is added to the Bridge. Period: this month, last month or this year.
+- A tile opens the company detail: sales, purchase, expense, sales − purchase − expense, cash and bank in/out, monthly sales vs expense bars and the biggest expense heads.
+- New SQL `database/migrations/schema_group_bi.sql` (not applied; owner runs it): a monthly per-ledger summary of the Tally mirror (`tally_ledger_month`, no API access), rebuilt only when Tally data changed (same change signature as the Tally summary refresh), and `group_bi(from, to)` for Admin and Boss. Expense = Direct + Indirect Expenses (owner's choice); ledgers under a company's own expense sub-groups are counted by group name and marked approximate (*) until the Bridge sends the group tree. Checked against one company's Tally P&L: sales, purchase and indirect expenses match exactly.
+- Until the SQL is applied the section says "not set up yet". No change to any existing calculation, permission or financial table. DB checks: `tests/db/group-bi-test.sql` (18 checks).
+
 ## v6.220
 
 **Dashboard: Action Center and System Health (Milestone 2, Command Center phase CC-1)**

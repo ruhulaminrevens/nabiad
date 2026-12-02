@@ -43,3 +43,13 @@ PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3" -
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_perf_samples.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_perf_samples.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/perf-samples-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Group Finance Command Center BI from the Tally mirror (own throw-away database)
+db4="nabiad_test_bi_$$"
+createdb "$db4"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/supabase-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-bi-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_bi.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_bi.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-bi-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

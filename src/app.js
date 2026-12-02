@@ -1146,6 +1146,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.221", d: "2026-12-02", items: [
+    ["Dashboard-এ নতুন 'গ্রুপ ফাইন্যান্স' (Admin ও Boss): উপরে NABIAD CASH & BANK, নিচে প্রতিটি company-র card: বিক্রি, খরচ, শেষ এন্ট্রি। Card-এ চাপলে মাসভিত্তিক বিক্রি/খরচ আর বড় খরচের খাত দেখাবে। এই মাস / গত মাস / এই বছর বেছে নেওয়া যায়।", "New Group Finance on the Dashboard (Admin and Boss): NABIAD CASH & BANK on top and a card per company with sales, expense and last entry. Tap a card for monthly sales/expense and the biggest expense heads. Choose this month, last month or this year."],
+    ["তথ্য Tally mirror থেকে; চালু করতে একটি read-only SQL লাগবে।", "Data comes from the Tally mirror; one read-only SQL file turns it on."]
+  ] },
   { v: "6.220", d: "2026-12-02", items: [
     ["ড্যাশবোর্ড এখন Finance Command Center-এর দিকে: উপরে 'Action Center' (যা বাকি আছে) আর Admin-এর জন্য 'System Health' (শেষ ব্যাকআপ, প্রতিটি Tally company শেষ কবে sync হয়েছে, সবুজ/হলুদ/লাল)।", "Dashboard moves toward the Finance Command Center: an Action Center (what is pending) at the top and, for Admin, System Health (last backup and how fresh each Tally company's sync is, green/amber/red)."],
     ["Boss Action Center-এ শুধু তালিকা দেখবেন, কোনো বোতাম নেই।", "Boss sees the Action Center as a list only, without buttons."]
@@ -4456,6 +4460,74 @@ function dashLine(el, rows) {
 }
 const SEG_C = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#ef4444", Stopped: "#8b5cf6", Cancelled: "#94a3b8" };
 
+/* =================== v6.221 Group Finance (Command Center CC-2): one card per group company from the Tally mirror; Admin + Boss =================== */
+const GRP_CO = [[/cash\s*&\s*bank/i, "NABIAD CASH & BANK", ["কেন্দ্রীয় ট্রেজারি", "Central Treasury"]], [/distribution ltd/i, "Distribution Ltd.", ["ডিস্ট্রিবিউশন", "Distribution"]], [/niramoy/i, "Niramoy Traders", ["ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & Distribution"]],
+  [/chawk/i, "Chawkbazar", ["ট্রেডিং", "Trading"]], [/zaman\s*ch/i, "N. Zaman Chem.", ["কেমিক্যাল", "Chemical Business"]], [/zaman\s*veg/i, "N. Zaman Veg.", ["বিজনেস ইউনিট", "Business Unit"]],
+  [/savar|coil/i, "Savar Coil Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]], [/detergent/i, "Detergent Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]], [/lalmatia/i, "Lalmatia Depo", ["ডিস্ট্রিবিউশন ডিপো", "Distribution Depot"]],
+  [/bhulta|gausia/i, "Bhulta Gausia Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]]];
+const tkS = n => { const a = Math.abs(n || 0), sg = n < 0 ? "−" : ""; return "৳ " + sg + (a >= 1e7 ? (a / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? (a / 1e5).toFixed(2) + " L" : money0(a)); };
+function grpRange(k) {
+  const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), p2 = n => String(n).padStart(2, "0"), last = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
+  if (k === "m") return [t.slice(0, 8) + "01", t];
+  if (k === "pm") { const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1; return [`${py}-${p2(pm)}-01`, last(py, pm)]; }
+  return [`${y}-01-01`, t];
+}
+function grpDemo(from, to) {
+  const ms = []; for (let d = new Date(from.slice(0, 7) + "-01T00:00:00Z"); d.toISOString().slice(0, 10) <= to; d.setUTCMonth(d.getUTCMonth() + 1)) ms.push(d.toISOString().slice(0, 7));
+  const co = [["Nabiad-Cash & Bank", 9, 0], ["Nabiad Distribution Ltd.", 6, 1], ["Niramoy Traders", 5, 0], ["Nabiad-ChawkBazar", 7, 1], ["N.Zaman Ch.", 3, 0], ["N.Zaman Veg.", 2, 0], ["Nabiad Savar Coil Factory", 8, 1], ["Nabiad Detergent Factory", 1, 0], ["Lalmatia Depo", 0.4, 0]];
+  return { from, to, refreshed_at: new Date().toISOString(), companies: co.map(([c, w, x], i) => { const months = ms.map((m, j) => { const f = 1 + Math.sin(i + j) * 0.18; return { m, sales: Math.round(w * 3.1e6 * f), purchase: Math.round(w * 2.4e6 * f), expense: Math.round(w * 2.6e5 * (2 - f)) }; });
+    const S2 = k => months.reduce((a, r) => a + r[k], 0), e = S2("expense");
+    return { company: c, last_vdate: i === 8 ? "2026-11-24" : to, last_synced_at: new Date(Date.now() - (i === 8 ? 8 * 864e5 : 9 * 36e5)).toISOString(), vouchers: 1000 * (i + 1), sales: S2("sales"), purchase: S2("purchase"),
+      iexp: Math.round(e * (x ? 0.7 : 1)), dexp: 0, xexp: x ? Math.round(e * 0.3) : 0, expense: e, cash_in: Math.round(w * 2e6), cash_out: Math.round(w * 1.9e6), bank_in: i ? 0 : 4.2e7, bank_out: i ? 0 : 3.9e7, months,
+      top_exp: [["Salary Expenses", 0.42], ["Godown Rent", 0.18], ["Delivery Cost", 0.12], ["Office Exp", 0.08]].map(([h, f], k) => ({ head: h, amt: Math.round(e * f), approx: !!x && k === 1 })) }; }) };
+}
+async function grpDash(v) {
+  const box = $("#d-grp-b", v), seg = $("#d-grp-p", v); if (!box) return;
+  const load = async k => {
+    const [from, to] = grpRange(k); box.innerHTML = `<div class="skel" style="height:220px"></div>`;
+    let r; try { r = DEMO ? { data: grpDemo(from, to) } : await sb.rpc("group_bi", { p_from: from, p_to: to }); } catch (e) { r = { error: e }; }
+    if (!box.isConnected) return;
+    if (r.error || !r.data) { const miss = r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(r.error.message || "")); box.innerHTML = `<div class="empty">${miss ? bi("Group BI এখনো চালু হয়নি (SQL বাকি)।", "Group BI is not set up yet (SQL pending).") : bi("তথ্য আনা যায়নি।", "Could not load.")}</div>`; return; }
+    grpRender(box, r.data);
+  };
+  $$("[data-p]", seg).forEach(b => b.onclick = () => { $$("[data-p]", seg).forEach(x => x.classList.toggle("on", x === b)); load(b.dataset.p); });
+  load("y");
+}
+function grpRender(box, d) {
+  const hrs = at => at ? (Date.now() - new Date(at)) / 36e5 : Infinity, lv = at => { const x = hrs(at); return x < 26 ? "ok" : x < 72 ? "warn" : "bad"; };
+  const rows = GRP_CO.map(([re, name, cat], i) => ({ i, name, cat, c: (d.companies || []).find(c => re.test(c.company)) }));
+  const extra = (d.companies || []).filter(c => !GRP_CO.some(([re]) => re.test(c.company)));
+  const hub = rows[0], units = rows.slice(1), cm = c => c ? c.sales - c.purchase - c.expense : 0;
+  const tot = k => (d.companies || []).reduce((a, c) => a + (+c[k] || 0), 0), anyX = (d.companies || []).some(c => +c.xexp > 0);
+  $("#d-grp-s", box.closest(".card")).textContent = `${dmy(d.from)} – ${dmy(d.to)}`;
+  const fresh = c => c ? `<span class="grp-f ${lv(c.last_synced_at)}" title="${bi("শেষ sync", "Last sync")}: ${c.last_synced_at ? relTime(c.last_synced_at) : "—"}"><i aria-hidden="true"></i>${c.last_vdate ? bi("শেষ এন্ট্রি ", "Last entry ") + dmy(c.last_vdate) : "—"}</span>` : "";
+  const tile = ({ i, name, cat, c }) => c ? `<button type="button" class="grp-t" data-i="${i}"><span class="grp-tn">${esc(name)}</span><small class="grp-tc">${bi(...cat)}</small>
+      <span class="grp-kv"><small>${bi("বিক্রি", "Sales")}</small><b class="num">${tkS(c.sales)}</b></span><span class="grp-kv"><small>${bi("খরচ", "Expense")}${+c.xexp > 0 ? "*" : ""}</small><b class="num">${tkS(c.expense)}</b></span>${fresh(c)}</button>`
+    : `<div class="grp-t off"><span class="grp-tn">${esc(name)}</span><small class="grp-tc">${bi(...cat)}</small><span class="grp-pend">${bi("Bridge-এ যোগ বাকি", "Bridge pending")}</span></div>`;
+  const hc = hub.c;
+  box.innerHTML = `<div class="grp-sum">${[[bi("মোট বিক্রি", "Total sales"), tot("sales")], [bi("মোট ক্রয়", "Total purchase"), tot("purchase")], [bi("মোট খরচ", "Total expense") + (anyX ? "*" : ""), tot("expense")]].map(([l, n]) => `<div><small>${l}</small><b class="num">${tkS(n)}</b></div>`).join("")}<div><small>${bi("কোম্পানি", "Companies")}</small><b class="num">${rows.filter(r => r.c).length + extra.length}/${rows.length}</b></div></div>
+    ${hc ? `<button type="button" class="grp-hub" data-i="0"><span class="grp-hi">${ico("bank")}</span><span class="grp-hn"><b>${esc(hub.name)}</b><small>${bi("কেন্দ্রীয় ফান্ড ও ট্রেজারি", "Central fund & treasury")}</small></span>
+      <span class="grp-kv"><small>${bi("ক্যাশ ইন / আউট", "Cash in / out")}</small><b class="num">${tkS(hc.cash_in)} / ${tkS(hc.cash_out)}</b></span><span class="grp-kv"><small>${bi("ব্যাংক ইন / আউট", "Bank in / out")}</small><b class="num">${tkS(hc.bank_in)} / ${tkS(hc.bank_out)}</b></span>${fresh(hc)}</button>` : tile(hub)}
+    <div class="grp-link" aria-hidden="true">↕ Receipt · Payment · Journal</div>
+    <div class="grp-grid">${units.map(tile).join("")}</div>
+    <p class="mut sm grp-note">${anyX ? bi("* কিছু খরচ কোম্পানির নিজস্ব sub-group-এর নাম দেখে ধরা (আনুমানিক); Bridge-এ group tree এলে হুবহু Tally-র মতো হবে। ", "* Some expense is counted from the company's own sub-group names (approximate); exact once the Bridge sends the group tree. ") : ""}${bi("Collection, market due ও company-র মধ্যে পাওনা পরের ধাপে।", "Collection, market due and inter-company dues come in the next phase.")}</p>`;
+  $$("[data-i]", box).forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r.c) grpModal(r, d, cm(r.c)); });
+}
+function grpModal(r, d, cm) {
+  const c = r.c, ms = c.months || [], mx = Math.max(1, ...ms.map(m => Math.max(m.sales, m.expense)));
+  const bars = ms.length ? `<div class="grp-bars" role="img" aria-label="${bi("মাসভিত্তিক বিক্রি ও খরচ", "Monthly sales and expense")}">${ms.map(m => `<div class="grp-bc" title="${m.m}: ${bi("বিক্রি", "Sales")} ${tkS(m.sales)} · ${bi("খরচ", "Expense")} ${tkS(m.expense)}"><i class="s" style="height:${Math.max(2, m.sales / mx * 100)}%"></i><i class="e" style="height:${Math.max(2, m.expense / mx * 100)}%"></i><small>${m.m.slice(5)}</small></div>`).join("")}</div>
+    <div class="lgd"><span><i style="background:var(--pri)"></i>${bi("বিক্রি", "Sales")}</span><span><i style="background:var(--am)"></i>${bi("খরচ", "Expense")}</span></div>` : "";
+  const kv = [[bi("বিক্রি", "Sales"), c.sales], [bi("ক্রয়", "Purchase"), c.purchase], [bi("খরচ (Direct + Indirect)", "Expense (Direct + Indirect)"), c.expense], [bi("বিক্রি − ক্রয় − খরচ", "Sales − purchase − expense"), cm], [bi("ক্যাশ ইন / আউট", "Cash in / out"), null, `${tkS(c.cash_in)} / ${tkS(c.cash_out)}`], [bi("ব্যাংক ইন / আউট", "Bank in / out"), null, `${tkS(c.bank_in)} / ${tkS(c.bank_out)}`]];
+  modal(`<h2>${esc(r.name)} <small class="mut">${bi(...r.cat)}</small></h2>
+    <p class="mut sm">${esc(c.company)} · ${dmy(d.from)} – ${dmy(d.to)}${c.last_vdate ? ` · ${bi("শেষ এন্ট্রি", "Last entry")} ${dmy(c.last_vdate)}` : ""}</p>
+    <div class="grp-kvs">${kv.map(([l, n, txt]) => `<div><small>${l}</small><b class="num">${txt || "৳ " + money0(n)}</b></div>`).join("")}</div>
+    ${bars}
+    <h3 class="grp-h">${bi("বড় খরচের খাত", "Biggest expense heads")}</h3>
+    ${(c.top_exp || []).length ? `<div class="mini">${c.top_exp.map(h => `<div class="mi"><span>${esc(h.head)}${h.approx ? " *" : ""}</span><b class="num">৳ ${money0(h.amt)}</b></div>`).join("")}</div>` : `<div class="empty">${bi("খরচ নেই", "No expense")}</div>`}
+    <p class="mut sm">${bi("Tally mirror থেকে; বাতিল ও মুছে ফেলা voucher বাদ। শেষ হালনাগাদ:", "From the Tally mirror; cancelled and deleted vouchers left out. Updated:")} ${d.refreshed_at ? relTime(d.refreshed_at) : "—"}</p>
+    <div class="modal-actions"><button class="btn" data-x="close">${bi("বন্ধ করুন", "Close")}</button></div>`, (root, close) => { $("[data-x=close]", root).onclick = close; });
+}
+
 async function vDash(v) {
   const t = today(), ym = t.slice(0, 7), boss = S.me.role === "boss", admin = S.me.role === "admin";
   const todayC = S.cheques.filter(c => c.date === t && isLive(c)), pend = S.cheques.filter(c => c.status === "Pending"), old = pendingOld();
@@ -4489,7 +4561,7 @@ async function vDash(v) {
      <div class="ststrip">${boss ? "" : st(bankDone, "ব্যাংক ক্লোজিং", "#/closing", bankDone ? "আজ সেভ হয়েছে" : S.lastBal ? "<span>শেষ:</span> " + dmy(S.lastBal) : "এখনো নেই")}${boss ? "" : st(cashDone, "ক্যাশ খাতা", "#/cash", cashDone ? "আজ সেভ হয়েছে" : (S.lastBook || S.lastCash) ? "<span>শেষ:</span> " + dmy([S.lastBook, S.lastCash].filter(Boolean).sort().pop()) : "এখনো নেই")}
        ${st(!due.length, "রিমাইন্ডার", "#/rem", due.length ? `${due.length}টি সময় হয়েছে` : `${upcoming.length}টি আসছে`)}${st(!old.length, "Pending চেক", "#/status", `${pend.length}টি · পুরনো ${old.length}`)}${admin ? `<span id="d-bk" class="stchip"><i>…</i><span><b>Backup</b><small>দেখা হচ্ছে…</small></span></span>` : ""}</div>
      ${att.length ? `<a class="dg-alert" href="#d-att" data-jump="d-att"><span class="dg-ai">${ico("flag")}</span><span><b>${bi(`${att.length}টি বিষয়ে মনোযোগ দরকার`, `${att.length} ${att.length > 1 ? "items need" : "item needs"} attention`)}</b><small>${esc((due[0]?.title) || sys[0]?.t || "")}</small></span><u>${bi("দেখুন", "View")} ↓</u></a>` : ""}
-     <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", bi("সারসংক্ষেপ", "Overview")], ["d-att", "Action Center", att.length], ["d-sec-tr", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-sec-col", bi("কালেকশন", "Collection")], ["d-sec-ls", bi("সর্বশেষ", "Latest")]].map(([id, l, n]) => `<button type="button" data-jump="${id}">${l}${n ? ` <b>${n}</b>` : ""}</button>`).join("")}<button type="button" class="dg-find" id="dg-find" title="Ctrl K">${ico("search")}<span>${bi("খুঁজুন / যান…", "Search / jump…")}</span></button></nav>
+     <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", bi("সারসংক্ষেপ", "Overview")], ["d-att", "Action Center", att.length], ...(admin || boss ? [["d-grp", bi("গ্রুপ", "Group")]] : []), ["d-sec-tr", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-sec-col", bi("কালেকশন", "Collection")], ["d-sec-ls", bi("সর্বশেষ", "Latest")]].map(([id, l, n]) => `<button type="button" data-jump="${id}">${l}${n ? ` <b>${n}</b>` : ""}</button>`).join("")}<button type="button" class="dg-find" id="dg-find" title="Ctrl K">${ico("search")}<span>${bi("খুঁজুন / যান…", "Search / jump…")}</span></button></nav>
      <div class="grid g4" id="d-kpi">
        <a class="kpi card magic-card k-vi" href="#/crep"><div class="l">ব্যাংক ব্যালেন্স<span class="ki">${ico("bank")}</span></div><div class="v num" id="d-bt">—</div><div class="s" id="d-bs">লোড হচ্ছে…</div><div id="d-sp1" class="kspw"></div></a>
        <a class="kpi card magic-card k-gr" href="#/reports"><div class="l">ব্যবহারযোগ্য (Usable)<span class="ki">${ico("coins")}</span></div><div class="v num" id="d-bu">—</div><div class="s" id="d-bb"></div><div id="d-sp2" class="kspw"></div></a>
@@ -4506,6 +4578,7 @@ async function vDash(v) {
        <div class="card" id="d-att"><div class="ch ch-in"><h3>Action Center</h3><span class="mut sm">${bi("যা বাকি", "What is pending")}</span><span class="tag ${att.length ? "t-due" : ""}">${att.length}</span></div>${att.length ? `<div class="attl">${att.join("")}</div>` : `<div class="allgood"><span>✨</span><b>সব ঠিক আছে!</b><small>কোনো জরুরি কাজ বা সতর্কতা নেই — দারুণ চলছে।</small></div>`}</div>
        ${admin ? `<div class="card" id="d-sys"><div class="ch ch-in"><h3>System Health</h3><span class="mut sm">${bi("ব্যাকআপ · Tally Bridge", "Backup · Tally Bridge")}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/tallydash">${bi("বিস্তারিত →", "Details →")}</a></div><div id="d-sys-b"><div class="skel" style="height:96px"></div></div></div>` : ""}
      </div>
+     ${admin || boss ? `<section class="card grp dgap" id="d-grp" aria-labelledby="d-grp-h"><div class="ch ch-in"><h3 id="d-grp-h">${bi("গ্রুপ ফাইন্যান্স", "Group Finance")}</h3><span class="mut sm" id="d-grp-s">Tally</span><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-grp-p">${[["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")]].map(([k, l]) => `<button type="button" class="chip${k === "y" ? " on" : ""}" data-p="${k}">${l}</button>`).join("")}</div></div><div id="d-grp-b"><div class="skel" style="height:220px"></div></div></section>` : ""}
      <div class="grid g2 dgap" id="d-sec-tr">
        <div class="card"><div class="ch ch-in"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>
          <div id="d-tr"><div class="skel" style="height:110px"></div></div><div class="mut sm" id="d-tr-s"></div><div class="lgd"><span><i style="background:#6366f1"></i>Total</span><span><i style="background:#10b981"></i>Usable</span><span class="mut" style="margin-left:auto">আঙুল/মাউস দিয়ে দেখুন</span><a class="sm" href="#/reports">রিপোর্ট →</a></div></div>
@@ -4527,7 +4600,7 @@ async function vDash(v) {
   { const rm = matchMedia("(prefers-reduced-motion: reduce)").matches, jb = $("#dg-jump", v);
     v.addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (!b) return; e.preventDefault(); const el = $("#" + b.dataset.jump, v); if (!el) return; el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); el.classList.remove("dg-flash"); void el.offsetWidth; el.classList.add("dg-flash"); });
     $("#dg-find", v).onclick = () => palette();
-    if ("IntersectionObserver" in window && jb) { const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-att", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) io.observe(el); }); } }
+    if ("IntersectionObserver" in window && jb) { const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-att", "d-grp", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) io.observe(el); }); } }
   (async () => {
     try {
       const rows = (await API.dcolRange(t, t)).filter(r => r.status !== "cancelled"); if (!$("#dg-col", v)) return;
@@ -4605,6 +4678,7 @@ async function vDash(v) {
       <div class="sysh-h"><b>Tally Bridge</b><span class="mut sm">${h ? bi(`${okN}/${cos.length} company আপ-টু-ডেট`, `${okN}/${cos.length} companies up to date`) : bi("তথ্য পাওয়া যায়নি", "Not available")}</span></div>
       ${cos.map(c => row(lvl(c.x, c.fail), c.n, c.fail ? bi("শেষ sync ব্যর্থ", "Last sync failed") : c.at ? relTime(c.at) : bi("কখনো না", "Never"), c.fail ? c.err : "")).join("")}</div>`;
   })();
+  if (admin || boss) grpDash(v);
   if (admin) (async () => { const el = $("#d-bk", v); try { const b = (await API.backups())[0]; if (!el) return; const ok = b && Date.now() - new Date(b.at) < 36 * 36e5; el.className = "stchip " + (ok ? "ok" : "no"); el.innerHTML = `<i>${ok ? "✓" : "!"}</i><span><b>Backup</b><small>${b ? relTime(b.at) : "এখনো হয়নি"}</small></span>`; el.onclick = () => location.hash = "#/admin?tab=backup"; } catch { if (el) { el.className = "stchip no"; el.innerHTML = `<i>!</i><span><b>Backup</b><small>সেটআপ বাকি</small></span>`; } } })();
 }
 
