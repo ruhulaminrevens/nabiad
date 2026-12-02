@@ -1,6 +1,7 @@
 -- Minimal Tally tables plus the change signature from schema_tally_snapshot_skip_unchanged.sql, for the group BI checks. Test databases only.
 create table public.tally_vouchers (company text, guid text, vdate date, vtype text, amount numeric, entries jsonb,
   cancelled boolean not null default false, deleted boolean not null default false, synced_at timestamptz not null default now(), primary key (company, guid));
+create table public.tally_sync_runs (id bigserial primary key, company text, kind text, started_at timestamptz, finished_at timestamptz, ok boolean, error text);
 create table public.tally_ledgers (company text, name text, parent text, primary key (company, name));
 create table public.tally_refresh_state (job text primary key, sig text not null, computed_at timestamptz not null, checked_at timestamptz not null, skipped bigint not null default 0);
 create function public.tally_input_sig() returns text language sql stable as $$
@@ -21,4 +22,8 @@ insert into public.tally_vouchers (company, guid, vdate, vtype, amount, entries,
   ('Depo', 'e1', '2026-11-06', 'Payment',   200, '[{"ledger":"Salary","amount":-200},{"ledger":"Cash","amount":200}]', false, false),
   ('Depo', 'e2', '2026-11-07', 'Payment',    50, '[{"ledger":"Van rent","amount":-50},{"ledger":"Cash","amount":50}]', false, false),
   ('Depo', 'e3', '2026-11-08', 'Journal',    30, '[{"ledger":"Prepaid","amount":-30},{"ledger":"Cash","amount":30}]', false, false),
-  ('Depo', 'r1', '2026-11-09', 'Receipt',   400, '[{"ledger":"Cash","amount":-400},{"ledger":"Party A","amount":400}]', false, false);
+  ('Depo', 'r1', '2026-11-09', 'Receipt',   400, '[{"ledger":"Cash","amount":-400},{"ledger":"Party A","amount":400}]', false, false),
+  ('Depo', 'o1', '2026-11-10', 'Sales Order', 5000, '[{"ledger":"Party A","amount":-5000},{"ledger":"Sales","amount":5000}]', false, false);
+insert into public.tally_sync_runs (company, kind, started_at, finished_at, ok, error) values
+  ('Depo', 'daybook', '2026-11-30 18:00+00', '2026-11-30 18:01+00', true, null),
+  ('Depo', 'daybook', '2026-12-01 18:00+00', '2026-12-01 18:00+00', false, 'Tally did not answer');

@@ -25,7 +25,11 @@ set t.role = 'boss'; set role authenticated;
 insert into tt.r select public.group_bi('2026-11-01', '2026-11-30');
 reset role;
 select tt.expect((select j->'companies'->0->>'company' from tt.r) = 'Depo', 'boss can read group BI');
-select tt.expect((select (j->'companies'->0->>'sales')::numeric from tt.r) = 500, 'November sales leave out cancelled, deleted and October vouchers');
+select tt.expect((select (j->'companies'->0->>'sales')::numeric from tt.r) = 500, 'November sales leave out cancelled, deleted, Sales Order and October vouchers');
+select tt.expect((select j->'companies'->0->'bank_in' from tt.r) = 'null'::jsonb, 'no bank ledger in the mirror: bank is null (not available), not zero');
+select tt.expect((select (j->'companies'->0->>'last_ok_sync')::timestamptz from tt.r) = '2026-11-30 18:01+00'
+             and (select (j->'companies'->0->>'last_run_ok')::boolean from tt.r) = false, 'last successful sync and last run state are separate');
+select tt.expect((select j->'companies'->0->>'first_vdate' from tt.r) = '2026-10-05', 'coverage start (first voucher date) returned');
 select tt.expect((select (j->'companies'->0->>'purchase')::numeric from tt.r) = 600, 'purchase is debit minus credit');
 select tt.expect((select (j->'companies'->0->>'iexp')::numeric from tt.r) = 200, 'Indirect Expenses counted');
 select tt.expect((select (j->'companies'->0->>'xexp')::numeric from tt.r) = 50, 'own expense sub-group counted separately as approximate');

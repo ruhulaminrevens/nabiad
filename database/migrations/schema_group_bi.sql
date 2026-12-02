@@ -14,7 +14,14 @@
 --   * Sign convention checked on production 2026-12-02: in tally_vouchers.entries a negative amount is a debit,
 --     a positive amount is a credit. For one company over 1-Jan-26 to 24-Nov-26, sales, purchase and indirect
 --     expenses computed this way equal its Tally P&L exactly.
---   * Cancelled and deleted vouchers are left out, as in Tally reports.
+--   * Cancelled and deleted vouchers are left out, as in Tally reports. So are non-accounting voucher types
+--     (orders, stock journals, BoM / manufacturing, physical stock, delivery / receipt notes, memorandum,
+--     reversing journals): on 2026-12-02 the mirror held 231 Sales Order vouchers (2023) whose entries name sales
+--     ledgers; counting them would overstate sales.
+--   * Missing data is never shown as zero: a figure is null when the company has no ledger of that kind in the
+--     mirror (for example no ledger under Bank Accounts), and the app shows "not available".
+--   * Freshness: last voucher date, first voucher date (coverage), last voucher write and the last SUCCESSFUL
+--     Bridge sync (tally_sync_runs) are returned separately. A company with no new Tally entries still syncs.
 --
 -- Limits (shown in the app as "approximate" where they apply):
 --   * tally_ledgers only stores each ledger's immediate parent group, not the group tree, so a ledger under a
@@ -35,7 +42,7 @@
 -- Rollback:
 --   select cron.unschedule('tally_bi_refresh'); delete from public.tally_refresh_state where job = 'group_bi';
 --   drop function public.group_bi(date, date); drop function public.tally_bi_refresh(boolean);
---   drop function public.tally_bi_class(text); drop table public.tally_ledger_month; drop table public.tally_bi_company;
+--   drop function public.tally_bi_class(text); drop function public.tally_bi_non_accounting(text); drop table public.tally_ledger_month; drop table public.tally_bi_company;
 
 create table if not exists public.tally_ledger_month (
   company text not null,
@@ -52,9 +59,11 @@ revoke all on public.tally_ledger_month from anon, authenticated;
 create table if not exists public.tally_bi_company (
   company text primary key,
   last_vdate date,
+  first_vdate date,
   last_synced_at timestamptz,
   vouchers bigint not null default 0
 );
+alter table public.tally_bi_company add column if not exists first_vdate date;
 alter table public.tally_bi_company enable row level security;
 revoke all on public.tally_bi_company from anon, authenticated;
 
@@ -78,6 +87,13 @@ returns text language sql immutable set search_path = public as $$
 $$;
 revoke all on function public.tally_bi_class(text) from public, anon;
 
+-- Voucher types that carry no accounting effect (Tally inventory / order / memo types and the company's BoM types).
+create or replace function public.tally_bi_non_accounting(p_vtype text)
+returns boolean language sql immutable set search_path = public as $$
+  select coalesce(p_vtype ~* '(order|stock journal|physical stock|bom|mixture|finish(ed)? goods?|delivery note|receipt note|rejections? (in|out)|memorandum|reversing journal|attendance|payroll)', false)
+$$;
+revoke all on function public.tally_bi_non_accounting(text) from public, anon;
+
 create or replace function public.tally_bi_refresh(p_force boolean default false)
 returns void language plpgsql security definer set search_path = public as $$
 declare
@@ -98,11 +114,13 @@ begin
          count(*)
     from tally_vouchers v cross join lateral jsonb_array_elements(v.entries) x
    where not v.deleted and not v.cancelled and v.vdate is not null and jsonb_typeof(v.entries) = 'array'
+     and not public.tally_bi_non_accounting(v.vtype)
      and x->>'ledger' is not null and (x->>'amount') ~ '^-?[0-9]+(\.[0-9]+)?$'
    group by 1, 2, 3;
   delete from tally_bi_company;
-  insert into tally_bi_company (company, last_vdate, last_synced_at, vouchers)
-  select company, max(vdate) filter (where not deleted and not cancelled), max(synced_at), count(*) filter (where not deleted and not cancelled)
+  insert into tally_bi_company (company, last_vdate, first_vdate, last_synced_at, vouchers)
+  select company, max(vdate) filter (where not deleted and not cancelled), min(vdate) filter (where not deleted and not cancelled),
+         max(synced_at), count(*) filter (where not deleted and not cancelled)
     from tally_vouchers group by company;
   insert into tally_refresh_state (job, sig, computed_at, checked_at) values ('group_bi', v_sig, now(), now())
     on conflict (job) do update set sig = excluded.sig, computed_at = excluded.computed_at, checked_at = excluded.checked_at;
@@ -121,7 +139,15 @@ begin
     raise exception 'bad date range' using errcode = '22023';
   end if;
   return (
-    with lm as (
+    with has as (
+      select company, bool_or(k = 'sales') as s, bool_or(k = 'purchase') as p, bool_or(k in ('dexp', 'iexp', 'xexp')) as e,
+             bool_or(k = 'cash') as c, bool_or(k = 'bank') as b
+        from (select company, public.tally_bi_class(parent) as k from tally_ledgers) x group by company),
+    sync as (
+      select company, max(finished_at) filter (where ok) as last_ok_sync, max(started_at) as last_run,
+             (array_agg(ok order by started_at desc))[1] as last_run_ok
+        from tally_sync_runs group by company),
+    lm as (
       select lm.company, lm.ledger, lm.m, lm.dr, lm.cr, l.parent, public.tally_bi_class(l.parent) as k
         from tally_ledger_month lm left join tally_ledgers l on l.company = lm.company and l.name = lm.ledger
        where lm.m between v_from and v_to),
@@ -156,14 +182,16 @@ begin
       'computed_at', (select computed_at from tally_refresh_state where job = 'group_bi'),
       'companies', coalesce((
         select jsonb_agg(jsonb_build_object(
-                 'company', c.company, 'last_vdate', c.last_vdate, 'last_synced_at', c.last_synced_at, 'vouchers', c.vouchers,
-                 'sales', coalesce(per.sales, 0), 'purchase', coalesce(per.purchase, 0),
-                 'dexp', coalesce(per.dexp, 0), 'iexp', coalesce(per.iexp, 0), 'xexp', coalesce(per.xexp, 0),
-                 'expense', coalesce(per.dexp, 0) + coalesce(per.iexp, 0) + coalesce(per.xexp, 0),
-                 'cash_in', coalesce(per.cash_in, 0), 'cash_out', coalesce(per.cash_out, 0),
-                 'bank_in', coalesce(per.bank_in, 0), 'bank_out', coalesce(per.bank_out, 0),
+                 'company', c.company, 'last_vdate', c.last_vdate, 'first_vdate', c.first_vdate, 'last_synced_at', c.last_synced_at,
+                 'last_ok_sync', sync.last_ok_sync, 'last_run', sync.last_run, 'last_run_ok', sync.last_run_ok, 'vouchers', c.vouchers,
+                 'sales', case when has.s then coalesce(per.sales, 0) end, 'purchase', case when has.p then coalesce(per.purchase, 0) end,
+                 'dexp', case when has.e then coalesce(per.dexp, 0) end, 'iexp', case when has.e then coalesce(per.iexp, 0) end,
+                 'xexp', case when has.e then coalesce(per.xexp, 0) end,
+                 'expense', case when has.e then coalesce(per.dexp, 0) + coalesce(per.iexp, 0) + coalesce(per.xexp, 0) end,
+                 'cash_in', case when has.c then coalesce(per.cash_in, 0) end, 'cash_out', case when has.c then coalesce(per.cash_out, 0) end,
+                 'bank_in', case when has.b then coalesce(per.bank_in, 0) end, 'bank_out', case when has.b then coalesce(per.bank_out, 0) end,
                  'months', coalesce(mon.months, '[]'::jsonb), 'top_exp', coalesce(heads.top_exp, '[]'::jsonb)) order by c.company)
-          from tally_bi_company c left join per using (company) left join mon using (company) left join heads using (company)), '[]'::jsonb))
+          from tally_bi_company c left join has using (company) left join sync using (company) left join per using (company) left join mon using (company) left join heads using (company)), '[]'::jsonb))
   );
 end $$;
 revoke all on function public.group_bi(date, date) from public, anon;
