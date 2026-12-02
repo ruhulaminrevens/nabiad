@@ -236,6 +236,24 @@ class T(unittest.TestCase):
         finally:
             sb.shutdown(); sb.server_close(); tally.shutdown(); tally.server_close()
 
+    def test_old_state_reads_group_tree_once(self):
+        sb = HTTPServer(("127.0.0.1", 0), FakeSupabase); FakeSupabase.tables = {}; FakeSupabase.runs = []
+        threading.Thread(target=sb.serve_forever, daemon=True).start()
+        tally, h = mock_tally.start(); out = tempfile.mkdtemp(); url = f"http://127.0.0.1:{sb.server_address[1]}"
+        extra = {"window_days": 1, "deep_days": 0}
+        try:
+            with open(os.path.join(out, "st.json"), "w") as f:      # state left by an older Bridge: ledgers fresh, no tree yet
+                json.dump({"Co A": {"ledgers_at": "2026-12-01"}}, f)
+            self.assertEqual(self._upload(url, tally, out, extra, ["--today", "2026-12-02"]), 0)
+            self.assertIn(("Co A", "Area All Expenses"), FakeSupabase.tables["tally_groups"])
+            with open(os.path.join(out, "st.json")) as f:
+                self.assertEqual(json.load(f)["Co A"]["tree_v"], bridge.TREE_VERSION)
+            FakeSupabase.tables.pop("tally_groups")
+            self.assertEqual(self._upload(url, tally, out, extra, ["--today", "2026-12-02"]), 0)
+            self.assertNotIn("tally_groups", FakeSupabase.tables)   # not re-read until the weekly refresh
+        finally:
+            sb.shutdown(); sb.server_close(); tally.shutdown(); tally.server_close()
+
     def _upload(self, srv_url, tally, out, extra, args):
         cpath = write_cfg(out, tally, {"supabase_url": srv_url, "supabase_anon_key": "k", **extra})
         os.environ["TALLY_BRIDGE_EMAIL"] = "b@x"; os.environ["TALLY_BRIDGE_PASSWORD"] = "p"

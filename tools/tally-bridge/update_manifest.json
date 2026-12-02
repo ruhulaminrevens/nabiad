@@ -1,16 +1,16 @@
 {
  "files": {
-  "bridge.py": "131e2f46c90a9d6e1db99fa7fbbb9e0a9c70a06dbb78900dc93f17c264877783",
+  "bridge.py": "4c83beb05e55d3f6202b818c2ef10ef8a731f52148c9c957f52689ca1a15c8bf",
   "collection_journal.py": "252bd6c6a8b0a2454962445604adf4fe9db89ff989d80c623632f399ccd1308c",
-  "nabiad_bridge_app.pyw": "9e3415d09fc0b9d0f637994ff5d02ae303c7edfee7c0d2e05e01bd3bb5e9d252",
+  "nabiad_bridge_app.pyw": "3f71c8277e7d4ca5cc6a4dec8f544a06a60dc2be75450980d90c10483166270b",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "App-এর Profit & Loss পাতার জন্য: Bridge এখন প্রতিটা company-র Tally group tree আর ledger-এর opening balance-ও পড়ে (Tally-র নিজস্ব List of Accounts report থেকে), ফলে নিজস্ব sub-group-এর খরচ/আয় P&L-এর ঠিক খাতে যাবে। মাস শেষের closing stock (Stock Summary report) তৈরি আছে, কিন্তু একটা company-র Tally P&L-এর সাথে মিলিয়ে দেখার আগ পর্যন্ত বন্ধ থাকবে। Voucher sync আগের মতোই; database-এর ধাপ বাকি থাকলে নতুন তথ্য বাদ দিয়ে sync চলতে থাকবে।",
- "notes_en": "For the app's Profit & Loss page: the Bridge now also reads each company's Tally group tree and the ledgers' opening balances (Tally's standard List of Accounts report), so expenses and incomes under a company's own sub-groups land in the right P&L head. Month-end closing stock (standard Stock Summary report) is ready but stays off until it is checked against one company's Tally P&L. Voucher sync is unchanged; if the owner's database step is not done yet, the new data is skipped and the sync carries on.",
+ "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আগের মতোই।",
+ "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync is unchanged.",
  "released": "2026-12-02",
- "version": "1.6.0"
+ "version": "1.6.1"
 }

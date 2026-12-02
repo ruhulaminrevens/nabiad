@@ -13,7 +13,8 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
+TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
 
 
 class DataMismatch(Exception):
@@ -511,7 +512,8 @@ def main(argv=None):
         ledgers, groups, stock, all_vouchers, n_v, n_del, done_days = [], [], [], [], 0, 0, 0
         guard_done, pending_ledgers, pending_groups = False, None, None
         try:
-            stale = not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
+            stale = (not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
+                     or st.get("tree_v") != TREE_VERSION)  # group tree + opening balances not read yet: read once now
             if not a.skip_ledgers and (explicit or stale):
                 ledgers = fetch_ledgers(cfg, company, log, raw_dir)
                 groups = fetch_groups(cfg, company, log, raw_dir)
@@ -521,7 +523,7 @@ def main(argv=None):
                     upload_ledgers(cfg, hdr, ledgers, log)
                     if groups:
                         sb_upsert_soft(cfg, hdr, "tally_groups", groups, "company,name", log)
-                    st["ledgers_at"] = str(today)
+                    st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
                     save_state(a.state, state)
             for si, seg in enumerate(segments):
                 for i in range(0, len(seg), bsize):
@@ -542,7 +544,7 @@ def main(argv=None):
                             upload_ledgers(cfg, hdr, pending_ledgers, log)
                             if pending_groups:
                                 sb_upsert_soft(cfg, hdr, "tally_groups", pending_groups, "company,name", log)
-                            st["ledgers_at"] = str(today)
+                            st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
                             pending_ledgers = pending_groups = None
                         now = dt.datetime.now(dt.timezone.utc).isoformat()
                         for v in rows:
