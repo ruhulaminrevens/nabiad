@@ -12,7 +12,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Posted status chips show only the voucher number: Tally `#3330` stays green, Cash & Bank `#5617` is now violet (no tick, no "Tally"/"C&B" word; the tooltip and screen readers still say which). Waiting/review chips are unchanged.
 - New **Parties** button in the Collection Entry header: opens the party list (More → Parties).
 - Collection Summary sheet: in the entry-wise Party Ledger the TxnDate and Bank columns are wide enough for their text and no longer run into Party; "Entry" and "Amount" headers in the side tables no longer touch.
-- Report sheets (Summary, Reports, Collection Register) now head with the full company name **NABIAD DISTRIBUTION LTD**.
+- Report sheets (Summary, Reports, Collection Register) now head with the full company name **NABIAD DISTRIBUTION LTD**; the line under it is just "Collection Summary" / "Collection Report · <status>" (no "Distribution …" prefix).
 - Phones: Collection page header buttons sit in one row (three) or a 2 × 2 grid (four) instead of leaving one full-width button.
 - Layout and styling only: no change to data, posting or permissions.
 
