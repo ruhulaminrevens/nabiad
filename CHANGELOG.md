@@ -3,6 +3,19 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.227
+
+**Collection pages polish (Entry, Summary, Reports)**
+
+- Collection Entry: the account code never wraps ("DBBL-017" stays on one line); row actions stay on one line on desktop, so rows are shorter; on wide screens the entry form is narrower and the day list gets more room.
+- Last-7-days strip: taller bars with their amount on top (3.7L, 55K), a baseline, a highlighted selected day (also when it has no collection), keyboard focus ring.
+- Posted status chips show only the voucher number: Tally `#3330` stays green, Cash & Bank `#5617` is now violet (no tick, no "Tally"/"C&B" word; the tooltip and screen readers still say which). Waiting/review chips are unchanged.
+- New **Parties** button in the Collection Entry header: opens the party list (More → Parties).
+- Collection Summary sheet: in the entry-wise Party Ledger the TxnDate and Bank columns are wide enough for their text and no longer run into Party; "Entry" and "Amount" headers in the side tables no longer touch.
+- Report sheets (Summary, Reports, Collection Register) now head with the full company name **NABIAD DISTRIBUTION LTD**; the line under it is just "Collection Summary" / "Collection Report · <status>" (no "Distribution …" prefix).
+- Phones: Collection page header buttons sit in one row (three) or a 2 × 2 grid (four) instead of leaving one full-width button.
+- Layout and styling only: no change to data, posting or permissions.
+
 ## v6.226
 
 **Tally reconcile for Nabiad-Cash & Bank (Bank Closing, Cash Book, inter-company)**

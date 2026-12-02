@@ -1148,6 +1148,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.227", d: "2026-12-02", items: [
+    ["Collection Entry: Account কোড আর দুই লাইনে ভাঙে না (DBBL-017), প্রতি সারির বাটন এক লাইনে, তালিকা বেশি জায়গা পায়। শেষ ৭ দিনের বারের উপর টাকার পরিমাণ (যেমন 3.7L), বাছাই করা দিন আলাদা রঙে।", "Collection Entry: account codes no longer break onto two lines (DBBL-017), row buttons sit on one line, and the list gets more room. The last-7-days bars show their amount on top (e.g. 3.7L) and the selected day is highlighted."],
+    ["Post হওয়া chip-এ শুধু voucher নম্বর: Tally সবুজ (#3330), Cash & Bank বেগুনি (#5617)। Collection Entry-তে নতুন 'পার্টি' বাটন: সরাসরি পার্টি তালিকায় যায়। Collection Summary-র Party Ledger-এ TxnDate ও Bank কলাম আর Party-র সাথে মিশে যায় না। ফোনে হেডারের বাটন এক সারিতে।", "Posted chips show only the voucher number: Tally green (#3330), Cash & Bank violet (#5617). New Parties button on Collection Entry: opens the party list. In the Collection Summary party ledger, the TxnDate and Bank columns no longer run into Party. Header buttons sit in one row on phones."]
+  ] },
   { v: "6.226", d: "2026-12-02", items: [
     ["নতুন 'Tally মিলানো' পাতা (ক্যাশ মেনু, Admin ও Boss): ব্যাংক ক্লোজিংয়ের দৈনিক পরিবর্তন বনাম Nabiad-Cash & Bank-এর Tally movement, ক্যাশ খাতা বনাম Tally, আর ইন্টার-কোম্পানি ভাউচার মিলানো (মিলেছে, প্রস্তাব, মেলেনি)।", "New 'Tally Reconcile' page (Cash menu, Admin and Boss): Bank Closing daily change vs Nabiad-Cash & Bank Tally movement, Cash Book vs Tally, and inter-company voucher matching (matched, suggested, open)."],
     ["ক্লোজিং নেই এমন দিনের জন্য Admin Tally থেকে Bank Closing ড্রাফট বানাতে পারেন; স্টাফ স্টেটমেন্ট দেখে Save করলে তবেই ফাইনাল। ব্যাংক ক্লোজিংয়ে 'হিসাব মতে'-র নিচে ছোট করে Tally movement দেখা যায় (Admin ও Boss)।", "For days without a closing the Admin can make Bank Closing drafts from Tally; they become final only when staff check the statement and Save. Bank Closing shows the Tally movement under 'Expected' (Admin and Boss)."],

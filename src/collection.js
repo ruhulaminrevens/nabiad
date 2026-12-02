@@ -262,7 +262,7 @@ function dpartyModal(p, after) {
 async function vDcol(v) {
   let date = sessionStorage.getItem("nabiad_dc_date") || today(); sessionStorage.removeItem("nabiad_dc_date");
   const F = { st: "", ac: "", q: "" }; let rows = [], sel = new Set(), busy = false;
-  v.innerHTML = head("কালেকশন এন্ট্রি", `<a class="btn" href="#/dsum">${ico("clock")} সামারি</a><a class="btn" href="#/drep">${ico("chart")} রিপোর্ট</a>`) + `
+  v.innerHTML = head("কালেকশন এন্ট্রি", `<a class="btn" href="#/dparty" title="${bi("পার্টি তালিকা", "Party list")}">${ico("users")} ${bi("পার্টি", "Parties")}</a><a class="btn" href="#/dsum">${ico("clock")} সামারি</a><a class="btn" href="#/drep">${ico("chart")} রিপোর্ট</a>`, "dc-ph") + `
    <div class="card tbar dcx-bar"><div class="dcx-date">${dateNav("dc", date)}</div><div class="dcx-stats" id="dc-kpi"></div><div class="dcx-week noprint" id="dc-wk"></div></div>
    <p class="iv-desc noprint">${ico("info")}<span>${bi("পার্টি লিখে বাছুন → Account → টাকা → Enter চাপলেই যোগ হবে। নতুন এন্ট্রি Pending থাকে, Approve করলে হিসাবে ধরা হয়। <kbd>/</kbd> চাপলে সার্চ।", "Pick a party → account → amount → press Enter to add. New entries stay Pending until approved. Press <kbd>/</kbd> to search.")}</span></p>
    <div class="dcx-split">
@@ -361,7 +361,7 @@ async function vDcol(v) {
     if (key !== wkKey) { try { wkRows = await API.dcolRange(f, date); wkKey = key; } catch { box.innerHTML = ""; return; } }
     const ds = Array.from({ length: 7 }, (_, i) => addDays(f, i)), live = r => r.status !== "cancelled";
     const byDay = ds.map(d => { const rs = (d === date ? rows : wkRows.filter(r => r.date === d)).filter(live); return { d, amt: dcSum(rs), n: rs.length }; }), mx = Math.max(1, ...byDay.map(x => x.amt)), wt = byDay.reduce((s2, x) => s2 + x.amt, 0);
-    box.innerHTML = `<div class="dcx-wkh" title="${bi("Cancelled বাদে, সব Status", "All statuses except Cancelled")}"><span>${bi("শেষ ৭ দিন", "Last 7 days")} · ${bi("বারে চাপলে সেই দিন", "tap a bar to open")}</span><b class="num">৳ ${money0(wt)}</b></div><div class="dcx-wkb">${byDay.map(x => `<button type="button" data-wd="${x.d}" class="${x.d === date ? "on" : ""}${x.amt ? "" : " z"}" title="${dmy(x.d)} · ${x.n} · ৳ ${money0(x.amt)}"><i style="--h:${Math.max(4, x.amt / mx * 100).toFixed(1)}%"></i><small>${new Date(x.d + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "short" })}</small></button>`).join("")}</div>`;
+    box.innerHTML = `<div class="dcx-wkh" title="${bi("Cancelled বাদে, সব Status", "All statuses except Cancelled")}"><span>${bi("শেষ ৭ দিন", "Last 7 days")} · ${bi("বারে চাপলে সেই দিন", "tap a bar to open")}</span><b class="num">৳ ${money0(wt)}</b></div><div class="dcx-wkb">${byDay.map(x => `<button type="button" data-wd="${x.d}" class="${x.d === date ? "on" : ""}${x.amt ? "" : " z"}" title="${dmy(x.d)} · ${x.n} · ৳ ${money0(x.amt)}"><span class="wb"><em class="num">${x.amt ? dcShortAmt(x.amt) : ""}</em><i style="--h:${Math.max(4, x.amt / mx * 100).toFixed(1)}%"></i></span><small>${new Date(x.d + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "short" })}</small></button>`).join("")}</div>`;
   }
   // Compact Tally posting chip (one line, wraps cleanly on phones). The correction review lives in the action column.
   function tallyStatus(r) {
@@ -390,7 +390,8 @@ async function vDcol(v) {
     const [tone, title0, label] = kind, number = status.tally_voucher_number, why = ["review", "cancel_review", "correction_review"].includes(status.posting_status) ? String(status.review_reason || "") : "";
     const title = why ? title0 + " — " + why : title0;
     const mark = tone === "ok" ? ico("check") : tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
-    const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
+    /* posted: just the voucher number (green); the word "Tally" stays for screen readers and the tooltip */
+    const ok = tone === "ok", chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${ok ? "" : mark}<span${ok && !label ? ' class="sr-only"' : ""}>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
     const action = ["manual_pending", "cancel_queued", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
       : "";
@@ -424,7 +425,8 @@ async function vDcol(v) {
     const [tone, title0, label] = kind, number = status.tally_voucher_number, why = tone === "bad" ? String(status.review_reason || "") : "";
     const title = why ? title0 + " — " + why : title0;
     const mark = tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
-    const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>C&amp;B${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
+    /* posted: just the voucher number, violet so it is told apart from the green Tally number */
+    const ok = tone === "ok", chip = `<span class="tps ${tone}${ok ? " cb" : ""}" title="${esc(title + (number ? " · " + number : ""))}">${ok ? "" : mark}<span${ok && !label ? ' class="sr-only"' : ""}>C&amp;B${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
     const action = r.status === "cancelled" && ["manual_pending", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-cb-complete="${esc(r.id)}">${bi("Cash & Bank-এ সম্পন্ন", "Mark Cash & Bank action complete")}</button>`
       : "";
@@ -542,7 +544,7 @@ function dcRegisterSheet(rows, date) {
     <div class="dcs-box"><div class="dcs-t">${bi("জমার Account (ব্যাংক অনুযায়ী)", "Deposited Account")}</div><table class="rep-t dc-reg-bank"><thead><tr><th>Bank</th><th class="r">Amount</th></tr></thead><tbody>${bankRows.map(g => `<tr class="bk"><td>${esc(g.bank)}</td><td class="r num">${money0(g.amt)}</td></tr>${g.accs.map(a => `<tr class="ac"><td><i class="bdot" style="background:${dcBrand(a.k.split(" (")[0])}"></i>${esc(a.label)}${a.n > 1 ? ` <span class="mut xs">× ${a.n}</span>` : ""}</td><td class="r num">${money0(a.amt)}</td></tr>`).join("")}`).join("")}<tr class="tot"><td>TOTAL</td><td class="r num">${money0(dcSum(live))}</td></tr></tbody></table></div>
     <div class="dcs-box"><div class="dcs-t">Per Salesman / ASM</div><table class="rep-t dc-reg-asm"><thead><tr><th>Salesman / ASM</th><th class="r">Entry</th><th class="r">Amount</th></tr></thead><tbody>${asmRows.map(x => `<tr><td class="ho">${esc(x.k)}</td><td class="r num">${x.n}</td><td class="r num">${money0(x.amt)}</td></tr>`).join("")}<tr class="tot"><td>TOTAL</td><td class="r num">${live.length}</td><td class="r num">${money0(dcSum(live))}</td></tr></tbody></table></div>
   </aside>` : "";
-  return `<div class="rep dc-register">${dcHead(LANG === "en" ? "Daily Collection Register" : "Daily Collection Register · দৈনিক কালেকশন রেজিস্টার", date, date, "NABIAD DISTRIBUTION")}${kpi}
+  return `<div class="rep dc-register">${dcHead(LANG === "en" ? "Daily Collection Register" : "Daily Collection Register · দৈনিক কালেকশন রেজিস্টার", date, date, "NABIAD DISTRIBUTION LTD")}${kpi}
    <div class="dcs-one dc-reg-grid"><div class="dcs-box dc-reg-main"><table class="rep-t dc-reg-table"><thead><tr><th class="r">#</th><th>${bi("পার্টি", "Party")}</th><th>Account</th><th class="r">${bi("টাকা", "Amount")}</th><th>${bi("অবস্থা", "Status")}</th></tr></thead><tbody>${body}${rows.length ? tot : ""}</tbody></table></div>${aside}</div>
    <div class="rep-ft cb-reg-foot"><span>${bi("কালেকশন", "Collection")}</span><span>${bi("তারিখ", "Date")}: <b>${dmy(date)}</b> | ${bi("পৃষ্ঠা নং", "Page No.")}: <b class="cb-pg">1</b></span><span>NABIAD Smart Finance Suite</span></div></div>`;
 }
@@ -715,6 +717,8 @@ const dcPrevRange = (f, t) => {
   if (f.endsWith("-01") && t === mEnd(f)) { const x = new Date(f + "T00:00:00"); x.setMonth(x.getMonth() - 1); const pf = iso(x); return [pf, mEnd(pf)]; }
   const n = Math.round((new Date(t + "T00:00:00") - new Date(f + "T00:00:00")) / 864e5) + 1, pt = addDays(f, -1); return [addDays(pt, -(n - 1)), pt];
 };
+/* bar labels in the 7-day strip: 3.7L, 55K, 1.2Cr */
+const dcShortAmt = n => n >= 1e7 ? +(n / 1e7).toFixed(1) + "Cr" : n >= 1e5 ? +(n / 1e5).toFixed(1) + "L" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n));
 const dcLakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + bi(" কোটি", " Cr") : n >= 1e5 ? (n / 1e5).toFixed(2) + bi(" লাখ", " L") : money0(n);
 const dcVcard = (title, sub, body) => `<section class="ir-vc card"><div class="iv-section-head"><div><h3>${title}</h3>${sub ? `<p class="mut sm">${sub}</p>` : ""}</div></div>${body}</section>`;
 const dcHbars = (arr, attr, cur, color) => { const mx = Math.max(1, ...arr.map(x => x.amt)); return `<ul class="ir-hb">${arr.map(x => `<li><button type="button" ${attr && x.k !== "—" ? `${attr}="${esc(x.k)}"` : "data-none"} class="${cur === x.k ? "on" : ""}" title="${esc(x.k)} · ${x.n} · ৳ ${money0(x.amt)}"><span class="ir-hl">${color ? `<i class="bdot" style="background:${color(x.k)}"></i>` : ""}${esc(x.k)}</span><i><s style="width:${(x.amt / mx * 100).toFixed(1)}%"></s></i><b class="num">${dcLakh(x.amt)}</b></button></li>`).join("")}</ul>`; };
@@ -792,7 +796,7 @@ async function vDsum(v) {
   let show = { ...SHD }; try { show = { ...SHD, ...JSON.parse(localStorage.getItem(SHK) || "{}") }; } catch (e) { }
   const F = { ...pbInit("day"), s: "approved", all: false, lm: "entry" }; let cur = null, all = [];
   const SH = [["led", "Party ledger", "পার্টি লেজার"], ["bank", "Bank", "ব্যাংক"], ["asm", "ASM", "ASM"], ["div", "Division", "বিভাগ"], ["dist", "District", "জেলা"], ["day", "Per day", "দিন অনুযায়ী"]];
-  v.innerHTML = head("কালেকশন সামারি", `<button class="btn" id="ds-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="ds-pdf">${ico("print")} PDF</button>${navigator.share ? `<button class="btn" id="ds-sh">${ico("share")} শেয়ার</button>` : ""}`) + `
+  v.innerHTML = head("কালেকশন সামারি", `<button class="btn" id="ds-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="ds-pdf">${ico("print")} PDF</button>${navigator.share ? `<button class="btn" id="ds-sh">${ico("share")} শেয়ার</button>` : ""}`, "dc-ph") + `
    <div class="card tbar noprint dcx-filt fx2">
     <div class="fx2-r">${dcPeriodBar("ds", F)}<div class="fx2-g"><span class="dcx-per" id="ds-per"></span>
      <label class="fx-fld"><span class="fx-k">Status</span><select class="in" id="ds-s" title="${bi("কোন Status ধরব", "Status to include")}">${dcStatOpts(F.s)}</select></label>
@@ -848,7 +852,7 @@ async function vDsum(v) {
     cur = { f, t, rows, tot, banks, asms };
     $("#ds-lmw", v).style.display = show.led ? "" : "none";
     { const n = $("#ds-shn", v); if (n) n.textContent = SH.filter(([k]) => show[k]).length + "/" + SH.length; }
-    out.innerHTML = rows.length || F.all ? `<div class="rep" id="ds-in">${dcHead("Distribution Collection Summary · " + bi("কালেকশন সামারি", "Collection Summary"), f, t, "NABIAD DISTRIBUTION")}
+    out.innerHTML = rows.length || F.all ? `<div class="rep" id="ds-in">${dcHead(bi("কালেকশন সামারি", "Collection Summary"), f, t, "NABIAD DISTRIBUTION LTD")}
       <div class="rep-kpi" style="grid-template-columns:1.5fr repeat(4,1fr)"><div class="k1"><span>Total ${esc(dcStatLabel(F.s).split(" ")[0])}</span><b>৳ ${money0(tot)}</b></div><div><span>Entries</span><b>${rows.length}</b></div><div><span>Parties</span><b>${new Set(rows.map(r => r.party)).size}</b></div><div class="k3"><span>Accounts</span><b>${banks.filter(b => b.amt).length}</b></div><div class="k3"><span>ASM</span><b>${asms.filter(b => b.amt).length}</b></div></div>
       ${main}${perDay ? `<div class="dcs-one">${perDay}</div>` : ""}${none}
       ${others.length ? `<div class="dcs-note">${bi(`Note: এই সময়ে আরও ${others.length}টি এন্ট্রি (৳ ${money0(dcSum(others))}) অন্য Status-এ আছে — এখানে ধরা হয়নি।`, `Note: ${others.length} more entries (৳ ${money0(dcSum(others))}) in this period have another status and are not counted here.`)}</div>` : ""}${dcFoot()}</div>` : dcEmptyPeriod(bi(`এই সময়ে ${dcStatLabel(F.s)} কোনো কালেকশন নেই`, `No ${dcStatLabel(F.s)} collection in this period`));
@@ -870,7 +874,7 @@ async function vDsum(v) {
 /* =================== Collection Report (screenshot / Excel) =================== */
 async function vDrep(v) {
   const F = { ...pbInit("day"), s: "approved", asm: "", ac: "", dv: "", ds: "", q: "", ca: false, cd: false, cs: false, sub: true }; let cur = null, all = [];
-  v.innerHTML = head("কালেকশন রিপোর্ট", `<button class="btn" id="dr-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="dr-pdf">${ico("print")} PDF</button><button class="btn" id="dr-xl">${ico("dl")} Excel</button>${navigator.share ? `<button class="btn" id="dr-sh">${ico("share")} শেয়ার</button>` : ""}`) + `
+  v.innerHTML = head("কালেকশন রিপোর্ট", `<button class="btn" id="dr-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="dr-pdf">${ico("print")} PDF</button><button class="btn" id="dr-xl">${ico("dl")} Excel</button>${navigator.share ? `<button class="btn" id="dr-sh">${ico("share")} শেয়ার</button>` : ""}`, "dc-ph") + `
    <div class="card tbar noprint dcx-filt fx2">
     <div class="fx2-r">${dcPeriodBar("dr", F)}<div class="fx2-g"><div class="fx2-q"><input class="in" id="dr-q" type="search" autocomplete="off" aria-label="${bi("পার্টি খুঁজুন", "Search party")}" placeholder="${bi("পার্টি, টাকা, মন্তব্য খুঁজুন…", "Search party, amount…")}"></div></div></div>
     <div class="fx2-r fx2-sels"><label class="fx-fld"><span class="fx-k">Status</span><select class="in" id="dr-s">${dcStatOpts(F.s)}</select></label><div class="fx2-g"><select class="in" id="dr-asm" aria-label="ASM"><option value="">${bi("সব ASM", "All ASM")}</option></select><select class="in" id="dr-ac" aria-label="Account"><option value="">${bi("সব Account", "All accounts")}</option></select><select class="in" id="dr-dv" aria-label="${bi("বিভাগ", "Division")}"><option value="">${bi("সব বিভাগ", "All divisions")}</option></select><select class="in" id="dr-ds" aria-label="${bi("জেলা", "District")}"><option value="">${bi("সব জেলা", "All districts")}</option></select></div>
@@ -905,7 +909,7 @@ async function vDrep(v) {
     const flush = () => { if (multi && day) html += `<tr class="dsub"><td></td><td colspan="${cols - 2}">${dcShort(day)} — ${dn}টি</td><td class="r num">${money0(dsum)}</td>${F.cs ? "<td></td>" : ""}</tr>`; dsum = 0; dn = 0; };
     rows.forEach(r => { if (multi && r.date !== day) { flush(); day = r.date; } n++; dsum += r.amount; dn++; html += `<tr><td class="n">${n}</td><td class="cd">${dcShort(r.date)}</td><td class="ho">${esc(r.party)}</td>${F.ca ? `<td class="rm">${esc(r.asm)}</td>` : ""}${F.cd ? `<td class="rm">${esc(gOf(r).district)}</td>` : ""}<td class="cd"><i class="bdot" style="background:${dcBrand(r.account)}"></i>${esc(r.account)}</td><td class="r num">${money0(r.amount)}</td>${F.cs ? `<td><span class="dst ${r.status}">${DC_ST[r.status]}</span></td>` : ""}</tr>`; });
     flush(); const tot = dcSum(rows);
-    out.innerHTML = `<div class="rep" id="dr-in">${dcHead(`Distribution Collection Report · ${esc(dcStatLabel(F.s))}${F.asm ? " · " + esc(F.asm) : ""}${F.ac ? " · " + esc(F.ac) : ""}${F.ds ? " · " + esc(F.ds) : F.dv ? " · " + esc(F.dv) : ""}`, f, t, "NABIAD DISTRIBUTION")}
+    out.innerHTML = `<div class="rep" id="dr-in">${dcHead(`Collection Report · ${esc(dcStatLabel(F.s))}${F.asm ? " · " + esc(F.asm) : ""}${F.ac ? " · " + esc(F.ac) : ""}${F.ds ? " · " + esc(F.ds) : F.dv ? " · " + esc(F.dv) : ""}`, f, t, "NABIAD DISTRIBUTION LTD")}
      <div class="rep-kpi" style="grid-template-columns:repeat(3,1fr)"><div class="k1"><span>Total</span><b>৳ ${money0(tot)}</b></div><div><span>Entries</span><b>${rows.length}</b></div><div class="k3"><span>Parties</span><b>${new Set(rows.map(r => r.party)).size}</b></div></div>
      <table class="rep-t"><thead><tr><th class="r">#</th><th>TxnDate</th><th>Party</th>${F.ca ? "<th>ASM</th>" : ""}${F.cd ? "<th>District</th>" : ""}<th>Bank</th><th class="r">Amount</th>${F.cs ? "<th>Status</th>" : ""}</tr></thead><tbody>${html}<tr class="tot"><td></td><td colspan="${cols - 2}">GRAND TOTAL</td><td class="r num">${money0(tot)}</td>${F.cs ? "<td></td>" : ""}</tr></tbody></table>${dcFoot()}</div>`;
     dcFit(v, "dr-in");
