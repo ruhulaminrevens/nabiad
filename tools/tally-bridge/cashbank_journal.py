@@ -162,21 +162,32 @@ def find_hand_entries(journal: CollectionJournal, tally_url: str, claimed: set[s
     return exact, other
 
 
-def run_cashbank_post(row: dict, journal: CollectionJournal, *, cfg: dict, rpc: Callable) -> tuple[str, VerifiedJournal]:
+def run_cashbank_post(
+    row: dict, journal: CollectionJournal, *, cfg: dict, rpc: Callable,
+    claimed: set[str] | None = None, link_only: bool = False,
+) -> tuple[str, VerifiedJournal] | None:
     """Link the hand entry, or create the voucher once (or finish a reserved one) and record it after reading it back.
 
+    `claimed` (shared across the batch) collects every linked guid, so one hand entry is never used twice.
+    With `link_only`, only an exact hand entry is linked; otherwise None is returned and nothing is sent.
     Returns ("linked" | "posted", voucher)."""
     collection_id = str(row["collection_id"])
     tally_url = cfg["tally_url"]
+    if claimed is None:
+        claimed = set()
+    claimed.update(row.get("claimed_guids") or [])
     if row.get("reserved") is not True and not lookup_collection_journal(journal, tally_url):
-        exact, other = find_hand_entries(journal, tally_url, set(row.get("claimed_guids") or []))
+        exact, other = find_hand_entries(journal, tally_url, claimed)
         for entry in exact:
             if rpc("record_cashbank_manual_match", {
                 "p_collection_id": collection_id, "p_snapshot": row["snapshot"],
                 "p_tally_guid": entry.guid, "p_voucher_number": entry.voucher_number,
                 "p_alter_id": entry.alter_id, "p_master_id": entry.master_id,
             }) is True:
+                claimed.add(entry.guid)
                 return "linked", entry
+        if link_only:
+            return None
         if exact:
             raise RuntimeError("A matching hand entry exists in Cash & Bank but could not be linked. Check it in Tally.")
         if other:
@@ -319,9 +330,33 @@ def run_cashbank_worker(
     except Exception:
         return 0
     failures = 0
+    claimed: set[str] = set()
+    for row in rows:
+        claimed.update(row.get("claimed_guids") or [] if isinstance(row, dict) else [])
+    # Pass 1: link every exact hand entry first, so a hand entry of one collection is never
+    # mistaken for "another bank ledger" of a different collection with the same date and amount.
+    linked: set[str] = set()
     for row in rows:
         if not can_continue():
             break
+        try:
+            collection_id = UUID(str(row["collection_id"]))
+            if row["kind"] != "post" or row.get("reserved") is True or not should_try(collection_id):
+                continue
+            journal = cashbank_journal(collection_id, row["snapshot"], row.get("party"), account_ledgers, get_ledgers())
+            result = run_cashbank_post(row, journal, cfg=cfg, rpc=rpc, claimed=claimed, link_only=True)
+        except OSError:
+            raise
+        except (ValueError, RuntimeError, KeyError, TypeError):
+            continue  # reported by pass 2
+        if result:
+            linked.add(str(collection_id))
+            on_verified(f"Linked Cash & Bank hand entry Journal {result[1].voucher_number}")
+    for row in rows:
+        if not can_continue():
+            break
+        if isinstance(row, dict) and str(row.get("collection_id")) in linked:
+            continue
         try:
             collection_id, kind = UUID(str(row["collection_id"])), row["kind"]
         except (KeyError, TypeError, ValueError):
@@ -332,7 +367,7 @@ def run_cashbank_worker(
         try:
             if kind == "post":
                 journal = cashbank_journal(collection_id, row["snapshot"], row.get("party"), account_ledgers, get_ledgers())
-                result, verified = run_cashbank_post(row, journal, cfg=cfg, rpc=rpc)
+                result, verified = run_cashbank_post(row, journal, cfg=cfg, rpc=rpc, claimed=claimed)
                 on_verified(f"Linked Cash & Bank hand entry Journal {verified.voucher_number}" if result == "linked"
                             else f"Verified Cash & Bank Journal {verified.voucher_number}")
             elif kind == "correct":

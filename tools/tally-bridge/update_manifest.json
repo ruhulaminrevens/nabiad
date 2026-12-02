@@ -1,7 +1,7 @@
 {
  "files": {
   "bridge.py": "131e2f46c90a9d6e1db99fa7fbbb9e0a9c70a06dbb78900dc93f17c264877783",
-  "cashbank_journal.py": "685cddcb41434ee5fc80f05fcda1247bd879b8914a9c0a641747206ba24c8025",
+  "cashbank_journal.py": "2bbdbcff9402217447aa6556a2a8abc51b3e7e0fecfbca23b494de2ad0e07377",
   "collection_journal.py": "420406b51112e6b74ab335ec8391e4dd8ffb5efccd5fb3a7edec6f7f29325c6f",
   "nabiad_bridge_app.pyw": "23b3f5ef9ae5833091af4d0d946680a326c8b50597191458d4e5150e4def325a",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",

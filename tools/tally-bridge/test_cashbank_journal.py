@@ -183,6 +183,20 @@ class HandEntryTests(unittest.TestCase):
         self.assertIn("uses another bank ledger: Journal 5233 (Bank B-Distribution-002)", reviews[0])
         self.assertEqual(tally.imports, [])
 
+    def test_hand_entry_of_a_later_collection_does_not_block_an_earlier_one(self):
+        # Same date and amount: the hand entry is on Bank B and belongs to the IBBL-203 collection,
+        # which is listed after the BBL-1001 one. It is linked first; BBL-1001 is then posted.
+        tally = FakeTally()
+        hand(tally, [("Bank B-Distribution-002", "-250000.00"), ("Nabiad Distribution LTD.", "250000.00")])
+        other = UUID("1a2b3c4d-0000-4000-8000-000000000002")
+        app = FakeApp([post_row(), post_row(collection_id=str(other), snapshot={**SNAP, "account": "IBBL-203"})])
+        self.assertEqual(work(tally, app), 0)
+        self.assertEqual(app.names(), ["list_cashbank_posting_work", "record_cashbank_manual_match",
+                                       "reserve_cashbank_send", "confirm_cashbank_send"])
+        self.assertEqual(app.calls[1][1]["p_collection_id"], str(other))
+        self.assertEqual(app.calls[2][1]["p_collection_id"], str(CID))
+        self.assertEqual(len(tally.imports), 1)
+
     def test_link_refused_goes_to_review_without_posting(self):
         tally, reviews = FakeTally(), []
         hand(tally, [("Bank A-Distribution-001", "-250000.00"), ("Nabiad Distribution LTD.", "250000.00")])
