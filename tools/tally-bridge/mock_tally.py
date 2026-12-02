@@ -3,10 +3,20 @@ import re, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LEDGERS = """<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA>
-<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="Cash" RESERVEDNAME=""><PARENT>Cash-in-Hand</PARENT></LEDGER></TALLYMESSAGE>
+<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="Cash" RESERVEDNAME=""><PARENT>Cash-in-Hand</PARENT><OPENINGBALANCE>-1,500.00</OPENINGBALANCE></LEDGER></TALLYMESSAGE>
 <TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="Test Party &amp; Co"><PARENT>Sundry Debtors</PARENT></LEDGER></TALLYMESSAGE>
 <TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="Test Factory Ltd."><PARENT>Sundry Creditors</PARENT></LEDGER></TALLYMESSAGE>
 </REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"""
+
+GROUPS = """<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA>
+<TALLYMESSAGE xmlns:UDF="TallyUDF"><GROUP NAME="Indirect Expenses" RESERVEDNAME="Indirect Expenses"><PARENT>&#4; Primary</PARENT></GROUP></TALLYMESSAGE>
+<TALLYMESSAGE xmlns:UDF="TallyUDF"><GROUP NAME="Area All Expenses"><PARENT>Indirect Expenses</PARENT></GROUP></TALLYMESSAGE>
+<TALLYMESSAGE xmlns:UDF="TallyUDF"><GROUP NAME="Sundry Debtors" RESERVEDNAME="Sundry Debtors"><PARENT>Current Assets</PARENT></GROUP></TALLYMESSAGE>
+<TALLYMESSAGE xmlns:UDF="TallyUDF"><GROUP NAME="Current Assets" RESERVEDNAME="Current Assets"><PARENT></PARENT></GROUP></TALLYMESSAGE>
+</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"""
+STOCK = """<ENVELOPE><DSPACCNAME><DSPDISPNAME>Finished Goods</DSPDISPNAME></DSPACCNAME><DSPSTKINFO><DSPSTKCL><DSPCLQTY>10 pcs</DSPCLQTY><DSPCLRATE>100</DSPCLRATE><DSPCLAMTA>-1000.00</DSPCLAMTA></DSPSTKCL></DSPSTKINFO>
+<DSPACCNAME><DSPDISPNAME>Raw Materials</DSPDISPNAME></DSPACCNAME><DSPSTKINFO><DSPSTKCL><DSPCLQTY></DSPCLQTY><DSPCLRATE></DSPCLRATE><DSPCLAMTA>-2,500.50</DSPCLAMTA></DSPSTKCL></DSPSTKINFO></ENVELOPE>"""
+
 
 def voucher(guid, date, vtype, no, narr, entries, cancelled="No"):
     ents = "".join(f"<ALLLEDGERENTRIES.LIST><LEDGERNAME>{n}</LEDGERNAME><AMOUNT>{a}</AMOUNT></ALLLEDGERENTRIES.LIST>" for n, a in entries)
@@ -25,6 +35,7 @@ class Handler(BaseHTTPRequestHandler):
     ignore_dates = False
     drop = set()          # GUIDs Tally "no longer has" (deleted vouchers)
     crash_after = None  # int: close the connection once this many requests were served
+    stock_dates = []    # dates asked in Stock Summary requests
     loaded = None       # set of company names Tally has open; None = every company is loaded
 
     def do_POST(self):
@@ -41,8 +52,14 @@ class Handler(BaseHTTPRequestHandler):
                 f'<COMPANY NAME="{n.replace("&", "&amp;")}"><NAME>{n.replace("&", "&amp;")}</NAME></COMPANY>' for n in names) + "</COLLECTION></DATA></BODY></ENVELOPE>"
         elif Handler.loaded is not None and cname is not None and cname not in Handler.loaded:
             out = "<RESPONSE><LINEERROR>Could not set 'SVCurrentCompany' to '%s'</LINEERROR></RESPONSE>" % cname
+        elif rid == "List of Accounts" and "<ACCOUNTTYPE>Groups</ACCOUNTTYPE>" in body:
+            out = GROUPS
         elif rid == "List of Accounts":
             out = LEDGERS
+        elif rid == "Stock Summary":
+            m = re.search(r"<SVCURRENTDATE>(.*?)</SVCURRENTDATE>", body)
+            Handler.stock_dates.append(m.group(1) if m else None)
+            out = STOCK
         elif rid == "Day Book":
             import datetime as _dt
             m = re.search(r"<SVCURRENTDATE>(.*?)</SVCURRENTDATE>", body)
@@ -60,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 def start():
-    Handler.log = []; Handler.crash_after = None; Handler.ignore_dates = False; Handler.drop = set(); Handler.loaded = None
+    Handler.log = []; Handler.stock_dates = []; Handler.crash_after = None; Handler.ignore_dates = False; Handler.drop = set(); Handler.loaded = None
     srv = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, Handler

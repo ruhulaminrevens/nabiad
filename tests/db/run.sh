@@ -52,7 +52,10 @@ psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/supabase-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-bi-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_bi.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_bi.sql  # applying twice must also work
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pl.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pl.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-bi-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-pl-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
 db5="nabiad_test_cb_$$"
