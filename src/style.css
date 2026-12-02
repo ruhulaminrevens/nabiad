@@ -771,7 +771,7 @@ details summary{cursor:pointer;list-style:none} details summary::-webkit-details
 .tps.ok{background:var(--gr-soft);color:var(--gr);border-color:color-mix(in srgb,var(--gr) 22%,transparent)}
 .tps.wait{background:var(--am-soft);color:var(--am);border-color:color-mix(in srgb,var(--am) 25%,transparent)}
 .tps.bad{background:var(--rd-soft);color:var(--rd);border-color:color-mix(in srgb,var(--rd) 25%,transparent)}
-.tps.done{background:var(--line2,#eef0f4);color:var(--mut)}
+.tps.done{background:var(--line2,#eef0f4);color:var(--mut)} .tps.ok.cb{background:var(--vi-soft);color:var(--vi);border-color:color-mix(in srgb,var(--vi) 25%,transparent)} .tps.ok{padding-inline:8px}
 .dcdec{flex:1 0 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
 @media (prefers-reduced-motion:no-preference){.tps.wait svg{animation:tpsp 1.6s ease-in-out infinite}}
 @keyframes tpsp{50%{opacity:.35}}

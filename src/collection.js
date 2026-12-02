@@ -390,7 +390,8 @@ async function vDcol(v) {
     const [tone, title0, label] = kind, number = status.tally_voucher_number, why = ["review", "cancel_review", "correction_review"].includes(status.posting_status) ? String(status.review_reason || "") : "";
     const title = why ? title0 + " — " + why : title0;
     const mark = tone === "ok" ? ico("check") : tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
-    const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
+    /* posted: just the voucher number (green); the word "Tally" stays for screen readers and the tooltip */
+    const ok = tone === "ok", chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${ok ? "" : mark}<span${ok && !label ? ' class="sr-only"' : ""}>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
     const action = ["manual_pending", "cancel_queued", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
       : "";
@@ -424,7 +425,8 @@ async function vDcol(v) {
     const [tone, title0, label] = kind, number = status.tally_voucher_number, why = tone === "bad" ? String(status.review_reason || "") : "";
     const title = why ? title0 + " — " + why : title0;
     const mark = tone === "wait" ? ico("clock") : tone === "bad" ? ico("info") : ico("check");
-    const chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${mark}<span>C&amp;B${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
+    /* posted: just the voucher number, violet so it is told apart from the green Tally number */
+    const ok = tone === "ok", chip = `<span class="tps ${tone}${ok ? " cb" : ""}" title="${esc(title + (number ? " · " + number : ""))}">${ok ? "" : mark}<span${ok && !label ? ' class="sr-only"' : ""}>C&amp;B${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
     const action = r.status === "cancelled" && ["manual_pending", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-cb-complete="${esc(r.id)}">${bi("Cash & Bank-এ সম্পন্ন", "Mark Cash & Bank action complete")}</button>`
       : "";
