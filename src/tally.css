@@ -158,3 +158,36 @@ html:has(.td-root) { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) { .td-root .as-kpi, .td-root .card, .td-root .td-bar i, .td-root .td-cols i { animation: none !important; } html:has(.td-root) { scroll-behavior: auto; } }
 .td-root td[data-label=""]::before { display: none; }
+/* v6.221 Group Finance (dashboard Command Center): hub card, unit tiles, company detail */
+.grp-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.grp-sum div,.grp-kvs div{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.grp-sum small,.grp-kvs small,.grp-kv small{display:block;color:var(--mut);font-size:var(--fs-sm)}
+.grp-sum b,.grp-kvs b{font-size:var(--fs-lg);font-weight:700}
+.grp-hub{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--pri) 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--pri) 16%,transparent),color-mix(in srgb,var(--pri) 4%,transparent))}
+.grp-hi{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--pri) 22%,transparent);color:var(--pri)}
+.grp-hi svg{width:22px;height:22px}
+.grp-hn{flex:1 1 180px;min-width:0}.grp-hn b{display:block;font-size:var(--fs-lg)}.grp-hn small{color:var(--mut)}
+.grp-kv{min-width:0}.grp-kv b{font-weight:650;white-space:nowrap}
+.grp-link{text-align:center;color:var(--mut);font-size:var(--fs-sm);margin:8px 0}
+.grp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grp-t{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-content:start;text-align:start;font:inherit;color:inherit;cursor:pointer;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);min-width:0;transition:border-color .15s}
+.grp-t:hover,.grp-hub:hover{border-color:var(--pri)}
+.grp-t:focus-visible,.grp-hub:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.grp-tn{grid-column:1/-1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp-tc{grid-column:1/-1;color:var(--mut);font-size:var(--fs-sm);margin-top:-4px}
+.grp-t.off{cursor:default;border-style:dashed;opacity:.85}
+.grp-pend{grid-column:1/-1;color:var(--am);font-size:var(--fs-sm);font-weight:600}
+.grp-f{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--mut);font-size:var(--fs-sm)}
+.grp-f i{width:8px;height:8px;border-radius:50%;background:var(--gr);flex:none}
+.grp-f.warn i{background:var(--am)}.grp-f.bad i{background:var(--rd)}.grp-f.bad{color:var(--rd)}
+.grp-note{margin:12px 0 0}
+.grp-kvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.grp-bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding-bottom:18px;position:relative}
+.grp-bc{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;position:relative;min-width:0}
+.grp-bc i{width:40%;max-width:14px;border-radius:3px 3px 0 0}.grp-bc i.s{background:var(--pri)}.grp-bc i.e{background:var(--am)}
+.grp-bc small{position:absolute;bottom:-18px;font-size:var(--fs-2xs);color:var(--mut)}
+.grp-h{margin:14px 0 6px;font-size:var(--fs-md)}
+@media (max-width:900px){.grp-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.grp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.grp-t{grid-template-columns:1fr}}
+
+#d-grp > .ch{flex-wrap:wrap;row-gap:8px}#d-grp-s{white-space:nowrap}

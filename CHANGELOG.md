@@ -3,6 +3,32 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.221
+
+**Dashboard: Group Finance, one card per group company (Milestone 2, Command Center phase CC-2)**
+
+- New **Group Finance** section on the Dashboard for Admin and Boss (jump bar: "Group"): group totals (sales, purchase, expense), the NABIAD CASH & BANK hub card (cash and bank in/out), then one tile per company in the owner's Company Master order with its category, sales, expense and last Tally entry (dot: last sync under 26 h green, under 3 days amber, older red). BHULTA GAUSIA FACTORY shows "Bridge pending" until it is added to the Bridge. Period: this month, last month or this year.
+- A tile opens the company detail: sales, purchase, expense, sales − purchase − expense, cash and bank in/out, monthly sales vs expense bars and the biggest expense heads.
+- New SQL `database/migrations/schema_group_bi.sql` (not applied; owner runs it): a monthly per-ledger summary of the Tally mirror (`tally_ledger_month`, no API access), rebuilt only when Tally data changed (same change signature as the Tally summary refresh), and `group_bi(from, to)` for Admin and Boss. Expense = Direct + Indirect Expenses (owner's choice); ledgers under a company's own expense sub-groups are counted by group name and marked approximate (*) until the Bridge sends the group tree. Checked against one company's Tally P&L: sales, purchase and indirect expenses match exactly.
+- Until the SQL is applied the section says "not set up yet". No change to any existing calculation, permission or financial table. DB checks: `tests/db/group-bi-test.sql` (18 checks).
+
+## v6.220
+
+**Dashboard: Action Center and System Health (Milestone 2, Command Center phase CC-1)**
+
+- "Needs attention" is now the **Action Center** and sits right under the KPI row, in its own section (`#d-sec-ac`). The jump bar lists it second.
+- Boss (read-only role) sees the Action Center items as plain rows, with no links or buttons, as decided by the owner.
+- Admin gets a **System Health** card next to it: last backup age, and one row per Tally company with a status dot from the age of its last good sync (green under 26 h, amber under 3 days, red older or when the last run failed). It reads the existing admin-only `tally_sync_health` RPC (cached), so no new SQL. "Details" opens the Tally Dashboard.
+- No change to any calculation, total, permission or data.
+
+## v6.219
+
+**Dashboard: one card header style, clearer empty states (Milestone 2, phase 2 start)**
+
+- Six dashboard cards (bank balance trend, cash receipts vs payments, balance by bank, cheque pipeline, distribution collection, needs attention) had an inline `padding:0 0 10px` header, so the tinted header band sat tight against its text and looked cut off next to the full-width headers of the other cards. They now use `.ch.ch-in`, which runs edge to edge like the flush cards (owner's marked screenshot).
+- Empty states (`.empty`) show an inbox icon instead of a blank tile; on the dashboard they take less height.
+- No change to any calculation, total, permission or data.
+
 ## v6.218
 
 **One button look on every page (Milestone 2, U3b)**
