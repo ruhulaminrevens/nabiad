@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.220
+
+**Dashboard: Action Center and System Health (Milestone 2, Command Center phase CC-1)**
+
+- "Needs attention" is now the **Action Center** and sits right under the KPI row, in its own section (`#d-sec-ac`). The jump bar lists it second.
+- Boss (read-only role) sees the Action Center items as plain rows, with no links or buttons, as decided by the owner.
+- Admin gets a **System Health** card next to it: last backup age, and one row per Tally company with a status dot from the age of its last good sync (green under 26 h, amber under 3 days, red older or when the last run failed). It reads the existing admin-only `tally_sync_health` RPC (cached), so no new SQL. "Details" opens the Tally Dashboard.
+- No change to any calculation, total, permission or data.
+
 ## v6.219
 
 **Dashboard: one card header style, clearer empty states (Milestone 2, phase 2 start)**

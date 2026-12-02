@@ -1146,6 +1146,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.220", d: "2026-12-02", items: [
+    ["ড্যাশবোর্ড এখন Finance Command Center-এর দিকে: উপরে 'Action Center' (যা বাকি আছে) আর Admin-এর জন্য 'System Health' (শেষ ব্যাকআপ, প্রতিটি Tally company শেষ কবে sync হয়েছে, সবুজ/হলুদ/লাল)।", "Dashboard moves toward the Finance Command Center: an Action Center (what is pending) at the top and, for Admin, System Health (last backup and how fresh each Tally company's sync is, green/amber/red)."],
+    ["Boss Action Center-এ শুধু তালিকা দেখবেন, কোনো বোতাম নেই।", "Boss sees the Action Center as a list only, without buttons."]
+  ] },
   { v: "6.219", d: "2026-12-02", items: [
     ["ড্যাশবোর্ড: সব কার্ডের শিরোনাম এখন একই রকম, কার্ডের এক পাশ থেকে আরেক পাশ পর্যন্ত (আগে কিছু কার্ডে শিরোনামের রঙিন অংশ লেখার সাথে চেপে থাকত)", "Dashboard: every card header now looks the same and runs edge to edge (some headers were a tinted band squeezed against the text)"],
     ["খালি কার্ডে এখন ফাঁকা বাক্সের বদলে একটা ছোট icon, আর ড্যাশবোর্ডে খালি কার্ড কম জায়গা নেয়", "Empty cards show a small icon instead of a blank box, and take less space on the dashboard"]] },
@@ -4476,15 +4480,16 @@ async function vDash(v) {
     : `<div class="empty" style="padding:22px 0">এই মাসে এখনো কোনো চেক নেই${boss ? "" : `<div style="margin-top:10px"><a class="btn sm pri" href="#/entry">${ico("plus")} চেক পোস্টিং</a></div>`}</div>`;
   /* attention panel */
   const att = [
-    ...due.slice(0, 3).map(r => `<a class="att rd" href="#/rem"><span class="ai">⏰</span><span><b>${esc(r.title)}</b><small>${relTime(remDue(r))}</small></span><u>দেখুন</u></a>`),
-    ...sys.map(a => `<a class="att ${a.k}" ${a.go ? `href="${a.go}"` : ""}><span class="ai">${ico(a.ic)}</span><span><b>${esc(a.t)}</b></span>${a.go ? "<u>খুলুন →</u>" : ""}</a>`)];
+    /* v6.220 (Command Center): Boss sees the Action Center as a list only, without links or buttons (owner's decision) */
+    ...due.slice(0, 3).map(r => boss ? `<div class="att rd"><span class="ai">⏰</span><span><b>${esc(r.title)}</b><small>${relTime(remDue(r))}</small></span></div>` : `<a class="att rd" href="#/rem"><span class="ai">⏰</span><span><b>${esc(r.title)}</b><small>${relTime(remDue(r))}</small></span><u>দেখুন</u></a>`),
+    ...sys.map(a => boss || !a.go ? `<div class="att ${a.k}"><span class="ai">${ico(a.ic)}</span><span><b>${esc(a.t)}</b></span></div>` : `<a class="att ${a.k}" href="${a.go}"><span class="ai">${ico(a.ic)}</span><span><b>${esc(a.t)}</b></span><u>খুলুন →</u></a>`)];
   v.innerHTML = `<div class="hero dash-hero magic-dot-pattern"><div class="hh"><h1>${greet()}, ${esc(S.me.name)} 👋</h1><p>${new Date().toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${workday ? "" : " · শুক্রবার (সাপ্তাহিক বন্ধ)"}</p>
         <div class="dprog">${ring}<div><b>${tdone === tasks.length ? "আজকের সব কাজ সম্পন্ন 🎉" : `আজকের কাজ ${tdone}/${tasks.length} সম্পন্ন`}</b><small>${tdone === tasks.length ? "দারুণ! সব কিছু আপ-টু-ডেট আছে" : `<span>বাকি:</span> ` + left.map(x => `<span>${x}</span>`).join(" · ")}</small><small id="d-streak"></small></div></div></div>
        <div class="qacts">${acts.map(([k, ic, l, c]) => `<a class="qa magic-card ${c}" href="#/${k}"><span class="qi">${ico(ic)}</span><span>${l}</span></a>`).join("")}</div></div>
      <div class="ststrip">${boss ? "" : st(bankDone, "ব্যাংক ক্লোজিং", "#/closing", bankDone ? "আজ সেভ হয়েছে" : S.lastBal ? "<span>শেষ:</span> " + dmy(S.lastBal) : "এখনো নেই")}${boss ? "" : st(cashDone, "ক্যাশ খাতা", "#/cash", cashDone ? "আজ সেভ হয়েছে" : (S.lastBook || S.lastCash) ? "<span>শেষ:</span> " + dmy([S.lastBook, S.lastCash].filter(Boolean).sort().pop()) : "এখনো নেই")}
        ${st(!due.length, "রিমাইন্ডার", "#/rem", due.length ? `${due.length}টি সময় হয়েছে` : `${upcoming.length}টি আসছে`)}${st(!old.length, "Pending চেক", "#/status", `${pend.length}টি · পুরনো ${old.length}`)}${admin ? `<span id="d-bk" class="stchip"><i>…</i><span><b>Backup</b><small>দেখা হচ্ছে…</small></span></span>` : ""}</div>
      ${att.length ? `<a class="dg-alert" href="#d-att" data-jump="d-att"><span class="dg-ai">${ico("flag")}</span><span><b>${bi(`${att.length}টি বিষয়ে মনোযোগ দরকার`, `${att.length} ${att.length > 1 ? "items need" : "item needs"} attention`)}</b><small>${esc((due[0]?.title) || sys[0]?.t || "")}</small></span><u>${bi("দেখুন", "View")} ↓</u></a>` : ""}
-     <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", bi("সারসংক্ষেপ", "Overview")], ["d-sec-tr", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-sec-col", bi("কালেকশন", "Collection")], ["d-att", bi("মনোযোগ", "Attention"), att.length], ["d-sec-ls", bi("সর্বশেষ", "Latest")]].map(([id, l, n]) => `<button type="button" data-jump="${id}">${l}${n ? ` <b>${n}</b>` : ""}</button>`).join("")}<button type="button" class="dg-find" id="dg-find" title="Ctrl K">${ico("search")}<span>${bi("খুঁজুন / যান…", "Search / jump…")}</span></button></nav>
+     <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", bi("সারসংক্ষেপ", "Overview")], ["d-att", "Action Center", att.length], ["d-sec-tr", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-sec-col", bi("কালেকশন", "Collection")], ["d-sec-ls", bi("সর্বশেষ", "Latest")]].map(([id, l, n]) => `<button type="button" data-jump="${id}">${l}${n ? ` <b>${n}</b>` : ""}</button>`).join("")}<button type="button" class="dg-find" id="dg-find" title="Ctrl K">${ico("search")}<span>${bi("খুঁজুন / যান…", "Search / jump…")}</span></button></nav>
      <div class="grid g4" id="d-kpi">
        <a class="kpi card magic-card k-vi" href="#/crep"><div class="l">ব্যাংক ব্যালেন্স<span class="ki">${ico("bank")}</span></div><div class="v num" id="d-bt">—</div><div class="s" id="d-bs">লোড হচ্ছে…</div><div id="d-sp1" class="kspw"></div></a>
        <a class="kpi card magic-card k-gr" href="#/reports"><div class="l">ব্যবহারযোগ্য (Usable)<span class="ki">${ico("coins")}</span></div><div class="v num" id="d-bu">—</div><div class="s" id="d-bb"></div><div id="d-sp2" class="kspw"></div></a>
@@ -4497,6 +4502,10 @@ async function vDash(v) {
        <a class="dg-t t-pd" href="#/status"><span class="dg-i">${ico("flag")}</span><span class="dg-b"><small>${bi("Pending চেক (মোট)", "Pending cheques (total)")}</small><b class="num">৳ ${money0(sumAmt(pend))}</b><i>${pend.length}${bi("টি", " cheques")} · ${bi("পুরনো", "old")} ${old.length}</i></span></a>
        <a class="dg-t t-rm" href="#/rem"><span class="dg-i">${ico("bell")}</span><span class="dg-b"><small>${bi("রিমাইন্ডার", "Reminders")}</small><b class="num">${due.length}</b><i>${due.length ? bi("সময় হয়েছে", "due now") : bi("কোনোটির সময় হয়নি", "none due")} · ${upcoming.length} ${bi("আসছে", "upcoming")}</i></span></a>
      </div>
+     <div class="grid ${admin ? "g2" : ""} dgap" id="d-sec-ac">
+       <div class="card" id="d-att"><div class="ch ch-in"><h3>Action Center</h3><span class="mut sm">${bi("যা বাকি", "What is pending")}</span><span class="tag ${att.length ? "t-due" : ""}">${att.length}</span></div>${att.length ? `<div class="attl">${att.join("")}</div>` : `<div class="allgood"><span>✨</span><b>সব ঠিক আছে!</b><small>কোনো জরুরি কাজ বা সতর্কতা নেই — দারুণ চলছে।</small></div>`}</div>
+       ${admin ? `<div class="card" id="d-sys"><div class="ch ch-in"><h3>System Health</h3><span class="mut sm">${bi("ব্যাকআপ · Tally Bridge", "Backup · Tally Bridge")}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/tallydash">${bi("বিস্তারিত →", "Details →")}</a></div><div id="d-sys-b"><div class="skel" style="height:96px"></div></div></div>` : ""}
+     </div>
      <div class="grid g2 dgap" id="d-sec-tr">
        <div class="card"><div class="ch ch-in"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>
          <div id="d-tr"><div class="skel" style="height:110px"></div></div><div class="mut sm" id="d-tr-s"></div><div class="lgd"><span><i style="background:#6366f1"></i>Total</span><span><i style="background:#10b981"></i>Usable</span><span class="mut" style="margin-left:auto">আঙুল/মাউস দিয়ে দেখুন</span><a class="sm" href="#/reports">রিপোর্ট →</a></div></div>
@@ -4506,9 +4515,8 @@ async function vDash(v) {
        <div class="card"><div class="ch ch-in"><h3>ব্যাংক-ওয়াইজ ব্যালেন্স</h3><span class="mut sm" id="d-bk-d"></span><div class="sp" style="flex:1"></div><a class="sm" href="#/crep">বিস্তারিত →</a></div><div id="d-banks"><div class="skel" style="height:150px"></div></div></div>
        <div class="card"><div class="ch ch-in"><h3>চেক পাইপলাইন · এই মাস</h3><span class="tag">${monAll.length}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/cheques">সব →</a></div>${pipeline}</div>
      </div>
-     <div class="grid g2 dgap" id="d-sec-col">
+     <div class="grid dgap" id="d-sec-col">
        <div class="card"><div class="ch ch-in"><h3>ডিস্ট্রিবিউশন কালেকশন</h3><span class="mut sm">৭ দিন</span><div class="sp" style="flex:1"></div><a class="sm" href="#/dsum">সামারি →</a></div><div id="d-col"><div class="skel" style="height:110px"></div></div></div>
-       <div class="card" id="d-att"><div class="ch ch-in"><h3>মনোযোগ দরকার</h3><span class="tag ${att.length ? "t-due" : ""}">${att.length}</span></div>${att.length ? `<div class="attl">${att.join("")}</div>` : `<div class="allgood"><span>✨</span><b>সব ঠিক আছে!</b><small>কোনো জরুরি কাজ বা সতর্কতা নেই — দারুণ চলছে।</small></div>`}</div>
      </div>
      <div class="grid g3 dgap" id="d-sec-ls">
        <div class="card flush"><div class="ch"><h3>সর্বশেষ চেক এন্ট্রি</h3><div class="sp" style="flex:1"></div><a class="sm" href="#/cheques">সব →</a></div>${(() => { const r = [...S.cheques].sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 6); return r.length ? `<div class="mini">${r.map(c => `<div class="mi" data-id="${c.id}"><div><b>${esc(c.code)} · ${c.no}</b>${chqIcons(c)}<div class="mut sm">${dmy(c.date)} · ${esc(c.purpose.split(" (")[0])}</div></div><div class="r"><b class="num">৳ ${money0(c.amount)}</b><div>${stTag(c.status)}</div></div></div>`).join("")}</div>` : `<div class="empty">এখনো কোনো চেক এন্ট্রি হয়নি${boss ? "" : `<div style="margin-top:10px"><a class="btn sm pri" href="#/entry">${ico("plus")} প্রথম চেক এন্ট্রি</a></div>`}</div>`; })()}</div>
@@ -4519,7 +4527,7 @@ async function vDash(v) {
   { const rm = matchMedia("(prefers-reduced-motion: reduce)").matches, jb = $("#dg-jump", v);
     v.addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (!b) return; e.preventDefault(); const el = $("#" + b.dataset.jump, v); if (!el) return; el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); el.classList.remove("dg-flash"); void el.offsetWidth; el.classList.add("dg-flash"); });
     $("#dg-find", v).onclick = () => palette();
-    if ("IntersectionObserver" in window && jb) { const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-att", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) io.observe(el); }); } }
+    if ("IntersectionObserver" in window && jb) { const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-att", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) io.observe(el); }); } }
   (async () => {
     try {
       const rows = (await API.dcolRange(t, t)).filter(r => r.status !== "cancelled"); if (!$("#dg-col", v)) return;
@@ -4581,6 +4589,21 @@ async function vDash(v) {
       el.innerHTML = rows.length ? `<div class="colk"><div><small>আজ</small><b class="num">৳ ${money0(sm(td, () => true))}</b><em>${td.length}টি এন্ট্রি</em></div><div><small>৭ দিনে মোট</small><b class="num">৳ ${money0(tot7)}</b><em>${rows.length}টি এন্ট্রি</em></div><div><small>Approved</small><b class="num gr">৳ ${money0(ok7)}</b><em>${rows.filter(r => r.status === "approved").length}টি এন্ট্রি</em></div><div><small>Pending</small><b class="num am">৳ ${money0(pe7)}</b><em>${rows.filter(r => r.status === "pending").length}টি এন্ট্রি</em></div></div>${bars2(per, 64, ["Approved", "Pending"], 7)}<div class="bticks">${days.map(d => `<span>${d.slice(8)}</span>`).join("")}</div><div class="lgd"><span><i style="background:#10b981"></i>Approved</span><span><i style="background:#ef4444"></i>Pending</span></div>`
         : `<div class="empty" style="padding:18px 0">গত ৭ দিনে কোনো কালেকশন এন্ট্রি নেই${boss ? "" : `<div style="margin-top:10px"><a class="btn sm" href="#/dcol">${ico("plus")} কালেকশন এন্ট্রি</a></div>`}</div>`;
     } catch (e) { if (el) el.innerHTML = `<div class="mut sm" style="padding:14px 0">${isNetErr(e) ? "ইন্টারনেট নেই" : "কালেকশন ডাটা পাওয়া যায়নি"}</div>`; }
+  })();
+  /* v6.220 System Health (admin): last backup and, per Tally company, how old its last good sync is (green < 26 h, amber < 3 days, red older or failed) */
+  if (admin) (async () => {
+    const el = $("#d-sys-b", v); if (!el) return;
+    let b = null, h = null;
+    try { b = (await API.backups())[0] || null; } catch { }
+    try { const r = DEMO ? { data: tdDemoHealth() } : await tdRpc("tally_sync_health", { p_days: 7 }); h = r && !r.error ? r.data : null; } catch { }
+    if (!el.isConnected) return;
+    const hrs = at => at ? (Date.now() - new Date(at)) / 36e5 : Infinity, lvl = (x, fail) => fail || x >= 72 ? "bad" : x >= 26 ? "warn" : "ok";
+    const row = (k, name, sub, tip) => `<div class="sysh-r ${k}"${tip ? ` title="${esc(tip)}"` : ""}><i aria-hidden="true"></i><b>${esc(name)}</b><span>${sub}</span></div>`;
+    const cos = (h?.companies || []).map(c => ({ n: c.company, x: hrs(c.last_ok_at), fail: c.last_run_ok === false, at: c.last_ok_at, err: c.last_error })).sort((a, z) => z.x - a.x);
+    const okN = cos.filter(c => lvl(c.x, c.fail) === "ok").length, bx = hrs(b?.at);
+    el.innerHTML = `<div class="sysh">${row(lvl(bx), "Backup", b ? relTime(b.at) : bi("এখনো হয়নি", "None yet"))}
+      <div class="sysh-h"><b>Tally Bridge</b><span class="mut sm">${h ? bi(`${okN}/${cos.length} company আপ-টু-ডেট`, `${okN}/${cos.length} companies up to date`) : bi("তথ্য পাওয়া যায়নি", "Not available")}</span></div>
+      ${cos.map(c => row(lvl(c.x, c.fail), c.n, c.fail ? bi("শেষ sync ব্যর্থ", "Last sync failed") : c.at ? relTime(c.at) : bi("কখনো না", "Never"), c.fail ? c.err : "")).join("")}</div>`;
   })();
   if (admin) (async () => { const el = $("#d-bk", v); try { const b = (await API.backups())[0]; if (!el) return; const ok = b && Date.now() - new Date(b.at) < 36 * 36e5; el.className = "stchip " + (ok ? "ok" : "no"); el.innerHTML = `<i>${ok ? "✓" : "!"}</i><span><b>Backup</b><small>${b ? relTime(b.at) : "এখনো হয়নি"}</small></span>`; el.onclick = () => location.hash = "#/admin?tab=backup"; } catch { if (el) { el.className = "stchip no"; el.innerHTML = `<i>!</i><span><b>Backup</b><small>সেটআপ বাকি</small></span>`; } } })();
 }
