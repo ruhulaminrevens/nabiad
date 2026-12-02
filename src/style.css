@@ -3558,3 +3558,4 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 
 
 @media (max-width:900px){.top.dc-ph .acts{flex-wrap:nowrap} .top.dc-ph .acts .btn{flex:1 1 0;min-width:0;padding-inline:6px;gap:5px;white-space:nowrap} .top.dc-ph .acts:has(>:nth-child(4)){flex-wrap:wrap} .top.dc-ph .acts:has(>:nth-child(4)) .btn{flex:1 1 calc(50% - 4px)}}
+@media (max-width:420px){.top.dc-ph .acts .btn svg{display:none}}
