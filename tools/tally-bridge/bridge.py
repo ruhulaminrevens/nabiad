@@ -2,7 +2,8 @@
 """Nabiad Bridge: read-only copy of TallyPrime data into Supabase (Phase 1).
 
 Safety rules built in (Tally crashed once on a custom TDL query, 24-11-2026):
-  * Only Tally's own standard reports ("List of Accounts", "Day Book"). No custom TDL, no import/write requests.
+  * Only Tally's own standard reports ("List of Accounts" for ledgers and groups, "Day Book", and "Stock Summary" when
+    stock_snapshot is on). No custom TDL, no import/write requests.
   * One request at a time, a pause between requests, date ranges in small chunks.
   * First connection error stops the whole run: a crashed Tally is never hammered.
   * Only companies listed in the config are touched.
@@ -12,7 +13,7 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.3.2"
+VERSION = "0.4.0"
 
 
 class DataMismatch(Exception):
@@ -86,13 +87,48 @@ def child_text(el, name):
     return ""
 
 
+def has_child(el, name):
+    return any(local(c.tag) == name for c in el)
+
+
 def parse_ledgers(text, company):
-    out, seen = [], set()
+    """Ledger masters. The master's OPENINGBALANCE (negative = debit, as in vouchers) is kept as `opening` when Tally
+    sends it; the key is then present on every row (None where a ledger has none), so one upload has one shape."""
+    out, seen, any_open = [], set(), False
     for el in parse_root(text).iter():
         if local(el.tag) == "LEDGER" and el.get("NAME") and el.get("NAME") not in seen:
             seen.add(el.get("NAME"))
-            out.append({"company": company, "name": el.get("NAME"), "parent": child_text(el, "PARENT") or None})
+            row = {"company": company, "name": el.get("NAME"), "parent": child_text(el, "PARENT") or None}
+            if has_child(el, "OPENINGBALANCE"):
+                any_open = True
+                t = child_text(el, "OPENINGBALANCE")
+                row["opening"] = num(t) if t else 0.0
+            out.append(row)
+    if any_open:
+        for r in out:
+            r.setdefault("opening", None)
     return out
+
+
+def parse_groups(text, company):
+    """Group masters (the Tally group tree). Primary groups come with an empty parent or "Primary" (Tally writes
+    "&#4; Primary"; the control character is dropped by clean_xml); both are stored as no parent."""
+    out, seen = [], set()
+    for el in parse_root(text).iter():
+        if local(el.tag) == "GROUP" and el.get("NAME") and el.get("NAME") not in seen:
+            seen.add(el.get("NAME"))
+            parent = child_text(el, "PARENT")
+            out.append({"company": company, "name": el.get("NAME"), "parent": None if parent in ("", "Primary") else parent})
+    return out
+
+
+def parse_stock_total(text):
+    """Closing value from Tally's standard Stock Summary report: the sum of the top-level closing amounts (DSPCLAMTA).
+    Tally shows stock as a debit (negative); the stored value is positive. None when the report has no amounts."""
+    vals = [num(el.text) for el in parse_root(text).iter() if local(el.tag) == "DSPCLAMTA" and (el.text or "").strip()]
+    if not vals:
+        return None
+    return round(abs(sum(vals)), 2)
 
 
 def num(s):
@@ -233,6 +269,70 @@ def fetch_ledgers(cfg, company, log, raw_dir=None):
     if raw_dir:
         save_raw(raw_dir, company, "ledgers", text)
     return parse_ledgers(text, company)
+
+
+def fetch_groups(cfg, company, log, raw_dir=None):
+    log(f"{company}: groups")
+    time.sleep(cfg.get("pause_seconds", 2))
+    text = tally_post(cfg["tally_url"], request_xml("List of Accounts", company, {"ACCOUNTTYPE": "Groups"}))
+    if raw_dir:
+        save_raw(raw_dir, company, "groups", text)
+    try:
+        return parse_groups(text, company)
+    except ET.ParseError as e:  # an odd answer must not stop the voucher sync
+        log(f"note: {company}: group list not readable ({e}); skipped")
+        return []
+
+
+def month_ends(start, today, recent, backfill, done):
+    """Completed month ends to read stock for: always the latest `recent` ones (back-dated entries change them),
+    plus up to `backfill` older ones not read yet, newest first, back to `start`."""
+    ends, d = [], today.replace(day=1) - dt.timedelta(days=1)
+    while d >= start:
+        ends.append(d)
+        d = d.replace(day=1) - dt.timedelta(days=1)
+    pick = ends[:recent]
+    pick += [e for e in ends[recent:] if str(e) not in done][:backfill]
+    return pick
+
+
+def fetch_stock(cfg, company, day, log, raw_dir=None):
+    """Closing stock at `day` from the standard Stock Summary report (same date handling as the Day Book)."""
+    time.sleep(cfg.get("pause_seconds", 2))
+    label = day.strftime("%d-%b-%Y")
+    start = dt.date.fromisoformat(company_cfg(cfg, company)["start_date"]).strftime("%d-%b-%Y")
+    text = tally_post(cfg["tally_url"], request_xml("Stock Summary", company, {"SVCURRENTDATE": label, "SVFROMDATE": start, "SVTODATE": label}))
+    if raw_dir:
+        save_raw(raw_dir, company, f"stock_{ymd(day)}", text)
+    try:
+        v = parse_stock_total(text)
+    except ET.ParseError as e:
+        log(f"note: {company}: stock summary not readable ({e}); skipped")
+        return None
+    log(f"{company}: stock {day} -> {v}")
+    return v
+
+
+def sb_upsert_soft(cfg, hdr, table, rows, conflict, log):
+    """Upload to a table that the owner's SQL (schema_group_pl.sql) adds. If the table or column is not there yet,
+    log it and carry on: the voucher sync must never fail because of these extras."""
+    try:
+        sb_upsert(cfg, hdr, table, rows, conflict)
+        return True
+    except urllib.error.HTTPError as e:
+        if e.code in (400, 404):
+            log(f"note: {table} not uploaded ({e.code}); run schema_group_pl.sql in Supabase to enable it")
+            return False
+        raise
+
+
+def upload_ledgers(cfg, hdr, rows, log):
+    """Ledgers with `opening` when the column exists; without it (older database) the plain rows still go up."""
+    if rows and "opening" in rows[0]:
+        if sb_upsert_soft(cfg, hdr, "tally_ledgers", rows, "company,name", log):
+            return
+        rows = [{k: v for k, v in r.items() if k != "opening"} for r in rows]
+    sb_upsert(cfg, hdr, "tally_ledgers", rows, "company,name")
 
 
 def save_raw(raw_dir, company, label, text):
@@ -408,16 +508,19 @@ def main(argv=None):
         total_days = sum(len(x) for x in segments)
         log(f"{company}: {total_days} days to read ({'explicit period' if explicit else 'recent window + history slice'})")
         started = dt.datetime.now(dt.timezone.utc).isoformat()
-        ledgers, all_vouchers, n_v, n_del, done_days = [], [], 0, 0, 0
-        guard_done, pending_ledgers = False, None
+        ledgers, groups, stock, all_vouchers, n_v, n_del, done_days = [], [], [], [], 0, 0, 0
+        guard_done, pending_ledgers, pending_groups = False, None, None
         try:
             stale = not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
             if not a.skip_ledgers and (explicit or stale):
                 ledgers = fetch_ledgers(cfg, company, log, raw_dir)
+                groups = fetch_groups(cfg, company, log, raw_dir)
                 if a.upload and company in USE_SELECTED_COMPANY:
-                    pending_ledgers = ledgers  # uploaded only after the first vouchers pass the company guard
+                    pending_ledgers, pending_groups = ledgers, groups  # uploaded only after the first vouchers pass the company guard
                 elif a.upload:
-                    sb_upsert(cfg, hdr, "tally_ledgers", ledgers, "company,name")
+                    upload_ledgers(cfg, hdr, ledgers, log)
+                    if groups:
+                        sb_upsert_soft(cfg, hdr, "tally_groups", groups, "company,name", log)
                     st["ledgers_at"] = str(today)
                     save_state(a.state, state)
             for si, seg in enumerate(segments):
@@ -436,9 +539,11 @@ def main(argv=None):
                             if len(rows) >= 3:
                                 guard_done = True
                         if pending_ledgers is not None and (guard_done or company not in USE_SELECTED_COMPANY):
-                            sb_upsert(cfg, hdr, "tally_ledgers", pending_ledgers, "company,name")
+                            upload_ledgers(cfg, hdr, pending_ledgers, log)
+                            if pending_groups:
+                                sb_upsert_soft(cfg, hdr, "tally_groups", pending_groups, "company,name", log)
                             st["ledgers_at"] = str(today)
-                            pending_ledgers = None
+                            pending_ledgers = pending_groups = None
                         now = dt.datetime.now(dt.timezone.utc).isoformat()
                         for v in rows:
                             v["synced_at"] = now
@@ -452,6 +557,18 @@ def main(argv=None):
                     if deadline and time.time() > deadline and not (si == len(segments) - 1 and i + bsize >= len(seg)):
                         log(f"{company}: time budget reached, stopping cleanly (progress saved)")
                         raise StopIteration
+            # Month-end closing stock for the Profit & Loss page. Off unless the config sets "stock_snapshot": true,
+            # until one company's figures are checked against Tally's own P&L. Selected-company reads need the guard first.
+            if cfg.get("stock_snapshot") and not a.skip_ledgers and (company not in USE_SELECTED_COMPANY or guard_done or not a.upload):
+                done = set(st.get("stock_done", []))
+                for day in month_ends(dt.date.fromisoformat(company_cfg(cfg, company)["start_date"]), today,
+                                      int(cfg.get("stock_recent_months", 2)), int(cfg.get("stock_backfill_months", 6)), done):
+                    v = fetch_stock(cfg, company, day, log, raw_dir)
+                    if v is not None:
+                        stock.append({"company": company, "as_of": str(day), "value": v})
+                if a.upload and stock and sb_upsert_soft(cfg, hdr, "tally_stock", stock, "company,as_of", log):
+                    st["stock_done"] = sorted(done | {r["as_of"] for r in stock})
+                    save_state(a.state, state)
         except StopIteration:
             pass
         except TallyDown as e:
@@ -464,7 +581,7 @@ def main(argv=None):
             if hdr:
                 sb_log_run(cfg, hdr, {"company": company, "kind": "daybook", "started_at": started, "ok": False, "error": str(e)[:500], "bridge_version": VERSION})
             return 3
-        log(f"{company}: {done_days} days read, {n_v} vouchers, {len(ledgers)} ledgers, {n_del} marked deleted")
+        log(f"{company}: {done_days} days read, {n_v} vouchers, {len(ledgers)} ledgers, {len(groups)} groups, {len(stock)} stock months, {n_del} marked deleted")
         if a.upload:
             days_flat = [d for seg in segments for d in seg]
             sb_log_run(cfg, hdr, {"company": company, "kind": "daybook", "from_date": str(min(days_flat)), "to_date": str(max(days_flat)),
@@ -475,7 +592,7 @@ def main(argv=None):
             safe = re.sub(r"[^A-Za-z0-9]+", "_", company).strip("_")
             days_flat = [d for seg in segments for d in seg]
             with open(os.path.join(a.out, safe + ".json"), "w", encoding="utf-8") as f:
-                json.dump({"company": company, "from": str(min(days_flat)), "to": str(max(days_flat)), "ledgers": ledgers,
+                json.dump({"company": company, "from": str(min(days_flat)), "to": str(max(days_flat)), "ledgers": ledgers, "groups": groups, "stock": stock,
                            "vouchers": list({v["guid"]: v for v in all_vouchers}.values())}, f, ensure_ascii=False, indent=1)
             log(f"dry run: wrote {os.path.join(a.out, safe + '.json')} (nothing uploaded)")
     return 0
