@@ -1146,6 +1146,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.222", d: "2026-12-02", items: [
+    ["গ্রুপ ফাইন্যান্স আরো পরিষ্কার: যোগফল এখন 'Combined' (company-গুলোর যোগ, ভেতরের লেনদেন বাদ দেওয়া হয়নি); তথ্য না থাকলে '—' দেখায়, ০ নয়।", "Group Finance is clearer: totals are labelled 'Combined' (sum of companies, internal trades not removed); missing data shows '—', never 0."],
+    ["প্রতিটি card-এ শেষ এন্ট্রির তারিখ আর শেষ সফল sync আলাদা দেখায়; cash/bank এখন 'মুভমেন্ট' হিসেবে লেখা।", "Each card shows the last entry date and the last successful sync separately; cash/bank are labelled as movement."]
+  ] },
   { v: "6.221", d: "2026-12-02", items: [
     ["Dashboard-এ নতুন 'গ্রুপ ফাইন্যান্স' (Admin ও Boss): উপরে NABIAD CASH & BANK, নিচে প্রতিটি company-র card: বিক্রি, খরচ, শেষ এন্ট্রি। Card-এ চাপলে মাসভিত্তিক বিক্রি/খরচ আর বড় খরচের খাত দেখাবে। এই মাস / গত মাস / এই বছর বেছে নেওয়া যায়।", "New Group Finance on the Dashboard (Admin and Boss): NABIAD CASH & BANK on top and a card per company with sales, expense and last entry. Tap a card for monthly sales/expense and the biggest expense heads. Choose this month, last month or this year."],
     ["তথ্য Tally mirror থেকে; চালু করতে একটি read-only SQL লাগবে।", "Data comes from the Tally mirror; one read-only SQL file turns it on."]
