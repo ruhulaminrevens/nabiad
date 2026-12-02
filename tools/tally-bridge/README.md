@@ -88,7 +88,7 @@ only after its Distribution Journal is verified; an older collection uses its ow
 
 Before the first send, the Bridge looks in that day's Cash & Bank Day Book for a hand entry of the same
 collection (Journal, Cr Nabiad Distribution Ltd. with the same amount, Dr the same bank ledger, a bank charge
-line allowed). An unclaimed one is linked instead of posting. A hand entry with the same date and amount on
+line allowed). An unclaimed one is linked instead of posting; all exact hand entries of a batch are linked first. A hand entry with the same date and amount on
 another bank ledger stops the collection for the Admin. Posted vouchers follow edits and cancels; linked hand
 entries are never changed by the Bridge (the app asks for the manual step).
 
