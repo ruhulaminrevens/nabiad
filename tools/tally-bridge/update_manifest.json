@@ -3,15 +3,15 @@
   "bridge.py": "259c13f83343a739d3aa9914e06c6a3299e754d28dc4d569ab69e1002b4be0c6",
   "cashbank_journal.py": "2bbdbcff9402217447aa6556a2a8abc51b3e7e0fecfbca23b494de2ad0e07377",
   "collection_journal.py": "420406b51112e6b74ab335ec8391e4dd8ffb5efccd5fb3a7edec6f7f29325c6f",
-  "nabiad_bridge_app.pyw": "7ea02af8212585162cc95dab9ac95d2ff1aaf0aaab54d230474635db2e4ab471",
+  "nabiad_bridge_app.pyw": "144da79b0c558560bdf6483e338baa964fc33ee39ce81821b240299645d33f63",
   "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
  },
- "notes_bn": "Owner-এর অনুমোদিত stock test: মাস শেষের closing stock (Tally-র নিজস্ব Stock Summary report, শুধু পড়া হয়) এখন শুধু Lalmatia Depo-র জন্য পড়া হবে, যাতে সব company-তে চালুর আগে Tally-র Profit & Loss-এর সাথে মিলিয়ে দেখা যায়। Config-এ \"stock_snapshot\" true, false বা company-র তালিকা দিলে সেটাই চলবে। বাকি সব আগের মতো।",
- "notes_en": "Owner-approved stock test: month-end closing stock (Tally's standard Stock Summary report, read-only) is now read for Lalmatia Depo only, so it can be checked against Tally's own Profit & Loss before it is turned on for every company. A config \"stock_snapshot\" of true, false or a list of company names overrides this. Everything else is unchanged.",
+ "notes_bn": "Window বন্ধ করলেও আবার খুঁজে পাওয়া যাবে: Desktop আর Start menu-তে একবার 'Tally Bridge' shortcut যোগ হবে (আগে থেকে থাকলে বদলানো হয় না)। এতে 1.7.2-ও আছে: owner-এর অনুমোদিত stock test (শুধু Lalmatia Depo-র মাস শেষের closing stock পড়া)। বাকি সব আগের মতো।",
+ "notes_en": "The window can be found again after it is closed: a 'Tally Bridge' shortcut is added to the Desktop and the Start menu once (an existing one is never changed). Includes 1.7.2: the owner-approved stock test (month-end closing stock read for Lalmatia Depo only). Everything else is unchanged.",
  "released": "2026-12-02",
- "version": "1.7.2"
+ "version": "1.7.3"
 }
