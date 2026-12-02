@@ -1,9 +1,9 @@
 # Task perf-m1-tally-refresh-skip — Skip the Tally summary recompute when the Tally data has not changed
 
-- State: Applied 2026-12-01 13:24 UTC (PR #204 merged as c4604aa); 24-hour acceptance check pending
+- State: Applied 2026-12-01 13:24 UTC (PR #204 merged as c4604aa); 24-hour acceptance read 2026-12-02 14:01 UTC: 3 of 4 met (compute count over target, see below)
 - Owner: Nabiad project owner (Milestone 1, Maximum Performance Engineering, asked 2026-12-01). Implementation: Claude.
 - Repository / target: `ruhulaminrevens/nabiad` / `main`. Baseline `c0c9dcc` (app 6.209, Bridge 1.5.0).
-- Updated UTC: 2026-12-01
+- Updated UTC: 2026-12-02
 - Scope: new migration `database/migrations/schema_tally_snapshot_skip_unchanged.sql` (manifest order 35; 33 and 34 are kept for open PRs #199 and #203), `tests/db/tally-stub.sql`, `tests/db/tally-snapshot-skip-test.sql`, `tests/db/run.sh`. No app or Bridge change, no version bump.
 - Problem (measured on production, read-only, 2026-12-01): cron runs `tally_snapshot_refresh` every 10 minutes (avg 23.1 s, p95 56.7 s, max 85 s) and `tally_recon_refresh` every 30 minutes (avg 19.1 s, max 56.7 s), about 70 minutes of database time a day. `tally_sync_runs` shows the Bridge syncs once a day (around 18:00 UTC), so almost every run recomputes an identical result. pg_stat_statements since 2026-11-14: these two functions are the top two by total time (18,130 s and 5,121 s); the next user-facing query is far behind (337 s).
 - Design: each refresh first reads a change signature (file node + insert/update/delete counters of `tally_vouchers` and `tally_ledgers`). Same signature and last full compute under 6 hours old: only `refreshed_at` moves to now(). Otherwise: the original body runs unchanged and the signature is stored. The signature is read before computing, so a write during a compute causes the next recompute.
@@ -13,3 +13,4 @@
 - Activation (owner's yes): Bridge idle, `select make_backup('manual');`, run the file in the SQL Editor, run the verify queries in its header.
 - Rollback: the ROLLBACK block at the end of the migration file.
 - Production result (2026-12-01): backup #33 at 13:22 UTC, SQL applied 13:24 UTC. cron: snapshot 13:30 full compute 20.7 s, 13:40 skipped 0.085 s, 13:50 skipped 0.044 s; recon 13:35 full 16.3 s. Snapshot refreshed_at keeps moving (no Stale tag).
+- Acceptance read (2026-12-02 14:01 UTC, 24.6 h window, `cron.job_run_details`): snapshot 148 runs (134 skipped, p95 0.100 s; 14 full computes 18.8-25.1 s), recon 49 runs (40 skipped, p95 0.103 s; 9 full computes 8.0-49.9 s), 0 failed, total 533 s (8.9 min, target < 10). Full compute after the nightly sync: yes (18:35 / 18:40 UTC). Full computes per job ≤ 8: not met (14 / 9) because of three extra manual Bridge syncs and the Cash & Bank posting go-live on 2026-12-02, plus several snapshot ticks per sync and the 6-hour limit. Follow-up P1b proposed in PERF_PLAN (settle window); needs the owner's yes before any SQL.
