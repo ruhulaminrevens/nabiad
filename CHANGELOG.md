@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.219
+
+**Dashboard: one card header style, clearer empty states (Milestone 2, phase 2 start)**
+
+- Six dashboard cards (bank balance trend, cash receipts vs payments, balance by bank, cheque pipeline, distribution collection, needs attention) had an inline `padding:0 0 10px` header, so the tinted header band sat tight against its text and looked cut off next to the full-width headers of the other cards. They now use `.ch.ch-in`, which runs edge to edge like the flush cards (owner's marked screenshot).
+- Empty states (`.empty`) show an inbox icon instead of a blank tile; on the dashboard they take less height.
+- No change to any calculation, total, permission or data.
+
 ## v6.218
 
 **One button look on every page (Milestone 2, U3b)**

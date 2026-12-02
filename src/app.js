@@ -1146,6 +1146,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.219", d: "2026-12-02", items: [
+    ["ড্যাশবোর্ড: সব কার্ডের শিরোনাম এখন একই রকম, কার্ডের এক পাশ থেকে আরেক পাশ পর্যন্ত (আগে কিছু কার্ডে শিরোনামের রঙিন অংশ লেখার সাথে চেপে থাকত)", "Dashboard: every card header now looks the same and runs edge to edge (some headers were a tinted band squeezed against the text)"],
+    ["খালি কার্ডে এখন ফাঁকা বাক্সের বদলে একটা ছোট icon, আর ড্যাশবোর্ডে খালি কার্ড কম জায়গা নেয়", "Empty cards show a small icon instead of a blank box, and take less space on the dashboard"]] },
   { v: "6.218", d: "2026-12-02", items: [
     ["সব পাতায় button এখন এক রকম: ছোট, সাধারণ আর বড় এই তিন মাপ, একই কোণার গোলভাব; filter chip আর tab-ও প্রতিটা এক মাপে", "Buttons look the same on every page: three sizes (small, normal, large) with one corner radius; filter chips and tabs each have one size too"]] },
   { v: "6.217", d: "2026-12-02", items: [
@@ -4495,17 +4498,17 @@ async function vDash(v) {
        <a class="dg-t t-rm" href="#/rem"><span class="dg-i">${ico("bell")}</span><span class="dg-b"><small>${bi("রিমাইন্ডার", "Reminders")}</small><b class="num">${due.length}</b><i>${due.length ? bi("সময় হয়েছে", "due now") : bi("কোনোটির সময় হয়নি", "none due")} · ${upcoming.length} ${bi("আসছে", "upcoming")}</i></span></a>
      </div>
      <div class="grid g2 dgap" id="d-sec-tr">
-       <div class="card"><div class="ch" style="padding:0 0 8px"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>
+       <div class="card"><div class="ch ch-in"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>
          <div id="d-tr"><div class="skel" style="height:110px"></div></div><div class="mut sm" id="d-tr-s"></div><div class="lgd"><span><i style="background:#6366f1"></i>Total</span><span><i style="background:#10b981"></i>Usable</span><span class="mut" style="margin-left:auto">আঙুল/মাউস দিয়ে দেখুন</span><a class="sm" href="#/reports">রিপোর্ট →</a></div></div>
-       <div class="card"><div class="ch" style="padding:0 0 8px"><h3>ক্যাশ: আয় বনাম ব্যয়</h3><span class="mut sm">১৪ দিন</span><div class="sp" style="flex:1"></div><a class="sm" href="#/cashsum">সামারি →</a></div><div id="d-cash"><div class="skel" style="height:90px"></div></div><div class="lgd"><span><i style="background:#10b981"></i>Receipt</span><span><i style="background:#ef4444"></i>Payment</span></div></div>
+       <div class="card"><div class="ch ch-in"><h3>ক্যাশ: আয় বনাম ব্যয়</h3><span class="mut sm">১৪ দিন</span><div class="sp" style="flex:1"></div><a class="sm" href="#/cashsum">সামারি →</a></div><div id="d-cash"><div class="skel" style="height:90px"></div></div><div class="lgd"><span><i style="background:#10b981"></i>Receipt</span><span><i style="background:#ef4444"></i>Payment</span></div></div>
      </div>
      <div class="grid g2 dgap" id="d-sec-bk">
-       <div class="card"><div class="ch" style="padding:0 0 10px"><h3>ব্যাংক-ওয়াইজ ব্যালেন্স</h3><span class="mut sm" id="d-bk-d"></span><div class="sp" style="flex:1"></div><a class="sm" href="#/crep">বিস্তারিত →</a></div><div id="d-banks"><div class="skel" style="height:150px"></div></div></div>
-       <div class="card"><div class="ch" style="padding:0 0 10px"><h3>চেক পাইপলাইন · এই মাস</h3><span class="tag">${monAll.length}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/cheques">সব →</a></div>${pipeline}</div>
+       <div class="card"><div class="ch ch-in"><h3>ব্যাংক-ওয়াইজ ব্যালেন্স</h3><span class="mut sm" id="d-bk-d"></span><div class="sp" style="flex:1"></div><a class="sm" href="#/crep">বিস্তারিত →</a></div><div id="d-banks"><div class="skel" style="height:150px"></div></div></div>
+       <div class="card"><div class="ch ch-in"><h3>চেক পাইপলাইন · এই মাস</h3><span class="tag">${monAll.length}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/cheques">সব →</a></div>${pipeline}</div>
      </div>
      <div class="grid g2 dgap" id="d-sec-col">
-       <div class="card"><div class="ch" style="padding:0 0 10px"><h3>ডিস্ট্রিবিউশন কালেকশন</h3><span class="mut sm">৭ দিন</span><div class="sp" style="flex:1"></div><a class="sm" href="#/dsum">সামারি →</a></div><div id="d-col"><div class="skel" style="height:110px"></div></div></div>
-       <div class="card" id="d-att"><div class="ch" style="padding:0 0 10px"><h3>মনোযোগ দরকার</h3><span class="tag ${att.length ? "t-due" : ""}">${att.length}</span></div>${att.length ? `<div class="attl">${att.join("")}</div>` : `<div class="allgood"><span>✨</span><b>সব ঠিক আছে!</b><small>কোনো জরুরি কাজ বা সতর্কতা নেই — দারুণ চলছে।</small></div>`}</div>
+       <div class="card"><div class="ch ch-in"><h3>ডিস্ট্রিবিউশন কালেকশন</h3><span class="mut sm">৭ দিন</span><div class="sp" style="flex:1"></div><a class="sm" href="#/dsum">সামারি →</a></div><div id="d-col"><div class="skel" style="height:110px"></div></div></div>
+       <div class="card" id="d-att"><div class="ch ch-in"><h3>মনোযোগ দরকার</h3><span class="tag ${att.length ? "t-due" : ""}">${att.length}</span></div>${att.length ? `<div class="attl">${att.join("")}</div>` : `<div class="allgood"><span>✨</span><b>সব ঠিক আছে!</b><small>কোনো জরুরি কাজ বা সতর্কতা নেই — দারুণ চলছে।</small></div>`}</div>
      </div>
      <div class="grid g3 dgap" id="d-sec-ls">
        <div class="card flush"><div class="ch"><h3>সর্বশেষ চেক এন্ট্রি</h3><div class="sp" style="flex:1"></div><a class="sm" href="#/cheques">সব →</a></div>${(() => { const r = [...S.cheques].sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 6); return r.length ? `<div class="mini">${r.map(c => `<div class="mi" data-id="${c.id}"><div><b>${esc(c.code)} · ${c.no}</b>${chqIcons(c)}<div class="mut sm">${dmy(c.date)} · ${esc(c.purpose.split(" (")[0])}</div></div><div class="r"><b class="num">৳ ${money0(c.amount)}</b><div>${stTag(c.status)}</div></div></div>`).join("")}</div>` : `<div class="empty">এখনো কোনো চেক এন্ট্রি হয়নি${boss ? "" : `<div style="margin-top:10px"><a class="btn sm pri" href="#/entry">${ico("plus")} প্রথম চেক এন্ট্রি</a></div>`}</div>`; })()}</div>
