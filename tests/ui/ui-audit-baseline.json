@@ -20,6 +20,7 @@
  "pages": {
   "desk": {
    "dash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -28,6 +29,7 @@
     "lowContrast": 3
    },
    "entry": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -36,6 +38,7 @@
     "lowContrast": 3
    },
    "status": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -44,6 +47,7 @@
     "lowContrast": 6
    },
    "cheques": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -52,6 +56,7 @@
     "lowContrast": 0
    },
    "closing": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -60,6 +65,7 @@
     "lowContrast": 8
    },
    "crep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -68,6 +74,7 @@
     "lowContrast": 25
    },
    "reports": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -76,6 +83,7 @@
     "lowContrast": 23
    },
    "cash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -84,6 +92,7 @@
     "lowContrast": 8
    },
    "cashchk": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -92,6 +101,7 @@
     "lowContrast": 0
    },
    "cashsum": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -100,6 +110,7 @@
     "lowContrast": 1
    },
    "cashrep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -108,6 +119,7 @@
     "lowContrast": 0
    },
    "dcol": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -116,6 +128,7 @@
     "lowContrast": 0
    },
    "dsum": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -124,6 +137,7 @@
     "lowContrast": 1
    },
    "drep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -132,6 +146,7 @@
     "lowContrast": 1
    },
    "books": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -140,14 +155,16 @@
     "lowContrast": 1
    },
    "accounts": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 6,
+    "fonts": 7,
     "btnKinds": 3,
     "lowContrast": 0
    },
    "register": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -156,6 +173,7 @@
     "lowContrast": 2
    },
    "dparty": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -164,6 +182,7 @@
     "lowContrast": 0
    },
    "rem": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -172,6 +191,7 @@
     "lowContrast": 1
    },
    "settings": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -180,6 +200,7 @@
     "lowContrast": 2
    },
    "admin": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -188,6 +209,7 @@
     "lowContrast": 0
    },
    "ivdash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -196,6 +218,7 @@
     "lowContrast": 0
    },
    "ivnir": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 3,
     "small": 0,
@@ -204,6 +227,7 @@
     "lowContrast": 0
    },
    "ivdist": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 2,
     "small": 0,
@@ -212,6 +236,7 @@
     "lowContrast": 1
    },
    "ivrm": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 5,
     "small": 0,
@@ -220,6 +245,7 @@
     "lowContrast": 2
    },
    "ivrep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -228,6 +254,7 @@
     "lowContrast": 0
    },
    "tallydash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -238,6 +265,7 @@
   },
   "phone": {
    "dash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -246,6 +274,7 @@
     "lowContrast": 3
    },
    "entry": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -254,6 +283,7 @@
     "lowContrast": 3
    },
    "status": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -262,6 +292,7 @@
     "lowContrast": 6
    },
    "cheques": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -270,6 +301,7 @@
     "lowContrast": 0
    },
    "closing": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -278,6 +310,7 @@
     "lowContrast": 9
    },
    "crep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -286,6 +319,7 @@
     "lowContrast": 25
    },
    "reports": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -294,6 +328,7 @@
     "lowContrast": 25
    },
    "cash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -302,6 +337,7 @@
     "lowContrast": 8
    },
    "cashchk": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -310,6 +346,7 @@
     "lowContrast": 0
    },
    "cashsum": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -318,6 +355,7 @@
     "lowContrast": 1
    },
    "cashrep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -326,6 +364,7 @@
     "lowContrast": 0
    },
    "dcol": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -334,6 +373,7 @@
     "lowContrast": 0
    },
    "dsum": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -342,6 +382,7 @@
     "lowContrast": 1
    },
    "drep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -350,6 +391,7 @@
     "lowContrast": 1
    },
    "books": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -358,14 +400,16 @@
     "lowContrast": 1
    },
    "accounts": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 6,
+    "fonts": 7,
     "btnKinds": 4,
     "lowContrast": 0
    },
    "register": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -374,6 +418,7 @@
     "lowContrast": 2
    },
    "dparty": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -382,6 +427,7 @@
     "lowContrast": 0
    },
    "rem": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -390,6 +436,7 @@
     "lowContrast": 1
    },
    "settings": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -398,6 +445,7 @@
     "lowContrast": 2
    },
    "admin": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -406,6 +454,7 @@
     "lowContrast": 2
    },
    "ivdash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -414,6 +463,7 @@
     "lowContrast": 0
    },
    "ivnir": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 3,
     "small": 0,
@@ -422,6 +472,7 @@
     "lowContrast": 0
    },
    "ivdist": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 2,
     "small": 0,
@@ -430,6 +481,7 @@
     "lowContrast": 1
    },
    "ivrm": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 5,
     "small": 0,
@@ -438,6 +490,7 @@
     "lowContrast": 2
    },
    "ivrep": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 1,
     "small": 0,
@@ -446,6 +499,7 @@
     "lowContrast": 0
    },
    "tallydash": {
+    "overflow": 0,
     "hscroll": 0,
     "noName": 0,
     "small": 0,
@@ -535,6 +589,143 @@
    },
    "tallydash": {
     "lowContrast": 0
+   }
+  },
+  "phone-en": {
+   "dash": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "entry": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "status": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "cheques": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "closing": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "crep": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "reports": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "cash": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "cashchk": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "cashsum": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "cashrep": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "dcol": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "dsum": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "drep": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "books": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "accounts": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "register": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "dparty": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "rem": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "settings": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "admin": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "ivdash": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "ivnir": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "ivdist": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "ivrm": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "ivrep": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "tallydash": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
    }
   }
  }

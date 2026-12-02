@@ -2,13 +2,14 @@
 /* UI quality ratchet (Milestone 2, U1) — demo mode only, no network, no real data.
  *
  * Opens every page as the demo Admin at desktop (1366 px) and phone (390 px) width, light theme,
- * plus desktop dark for contrast, and counts per page:
+ * plus desktop dark (contrast) and a 360 px English phone (crowded rows), and counts per page:
  *   hscroll   sideways page scroll in px
  *   noName    visible controls with no accessible name (no text, aria-label, title, placeholder or label)
  *   small     visible buttons / block links smaller than 32 x 32 px (tap target; chart columns in .ivd-bars / .td-cols are not counted)
  *   fonts     distinct font sizes used by text in the page
  *   btnKinds  distinct button looks (height | radius | font size)
  *   lowContrast  text elements with contrast below 4.5:1 (3:1 for large text) against their background
+ *   overflow  buttons, links and chips whose label spills outside their box (overlapping text), e.g. a chip squeezed in a row
  * and, from the CSS files: distinct hex colours and !important rules.
  *
  * The numbers are compared with tests/ui/ui-audit-baseline.json. A number that goes UP fails the test,
@@ -24,8 +25,9 @@ const { serve } = require("./ui-smoke-test.js");
 const ROOT = path.resolve(__dirname, "..", ".."), BASE_FILE = path.join(__dirname, "ui-audit-baseline.json");
 const UPDATE = process.argv.includes("--update"), REPORT = process.argv.includes("--report");
 const FIXED_NOW = new Date("2026-11-20T11:00:00+06:00");   // same "today" every run, so demo counts do not drift by date
-const RUNS = [["desk", 1366, "light"], ["phone", 390, "light"], ["desk-dark", 1366, "dark"]];
-const PAGE_KEYS = ["hscroll", "noName", "small", "fonts", "btnKinds", "lowContrast"];
+const RUNS = [["desk", 1366, "light", "bn"], ["phone", 390, "light", "bn"], ["desk-dark", 1366, "dark", "bn"], ["phone-en", 360, "light", "en"]];
+const ONLY = { "desk-dark": ["lowContrast"], "phone-en": ["hscroll", "overflow", "small"] };   // extra runs keep only these numbers
+const PAGE_KEYS = ["hscroll", "noName", "small", "fonts", "btnKinds", "lowContrast", "overflow"];
 
 function cssStats() {
   const out = {};
@@ -38,6 +40,7 @@ function cssStats() {
 
 /* runs inside the page */
 function measure() {
+  const CHART_MARKS = ".ivd-bars, .td-cols";   // chart columns are data marks, not tap targets or labels
   const vis = e => { const b = e.getBoundingClientRect(); const c = getComputedStyle(e); return b.width > 0 && b.height > 0 && c.visibility !== "hidden" && c.display !== "none"; };
   const view = document.querySelector("#view");
   const ctl = [...view.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea")].filter(vis);
@@ -49,7 +52,7 @@ function measure() {
   const small = ctl.filter(e => {
     if (e.tagName === "A" && getComputedStyle(e).display === "inline") return false;   // a link inside a sentence is exempt
     if (!(e.tagName === "BUTTON" || e.tagName === "A")) return false;
-    if (e.closest(".ivd-bars, .td-cols")) return false;   // chart columns: tall, narrow data marks; their width follows the number of days shown
+    if (e.closest(CHART_MARKS)) return false;   // chart columns: tall, narrow data marks; their width follows the number of days shown
     const b = e.getBoundingClientRect(); return b.height < 32 || b.width < 32;
   });
   const textEls = [...view.querySelectorAll("*")].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
@@ -67,13 +70,17 @@ function measure() {
     const px = parseFloat(cs.fontSize), large = px >= 24 || (px >= 18.66 && +cs.fontWeight >= 700);
     if (ratio < (large ? 3 : 4.5)) lowContrast++;
   }
+  const overflow = [...view.querySelectorAll("button, a[href], .chip, .pill, .badge, [data-mf]")].filter(vis).filter(e => !e.closest(CHART_MARKS)).filter(e => {
+    const cs = getComputedStyle(e); if (cs.overflowX !== "visible" || cs.textOverflow === "ellipsis") return false;
+    return e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0;
+  }).length;
   const de = document.documentElement;
-  return { hscroll: Math.max(0, de.scrollWidth - de.clientWidth), noName: ctl.filter(e => !named(e)).length, small: small.length, fonts: fonts.size, btnKinds: btnKinds.size, lowContrast };
+  return { overflow, hscroll: Math.max(0, de.scrollWidth - de.clientWidth), noName: ctl.filter(e => !named(e)).length, small: small.length, fonts: fonts.size, btnKinds: btnKinds.size, lowContrast };
 }
 
-async function run(browser, base, [tag, width, theme]) {
+async function run(browser, base, [tag, width, theme, lang]) {
   const ctx = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block" });
-  await ctx.addInitScript(t => { try { localStorage.setItem("nabiad_theme", t); localStorage.setItem("nabiad_lang", "bn"); } catch (e) { } }, theme);
+  await ctx.addInitScript(([t, l]) => { try { localStorage.setItem("nabiad_theme", t); localStorage.setItem("nabiad_lang", l); } catch (e) { } }, [theme, lang]);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_NOW);
@@ -88,7 +95,7 @@ async function run(browser, base, [tag, width, theme]) {
     try { await page.waitForFunction(() => { const v = document.querySelector("#view"); return v && v.children.length && !v.querySelector(".skel"); }, null, { timeout: 8000 }); } catch (e) { }
     await page.waitForTimeout(400); await page.keyboard.press("Escape"); await page.waitForTimeout(100);
     const m = await page.evaluate(measure);
-    out[k] = tag === "desk-dark" ? { lowContrast: m.lowContrast } : m;
+    out[k] = ONLY[tag] ? Object.fromEntries(ONLY[tag].map(x => [x, m[x]])) : m;
   }
   await ctx.close();
   return out;

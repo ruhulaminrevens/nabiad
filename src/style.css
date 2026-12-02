@@ -317,7 +317,7 @@ tr.tot td{font-weight:800;background:linear-gradient(90deg,#fff7d6,#fff2c2)!impo
 .rep-ft{display:flex;justify-content:space-between;margin-top:auto;padding:8px 20px;font-size:var(--fs-xs);color:#6b7280;background:#fafbff;border-top:1px solid #eef0f4}
 
 /* ---------- responsive ---------- */
-@media (max-width:1180px){ .g4{grid-template-columns:repeat(2,minmax(0,1fr))} .split{grid-template-columns:1fr} .searchbtn{min-width:0} .searchbtn .lbl{display:none} }
+@media (max-width:1180px){ .g4{grid-template-columns:repeat(2,minmax(0,1fr))} .split{grid-template-columns:minmax(0,1fr)} .searchbtn{min-width:0} .searchbtn .lbl{display:none} }
 @media (max-width:900px){
   :root{--top:56px}
   .shell{grid-template-columns:1fr}
@@ -2140,7 +2140,7 @@ html:has(.bc-register .cbar) #toasts { pointer-events: none; }
 .cp-activity-footer { padding: 8px 14px; }
 .cp-activity-footer:has(#e-visible:empty):has(#e-more[hidden]) { display: none; }
 .cp-activity-footer .cp-more { margin: 0; }
-.cp-empty { display: grid; justify-items: center; gap: 10px; padding-block: 26px; text-align: center; }
+.cp-empty { display: grid; justify-items: center; gap: 10px; padding-block: 26px; text-align: center; min-width: 0; overflow-wrap: anywhere; }
 .cq-workspace { display: grid; gap: 14px; }
 .cq-workspace .cq-filters .btn {
   display: grid;
@@ -2203,8 +2203,8 @@ html:has(.bc-register .cbar) #toasts { pointer-events: none; }
 #acf-out .pick { position: relative; }
 #acf-out .pick input { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 #acf-out .pick input:focus-visible + i { outline: 2px solid #fff; outline-offset: 2px; }
-.acf-list, .acf-bank { display: grid; min-width: 0; }
-.acf-list { gap: 16px; }
+.acf-list, .acf-groups, .acf-bank { display: grid; min-width: 0; }
+.acf-list, .acf-groups { gap: 16px; }
 .acf-bank { gap: 6px; }
 .acf-bank h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 2px; margin: 0; font-size: var(--fs-xl); overflow-wrap: anywhere; }
 .acf-list .acc { border-inline-start: 3px solid var(--b1, var(--pri)); }
@@ -3514,7 +3514,11 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 /* v6.215 tap targets (Milestone 2, U3): every button and button-like link is at least 32 x 32 px on every screen.
    min-height / min-width win over a smaller fixed height or width, so no selector fight and no forced rules.
    Text-style links inside a row keep the row height: the hit area grows, a negative margin keeps the layout. */
-.btn.sm,.chip,.sn-chip,.bc-info,.sn-clr,.fx-lnk,.dg-find,.ir-lk,.iv-cr .btn.sm,.ir-hb button{min-height:32px;min-width:32px}
-.chip,.sn-chip,.bc-info,.fx-lnk,.ir-lk{display:inline-flex;align-items:center;justify-content:center}
-.lnkb,#view a.sm{display:inline-flex;align-items:center;justify-content:center;min-height:32px;min-width:32px;margin-block:-7px}
+.btn.sm,.chip,.sn-chip,.bc-info,.sn-clr,.fx-lnk,.dg-find,.ir-lk,.iv-cr .btn.sm,.ir-hb button{min-height:32px}
+/* v6.216: a minimum WIDTH only on icon-only buttons, and they never shrink. A min-width on a text chip let a
+   scrolling chip row squeeze every chip to 32 px, so the labels overlapped (Accounts filter row, v6.215). */
+.sn-clr,.iv-cr .btn.sm,.btn.sm:not(:has(> :not(svg))),.fx-lnk{min-width:32px;flex-shrink:0}
+.chip,.sn-chip,.bc-info,.fx-lnk,.ir-lk{align-items:center}
+.lnkb,#view a.sm{display:inline-flex;align-items:center;justify-content:center;min-height:32px;margin-block:-7px;flex-shrink:0}
+#view a.sm{min-width:32px}
 .alert > a[href],.iv-section-head > a[href]{display:inline-flex;align-items:center;min-height:32px;margin-block:-6px}
