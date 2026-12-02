@@ -28,6 +28,8 @@ class FakeSupabase(BaseHTTPRequestHandler):
     """Just enough PostgREST for the bridge: token, upsert, select, patch, insert."""
     tables = {}
     runs = []
+    missing = set()       # tables the database does not have yet (owner SQL not run)
+    no_opening = False    # tally_ledgers without the opening column
 
     def _json(self, obj, code=200):
         data = json.dumps(obj).encode()
@@ -44,7 +46,11 @@ class FakeSupabase(BaseHTTPRequestHandler):
         table = u.path.rsplit("/", 1)[-1]
         if table == "tally_sync_runs":
             FakeSupabase.runs.append(body); return self._json(None)
-        key = {"tally_ledgers": ("company", "name"), "tally_vouchers": ("company", "guid")}[table]
+        if table in FakeSupabase.missing:
+            return self._json({"code": "PGRST205", "message": "table not found"}, 404)
+        if table == "tally_ledgers" and FakeSupabase.no_opening and body and "opening" in body[0]:
+            return self._json({"code": "PGRST204", "message": "column opening not found"}, 400)
+        key = {"tally_ledgers": ("company", "name"), "tally_vouchers": ("company", "guid"), "tally_groups": ("company", "name"), "tally_stock": ("company", "as_of")}[table]
         t = FakeSupabase.tables.setdefault(table, {})
         for r in body:
             k = tuple(r[c] for c in key)
@@ -119,7 +125,7 @@ class T(unittest.TestCase):
         _, _, h = run({}, ["--company", "Co A"])
         self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in b and "<TYPE>Data</TYPE>" in b for b in h.log))
         self.assertFalse(any("TDL" in b or "Import" in b for b in h.log))
-        self.assertEqual(len(h.log), 1 + 14)  # ledgers + one request per day
+        self.assertEqual(len(h.log), 2 + 14)  # ledgers + groups + one request per day
 
     def test_company_not_in_config_is_refused(self):
         with self.assertRaises(SystemExit):
@@ -167,6 +173,68 @@ class T(unittest.TestCase):
 
     def test_missing_guids(self):
         self.assertEqual(bridge.missing_guids([{"guid": "a"}, {"guid": "b"}, {"guid": "c"}], {"a", "c"}), ["b"])
+
+    def test_groups_and_ledger_opening_in_dry_run(self):
+        code, out, h = run({}, ["--company", "Co A"])
+        self.assertEqual(code, 0)
+        with open(os.path.join(out, "Co_A.json")) as f:
+            d = json.load(f)
+        g = {x["name"]: x["parent"] for x in d["groups"]}
+        self.assertIsNone(g["Indirect Expenses"])          # "&#4; Primary" -> no parent
+        self.assertIsNone(g["Current Assets"])             # empty parent -> no parent
+        self.assertEqual(g["Area All Expenses"], "Indirect Expenses")
+        led = {x["name"]: x for x in d["ledgers"]}
+        self.assertEqual(led["Cash"]["opening"], -1500.0)  # negative = debit, like voucher amounts
+        self.assertIn("opening", led["Test Party & Co"])   # same keys on every row
+        self.assertIsNone(led["Test Party & Co"]["opening"])
+        self.assertEqual(d["stock"], [])                   # stock is off unless the config asks for it
+        self.assertFalse(any("Stock Summary" in b for b in h.log))
+
+    def test_stock_total_and_month_ends(self):
+        self.assertEqual(bridge.parse_stock_total(mock_tally.STOCK), 3500.5)
+        self.assertIsNone(bridge.parse_stock_total("<ENVELOPE></ENVELOPE>"))
+        ends = bridge.month_ends(dt.date(2026, 1, 1), dt.date(2026, 12, 2), 2, 3, {"2026-09-30"})
+        self.assertEqual([str(e) for e in ends], ["2026-11-30", "2026-10-31", "2026-08-31", "2026-07-31", "2026-06-30"])
+
+    def test_stock_snapshot_reads_month_ends_with_standard_report(self):
+        code, out, h = run({"stock_snapshot": True, "stock_recent_months": 1, "stock_backfill_months": 1}, ["--company", "Co A", "--today", "2026-12-02"])
+        self.assertEqual(code, 0)
+        with open(os.path.join(out, "Co_A.json")) as f:
+            d = json.load(f)
+        self.assertEqual(d["stock"], [{"company": "Co A", "as_of": "2026-11-30", "value": 3500.5}])  # start 2026-11-01: only Nov ends
+        self.assertEqual(h.stock_dates[-1], "30-Nov-2026")
+        self.assertTrue(all("<TYPE>Data</TYPE>" in b and "TDL" not in b for b in h.log))
+
+    def test_upload_without_owner_sql_still_syncs(self):
+        sb = HTTPServer(("127.0.0.1", 0), FakeSupabase); FakeSupabase.tables = {}; FakeSupabase.runs = []
+        FakeSupabase.missing = {"tally_groups", "tally_stock"}; FakeSupabase.no_opening = True
+        threading.Thread(target=sb.serve_forever, daemon=True).start()
+        tally, h = mock_tally.start(); out = tempfile.mkdtemp(); url = f"http://127.0.0.1:{sb.server_address[1]}"
+        try:
+            self.assertEqual(self._upload(url, tally, out, {"stock_snapshot": True}, ["--from", "2026-11-01", "--to", "2026-11-14", "--today", "2026-12-02"]), 0)
+            led = FakeSupabase.tables["tally_ledgers"]
+            self.assertEqual(len(led), 3)
+            self.assertFalse(any("opening" in r for r in led.values()))   # retried without the new column
+            self.assertNotIn("tally_groups", FakeSupabase.tables)
+            self.assertEqual(len(FakeSupabase.tables["tally_vouchers"]), 3)
+            self.assertTrue(all(r["ok"] for r in FakeSupabase.runs))
+        finally:
+            FakeSupabase.missing = set(); FakeSupabase.no_opening = False
+            sb.shutdown(); sb.server_close(); tally.shutdown(); tally.server_close()
+
+    def test_upload_groups_opening_and_stock(self):
+        sb = HTTPServer(("127.0.0.1", 0), FakeSupabase); FakeSupabase.tables = {}; FakeSupabase.runs = []
+        threading.Thread(target=sb.serve_forever, daemon=True).start()
+        tally, h = mock_tally.start(); out = tempfile.mkdtemp(); url = f"http://127.0.0.1:{sb.server_address[1]}"
+        try:
+            self.assertEqual(self._upload(url, tally, out, {"stock_snapshot": True}, ["--from", "2026-11-01", "--to", "2026-11-14", "--today", "2026-12-02"]), 0)
+            self.assertEqual(FakeSupabase.tables["tally_ledgers"][("Co A", "Cash")]["opening"], -1500.0)
+            self.assertEqual(FakeSupabase.tables["tally_groups"][("Co A", "Area All Expenses")]["parent"], "Indirect Expenses")
+            self.assertEqual(FakeSupabase.tables["tally_stock"][("Co A", "2026-11-30")]["value"], 3500.5)
+            with open(os.path.join(out, "st.json")) as f:
+                self.assertIn("2026-11-30", json.load(f)["Co A"]["stock_done"])
+        finally:
+            sb.shutdown(); sb.server_close(); tally.shutdown(); tally.server_close()
 
     def _upload(self, srv_url, tally, out, extra, args):
         cpath = write_cfg(out, tally, {"supabase_url": srv_url, "supabase_anon_key": "k", **extra})
