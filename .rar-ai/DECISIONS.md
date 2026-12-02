@@ -19,3 +19,16 @@ Record only approved durable decisions. Include date UTC, ID, decision, rational
 - Why: source-mode Bridge installs update themselves from `raw.githubusercontent.com/ruhulaminrevens/nabiad/main/tools/tally-bridge/` (`updater.py` SUBDIR); `.github/workflows/build-bridge-windows.yml` and the CI Bridge unittest also use the path. Moving it would silently stop updates on any source-mode install until a dual-path Bridge release was installed on the Tally PC, for a cosmetic gain only.
 - Rule: do not rename or move `tools/tally-bridge/`, `update_manifest.json` or the files it lists. If a move is ever wanted, it needs a Bridge release that reads both paths, confirmed installed on every Bridge PC, before the folder moves.
 - Owner: Ruhul. Evidence: owner's choice "Keep it where it is" on a decision card in the project thread, 2026-12-01 03:30 UTC.
+
+## 2026-12-02 · D-M2-01 · Milestone 2 UI/UX decisions
+- Decision: Group BI and the Finance Command Center are for Admin and Boss only. Boss sees the Action Center read-only (no buttons). Brand colour and default theme stay; dark mode is to be fixed (U8).
+- Consequences: access is enforced in the database (RPCs raise 42501 for other roles), not only by hiding UI. Plan: Claude Doc "NABIAD Milestone 2 UI/UX plan" (v2 update 2026-12-02).
+- Owner: Ruhul. Evidence: owner's answers to the M2 plan questions in the project thread, 2026-12-01 16:39 UTC.
+
+## 2026-12-02 · D-CC-01 · Finance Command Center: Company Master, expense rule, roadmap
+- Company Master: 10 companies with stable IDs `cash_bank` (Central Treasury hub), `dist_ltd`, `niramoy`, `chawkbazar`, `nzaman_chem`, `nzaman_veg`, `savar_coil`, `detergent`, `lalmatia`, `bhulta_gausia`. N. Zaman Chem. and N. Zaman Veg. are separate companies. Bhulta Gausia is not yet in the Tally Bridge. Tally names are aliases mapped to these IDs; categories are provisional until the Tally group mapping.
+- Expense = Tally primary groups Indirect Expenses + Direct Expenses. Custom sub-groups need the Tally group tree from the Bridge before exact roll-up; until then a heuristic class is shown separately.
+- Data rules: missing data is shown as "—" (never zero); last successful sync, last voucher date, coverage start and generation time are shown separately; combined company totals are labelled "Combined" and are not consolidated group figures until intercompany elimination exists.
+- Roadmap: CC-0..CC-11 in the Claude Doc "Finance Command Center group BI plan" (v2, 2026-12-02). CC-1 (Action Center + System Health) and the first Group Finance view are in PR #214; `database/migrations/schema_group_bi.sql` (manifest order 38) is not applied.
+- Lalmatia's old last voucher date (24-11-2026) is a posting gap in Tally, not a Bridge fault (daily sync runs succeed); the owner asked staff to post.
+- Owner: Ruhul. Evidence: project thread 2026-12-02 03:04–03:38 UTC (company list, corrected master image, expense screenshots, architecture review).

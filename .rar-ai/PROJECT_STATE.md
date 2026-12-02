@@ -1,7 +1,8 @@
 # Project checkpoint
 
 - Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
-- Updated UTC: 2026-12-01 12:45
+- Updated UTC: 2026-12-02 04:30
+- Milestone 2 (UI/UX + BI): U1–U3 merged (v6.214–v6.218). Finance Command Center in PR #214 (v6.219–v6.221, not merged); see `tasks/cc-finance-command-center.md`, decisions D-M2-01 and D-CC-01.
 - Repository / default branch: `ruhulaminrevens/nabiad` / `main` (public repository; ruleset `protect-main`: PR + checks `checks` and `ui-smoke` required, no force-push).
 - Verified baseline: `main` at `c0c9dcc` (PR #202). App `sw.js` VERSION `6.209`; Bridge source `APP_VERSION 1.5.0`. The version installed on the Bridge PC is not verified from here.
 - Production database: Supabase project `mtzxcwuojiajsanearsz` (Tokyo). Migrations 31 and 32 (posting cancel, posting correction) were applied by the owner on 2026-12-01 and both switches are on; their manifest record is updated by PR #203.
