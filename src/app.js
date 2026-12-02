@@ -1146,6 +1146,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.216", d: "2026-12-02", items: [
+    ["অ্যাকাউন্টস: Grid view-এও এখন List view-এর মতো ব্যাংকের নাম অনুযায়ী A–Z গ্রুপ করা, প্রতিটা ব্যাংকের কার্ড নিজের রঙেই থাকে", "Accounts: Grid view is now grouped by bank name A–Z like List view; every bank keeps its own card colours"],
+    ["অ্যাকাউন্টস ফিল্টারের চিপগুলো (সব, তথ্য অসম্পূর্ণ, Routing নেই …) আর একটার উপর আরেকটা ওঠে না (v6.215-এর ভুল ঠিক করা হলো)", "Accounts filter chips (All, Incomplete, No routing …) no longer overlap (fixes a v6.215 mistake)"],
+    ["৩৬০ px চওড়া ফোনে চেক পোস্টিং পাতা আর পাশে সরে না", "Cheque posting no longer scrolls sideways on 360 px wide phones"]] },
   { v: "6.215", d: "2026-12-02", items: [
     ["ফোনে ছোট button আর লিংক এখন অন্তত ৩২ px, তাই আঙুলে চাপ দেওয়া সহজ, ভুল জায়গায় চাপ কম পড়বে (অ্যাকাউন্টস, ইনভেন্টরি, Tally Dashboard, চেক রেজিস্টার সহ সব পাতায়)। হিসাব বা ডেটায় কোনো বদল নেই", "Small buttons and links are now at least 32 px, so they are easier to tap on a phone (Accounts, Inventory, Tally Dashboard, Cheque register and every other page). No change to any figure or data"]] },
   { v: "6.214", d: "2026-12-02", items: [
@@ -3708,16 +3712,16 @@ async function vAccounts(v, F = { q: "", b: "", h: "", st: "Active", miss: "", v
     $$("#acf-m [data-mf]", v).forEach(c => c.onclick = () => { F.miss = c.dataset.mf; draw(); });
     const arr = b0.filter(a => (!F.miss || mf[F.miss](a)) && (!q || chequeSearchKey([a.code, a.holder, a.bank, a.branch, a.acno, a.type, a.routing, a.swift].join(" ")).includes(q)));
     const listView = F.view === "list", byBank = new Map(), chequeCounts = new Map();
-    if (listView) {
+    {   /* v6.216: Grid view is grouped by bank A–Z too, like List view (owner's request) */
       for (const account of arr) {
         const name = bankName(account);
         const key = name.toLowerCase();
         if (!byBank.has(key)) byBank.set(key, { name, accounts: [] });
         byBank.get(key).accounts.push(account);
       }
-    } else arr.sort((a, b) => Number(!bankName(a)) - Number(!bankName(b)) || compare(bankName(a), bankName(b)) || compare(a.code || "", b.code || ""));
+    }
     for (const c of S.cheques) chequeCounts.set(c.code, (chequeCounts.get(c.code) || 0) + 1);
-    $("#acf-n", v).textContent = listView && arr.length
+    $("#acf-n", v).textContent = arr.length
       ? bi(`${arr.length}টি অ্যাকাউন্ট · ${byBank.size}টি গ্রুপ · নাম অনুযায়ী A–Z`, `${arr.length} accounts · ${byBank.size} groups · Bank name A–Z`)
       : bi(`${arr.length}টি অ্যাকাউন্ট`, `${arr.length} accounts`);
     selectAll.hidden = !arr.length;
@@ -3731,10 +3735,10 @@ async function vAccounts(v, F = { q: "", b: "", h: "", st: "Active", miss: "", v
       <div class="mut sm">${n ? `${n}টি চেক · <a href="#/cheques" data-go="${esc(a.code)}">দেখুন</a>` : "এখনো চেক নেই"}${a.daily ? " · দৈনিক ক্লোজিং" : ""}${a.note ? ` · <span title="${esc(a.note)}">📝 ${esc(a.note.slice(0, 30))}</span>` : ""}</div></div></div></div></div>`;
     };
     const groups = [...byBank.values()].sort((a, b) => Number(!a.name) - Number(!b.name) || compare(a.name, b.name));
-    out.className = listView ? "acf-list" : "acc-grid acf-grid";
+    out.className = listView ? "acf-list" : "acf-groups";
     out.innerHTML = !arr.length ? `<div class="card empty acf-empty">${bi("ফিল্টারে কোনো অ্যাকাউন্ট মেলেনি", "No accounts match these filters")}</div>` :
-      listView ? groups.map(({name, accounts}) => `<section class="acf-bank"><h2>${esc(name || bi("ব্যাংকের নাম নেই", "Bank name missing"))} <span class="tag num" aria-label="${bi(`${accounts.length}টি অ্যাকাউন্ট`, `${accounts.length} accounts`)}">${accounts.length}</span></h2>${accounts.sort((a, b) => compare(a.code, b.code)).map(renderAccount).join("")}</section>`).join("") :
-      arr.map(renderAccount).join("");
+      groups.map(({name, accounts}) => { const cards = accounts.sort((a, b) => compare(a.code || "", b.code || "")).map(renderAccount).join("");
+        return `<section class="acf-bank"><h2>${esc(name || bi("ব্যাংকের নাম নেই", "Bank name missing"))} <span class="tag num" aria-label="${bi(`${accounts.length}টি অ্যাকাউন্ট`, `${accounts.length} accounts`)}">${accounts.length}</span></h2>${listView ? cards : `<div class="acc-grid acf-grid">${cards}</div>`}</section>`; }).join("");
     $$("[data-cp]", v).forEach(x => x.onclick = () => copyText(x.dataset.cp, "✔ কপি হয়েছে"));
     $$("[data-e]", v).forEach(x => x.onclick = () => accountModal(S.accounts.find(a => a.code === x.dataset.e), refresh));
     $$("[data-ph]", v).forEach(x => x.onclick = () => viewBookPhoto(S.accounts.find(a => a.code === x.dataset.ph)));
