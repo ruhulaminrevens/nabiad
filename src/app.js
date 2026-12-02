@@ -1147,6 +1147,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.225", d: "2026-12-02", items: [
+    ["Collection Entry: Account কোড আর দুই লাইনে ভাঙে না (DBBL-017), প্রতি সারির বাটন এক লাইনে, তালিকা বেশি জায়গা পায়। শেষ ৭ দিনের বারের উপর টাকার পরিমাণ (যেমন 3.7L), বাছাই করা দিন আলাদা রঙে।", "Collection Entry: account codes no longer break onto two lines (DBBL-017), row buttons sit on one line, and the list gets more room. The last-7-days bars show their amount on top (e.g. 3.7L) and the selected day is highlighted."],
+    ["Collection Entry-তে নতুন 'ম্যাপ' বাটন: এলাকা (বিভাগ ও জেলা) অনুযায়ী পার্টি দেখায়। Collection Summary-র Party Ledger-এ TxnDate ও Bank কলাম আর Party-র সাথে মিশে যায় না। ফোনে হেডারের বাটন এক সারিতে।", "New Map button on Collection Entry: parties by area (division and district). In the Collection Summary party ledger, the TxnDate and Bank columns no longer run into Party. Header buttons sit in one row on phones."]
+  ] },
   { v: "6.224", d: "2026-12-02", items: [
     ["Collection Entry-তে (Admin) এখন দ্বিতীয় চিপ 'C&B': collection-টি Tally-র Nabiad-Cash & Bank-এ post হয়েছে কি না, voucher নম্বরসহ ('হাতে এন্ট্রি' মানে staff আগেই দিয়েছিল)। Owner চালু করার পর Bridge 1.7.0 ০১.১১.২০২৬ থেকে bank account-এর collection সেখানে নিজে থেকে post করবে; Cash, bKash, NAGAD যাবে না।", "Collection Entry (Admin) now shows a second chip 'C&B': whether the collection is in Nabiad-Cash & Bank in Tally, with its voucher number ('hand entry' means staff entered it already). Once the owner turns it on, Bridge 1.7.0 posts bank-account collections from 01.11.2026 there itself; Cash, bKash and NAGAD are not posted."],
     ["Cash & Bank voucher চালু থাকলে collection মুছে ফেলা যাবে না; Cancel করলে Bridge সেটিও বাতিল করবে।", "A collection with an active Cash & Bank voucher cannot be deleted; on Cancel the Bridge cancels that voucher too."]

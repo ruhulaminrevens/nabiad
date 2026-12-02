@@ -262,7 +262,7 @@ function dpartyModal(p, after) {
 async function vDcol(v) {
   let date = sessionStorage.getItem("nabiad_dc_date") || today(); sessionStorage.removeItem("nabiad_dc_date");
   const F = { st: "", ac: "", q: "" }; let rows = [], sel = new Set(), busy = false;
-  v.innerHTML = head("কালেকশন এন্ট্রি", `<a class="btn" href="#/dsum">${ico("clock")} সামারি</a><a class="btn" href="#/drep">${ico("chart")} রিপোর্ট</a>`) + `
+  v.innerHTML = head("কালেকশন এন্ট্রি", `<a class="btn" href="#/dparty" id="dc-map" title="${bi("এলাকা অনুযায়ী পার্টি — বিভাগ ও জেলা", "Parties by area — division and district")}">${ico("map")} ${bi("ম্যাপ", "Map")}</a><a class="btn" href="#/dsum">${ico("clock")} সামারি</a><a class="btn" href="#/drep">${ico("chart")} রিপোর্ট</a>`, "dc-ph") + `
    <div class="card tbar dcx-bar"><div class="dcx-date">${dateNav("dc", date)}</div><div class="dcx-stats" id="dc-kpi"></div><div class="dcx-week noprint" id="dc-wk"></div></div>
    <p class="iv-desc noprint">${ico("info")}<span>${bi("পার্টি লিখে বাছুন → Account → টাকা → Enter চাপলেই যোগ হবে। নতুন এন্ট্রি Pending থাকে, Approve করলে হিসাবে ধরা হয়। <kbd>/</kbd> চাপলে সার্চ।", "Pick a party → account → amount → press Enter to add. New entries stay Pending until approved. Press <kbd>/</kbd> to search.")}</span></p>
    <div class="dcx-split">
@@ -361,7 +361,7 @@ async function vDcol(v) {
     if (key !== wkKey) { try { wkRows = await API.dcolRange(f, date); wkKey = key; } catch { box.innerHTML = ""; return; } }
     const ds = Array.from({ length: 7 }, (_, i) => addDays(f, i)), live = r => r.status !== "cancelled";
     const byDay = ds.map(d => { const rs = (d === date ? rows : wkRows.filter(r => r.date === d)).filter(live); return { d, amt: dcSum(rs), n: rs.length }; }), mx = Math.max(1, ...byDay.map(x => x.amt)), wt = byDay.reduce((s2, x) => s2 + x.amt, 0);
-    box.innerHTML = `<div class="dcx-wkh" title="${bi("Cancelled বাদে, সব Status", "All statuses except Cancelled")}"><span>${bi("শেষ ৭ দিন", "Last 7 days")} · ${bi("বারে চাপলে সেই দিন", "tap a bar to open")}</span><b class="num">৳ ${money0(wt)}</b></div><div class="dcx-wkb">${byDay.map(x => `<button type="button" data-wd="${x.d}" class="${x.d === date ? "on" : ""}${x.amt ? "" : " z"}" title="${dmy(x.d)} · ${x.n} · ৳ ${money0(x.amt)}"><i style="--h:${Math.max(4, x.amt / mx * 100).toFixed(1)}%"></i><small>${new Date(x.d + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "short" })}</small></button>`).join("")}</div>`;
+    box.innerHTML = `<div class="dcx-wkh" title="${bi("Cancelled বাদে, সব Status", "All statuses except Cancelled")}"><span>${bi("শেষ ৭ দিন", "Last 7 days")} · ${bi("বারে চাপলে সেই দিন", "tap a bar to open")}</span><b class="num">৳ ${money0(wt)}</b></div><div class="dcx-wkb">${byDay.map(x => `<button type="button" data-wd="${x.d}" class="${x.d === date ? "on" : ""}${x.amt ? "" : " z"}" title="${dmy(x.d)} · ${x.n} · ৳ ${money0(x.amt)}"><span class="wb"><em class="num">${x.amt ? dcShortAmt(x.amt) : ""}</em><i style="--h:${Math.max(4, x.amt / mx * 100).toFixed(1)}%"></i></span><small>${new Date(x.d + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "short" })}</small></button>`).join("")}</div>`;
   }
   // Compact Tally posting chip (one line, wraps cleanly on phones). The correction review lives in the action column.
   function tallyStatus(r) {
@@ -511,6 +511,7 @@ async function vDcol(v) {
   const onSlash = e => { if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.querySelector(".mback")) { e.preventDefault(); $("#dc-q", v)?.focus(); } };
   document.addEventListener("keydown", onSlash);
   $("#dc-register", v).onclick = () => dcRegisterModal(rows, date);
+  $("#dc-map", v).onclick = () => { try { sessionStorage.setItem("nabiad_dp_geo", "1"); } catch { } };
   bindDateNav(v, "dc", load);
   window.__dcolRefresh = () => { if (CUR === "dcol" && !busy) load(); };
   await load(); if (innerWidth > 800 && moduleCan("collection", "entry")) pIn.focus();
@@ -715,6 +716,8 @@ const dcPrevRange = (f, t) => {
   if (f.endsWith("-01") && t === mEnd(f)) { const x = new Date(f + "T00:00:00"); x.setMonth(x.getMonth() - 1); const pf = iso(x); return [pf, mEnd(pf)]; }
   const n = Math.round((new Date(t + "T00:00:00") - new Date(f + "T00:00:00")) / 864e5) + 1, pt = addDays(f, -1); return [addDays(pt, -(n - 1)), pt];
 };
+/* bar labels in the 7-day strip: 3.7L, 55K, 1.2Cr */
+const dcShortAmt = n => n >= 1e7 ? +(n / 1e7).toFixed(1) + "Cr" : n >= 1e5 ? +(n / 1e5).toFixed(1) + "L" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n));
 const dcLakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + bi(" কোটি", " Cr") : n >= 1e5 ? (n / 1e5).toFixed(2) + bi(" লাখ", " L") : money0(n);
 const dcVcard = (title, sub, body) => `<section class="ir-vc card"><div class="iv-section-head"><div><h3>${title}</h3>${sub ? `<p class="mut sm">${sub}</p>` : ""}</div></div>${body}</section>`;
 const dcHbars = (arr, attr, cur, color) => { const mx = Math.max(1, ...arr.map(x => x.amt)); return `<ul class="ir-hb">${arr.map(x => `<li><button type="button" ${attr && x.k !== "—" ? `${attr}="${esc(x.k)}"` : "data-none"} class="${cur === x.k ? "on" : ""}" title="${esc(x.k)} · ${x.n} · ৳ ${money0(x.amt)}"><span class="ir-hl">${color ? `<i class="bdot" style="background:${color(x.k)}"></i>` : ""}${esc(x.k)}</span><i><s style="width:${(x.amt / mx * 100).toFixed(1)}%"></s></i><b class="num">${dcLakh(x.amt)}</b></button></li>`).join("")}</ul>`; };
@@ -792,7 +795,7 @@ async function vDsum(v) {
   let show = { ...SHD }; try { show = { ...SHD, ...JSON.parse(localStorage.getItem(SHK) || "{}") }; } catch (e) { }
   const F = { ...pbInit("day"), s: "approved", all: false, lm: "entry" }; let cur = null, all = [];
   const SH = [["led", "Party ledger", "পার্টি লেজার"], ["bank", "Bank", "ব্যাংক"], ["asm", "ASM", "ASM"], ["div", "Division", "বিভাগ"], ["dist", "District", "জেলা"], ["day", "Per day", "দিন অনুযায়ী"]];
-  v.innerHTML = head("কালেকশন সামারি", `<button class="btn" id="ds-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="ds-pdf">${ico("print")} PDF</button>${navigator.share ? `<button class="btn" id="ds-sh">${ico("share")} শেয়ার</button>` : ""}`) + `
+  v.innerHTML = head("কালেকশন সামারি", `<button class="btn" id="ds-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="ds-pdf">${ico("print")} PDF</button>${navigator.share ? `<button class="btn" id="ds-sh">${ico("share")} শেয়ার</button>` : ""}`, "dc-ph") + `
    <div class="card tbar noprint dcx-filt fx2">
     <div class="fx2-r">${dcPeriodBar("ds", F)}<div class="fx2-g"><span class="dcx-per" id="ds-per"></span>
      <label class="fx-fld"><span class="fx-k">Status</span><select class="in" id="ds-s" title="${bi("কোন Status ধরব", "Status to include")}">${dcStatOpts(F.s)}</select></label>
@@ -870,7 +873,7 @@ async function vDsum(v) {
 /* =================== Collection Report (screenshot / Excel) =================== */
 async function vDrep(v) {
   const F = { ...pbInit("day"), s: "approved", asm: "", ac: "", dv: "", ds: "", q: "", ca: false, cd: false, cs: false, sub: true }; let cur = null, all = [];
-  v.innerHTML = head("কালেকশন রিপোর্ট", `<button class="btn" id="dr-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="dr-pdf">${ico("print")} PDF</button><button class="btn" id="dr-xl">${ico("dl")} Excel</button>${navigator.share ? `<button class="btn" id="dr-sh">${ico("share")} শেয়ার</button>` : ""}`) + `
+  v.innerHTML = head("কালেকশন রিপোর্ট", `<button class="btn" id="dr-png">${ico("img")} স্ক্রিনশট</button><button class="btn" id="dr-pdf">${ico("print")} PDF</button><button class="btn" id="dr-xl">${ico("dl")} Excel</button>${navigator.share ? `<button class="btn" id="dr-sh">${ico("share")} শেয়ার</button>` : ""}`, "dc-ph") + `
    <div class="card tbar noprint dcx-filt fx2">
     <div class="fx2-r">${dcPeriodBar("dr", F)}<div class="fx2-g"><div class="fx2-q"><input class="in" id="dr-q" type="search" autocomplete="off" aria-label="${bi("পার্টি খুঁজুন", "Search party")}" placeholder="${bi("পার্টি, টাকা, মন্তব্য খুঁজুন…", "Search party, amount…")}"></div></div></div>
     <div class="fx2-r fx2-sels"><label class="fx-fld"><span class="fx-k">Status</span><select class="in" id="dr-s">${dcStatOpts(F.s)}</select></label><div class="fx2-g"><select class="in" id="dr-asm" aria-label="ASM"><option value="">${bi("সব ASM", "All ASM")}</option></select><select class="in" id="dr-ac" aria-label="Account"><option value="">${bi("সব Account", "All accounts")}</option></select><select class="in" id="dr-dv" aria-label="${bi("বিভাগ", "Division")}"><option value="">${bi("সব বিভাগ", "All divisions")}</option></select><select class="in" id="dr-ds" aria-label="${bi("জেলা", "District")}"><option value="">${bi("সব জেলা", "All districts")}</option></select></div>
@@ -968,6 +971,9 @@ async function vDparty(v) {
   $("#dp-rs", v).onclick = () => { Object.assign(F, { q: "", asm: "", dv: "", ds: "", act: "1", lim: 200 }); $("#dp-q", v).value = ""; $("#dp-fs", v).value = "1"; filters(); draw(); };
   $("#dp-q", v).oninput = e => { F.q = e.target.value; F.lim = 200; draw(); };
   $("#dp-fa", v).onchange = e => { F.asm = e.target.value; F.lim = 200; draw(); }; $("#dp-fv", v).onchange = e => { F.dv = e.target.value; F.ds = ""; F.lim = 200; filters(); draw(); }; $("#dp-fd", v).onchange = e => { F.ds = e.target.value; F.lim = 200; draw(); }; $("#dp-fs", v).onchange = e => { F.act = e.target.value; F.lim = 200; draw(); };
+  /* Collection Entry "Map" button lands here and opens the area view */
+  let geo = false; try { geo = sessionStorage.getItem("nabiad_dp_geo") === "1"; sessionStorage.removeItem("nabiad_dp_geo"); } catch { }
+  if (geo) setTimeout(() => $("#dp-geo", v)?.click(), 0);
   const nw = $("#dp-new", v); if (nw) nw.onclick = () => dpartyModal({}, () => { filters(); draw(); });
   $("#dp-xl", v).onclick = () => exportXlsx({ Parties: [["Party", "ASM / Salesman", "Contact Person", "Contact No.", "Full Address", "District", "Division", "Active"], ...list.map(p => [p.name, p.asm, p.contact_person, p.phone, p.address, p.district, p.division, p.active ? "Yes" : "No"])] }, `Distribution_Parties_${today()}.xlsx`);
   $("#dp-geo", v).onclick = () => {
