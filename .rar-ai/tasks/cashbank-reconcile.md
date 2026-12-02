@@ -12,3 +12,9 @@
 - Evidence (2026-12-02, Linux container): `tests/db/cashbank-reconcile-test.sql` 32/32 PASS on PostgreSQL 16 (migration applied twice); UI smoke 608 page views 0 problems; screenshots with synthetic data at 1366 and 390 px; version, migration, backup-table, perf-budget checks PASS.
 - Rollout (owner approval each): merge (= deploy v6.226; page says "not set up" until the SQL); apply the migration (makes the two backup tables, starts cron jobs); run the activation SQL from the project files (seeds the map, makes the drafts, first cash sync, first inter-company match).
 - Rollback: header of the migration.
+
+## Production (2026-12-02)
+
+- PR #221 merged (v6.226). Migration order 41 and the activation SQL were run by the owner in the SQL Editor at 18:31 UTC.
+- Verified: 49 map rows, 18 Bank Closing drafts for staff to Save, Cash Book Tally part equals the mirror on every day 01.01-02.12, 6,989 inter-company auto pairs + 53 suggested, both cron jobs active.
+- Open: owner to confirm the unmapped accounts; Niramoy match rate is lower than the other units.
