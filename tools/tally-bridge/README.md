@@ -91,7 +91,7 @@ It needs all three switches:
    Only collections approved after `cashbank_eligible_from` are mirrored; earlier manual entries are not touched.
 2. Bridge `config.json`: `"cashbank_posting_enabled": true`.
 3. Bridge `config.json`: `"cashbank_account_ledgers"`, the app account to Tally ledger map, for example
-   `{"BBL-1001": "BRAC Bank-Nabiad Distribution-91001", "DBBL-017": "DBBL-Nabiad Distribution Ltd.-Begum Bazar-17"}`.
+   `{"BANK-001": "<Tally bank ledger name>", "BANK-002": "<another bank ledger>"}`.
    An account that is not in the map is not posted; the app shows the reason and the entry is made by hand.
 
 Keep `Nabiad-Cash & Bank` loaded in TallyPrime. Rollback: set `cashbank_enabled = false` (database) or

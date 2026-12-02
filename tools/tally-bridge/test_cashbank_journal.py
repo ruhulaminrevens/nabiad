@@ -13,9 +13,9 @@ from collection_journal import CASHBANK_COMPANY, build_journal_import, run_distr
 
 CID = UUID("1a2b3c4d-0000-4000-8000-000000000001")
 CFG = {"supabase_url": "https://example.invalid", "tally_url": "http://localhost:9000"}
-LEDGERS = {"BRAC Bank-Nabiad Distribution-91001", "Islami Bank-Nabiad Distribution-Wari-203",
+LEDGERS = {"Bank A-Distribution-001", "Bank B-Distribution-002",
            "Nabiad Distribution LTD.", "Cash", "Bank Charge-Distribution Payment"}
-MAP = {"bbl-1001": "BRAC Bank-Nabiad Distribution-91001", "ibbl-203": "Islami Bank-Nabiad Distribution-Wari-203"}
+MAP = {"bbl-1001": "Bank A-Distribution-001", "ibbl-203": "Bank B-Distribution-002"}
 SNAP = {"date": "2026-12-02", "party_id": "00000000-0000-0000-0000-000000000001", "amount": 250000, "account": "BBL-1001"}
 SNAP2 = {**SNAP, "amount": 260000.5, "account": "IBBL-203", "date": "2026-12-03"}
 RESULT = ("<ENVELOPE><HEADER><STATUS>1</STATUS></HEADER><BODY><DATA><IMPORTRESULT><CREATED>{c}</CREATED>"
@@ -102,7 +102,7 @@ def work(tally, app, reviews=None):
 
 def post_row(**extra):
     return {"collection_id": str(CID), "kind": "post", "snapshot": SNAP, "previous": None,
-            "party": "Bismillah Enterprse-Jhalokathi", "reserved": False, **extra}
+            "party": "Example Traders-Town", "reserved": False, **extra}
 
 
 class MappingTests(unittest.TestCase):
@@ -116,23 +116,23 @@ class MappingTests(unittest.TestCase):
 
     def test_ledgers_resolve_to_tally_spelling_and_must_exist_once(self):
         self.assertEqual(resolve_cashbank_ledgers("bbl-1001", MAP, LEDGERS),
-                         ("BRAC Bank-Nabiad Distribution-91001", "Nabiad Distribution LTD."))
+                         ("Bank A-Distribution-001", "Nabiad Distribution LTD."))
         with self.assertRaisesRegex(ValueError, "No Cash & Bank ledger is mapped for account Cash"):
             resolve_cashbank_ledgers("Cash", MAP, LEDGERS)
         with self.assertRaisesRegex(ValueError, "was not found once"):
-            resolve_cashbank_ledgers("BBL-1001", MAP, LEDGERS - {"BRAC Bank-Nabiad Distribution-91001"})
+            resolve_cashbank_ledgers("BBL-1001", MAP, LEDGERS - {"Bank A-Distribution-001"})
         with self.assertRaisesRegex(ValueError, "Nabiad Distribution Ltd. was not found once"):
-            resolve_cashbank_ledgers("BBL-1001", MAP, {"BRAC Bank-Nabiad Distribution-91001"})
+            resolve_cashbank_ledgers("BBL-1001", MAP, {"Bank A-Distribution-001"})
 
     def test_journal_is_dr_bank_cr_distribution_with_owner_narration(self):
-        journal = cashbank_journal(CID, SNAP, "Bismillah Enterprse-Jhalokathi", MAP, LEDGERS)
-        self.assertEqual(journal.narration, "BBL-1001....Bismillah Enterprse-Jhalokathi #1a2b3c4d")
+        journal = cashbank_journal(CID, SNAP, "Example Traders-Town", MAP, LEDGERS)
+        self.assertEqual(journal.narration, "BBL-1001....Example Traders-Town #1a2b3c4d")
         self.assertEqual(narration_text("BBL-1001", None), "BBL-1001")
         root = fromstring(build_journal_import(journal))
         self.assertEqual(root.findtext("BODY/DESC/STATICVARIABLES/SVCURRENTCOMPANY"), CASHBANK_COMPANY)
         lines = [(e.findtext("LEDGERNAME"), e.findtext("ISDEEMEDPOSITIVE"), e.findtext("AMOUNT"))
                  for e in root.findall("BODY/DATA/TALLYMESSAGE/VOUCHER/ALLLEDGERENTRIES.LIST")]
-        self.assertEqual(lines, [("BRAC Bank-Nabiad Distribution-91001", "Yes", "-250000.00"),
+        self.assertEqual(lines, [("Bank A-Distribution-001", "Yes", "-250000.00"),
                                  ("Nabiad Distribution LTD.", "No", "250000.00")])
         for amount in (0, -1, "1.001", "NaN"):
             with self.assertRaises(ValueError):
@@ -181,7 +181,7 @@ class WorkerTests(unittest.TestCase):
     def correction_row(self, tally, **extra):
         v = next(iter(tally.vouchers.values()))
         return {"collection_id": str(CID), "kind": "correct", "snapshot": SNAP2, "previous": SNAP,
-                "party": "Bismillah Enterprse-Jhalokathi", "reserved": False, "tally_guid": v["guid"],
+                "party": "Example Traders-Town", "reserved": False, "tally_guid": v["guid"],
                 "tally_master_id": v["master"], "tally_voucher_number": v["number"], "tally_alter_id": v["alter"], **extra}
 
     def test_correction_alters_the_same_voucher_and_moves_the_date(self):
@@ -192,7 +192,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(app.names(), ["list_cashbank_posting_work", "reserve_cashbank_correction", "confirm_cashbank_correction"])
         (v,) = tally.vouchers.values()
         self.assertEqual((v["date"], v["alter"], v["guid"]), ("20261203", "2", "g-901"))
-        self.assertEqual(v["entries"], [("Islami Bank-Nabiad Distribution-Wari-203", "-260000.50"),
+        self.assertEqual(v["entries"], [("Bank B-Distribution-002", "-260000.50"),
                                         ("Nabiad Distribution LTD.", "260000.50")])
         alter = fromstring(tally.imports[-1]).find("BODY/DATA/TALLYMESSAGE/VOUCHER")
         self.assertEqual((alter.get("ACTION"), alter.get("DATE"), alter.get("TAGVALUE")), ("Alter", "02-Dec-2026", "901"))
