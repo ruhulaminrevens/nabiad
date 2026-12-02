@@ -56,3 +56,13 @@ psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pl.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pl.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-bi-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-pl-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
+db5="nabiad_test_cb_$$"
+createdb "$db5"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db5" -f tests/db/supabase-stub.sql
+for f in schema_distribution_posting_queue schema_distribution_posting_automatic schema_distribution_posting_review schema_distribution_posting_cancel schema_distribution_posting_correction_auto schema_distribution_posted_lock schema_cashbank_collection_posting schema_cashbank_collection_posting; do
+  psql -q -v ON_ERROR_STOP=1 -d "$db5" -f "database/migrations/$f.sql"  # the last file twice: applying twice must also work
+done
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db5" -f tests/db/cashbank-posting-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
