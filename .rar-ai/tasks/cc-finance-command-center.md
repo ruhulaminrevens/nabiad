@@ -9,6 +9,6 @@
 - Acceptance criteria: acceptance checklist in the Claude Doc "Finance Command Center group BI plan" (v2). Key: admin/boss only in the backend, missing data never zero, separate freshness fields, no horizontal scroll at 360/390 px.
 - Completed: CC-1 Action Center + System Health (v6.220); Group Finance tiles and company detail on demo data, `group_bi` RPC and monthly summary tables (v6.221 + review fixes).
 - Tests: `tests/db/run.sh` group-bi 21 PASS (local Postgres 16); UI smoke 0 problems; ui-audit ratchet OK; CI passed on 1406da2.
-- Conflicts / blockers: owner must run `schema_group_bi.sql` in the Supabase SQL editor and say "merge korun" for #214. Open questions (5) in the plan doc: Actual Collection definition, discount ledger, Boss export, N.Zaman Chem→Savar treatment, OD/CC limit source.
+- Conflicts / blockers: #214 merged at v6.221 before the review fixes; fixes in PR #215 (v6.222) await "merge korun", then the owner runs `schema_group_bi.sql`. The 5 open questions were answered 2026-12-02 (D-CC-02).
 - Next safe action: CC-2 Bridge sync of the Tally group tree and opening/closing balances (needs a Bridge release on the Tally PC), Bhulta Gausia onboarding, then CC-3+ per the roadmap.
 - Handoff: REMOTE VERIFIED (branch `claude/project-thread-xaccve`, PR #214)

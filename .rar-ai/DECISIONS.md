@@ -32,3 +32,16 @@ Record only approved durable decisions. Include date UTC, ID, decision, rational
 - Roadmap: CC-0..CC-11 in the Claude Doc "Finance Command Center group BI plan" (v2, 2026-12-02). CC-1 (Action Center + System Health) and the first Group Finance view are in PR #214; `database/migrations/schema_group_bi.sql` (manifest order 38) is not applied.
 - Lalmatia's old last voucher date (24-11-2026) is a posting gap in Tally, not a Bridge fault (daily sync runs succeed); the owner asked staff to post.
 - Owner: Ruhul. Evidence: project thread 2026-12-02 03:04–03:38 UTC (company list, corrected master image, expense screenshots, architecture review).
+
+## 2026-12-02 · D-CC-02 · Command Center KPI answers: collection, discount, export, internal trading, OD/CC limits
+- Actual Collection is defined per company and counted once at group level, on the unit company's side; receipts that NABIAD CASH & BANK books for a unit's party are pass-through, not Cash & Bank's own collection.
+  - Distribution Ltd: Journals posted from the app's Collection module (party Credit, Nabiad Cash & Bank Debit). Party cash handed in at Savar or Cash & Bank (entered in the app's Cash account, then a Cash & Bank receipt for Distribution) is also Distribution's collection.
+  - Niramoy: all cash/bank Receipts minus Receipts from Nabiad Cash & Bank (Niramoy sometimes draws from Cash & Bank's bank accounts to pay on its behalf).
+  - Lalmatia: depot party Receipts. Chawkbazar, N. Zaman Chem., N. Zaman Veg.: Journals with party Credit and Nabiad Cash & Bank Debit.
+  - Savar Coil: Receipts from Cash & Bank are internal funding, not collection. Detergent and Bhulta Gausia: later.
+  - A read-only check of Oct–Nov 2026 vouchers matched these patterns. The Cash & Bank ledger is recognised by name until the CC-3 ledger map exists.
+- Discount: no separate ledger (rate reduced on the invoice or posted to Indirect Expenses); no separate Discount KPI.
+- Boss may export Excel/PDF (read-only).
+- N. Zaman Chem. → Savar sales are internal trading and are eliminated in consolidation.
+- OD/CC limits are entered in the app by Admin. The owner will map each Cash & Bank Tally ledger to an app account; the Accounts page then shows the Tally closing balance in small text under the app balance (balances need the CC-2 Bridge export).
+- Owner: Ruhul. Evidence: project thread 2026-12-02 04:40 UTC.
