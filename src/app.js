@@ -1146,6 +1146,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.218", d: "2026-12-02", items: [
+    ["সব পাতায় button এখন এক রকম: ছোট, সাধারণ আর বড় এই তিন মাপ, একই কোণার গোলভাব; filter chip আর tab-ও প্রতিটা এক মাপে", "Buttons look the same on every page: three sizes (small, normal, large) with one corner radius; filter chips and tabs each have one size too"]] },
   { v: "6.217", d: "2026-12-02", items: [
     ["অ্যাকাউন্টস Grid view: একই ব্যাংকের কার্ডগুলো আবার পাশাপাশি বসে (v6.216-এ প্রথম কার্ডের পরে বাকিগুলো পুরো চওড়া হয়ে যাচ্ছিল)", "Accounts Grid view: cards of the same bank sit side by side again (in v6.216 every card after the first went full width)"],
     ["নম্বর ছাড়া মোবাইল ব্যাংকিং অ্যাকাউন্টের (যেমন Nagad) কার্ডে ফোনের ছবিটা আর বিশাল হয় না", "Mobile banking accounts without a number (e.g. Nagad) no longer show a huge phone icon on their card"]] },

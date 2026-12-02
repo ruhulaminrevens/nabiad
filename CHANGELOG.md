@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.218
+
+**One button look on every page (Milestone 2, U3b)**
+
+- Buttons use three heights from tokens: small 32 px, normal 40 px, large 46 px on desktop (36 / 44 / 48 px on phones), all with one 10 px corner radius. About 60 per-page height and radius values in `style.css`, `inv.css` and `cashbook.css` now read the tokens.
+- Filter chips have one pill height (32 / 36 px); segmented tabs (period tabs, inventory and bank tabs) have one height (36 / 40 px) and one inner radius.
+- Measured on the demo data (all pages): distinct looks (height, radius, font size) of buttons, chips and icon buttons went from 23 to 18 on desktop and from 27 to 19 on phones. Normal buttons were 38, 40 or 42 px tall and small ones 30 to 36 px depending on the page; corners were 9, 10, 11 or 12 px. Kept on purpose: the joined date navigator, the big two-line bottom bar, and form-row buttons that match their input height. Rules in `docs/design/UI_BUTTONS.md`.
+- UI check: `btnKinds` now counts only action controls (`.btn`, `.chip`, `.sn-chip`, `.iconbtn`); card-buttons, chart columns and stat tiles are no longer counted. The baseline was refreshed with this change.
+- No change to any calculation, total, permission or data.
+
 ## v6.217
 
 **Accounts Grid fix, and faster CI**

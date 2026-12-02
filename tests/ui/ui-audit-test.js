@@ -7,7 +7,8 @@
  *   noName    visible controls with no accessible name (no text, aria-label, title, placeholder or label)
  *   small     visible buttons / block links smaller than 32 x 32 px (tap target; chart columns in .ivd-bars / .td-cols are not counted)
  *   fonts     distinct font sizes used by text in the page
- *   btnKinds  distinct button looks (height | radius | font size)
+ *   btnKinds  distinct looks (height | radius | font size) of action controls: .btn, .chip, .sn-chip, .iconbtn
+ *             (v6.218: card-buttons, chart columns and stat tiles are not counted; they are not action buttons)
  *   lowContrast  text elements with contrast below 4.5:1 (3:1 for large text) against their background
  *   overflow  buttons, links and chips whose label spills outside their box (overlapping text), e.g. a chip squeezed in a row
  * and, from the CSS files: distinct hex colours and !important rules.
@@ -57,7 +58,7 @@ function measure() {
   });
   const textEls = [...view.querySelectorAll("*")].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
   const fonts = new Set(textEls.map(e => getComputedStyle(e).fontSize));
-  const btnKinds = new Set([...view.querySelectorAll("button")].filter(vis).map(e => { const c = getComputedStyle(e); return Math.round(parseFloat(c.height)) + "|" + c.borderRadius + "|" + c.fontSize; }));
+  const btnKinds = new Set([...view.querySelectorAll(".btn, .chip, .sn-chip, .iconbtn")].filter(vis).map(e => { const c = getComputedStyle(e); return Math.round(parseFloat(c.height)) + "|" + c.borderRadius + "|" + c.fontSize; }));
   // contrast: text colour against the first opaque background up the tree (gradients and images are skipped)
   const rgb = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
