@@ -25,7 +25,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 11,
-    "btnKinds": 3,
+    "btnKinds": 2,
     "lowContrast": 3
    },
    "entry": {
@@ -34,7 +34,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 3
    },
    "status": {
@@ -70,7 +70,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 25
    },
    "reports": {
@@ -79,7 +79,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 4,
+    "btnKinds": 5,
     "lowContrast": 23
    },
    "cash": {
@@ -88,7 +88,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 8
    },
    "cashchk": {
@@ -106,7 +106,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 2,
+    "btnKinds": 3,
     "lowContrast": 1
    },
    "cashrep": {
@@ -115,7 +115,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 4,
-    "btnKinds": 2,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "dcol": {
@@ -124,7 +124,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 0
    },
    "dsum": {
@@ -133,7 +133,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 3,
+    "btnKinds": 4,
     "lowContrast": 1
    },
    "drep": {
@@ -142,7 +142,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 2,
+    "btnKinds": 4,
     "lowContrast": 1
    },
    "books": {
@@ -151,7 +151,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 4,
-    "btnKinds": 3,
+    "btnKinds": 2,
     "lowContrast": 1
    },
    "accounts": {
@@ -178,7 +178,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 2,
+    "btnKinds": 1,
     "lowContrast": 0
    },
    "rem": {
@@ -214,7 +214,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 10,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "ivnir": {
@@ -223,7 +223,7 @@
     "noName": 3,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 0
    },
    "ivdist": {
@@ -232,7 +232,7 @@
     "noName": 2,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 1
    },
    "ivrm": {
@@ -250,7 +250,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 10,
-    "btnKinds": 8,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "tallydash": {
@@ -259,7 +259,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 9,
+    "btnKinds": 4,
     "lowContrast": 0
    }
   },
@@ -297,7 +297,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 5,
+    "btnKinds": 6,
     "lowContrast": 0
    },
    "closing": {
@@ -315,7 +315,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 25
    },
    "reports": {
@@ -333,7 +333,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 8
    },
    "cashchk": {
@@ -351,7 +351,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 2,
+    "btnKinds": 3,
     "lowContrast": 1
    },
    "cashrep": {
@@ -360,7 +360,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 5,
-    "btnKinds": 2,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "dcol": {
@@ -369,7 +369,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 0
    },
    "dsum": {
@@ -378,7 +378,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 3,
+    "btnKinds": 4,
     "lowContrast": 1
    },
    "drep": {
@@ -387,7 +387,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 2,
+    "btnKinds": 4,
     "lowContrast": 1
    },
    "books": {
@@ -396,7 +396,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 5,
-    "btnKinds": 3,
+    "btnKinds": 2,
     "lowContrast": 1
    },
    "accounts": {
@@ -405,7 +405,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 4,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "register": {
@@ -423,7 +423,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 2,
+    "btnKinds": 1,
     "lowContrast": 0
    },
    "rem": {
@@ -441,7 +441,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 4,
+    "btnKinds": 3,
     "lowContrast": 2
    },
    "admin": {
@@ -459,7 +459,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "ivnir": {
@@ -468,7 +468,7 @@
     "noName": 3,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 0
    },
    "ivdist": {
@@ -477,7 +477,7 @@
     "noName": 2,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 1
    },
    "ivrm": {
@@ -486,7 +486,7 @@
     "noName": 5,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 5,
+    "btnKinds": 6,
     "lowContrast": 2
    },
    "ivrep": {
@@ -495,7 +495,7 @@
     "noName": 1,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 9,
+    "btnKinds": 6,
     "lowContrast": 0
    },
    "tallydash": {
@@ -504,7 +504,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 9,
+    "btnKinds": 4,
     "lowContrast": 0
    }
   },
