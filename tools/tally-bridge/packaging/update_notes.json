@@ -1,5 +1,5 @@
 {
  "released": "2026-12-02",
- "notes_en": "Owner-approved stock test: month-end closing stock (Tally's standard Stock Summary report, read-only) is now read for Lalmatia Depo only, so it can be checked against Tally's own Profit & Loss before it is turned on for every company. A config \"stock_snapshot\" of true, false or a list of company names overrides this. Everything else is unchanged.",
- "notes_bn": "Owner-এর অনুমোদিত stock test: মাস শেষের closing stock (Tally-র নিজস্ব Stock Summary report, শুধু পড়া হয়) এখন শুধু Lalmatia Depo-র জন্য পড়া হবে, যাতে সব company-তে চালুর আগে Tally-র Profit & Loss-এর সাথে মিলিয়ে দেখা যায়। Config-এ \"stock_snapshot\" true, false বা company-র তালিকা দিলে সেটাই চলবে। বাকি সব আগের মতো।"
+ "notes_en": "The window can be found again after it is closed: a 'Tally Bridge' shortcut is added to the Desktop and the Start menu once (an existing one is never changed). Includes 1.7.2: the owner-approved stock test (month-end closing stock read for Lalmatia Depo only). Everything else is unchanged.",
+ "notes_bn": "Window বন্ধ করলেও আবার খুঁজে পাওয়া যাবে: Desktop আর Start menu-তে একবার 'Tally Bridge' shortcut যোগ হবে (আগে থেকে থাকলে বদলানো হয় না)। এতে 1.7.2-ও আছে: owner-এর অনুমোদিত stock test (শুধু Lalmatia Depo-র মাস শেষের closing stock পড়া)। বাকি সব আগের মতো।"
 }

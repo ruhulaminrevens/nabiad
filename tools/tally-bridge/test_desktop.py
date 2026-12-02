@@ -292,6 +292,18 @@ class Ui(unittest.TestCase):
             self.assertNotIn("None", K.qss(p))
         self.assertEqual(K.rgba("#FF8000", .5), "rgba(255,128,0,0.5)")
 
+    def test_shortcut_script(self):
+        sys.modules.pop("nbapp_sc", None)
+        loader = importlib.machinery.SourceFileLoader("nbapp_sc", os.path.join(HERE, "nabiad_bridge_app.pyw"))
+        spec = importlib.util.spec_from_loader("nbapp_sc", loader); mod = importlib.util.module_from_spec(spec); loader.exec_module(mod)
+        ps = mod.shortcut_script(["C:/Users/O'Neil/Desktop", "C:/Start"], "C:/py/pythonw.exe", '"C:/b/nabiad_bridge_app.pyw"', "C:/b")
+        self.assertEqual(ps.count("CreateShortcut"), 2)
+        self.assertIn("O''Neil", ps)                       # quotes escaped for PowerShell
+        self.assertIn("Tally Bridge.lnk", ps)
+        self.assertIn("Test-Path", ps)                     # never overwrites an existing shortcut
+        target, args = mod.shortcut_target()
+        self.assertIn("nabiad_bridge_app.pyw", args)
+
     def _window(self):
         sys.modules.pop("nbapp_test", None)
         loader = importlib.machinery.SourceFileLoader("nbapp_test", os.path.join(HERE, "nabiad_bridge_app.pyw"))

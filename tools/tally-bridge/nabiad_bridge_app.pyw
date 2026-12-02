@@ -17,7 +17,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.7.2"
+APP_VERSION = "1.7.3"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 UPDATE_EVERY_S = 12 * 3600  # automatic check at most twice a day
@@ -25,6 +25,50 @@ UI_SETTINGS = os.path.join(HERE, "ui_settings.json")
 OV_CACHE = os.path.join(HERE, "overview_cache.json")
 ERR_LOG = os.path.join(HERE, "app_error_log.txt")
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+
+SHORTCUT_MARK = os.path.join(HERE, "shortcuts_v1.done")
+
+
+def shortcut_target():
+    """(program, arguments) that open this window: the packaged exe, or pythonw.exe with this script."""
+    if FROZEN:
+        return sys.executable, ""
+    py = sys.executable
+    if py.lower().endswith("python.exe"):
+        py = py[:-len("python.exe")] + "pythonw.exe"
+    return py, f'"{os.path.join(HERE, "nabiad_bridge_app.pyw")}"'
+
+
+def shortcut_script(folders, target, args, workdir):
+    """PowerShell that creates 'Tally Bridge.lnk' in each folder where it is missing."""
+    q = lambda v: "'" + str(v).replace("'", "''") + "'"
+    lines = ["$w = New-Object -ComObject WScript.Shell"]
+    for f in folders:
+        lnk = os.path.join(f, "Tally Bridge.lnk")
+        lines.append(f"if (-not (Test-Path {q(lnk)})) {{ $s = $w.CreateShortcut({q(lnk)}); $s.TargetPath = {q(target)}; "
+                     f"$s.Arguments = {q(args)}; $s.WorkingDirectory = {q(workdir)}; $s.Description = 'Tally Bridge (NABIAD Data Bridge)'; $s.Save() }}")
+    return "; ".join(lines)
+
+
+def ensure_shortcuts():
+    """Once per install: Desktop and Start menu shortcuts, so the window can be found again after it is closed."""
+    if os.name != "nt" or os.path.exists(SHORTCUT_MARK):
+        return
+    try:
+        folders = [QStandardPaths.writableLocation(QStandardPaths.DesktopLocation),
+                   QStandardPaths.writableLocation(QStandardPaths.ApplicationsLocation)]
+        target, args = shortcut_target()
+        script = shortcut_script([f for f in folders if f], target, args, HERE)
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                           capture_output=True, text=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+        if r.returncode == 0:
+            with open(SHORTCUT_MARK, "w") as f:
+                f.write(dt.datetime.now().isoformat())
+        else:
+            log_error("shortcuts: " + (r.stderr or r.stdout)[:500])
+    except Exception as e:  # a missing shortcut must never stop the app
+        log_error(f"shortcuts: {e}")
 
 
 def logo_pixmap(size=64):
@@ -1405,6 +1449,8 @@ def main():
             w.toast(t("t.err", f"{et.__name__}: {ev}"), "error")
     sys.excepthook = hook
     w = Window(); w.show()
+    if not shot:
+        QTimer.singleShot(3000, ensure_shortcuts)
     if "--after-update" in sys.argv:
         QTimer.singleShot(1500, lambda: w.toast(t("up.after", APP_VERSION), "success"))
     if shot:
