@@ -3246,7 +3246,8 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
   #e-review-tools .cp-status::-webkit-scrollbar,#e-purp::-webkit-scrollbar{display:none}
   #e-review-tools .cp-status .chip{flex:0 0 auto}
   #e-review-tools .cp-sel{flex:0 0 auto;min-width:0;height:36px;font-size:var(--fs-md);padding-inline:10px 26px}
-  .cp-purpose .cp-section-head{flex-wrap:nowrap;justify-content:space-between}
+  /* v6.216: the label and the two buttons share one row while they fit; longer (English) labels wrap the buttons below instead of pushing the page sideways */
+  .cp-purpose .cp-section-head{flex-wrap:wrap;row-gap:6px;justify-content:space-between}
   .cp-purpose-tools{flex-wrap:nowrap}
   .cp-purpose-tools .btn{min-height:34px;padding-inline:10px;font-size:var(--fs-md);white-space:nowrap}
   #e-purp{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px;margin-inline:-2px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}

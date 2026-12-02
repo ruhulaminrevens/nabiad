@@ -79,7 +79,7 @@ function measure() {
 }
 
 async function run(browser, base, [tag, width, theme, lang]) {
-  const ctx = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block" });
+  const ctx = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block", reducedMotion: "reduce" });
   await ctx.addInitScript(([t, l]) => { try { localStorage.setItem("nabiad_theme", t); localStorage.setItem("nabiad_lang", l); } catch (e) { } }, [theme, lang]);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await ctx.newPage();
@@ -94,6 +94,8 @@ async function run(browser, base, [tag, width, theme, lang]) {
     await page.evaluate(h => { location.hash = h; }, "#/" + k);
     try { await page.waitForFunction(() => { const v = document.querySelector("#view"); return v && v.children.length && !v.querySelector(".skel"); }, null, { timeout: 8000 }); } catch (e) { }
     await page.waitForTimeout(400); await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+    // let entry animations finish first: a card that is still scaling in measures smaller than it is (flaky 'small' counts)
+    await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => { }))), new Promise(r => setTimeout(r, 1500))]));
     const m = await page.evaluate(measure);
     out[k] = ONLY[tag] ? Object.fromEntries(ONLY[tag].map(x => [x, m[x]])) : m;
   }

@@ -10,6 +10,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Accounts → Grid view is grouped by bank name A–Z with a heading and count per bank, the same groups as List view. Cards keep their bank colours. The count line shows "61 accounts · 14 groups · Bank name A–Z" in both views.
 - Fix (v6.215 regression): the Accounts filter chips overlapped on phones when the row held more chips than fit. v6.215 had given text chips a 32 px minimum width, which let the scrolling row squeeze every chip to 32 px. Now only icon-only buttons get a minimum width, and they never shrink; text chips keep their natural width.
 - Fix: Cheque posting scrolled sideways by 6 px on 360 px phones (a grid column could not shrink below its content).
+- Fix: Cash/Bank entry: on narrow phones with English labels the Purpose buttons pushed the page sideways; they now wrap below the label when they do not fit.
 - UI check (`tests/ui/ui-audit-test.js`): new `overflow` count (labels spilling out of buttons, links and chips) and a 360 px English phone run. On v6.215 it counts 5 overflowing chip labels on the 390 px phone run and 9 on the 360 px run (chart columns not counted); now 0. Sideways scroll at 360 px: 6 -> 0.
 - No change to any calculation, total, permission or data.
 
