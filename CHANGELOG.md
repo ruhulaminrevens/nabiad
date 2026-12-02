@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.217
+
+**Accounts Grid fix, and faster CI**
+
+- Fix (v6.216 regression): in Accounts → Grid, only the first card of each bank sat in the grid; the rest went full width, so Grid looked like List. The card template closed one `</div>` too many; harmless before grouping, it now closed each bank's grid after its first card. The UI smoke test now fails if any card sits outside its bank's grid.
+- Fix: a mobile banking account with no number (e.g. Nagad) showed its phone icon at full card width (no size was set for that icon).
+- Faster CI, no test removed: the 24 UI smoke runs go 4 at a time (about 6 min -> about 2 min on GitHub), the 4 UI-ratchet runs go side by side, and the browser tests are split into two jobs that run in parallel (`ui-smoke`, `ui-flows`). A newer push to the same PR cancels the older run, and changes only under `docs/` or `.rar-ai/` skip the app tests.
+- UI ratchet runs with reduced motion and waits for entry animations, so a card still scaling in is not counted as a small tap target.
+- No change to any calculation, total, permission or data.
+
 ## v6.216
 
 **Accounts Grid grouped by bank, and a fix for overlapping filter chips**

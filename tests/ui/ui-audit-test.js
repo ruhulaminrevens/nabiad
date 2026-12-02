@@ -107,7 +107,7 @@ async function run(browser, base, [tag, width, theme, lang]) {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`;
   const browser = await chromium.launch();
   const now = { css: cssStats(), pages: {} };
-  for (const r of RUNS) now.pages[r[0]] = await run(browser, base, r);
+  (await Promise.all(RUNS.map(r => run(browser, base, r)))).forEach((o, i) => { now.pages[RUNS[i][0]] = o; });   // the 4 runs are independent: run them side by side
   await browser.close(); srv.close();
 
   const totals = {};
