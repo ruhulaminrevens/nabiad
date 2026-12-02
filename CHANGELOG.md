@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.223
+
+**Profit & Loss page (Milestone 2, Command Center)**
+
+- New **Profit & Loss** page for Admin and Boss (More → লাভ-ক্ষতি, and a button on the Dashboard's Group Finance card). Pick any year and any month or month range; quick buttons for this month, last month, year to date and full year. Filters are remembered.
+- **Compare with** the previous period of the same length, the same months last year, or any custom range: each line shows both figures, the change and the change %.
+- Three views: **Statement** (one company or all combined: sales, direct incomes, opening/closing stock, purchase, direct expenses, gross profit, indirect incomes, indirect expenses, net profit, net margin), **Companies side by side** (all 10 companies plus combined, with change % under each figure) and **Month by month** (monthly table and net-profit bars, current vs comparison). Excel export (statement for every company plus monthly rows) and PDF.
+- Honest figures: a head with no ledger of that kind shows "—"; a period before a company's first mirrored voucher shows "no data", one that starts before it "partial"; until opening/closing stock comes from Tally, gross and net profit are labelled "before stock"; own expense sub-groups are marked approximate (*); combined figures do not eliminate inter-company trade.
+- New SQL `database/migrations/schema_group_pl.sql` (not applied; owner runs it after `schema_group_bi.sql`): `group_pl(from, to, compare_from, compare_to)` for Admin and Boss, and the empty tables the coming Bridge update fills: `tally_groups` (Tally group tree, so own sub-groups land under the right primary group), `tally_stock` (month-end closing stock) and `tally_ledgers.opening`. Read-only for financial data. DB checks: `tests/db/group-pl-test.sql` (21).
+
 ## v6.222
 
 **Group Finance review fixes (Milestone 2, Command Center)**
