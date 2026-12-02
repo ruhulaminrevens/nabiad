@@ -879,6 +879,7 @@ const ROUTES = {
   rem: { t: "রিমাইন্ডার", ic: "bell", roles: "asb", sec: "more", f: () => vRem },
   settings: { t: "সেটিংস", ic: "gear", roles: "asb", sec: "more", f: () => vSettings },
   pl: { t: "লাভ-ক্ষতি", ic: "trend", roles: "ab", sec: "more", f: () => vPl },
+  recon: { t: "Tally মিলানো", ic: "check", roles: "ab", sec: "cash", f: () => vRecon },
   audit: { t: "অডিট ও সিকিউরিটি", ic: "shield", roles: "b", sec: "more", f: () => vSecurity },
   admin: { t: "অ্যাডমিন", ic: "sliders", roles: "a", sec: "more", f: () => vAdmin }
 };
@@ -1147,9 +1148,14 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
-  { v: "6.225", d: "2026-12-02", items: [
+  { v: "6.227", d: "2026-12-02", items: [
     ["Collection Entry: Account কোড আর দুই লাইনে ভাঙে না (DBBL-017), প্রতি সারির বাটন এক লাইনে, তালিকা বেশি জায়গা পায়। শেষ ৭ দিনের বারের উপর টাকার পরিমাণ (যেমন 3.7L), বাছাই করা দিন আলাদা রঙে।", "Collection Entry: account codes no longer break onto two lines (DBBL-017), row buttons sit on one line, and the list gets more room. The last-7-days bars show their amount on top (e.g. 3.7L) and the selected day is highlighted."],
     ["Post হওয়া chip-এ শুধু voucher নম্বর: Tally সবুজ (#3330), Cash & Bank বেগুনি (#5617)। Collection Entry-তে নতুন 'পার্টি' বাটন: সরাসরি পার্টি তালিকায় যায়। Collection Summary-র Party Ledger-এ TxnDate ও Bank কলাম আর Party-র সাথে মিশে যায় না। ফোনে হেডারের বাটন এক সারিতে।", "Posted chips show only the voucher number: Tally green (#3330), Cash & Bank violet (#5617). New Parties button on Collection Entry: opens the party list. In the Collection Summary party ledger, the TxnDate and Bank columns no longer run into Party. Header buttons sit in one row on phones."]
+  ] },
+  { v: "6.226", d: "2026-12-02", items: [
+    ["নতুন 'Tally মিলানো' পাতা (ক্যাশ মেনু, Admin ও Boss): ব্যাংক ক্লোজিংয়ের দৈনিক পরিবর্তন বনাম Nabiad-Cash & Bank-এর Tally movement, ক্যাশ খাতা বনাম Tally, আর ইন্টার-কোম্পানি ভাউচার মিলানো (মিলেছে, প্রস্তাব, মেলেনি)।", "New 'Tally Reconcile' page (Cash menu, Admin and Boss): Bank Closing daily change vs Nabiad-Cash & Bank Tally movement, Cash Book vs Tally, and inter-company voucher matching (matched, suggested, open)."],
+    ["ক্লোজিং নেই এমন দিনের জন্য Admin Tally থেকে Bank Closing ড্রাফট বানাতে পারেন; স্টাফ স্টেটমেন্ট দেখে Save করলে তবেই ফাইনাল। ব্যাংক ক্লোজিংয়ে 'হিসাব মতে'-র নিচে ছোট করে Tally movement দেখা যায় (Admin ও Boss)।", "For days without a closing the Admin can make Bank Closing drafts from Tally; they become final only when staff check the statement and Save. Bank Closing shows the Tally movement under 'Expected' (Admin and Boss)."],
+    ["Tally-র নতুন ক্যাশ ভাউচার এখন প্রতি ১৫ মিনিটে ক্যাশ খাতায় আপনা-আপনি আসে; Excel import আর লাগবে না। চালু করতে একটি SQL লাগবে।", "New Tally cash vouchers now reach the Cash Book every 15 minutes by themselves; no Excel import needed. Needs one SQL to switch on."]
   ] },
   { v: "6.224", d: "2026-12-02", items: [
     ["Collection Entry-তে (Admin) এখন দ্বিতীয় চিপ 'C&B': collection-টি Tally-র Nabiad-Cash & Bank-এ post হয়েছে কি না, voucher নম্বরসহ ('হাতে এন্ট্রি' মানে staff আগেই দিয়েছিল)। Owner চালু করার পর Bridge 1.7.0 ০১.১১.২০২৬ থেকে bank account-এর collection সেখানে নিজে থেকে post করবে; Cash, bKash, NAGAD যাবে না।", "Collection Entry (Admin) now shows a second chip 'C&B': whether the collection is in Nabiad-Cash & Bank in Tally, with its voucher number ('hand entry' means staff entered it already). Once the owner turns it on, Bridge 1.7.0 posts bank-account collections from 01.11.2026 there itself; Cash, bKash and NAGAD are not posted."],
@@ -2847,6 +2853,7 @@ async function vClosing(v) {
         const sh = $("#pv-sh", root); if (sh) sh.onclick = () => dcShare(rep(), name, `${dmy(date)} Bank Closing — Total ৳ ${money0(T.t)} · Block ${money0(T.b)} · Usable ${money0(T.t - T.b)}`);
       });
     };
+    if (typeof rcClosingHint === "function") rcClosingHint(body, date, prev.date, rows);
     const saveDraft = $("#c-draft", body), saveFinal = $("#c-save", body);
     if (saveDraft) saveDraft.onclick = async () => {
       if (saving) return;

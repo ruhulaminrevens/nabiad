@@ -25,6 +25,10 @@ psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-snapshot-skip-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# P1b: wait until a sync has settled before recomputing
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_refresh_settle.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_refresh_settle.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-refresh-settle-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Admin "view as user" audit function (own throw-away database)
 db2="nabiad_test_va_$$"
@@ -66,3 +70,11 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
   psql -q -v ON_ERROR_STOP=1 -d "$db5" -f "database/migrations/$f.sql"  # the last file twice: applying twice must also work
 done
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db5" -f tests/db/cashbank-posting-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Cash & Bank Tally <-> app reconcile (own throw-away database)
+db6="nabiad_test_recon_$$"
+createdb "$db6"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/supabase-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/reconcile-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/cashbank-reconcile-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

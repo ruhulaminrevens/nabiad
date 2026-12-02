@@ -1,5 +1,5 @@
 {
  "released": "2026-12-02",
- "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync and Cash & Bank posting (1.7.0) are unchanged.",
- "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আর Cash & Bank posting (1.7.0) আগের মতোই।"
+ "notes_en": "The window can be found again after it is closed: a 'Tally Bridge' shortcut is added to the Desktop and the Start menu once (an existing one is never changed). Includes 1.7.2: the owner-approved stock test (month-end closing stock read for Lalmatia Depo only). Everything else is unchanged.",
+ "notes_bn": "Window বন্ধ করলেও আবার খুঁজে পাওয়া যাবে: Desktop আর Start menu-তে একবার 'Tally Bridge' shortcut যোগ হবে (আগে থেকে থাকলে বদলানো হয় না)। এতে 1.7.2-ও আছে: owner-এর অনুমোদিত stock test (শুধু Lalmatia Depo-র মাস শেষের closing stock পড়া)। বাকি সব আগের মতো।"
 }
