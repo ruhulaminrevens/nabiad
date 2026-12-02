@@ -66,3 +66,11 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
   psql -q -v ON_ERROR_STOP=1 -d "$db5" -f "database/migrations/$f.sql"  # the last file twice: applying twice must also work
 done
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db5" -f tests/db/cashbank-posting-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Cash & Bank Tally <-> app reconcile (own throw-away database)
+db6="nabiad_test_recon_$$"
+createdb "$db6"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/supabase-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/reconcile-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/cashbank-reconcile-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
