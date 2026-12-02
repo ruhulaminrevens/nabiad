@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.228
+
+**Fix: Bank Summary report sheet layout**
+
+- The Daily Bank Closing Report sheet (Bank Summary, Bank Closing preview) lost its table layout since v6.221: the header row sat in a narrow column and the rows were pushed to the right. Cause: the dashboard's Group Finance company tile used the same class name (`grp-t`) as the report table. The tile style now applies only to tiles; Image / PDF / Share of the sheet look right again.
+- UI smoke test now fails if any report table is not laid out as a table.
+
 ## v6.227
 
 **Collection pages polish (Entry, Summary, Reports)**

@@ -72,6 +72,9 @@ async function combo(browser, base, role, width, theme, lang) {
     if (!h1) problems.push(`${tag} #${k}: no content area`);
     // Accounts Grid: every card must sit inside its bank's grid (a stray </div> once pushed cards out to full width)
     if (k === "accounts") { const loose = await page.evaluate(() => document.querySelectorAll("#acf-out.acf-groups .acc:not(.acf-grid > .acc)").length); if (loose) problems.push(`${tag} #accounts: ${loose} account cards outside the grid`); }
+    // report sheets: a table must stay a table (v6.221 dashboard tile class .grp-t once turned the Bank Summary sheet into a grid)
+    const notTable = await page.evaluate(() => [...document.querySelectorAll("table.rep-t")].filter(t => getComputedStyle(t).display !== "table").length);
+    if (notTable) problems.push(`${tag} #${k}: ${notTable} report table(s) not laid out as a table`);
     problems.push(...errs.map(e => `${tag} #${k}: ${e}`));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${role}-${width}-${theme}-${lang}-${k}.png`) }); }
   }
