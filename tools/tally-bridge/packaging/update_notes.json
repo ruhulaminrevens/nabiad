@@ -1,5 +1,5 @@
 {
  "released": "2026-12-02",
- "notes_en": "Fix: after updating, every company now reads its Tally group tree and ledger opening balances once on the next sync, instead of waiting up to 7 days for the weekly ledger refresh. Voucher sync and Cash & Bank posting (1.7.0) are unchanged.",
- "notes_bn": "Fix: update-এর পর পরের sync-এই প্রতিটা company-র Tally group tree আর ledger opening balance একবার পড়া হবে, সাপ্তাহিক ledger refresh-এর জন্য ৭ দিন অপেক্ষা করতে হবে না। Voucher sync আর Cash & Bank posting (1.7.0) আগের মতোই।"
+ "notes_en": "Owner-approved stock test: month-end closing stock (Tally's standard Stock Summary report, read-only) is now read for Lalmatia Depo only, so it can be checked against Tally's own Profit & Loss before it is turned on for every company. A config \"stock_snapshot\" of true, false or a list of company names overrides this. Everything else is unchanged.",
+ "notes_bn": "Owner-এর অনুমোদিত stock test: মাস শেষের closing stock (Tally-র নিজস্ব Stock Summary report, শুধু পড়া হয়) এখন শুধু Lalmatia Depo-র জন্য পড়া হবে, যাতে সব company-তে চালুর আগে Tally-র Profit & Loss-এর সাথে মিলিয়ে দেখা যায়। Config-এ \"stock_snapshot\" true, false বা company-র তালিকা দিলে সেটাই চলবে। বাকি সব আগের মতো।"
 }

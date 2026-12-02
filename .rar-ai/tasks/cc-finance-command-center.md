@@ -12,3 +12,4 @@
 - Conflicts / blockers: #214 merged at v6.221 before the review fixes; fixes in PR #215 (v6.222) await "merge korun", then the owner runs `schema_group_bi.sql`. The 5 open questions were answered 2026-12-02 (D-CC-02).
 - Next safe action: CC-2 Bridge sync of the Tally group tree and opening/closing balances (needs a Bridge release on the Tally PC), Bhulta Gausia onboarding, then CC-3+ per the roadmap.
 - Handoff: REMOTE VERIFIED (branch `claude/project-thread-xaccve`, PR #214)
+- 2026-12-02 17:47 UTC: owner said YES to the stock test. Bridge 1.7.2 reads month-end stock for Lalmatia Depo only (STOCK_TEST_COMPANIES; config `stock_snapshot` true/false/list overrides). Next: compare tally_stock with Lalmatia's Tally P&L closing/opening stock, then enable for all companies.

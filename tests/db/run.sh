@@ -25,6 +25,10 @@ psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_snapshot_skip_unchanged.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-snapshot-skip-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# P1b: wait until a sync has settled before recomputing
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_refresh_settle.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_tally_refresh_settle.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db" -f tests/db/tally-refresh-settle-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Admin "view as user" audit function (own throw-away database)
 db2="nabiad_test_va_$$"

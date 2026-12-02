@@ -196,6 +196,14 @@ class T(unittest.TestCase):
         ends = bridge.month_ends(dt.date(2026, 1, 1), dt.date(2026, 12, 2), 2, 3, {"2026-09-30"})
         self.assertEqual([str(e) for e in ends], ["2026-11-30", "2026-10-31", "2026-08-31", "2026-07-31", "2026-06-30"])
 
+    def test_stock_enabled_default_is_test_company_only(self):
+        self.assertTrue(bridge.stock_enabled({}, bridge.STOCK_TEST_COMPANIES[0]))
+        self.assertFalse(bridge.stock_enabled({}, "Co A"))
+        self.assertFalse(bridge.stock_enabled({"stock_snapshot": False}, bridge.STOCK_TEST_COMPANIES[0]))
+        self.assertTrue(bridge.stock_enabled({"stock_snapshot": True}, "Co A"))
+        self.assertTrue(bridge.stock_enabled({"stock_snapshot": ["Co A"]}, "Co A"))
+        self.assertFalse(bridge.stock_enabled({"stock_snapshot": ["Co B"]}, "Co A"))
+
     def test_stock_snapshot_reads_month_ends_with_standard_report(self):
         code, out, h = run({"stock_snapshot": True, "stock_recent_months": 1, "stock_backfill_months": 1}, ["--company", "Co A", "--today", "2026-12-02"])
         self.assertEqual(code, 0)
