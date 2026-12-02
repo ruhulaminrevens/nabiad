@@ -9,7 +9,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 - Collection Entry: the account code never wraps ("DBBL-017" stays on one line); row actions stay on one line on desktop, so rows are shorter; on wide screens the entry form is narrower and the day list gets more room.
 - Last-7-days strip: taller bars with their amount on top (3.7L, 55K), a baseline, a highlighted selected day (also when it has no collection), keyboard focus ring.
-- New **Map** button in the Collection Entry header: opens the party list with the "Parties by area" (division → district) view.
+- New **Parties** button in the Collection Entry header: opens the party list (More → Parties).
 - Collection Summary sheet: in the entry-wise Party Ledger the TxnDate and Bank columns are wide enough for their text and no longer run into Party; "Entry" and "Amount" headers in the side tables no longer touch.
 - Phones: Collection page header buttons sit in one row (three) or a 2 × 2 grid (four) instead of leaving one full-width button.
 - Layout and styling only: no change to data, posting or permissions.

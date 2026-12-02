@@ -262,7 +262,7 @@ function dpartyModal(p, after) {
 async function vDcol(v) {
   let date = sessionStorage.getItem("nabiad_dc_date") || today(); sessionStorage.removeItem("nabiad_dc_date");
   const F = { st: "", ac: "", q: "" }; let rows = [], sel = new Set(), busy = false;
-  v.innerHTML = head("কালেকশন এন্ট্রি", `<a class="btn" href="#/dparty" id="dc-map" title="${bi("এলাকা অনুযায়ী পার্টি — বিভাগ ও জেলা", "Parties by area — division and district")}">${ico("map")} ${bi("ম্যাপ", "Map")}</a><a class="btn" href="#/dsum">${ico("clock")} সামারি</a><a class="btn" href="#/drep">${ico("chart")} রিপোর্ট</a>`, "dc-ph") + `
+  v.innerHTML = head("কালেকশন এন্ট্রি", `<a class="btn" href="#/dparty" title="${bi("পার্টি তালিকা", "Party list")}">${ico("users")} ${bi("পার্টি", "Parties")}</a><a class="btn" href="#/dsum">${ico("clock")} সামারি</a><a class="btn" href="#/drep">${ico("chart")} রিপোর্ট</a>`, "dc-ph") + `
    <div class="card tbar dcx-bar"><div class="dcx-date">${dateNav("dc", date)}</div><div class="dcx-stats" id="dc-kpi"></div><div class="dcx-week noprint" id="dc-wk"></div></div>
    <p class="iv-desc noprint">${ico("info")}<span>${bi("পার্টি লিখে বাছুন → Account → টাকা → Enter চাপলেই যোগ হবে। নতুন এন্ট্রি Pending থাকে, Approve করলে হিসাবে ধরা হয়। <kbd>/</kbd> চাপলে সার্চ।", "Pick a party → account → amount → press Enter to add. New entries stay Pending until approved. Press <kbd>/</kbd> to search.")}</span></p>
    <div class="dcx-split">
@@ -511,7 +511,6 @@ async function vDcol(v) {
   const onSlash = e => { if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.querySelector(".mback")) { e.preventDefault(); $("#dc-q", v)?.focus(); } };
   document.addEventListener("keydown", onSlash);
   $("#dc-register", v).onclick = () => dcRegisterModal(rows, date);
-  $("#dc-map", v).onclick = () => { try { sessionStorage.setItem("nabiad_dp_geo", "1"); } catch { } };
   bindDateNav(v, "dc", load);
   window.__dcolRefresh = () => { if (CUR === "dcol" && !busy) load(); };
   await load(); if (innerWidth > 800 && moduleCan("collection", "entry")) pIn.focus();
@@ -971,9 +970,6 @@ async function vDparty(v) {
   $("#dp-rs", v).onclick = () => { Object.assign(F, { q: "", asm: "", dv: "", ds: "", act: "1", lim: 200 }); $("#dp-q", v).value = ""; $("#dp-fs", v).value = "1"; filters(); draw(); };
   $("#dp-q", v).oninput = e => { F.q = e.target.value; F.lim = 200; draw(); };
   $("#dp-fa", v).onchange = e => { F.asm = e.target.value; F.lim = 200; draw(); }; $("#dp-fv", v).onchange = e => { F.dv = e.target.value; F.ds = ""; F.lim = 200; filters(); draw(); }; $("#dp-fd", v).onchange = e => { F.ds = e.target.value; F.lim = 200; draw(); }; $("#dp-fs", v).onchange = e => { F.act = e.target.value; F.lim = 200; draw(); };
-  /* Collection Entry "Map" button lands here and opens the area view */
-  let geo = false; try { geo = sessionStorage.getItem("nabiad_dp_geo") === "1"; sessionStorage.removeItem("nabiad_dp_geo"); } catch { }
-  if (geo) setTimeout(() => $("#dp-geo", v)?.click(), 0);
   const nw = $("#dp-new", v); if (nw) nw.onclick = () => dpartyModal({}, () => { filters(); draw(); });
   $("#dp-xl", v).onclick = () => exportXlsx({ Parties: [["Party", "ASM / Salesman", "Contact Person", "Contact No.", "Full Address", "District", "Division", "Active"], ...list.map(p => [p.name, p.asm, p.contact_person, p.phone, p.address, p.district, p.division, p.active ? "Yes" : "No"])] }, `Distribution_Parties_${today()}.xlsx`);
   $("#dp-geo", v).onclick = () => {
