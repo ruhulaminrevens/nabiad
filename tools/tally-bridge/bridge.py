@@ -13,8 +13,9 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4.2"
-STOCK_TEST_COMPANIES = ["Lalmatia Depo"]  # stock is read for these only while "stock_snapshot" is not in the config (owner-approved test)
+VERSION = "0.4.3"
+STOCK_DEFAULT = True  # month-end closing stock is read for every company unless "stock_snapshot" in the config says otherwise
+# (owner-approved 2026-12-02 after the one-company test matched Tally's own closing stock exactly)
 TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
 
 
@@ -299,7 +300,7 @@ def month_ends(start, today, recent, backfill, done):
 
 
 def stock_enabled(cfg, company):
-    v = cfg.get("stock_snapshot", STOCK_TEST_COMPANIES)
+    v = cfg.get("stock_snapshot", STOCK_DEFAULT)
     return company in v if isinstance(v, list) else bool(v)
 
 
@@ -566,8 +567,8 @@ def main(argv=None):
                         log(f"{company}: time budget reached, stopping cleanly (progress saved)")
                         raise StopIteration
             # Month-end closing stock for the Profit & Loss page. "stock_snapshot": true (all companies), false (none) or a
-            # list of company names; without the key only STOCK_TEST_COMPANIES, until their figures are checked against
-            # Tally's own P&L. Selected-company reads need the guard first.
+            # list of company names; without the key every company (STOCK_DEFAULT).
+            # Selected-company reads need the guard first.
             if stock_enabled(cfg, company) and not a.skip_ledgers and (company not in USE_SELECTED_COMPANY or guard_done or not a.upload):
                 done = set(st.get("stock_done", []))
                 for day in month_ends(dt.date.fromisoformat(company_cfg(cfg, company)["start_date"]), today,
