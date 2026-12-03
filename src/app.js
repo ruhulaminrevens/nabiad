@@ -1148,6 +1148,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.228", d: "2026-12-03", items: [
+    ["Bank Summary-র Daily Bank Closing Report sheet আবার ঠিক: header আর সারিগুলো এক table-এ, Image / PDF / Share-ও ঠিক আসবে।", "Bank Summary's Daily Bank Closing Report sheet is fixed again: header and rows sit in one table, and Image / PDF / Share come out right."]
+  ] },
   { v: "6.227", d: "2026-12-02", items: [
     ["Collection Entry: Account কোড আর দুই লাইনে ভাঙে না (DBBL-017), প্রতি সারির বাটন এক লাইনে, তালিকা বেশি জায়গা পায়। শেষ ৭ দিনের বারের উপর টাকার পরিমাণ (যেমন 3.7L), বাছাই করা দিন আলাদা রঙে।", "Collection Entry: account codes no longer break onto two lines (DBBL-017), row buttons sit on one line, and the list gets more room. The last-7-days bars show their amount on top (e.g. 3.7L) and the selected day is highlighted."],
     ["Post হওয়া chip-এ শুধু voucher নম্বর: Tally সবুজ (#3330), Cash & Bank বেগুনি (#5617)। Collection Entry-তে নতুন 'পার্টি' বাটন: সরাসরি পার্টি তালিকায় যায়। Collection Summary-র Party Ledger-এ TxnDate ও Bank কলাম আর Party-র সাথে মিশে যায় না। ফোনে হেডারের বাটন এক সারিতে।", "Posted chips show only the voucher number: Tally green (#3330), Cash & Bank violet (#5617). New Parties button on Collection Entry: opens the party list. In the Collection Summary party ledger, the TxnDate and Bank columns no longer run into Party. Header buttons sit in one row on phones."]
