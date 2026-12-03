@@ -1148,6 +1148,13 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.230", d: "2026-12-03", items: [
+    ["Tally মিলানো → ইন্টার-কোম্পানি এখন পুরো বছরের জন্যও দ্রুত খোলে (আগে timeout হতো)।", "Tally reconcile → Inter-company now opens fast even for a whole year (it used to time out)."],
+    ["দুই দিকে একাধিক ভাউচার টিক দিয়ে একসাথে 'গ্রুপ লিংক' করা যায় (যেমন C&B-র ২,৫০,০০০ = ইউনিটের ৫টি receipt)। নিচে দুই দিকের মোট আর পার্থক্য দেখা যায়; পার্থক্য থাকলে নোট লাগে।", "Tick several vouchers on each side and link them as one group (e.g. one C&B 2,50,000 = five unit receipts). Totals and the difference show below; a difference needs a note."],
+    ["স্মার্ট প্রস্তাব: একটি ভাউচার বাছাই করলে অন্য দিকে একই টাকা, যোগফল মেলে এমন কয়েকটি ভাউচার, আর narration/লেজারের নামে মিল দেখায়; এক ক্লিকে বাছাই।", "Smart suggestions: pick a voucher to see same-amount vouchers, sets that add up to it and narration/ledger-name matches on the other side; select them in one click."],
+    ["একই দিনে একই টাকার কয়েকটি ভাউচার থাকলে এখন narration আর party লেজারের নাম দেখে জোড়া হয় (যেমন 'Brother' ↔ Brothers Trade Center); অস্পষ্ট হলে শুধু প্রস্তাব।", "Same-day vouchers with equal amounts are now paired by narration and party ledger name (e.g. 'Brother' ↔ Brothers Trade Center); unclear ones are only suggested."],
+    ["খোঁজা, দিক, ভাউচারের ধরন, টাকার সীমা, অবস্থা (মেলেনি/প্রস্তাবিত/চিহ্নিত/মিলেছে/সব) আর সাজানোর filter; 'সব ঠিক আছে' দিয়ে সব প্রস্তাব একবারে নিশ্চিত; মিলেছে তালিকা থেকে ভুল জোড়া খোলা যায়।", "Filters for search, side, voucher type, amount range, status (not matched/suggested/marked/matched/all) and sort; 'Confirm all' for suggestions; wrong pairs can be reopened from the matched list."]
+  ] },
   { v: "6.229", d: "2026-12-03", items: [
     ["ক্যাশ খাতার Particulars তালিকায় এখন শুধু সেই লেজার আসে, যেগুলো ০১.০১.২০২৬ থেকে Nabiad-Cash & Bank-এর Tally-তে Cash-এর সাথে এন্ট্রি হয়েছে, আর Admin যেগুলো যোগ করেছেন। তালিকার বাইরের নাম আর নেওয়া হয় না; নতুন Tally লেজার নিজে থেকে যোগ হয়।", "Cash Book Particulars now list only ledgers used with Cash in Nabiad-Cash & Bank Tally from 01.01.2026, plus ledgers the Admin added. Names outside the list are not accepted; new Tally ledgers are added by themselves."],
     ["ইন্টার-কোম্পানি লেজারে (Niramoy, ChawkBazar, Savar Coil…) Admin একটি Map বোতামে ঐ কোম্পানির নিজের লেজার বেছে দিতে পারেন; এন্ট্রিতে ছোট করে '↔ কোম্পানি · লেজার' দেখা যায়।", "On inter-company ledgers (Niramoy, ChawkBazar, Savar Coil…) the Admin picks the unit's own ledger with a Map button; entries show '↔ company · ledger'."],

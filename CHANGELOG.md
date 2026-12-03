@@ -3,6 +3,19 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.230
+
+**Inter-company reconcile: fast, filters, group links, narration-aware matching**
+
+- **Speed**: the Inter-company tab timed out for 01.01.2026 to today. The voucher list now reads each side with an index-friendly query and joins `ic_links` on equal keys instead of an OR condition (about 4-7 s -> about 0.2 s).
+- **Group links**: tick one or more vouchers on each side; a bar shows both totals and the difference, and "Link as group" saves them as one match (`ic_link_group`). A difference of 1 Taka or more needs a note. Reopening any voucher of a group reopens the whole group.
+- **Smart suggestions** for the ticked vouchers: same amount on the other side within 7 days, sets of 2-6 vouchers within 3 days whose sum is the same, and narration / ledger-name matches; one click ticks them. When both sides are ticked and totals differ, vouchers that fill the difference are suggested.
+- **Narration-aware auto match**: when several vouchers have the same date and amount, pairs are chosen by the same narration and shared words in the narration and party ledger (for example "Brother" <-> "Brothers Trade Center-..."), and only when the pair is the single best choice on both sides. Unclear ties are only suggested. Same amount within 3 days with the same narration is automatic, otherwise suggested. Automatic same-date pairs made earlier by voucher-number order are made again once with the new rules; links and marks made by the Admin are kept.
+- **Filters**: search (narration, ledger, voucher no, amount), side, voucher type, amount range, status (not matched, suggested, marked, matched, everything) and sort. "Confirm all" confirms every suggested pair of the company in the period. The matched list shows each pair or group with how it was matched and a Reopen button. Excel export follows the filters.
+- Demo mode shows synthetic inter-company vouchers so the screen can be tried.
+- Perf budget for `reconcile.js` raised on purpose from 12,000 to 20,000 B gz (measured 10,192 -> 17,313 B gz for the new matching screen).
+- New migration `schema_ic_reconcile_v2.sql` (order 44, not applied): backup `ic_links_backup_20261203` first, `grp` column and status `grouped`, `ic_words`, `ic_list`, `ic_link_group`, `ic_confirm_all`, faster `ic_vouchers` / `ic_summary` / `ic_unmatched`, new `ic_auto_match`. DB checks: `tests/db/ic-reconcile-v2-test.sql` (32).
+
 ## v6.229
 
 **Cash Book ledger list from Tally, inter-company ledger map**
