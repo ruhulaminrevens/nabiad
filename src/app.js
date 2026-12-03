@@ -1148,6 +1148,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.233", d: "2026-12-03", items: [
+    ["More → ক্যাশ লেজার → 'ইন্টার-কোম্পানি ম্যাপ': Nabiad-Cash & Bank-এর সব ইন্টার-কোম্পানি লেজার এক তালিকায়: কোন unit-এর কোন লেজারের সাথে ম্যাপ, কে কখন করেছে, কতগুলো বাকি। Admin এখান থেকেই ম্যাপ করতে, বদলাতে বা মুছতে পারে; ম্যাপ প্রতি মাসে করতে হয় না।", "More → Cash Ledger → Inter-company map: every Nabiad-Cash & Bank inter-company ledger in one list: which unit ledger it maps to, who mapped it and when, how many are left. The Admin maps, changes or removes a map here; a map is not monthly."],
+    ["Tally Reconcile → Bank Closing: নিচের তালিকার নাম এখন 'সব অমিল (৳১,০০০-এর কমসহ)', আর পাশে ৳১,০০০-এর বেশি অমিলের সংখ্যা, যাতে উপরের 'অমিল দিন'-এর সাথে মেলে।", "Tally Reconcile → Bank Closing: the list below is now called 'All differences (within ৳1,000 included)' with the count over ৳1,000 beside it, so it agrees with the 'Different days' tile."]
+  ] },
   { v: "6.232", d: "2026-12-03", items: [
     ["Bank Closing: Tally-র নতুন বা বদলানো ভাউচার এলে প্রতিটি খোলা দিনের Tally draft প্রতি ৩০ মিনিটে নিজে থেকে update হয়; বাদ দেওয়া draft আবার তৈরি হয়। Save করা closing আর কারও নিজের draft কখনো বদলায় না।", "Bank Closing: every open day's Tally draft updates itself every 30 minutes when Tally vouchers are added or edited; a discarded draft is made again. Saved closings and a person's own draft are never changed."],
     ["ক্যাশ লেজার → দিনের হিসাব: ব্যাংক জমা/উত্তোলনও এখন Tally-র Cash ভাউচারের সাথে মেলানো হয় (Tally-তে এগুলো Regular Bank A/C লেজারে Receipt/Payment)। শেষ নগদ = হাতে গোনা নগদ; হিসাবের সাথে আলাদা হলে নিচে দেখায়।", "Cash Ledger → Day by day: bank deposits/withdrawals are now compared with the Tally cash vouchers too (Tally posts them as Receipt/Payment against the bank ledger). Closing = counted cash in hand; a different computed closing shows below it."]
