@@ -2,6 +2,8 @@
    Bank: daily app Bank Closing movement vs Tally bank-ledger movement, Tally drafts for missing days.
    Cash: Cash Book Tally vouchers vs the Bridge mirror, per day; sync from the mirror.
    Inter-company: Cash & Bank vouchers paired with each unit's vouchers (auto, suggested, manual).
+   v6.230: Inter-company filters, several vouchers on each side as one group link, narration-aware
+   matching and smart suggestions (same amount, sums, name match). DB: schema_ic_reconcile_v2.sql (order 44).
    Admin and Boss read; only the Admin changes anything. DB: schema_cashbank_reconcile.sql (order 41). */
 const RC_KEY = "nabiad_recon";
 const RC_START = "2026-01-01";
@@ -10,18 +12,71 @@ const rcNotSet = () => `<div class="empty">${bi("Tally মিলানো এখ
 const rcAmt = n => n === null || n === undefined ? "—" : (n < 0 ? "−" : "") + money(Math.abs(Math.round(n * 100) / 100));
 const rcSigned = n => n === null || n === undefined ? "—" : (n > 0 ? "+" : n < 0 ? "−" : "") + money(Math.abs(Math.round(n * 100) / 100));
 const rcAddDay = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+/* demo mode: synthetic inter-company vouchers (no real names) so the matching screens can be tried */
+const RC_DEMO_IC = (() => {
+  const cb = (guid, vdate, vno, amount, narration, x = {}) => ({ side: "cb", guid, vdate, vtype: "Receipt", vno, amount, narration, ledgers: "Unit Alpha · Cash", party: null, status: null, method: null, pair_guid: null, grp: null, note: null, by_name: null, ...x });
+  const un = (guid, vdate, vno, amount, narration, party, x = {}) => ({ side: "unit", guid, vdate, vtype: "Journal", vno, amount, narration, ledgers: "NABIAD-CASH & BANK · " + party, party, status: null, method: null, pair_guid: null, grp: null, note: null, by_name: null, ...x });
+  return [
+    cb("d1", "2026-11-30", "910", 250000, "Collection by area manager"),
+    un("e1", "2026-11-30", "61", 50000, "Shop North", "Shop North-Town", { vtype: "Receipt" }), un("e2", "2026-11-30", "62", 150000, "Shop East", "Shop East-Town", { vtype: "Receipt" }),
+    un("e3", "2026-11-30", "63", 20000, "Shop South", "Shop South-Town", { vtype: "Receipt" }), un("e4", "2026-11-30", "64", 20000, "Shop West", "Shop West-Town", { vtype: "Receipt" }),
+    un("e5", "2026-11-30", "65", 10000, "Shop Centre", "Shop Centre-Town", { vtype: "Receipt" }),
+    cb("d2", "2026-11-29", "905", 50000, "Brother"), un("e6", "2026-11-29", "58", 50000, "BTC", "Brothers Trade Center-Old Market"),
+    cb("d3", "2026-11-26", "900", 7000, "Delta shop", { status: "suggested", method: "amount±3d+name", pair_guid: "e7" }), un("e7", "2026-11-28", "55", 7000, "Delta", "Delta Shop-Town", { status: "suggested", method: "amount±3d+name", pair_guid: "d3" }),
+    cb("d4", "2026-11-25", "890", 100000, "Kamal Gulshan", { status: "auto", method: "date+amount+name", pair_guid: "e8" }), un("e8", "2026-11-25", "50", 100000, "KS", "Kamal Store-Gulshan", { status: "auto", method: "date+amount+name", pair_guid: "d4" }),
+    cb("d5", "2026-11-24", "880", 30000, "Babul store", { status: "missing_unit", method: "manual", note: "Not posted yet", by_name: "Admin" })
+  ];
+})();
+const rcDemo = (fn, args) => {
+  const L = RC_DEMO_IC;
+  if (fn === "ic_summary") return [{ unit_company: "Unit Alpha", cb_n: 5, cb_amt: 437000, unit_n: 8, unit_amt: 407000, matched_n: 1, suggested_n: 1, cb_open_n: 2, cb_open_amt: 300000, unit_open_n: 6, unit_open_amt: 300000, marked_n: 1 }];
+  if (fn === "ic_list") return L.filter(x => args.p_mode === "all" || !IC_MATCHED.has(x.status));
+  return undefined;
+};
 async function rcRpc(fn, args) {
-  if (DEMO) return { data: null, error: { demo: true } };
+  if (DEMO) { const d = rcDemo(fn, args); return d ? { data: d, error: null } : { data: null, error: { demo: true, message: bi("ডেমোতে সেভ হয় না", "Not saved in demo mode") } }; }
   try { return await sb.rpc(fn, args); } catch (e) { return { data: null, error: e }; }
 }
 const rcErr = (r, what) => r.error?.demo ? `<div class="empty">${bi("ডেমোতে Tally ডাটা নেই।", "No Tally data in demo mode.")}</div>`
   : rcMissing(r.error) ? rcNotSet() : `<div class="empty">${what || bi("তথ্য আনা যায়নি।", "Could not load.")} ${esc(r.error?.message || "")}</div>`;
 
+/* v6.230 inter-company helpers: word match like the DB's ic_words(), subset sums for group suggestions */
+const IC = { co: "", cb: new Set(), unit: new Set() };   /* ticked vouchers, kept while the company stays the same */
+const IC_MATCHED = new Set(["auto", "linked", "grouped"]);
+const IC_STOP = new Set("nabiad cash bank ltd limited the and from for via paid received receipt payment amount taka vai bhai sir store stores trade traders trading enterprise ent company market bazar bazaar customer party against bill adjust adjustment chawkbazar dhaka".split(" "));
+const icWords = t => { const s = new Set(); String(t || "").toLowerCase().split(/[^a-z0-9]+/).forEach(w => { if (w.length >= 3 && !/^\d+$/.test(w) && !IC_STOP.has(w)) s.add(w.slice(0, 4)); }); return s; };
+const icKey = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const icSim = (a, b) => { if (!a || !b) return 0; let n = a.k.length >= 3 && a.k === b.k ? 10 : 0; a.w.forEach(w => { if (b.w.has(w)) n++; }); return n; };
+const icDays = (a, b) => Math.round(Math.abs(Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 864e5);
+const icErr = e => { const m = e?.message || ""; return /ic_group_diff_note/.test(m) ? bi("টাকা মেলেনি: নোট লিখুন", "Totals differ: write a note") : /ic_unknown_voucher/.test(m) ? bi("ভাউচারটি আর Tally-তে নেই; পাতা আবার খুলুন", "The voucher is no longer in Tally; reload") : /ic_need_both/.test(m) ? bi("দুই দিকেই ভাউচার বাছাই করুন", "Select vouchers on both sides") : /ic_group_too_big/.test(m) ? bi("একসাথে সর্বোচ্চ ৮০টি ভাউচার", "At most 80 vouchers at once") : m || "Error"; };
+const icMethod = x => {
+  const m = x.method || "";
+  if (x.status === "grouped") return bi("গ্রুপ লিংক", "Group link");
+  if (x.status === "linked") return m === "confirm" ? bi("প্রস্তাব নিশ্চিত", "Suggestion confirmed") : bi("হাতে লিংক", "Linked by hand");
+  if (m === "guid") return bi("একই GUID", "Same GUID");
+  const base = m.startsWith("amount±3d") ? bi("±৩ দিন, একই টাকা", "±3 days, same amount") : bi("একই দিন ও টাকা", "Same day and amount");
+  return base + (m.endsWith("+narration") ? bi(" + একই narration", " + same narration") : m.endsWith("+name") ? bi(" + নামে মিল", " + name match") : m.endsWith("(tie)") ? bi(" (একাধিক সমান)", " (several equal)") : "");
+};
+const icBadges = (c, u, sc) => `<span class="tag">${esc(icMethod(c))}</span>${sc ? `<span class="tag gr">${sc >= 10 ? bi("একই narration", "Same narration") : bi("নামে মিল", "Name match") + " ★" + sc}</span>` : ""}${u && u.vdate !== c.vdate ? `<span class="tag">±${icDays(c.vdate, u.vdate)} ${bi("দিন", "d")}</span>` : ""}`;
+function icCombos(target, pool, maxN = 6, maxOut = 6) {
+  const T = Math.round(target * 100), items = pool.map(x => ({ x, c: Math.round(x.amount * 100) })).filter(i => i.c > 0 && i.c <= T + 100).slice(0, 34);
+  const suf = []; let acc = 0; for (let i = items.length - 1; i >= 0; i--) { acc += items[i].c; suf[i] = acc; }
+  const out = [], pick = []; let steps = 0;
+  const dfs = (i, sum) => {
+    if (out.length >= maxOut || ++steps > 150000) return;
+    if (pick.length >= 2 && Math.abs(sum - T) <= 100) { out.push(pick.map(p => p.x)); return; }
+    if (pick.length >= maxN || i >= items.length || sum + suf[i] < T - 100) return;
+    for (let j = i; j < items.length && out.length < maxOut; j++) { if (sum + items[j].c > T + 100) continue; pick.push(items[j]); dfs(j + 1, sum + items[j].c); pick.pop(); }
+  };
+  dfs(0, 0); return out;
+}
+
 async function vRecon(v) {
   const admin = S.me.role === "admin";
-  let F = { tab: "bank", from: RC_START, to: today(), only: "diff", co: "" };
+  let F = { tab: "bank", from: RC_START, to: today(), only: "diff", co: "", icf: {} };
   try { F = { ...F, ...JSON.parse(localStorage.getItem(RC_KEY) || "{}"), to: today() }; } catch { }
-  const save = () => { try { localStorage.setItem(RC_KEY, JSON.stringify({ tab: F.tab, from: F.from, only: F.only, co: F.co })); } catch { } };
+  F.icf = { q: "", side: "", vt: "", min: "", max: "", st: "open", sort: "date", ...(F.icf || {}) };
+  const save = () => { try { localStorage.setItem(RC_KEY, JSON.stringify({ tab: F.tab, from: F.from, only: F.only, co: F.co, icf: F.icf })); } catch { } };
   const tabs = [["bank", bi("ব্যাংক ক্লোজিং", "Bank Closing")], ["cash", bi("ক্যাশ খাতা", "Cash Book")], ["ic", bi("ইন্টার-কোম্পানি", "Inter-company")]];
   v.innerHTML = head(bi("Tally মিলানো · Cash & Bank", "Tally reconcile · Cash & Bank"), `<button class="btn" id="rc-x">${ico("dl")} Excel</button>`) +
     `<div class="card tbar noprint rc-bar">
@@ -153,38 +208,161 @@ async function vRecon(v) {
     if (am) am.onclick = async () => { am.disabled = true; const x = await rcRpc("ic_auto_match", { p_from: RC_START }); am.disabled = false; if (x.error) return toast(x.error.message || "Error", "err"); toast(bi(`নতুন: GUID ${x.data.guid}, একই দিন ${x.data.same_day}, প্রস্তাব ${x.data.suggested}`, `New: GUID ${x.data.guid}, same day ${x.data.same_day}, suggested ${x.data.suggested}`), "ok"); load(); };
     if (F.co) icDetail();
   };
+  /* v6.230: filters, several vouchers on each side (group link), smart suggestions by amount, date and names */
   const icDetail = async () => {
     const box = $("#rc-icd", out), co = F.co, my = seq;
     if (!box || !co) return;
+    const fl = F.icf;
     box.innerHTML = `<div class="card"><div class="skel" style="height:220px"></div></div>`;
-    const R = range(), r = await rcRpc("ic_unmatched", { p_company: co, ...R });
+    const R = range(), mode = fl.st === "matched" || fl.st === "all" ? "all" : "open";
+    let r = await rcRpc("ic_list", { p_company: co, ...R, p_mode: mode }), v2 = true;
+    if (rcMissing(r.error)) { v2 = false; r = await rcRpc("ic_unmatched", { p_company: co, ...R }); }
     if (my !== seq || !box.isConnected || co !== F.co) return;
     if (r.error || !r.data) { box.innerHTML = `<div class="card">${rcErr(r)}</div>`; return; }
-    const rows = r.data, byGuid = new Map(rows.map(x => [x.side + ":" + x.guid, x]));
-    const sug = rows.filter(x => x.side === "cb" && x.status === "suggested");
-    const open = s => rows.filter(x => x.side === s && !x.status), marked = rows.filter(x => x.status && x.status !== "suggested" && (x.side === "cb" ? x.status !== "missing_cb" : x.status !== "missing_unit"));
+    if (IC.co !== co) { IC.cb.clear(); IC.unit.clear(); IC.co = co; }
+    const all = r.data.map(x => ({ ...x, amount: +x.amount, k: icKey(x.narration), w: icWords(`${x.narration || ""} ${x.party ?? x.ledgers ?? ""}`) }));
+    const by = new Map(all.map(x => [x.side + ":" + x.guid, x]));
+    ["cb", "unit"].forEach(s => [...IC[s]].forEach(g => { if (!by.get(s + ":" + g)?.status) return; IC[s].delete(g); }));
+    [...IC.cb].forEach(g => { if (!by.has("cb:" + g)) IC.cb.delete(g); }); [...IC.unit].forEach(g => { if (!by.has("unit:" + g)) IC.unit.delete(g); });
+    const types = [...new Set(all.map(x => x.vtype).filter(Boolean))].sort();
+    const coName = esc(co), sideName = s => s === "cb" ? "Cash & Bank" : coName;
     const stL = { missing_unit: bi("ইউনিটে নেই", "Missing in unit"), missing_cb: bi("C&B-তে নেই", "Missing in C&B"), ignored: bi("বাদ", "Ignored") };
-    const vch = x => `<div class="rc-v"><div><b class="num">৳ ${rcAmt(+x.amount)}</b> <span class="mut sm">${dmy(x.vdate)} · ${esc(x.vtype || "")} #${esc(x.vno || "")}</span></div><div class="mut sm rc-led">${esc(x.ledgers || "")}</div>${x.narration ? `<div class="sm rc-nar">${esc(x.narration)}</div>` : ""}${x.note ? `<div class="sm am">${esc(x.note)}</div>` : ""}</div>`;
-    const side = (s, title) => { const L = open(s); return `<div class="rc-side"><h4>${title} <span class="gn">${L.length}</span></h4>${L.length ? L.map(x => `<label class="rc-row">${admin ? `<input type="radio" name="rc-${s}" value="${esc(x.guid)}">` : ""}${vch(x)}${admin ? `<span class="rc-acts"><button type="button" class="btn sm" data-mk="missing" data-s="${s}" data-g="${esc(x.guid)}">${s === "cb" ? bi("ইউনিটে নেই", "Missing in unit") : bi("C&B-তে নেই", "Missing in C&B")}</button><button type="button" class="btn sm" data-mk="ignore" data-s="${s}" data-g="${esc(x.guid)}">${bi("বাদ", "Ignore")}</button></span>` : ""}</label>`).join("") : `<div class="empty">${bi("সব মিলেছে", "All matched")}</div>`}</div>`; };
-    box.innerHTML = `${sug.length ? `<div class="card"><div class="ch ch-in"><h3>${bi("প্রস্তাবিত জোড়া", "Suggested pairs")}</h3><span class="mut sm rc-sub">${bi("একই টাকা, ৩ দিনের মধ্যে", "Same amount, within 3 days")}</span></div><div class="rc-pairs">${sug.map(x => { const u = byGuid.get("unit:" + x.pair_guid); return `<div class="rc-pair"><div>${vch(x)}</div><div class="rc-arrow" aria-hidden="true">⇄</div><div>${u ? vch(u) : "—"}</div>${admin ? `<span class="rc-acts"><button type="button" class="btn pri sm" data-ok="${esc(x.guid)}" data-u="${esc(x.pair_guid)}">${ico("check")} ${bi("ঠিক আছে", "Confirm")}</button><button type="button" class="btn sm" data-no="${esc(x.guid)}" data-u="${esc(x.pair_guid)}">${bi("না", "Not a pair")}</button></span>` : ""}</div>`; }).join("")}</div></div>` : ""}
-      <div class="card"><div class="ch ch-in"><h3>${bi("মেলেনি", "Not matched")} · ${esc(co)}</h3>${admin ? `<div class="sp" style="flex:1"></div><button type="button" class="btn pri sm" id="rc-link" disabled>${ico("link")} ${bi("বাছাই করা দুটো লিংক করুন", "Link the two selected")}</button>` : ""}</div>
-        <div class="rc-two">${side("cb", "Nabiad-Cash & Bank")}${side("unit", esc(co))}</div></div>
-      ${marked.length ? `<div class="card"><div class="ch ch-in"><h3>${bi("চিহ্নিত", "Marked")}</h3><span class="gn">${marked.length}</span></div><div class="tw"><table class="rc-t"><thead><tr><th scope="col">${bi("দিক", "Side")}</th><th scope="col">${bi("ভাউচার", "Voucher")}</th><th scope="col">${bi("অবস্থা", "Status")}</th><th scope="col">${bi("কে", "By")}</th>${admin ? "<th></th>" : ""}</tr></thead><tbody>${marked.map(x => `<tr><td>${x.side === "cb" ? "C&B" : esc(co)}</td><td>${vch(x)}</td><td><span class="tag">${stL[x.status] || esc(x.status)}</span></td><td class="sm">${esc(x.by_name || "")}</td>${admin ? `<td><button type="button" class="btn sm" data-clr="${esc(x.guid)}" data-s="${x.side}">${bi("খুলুন", "Reopen")}</button></td>` : ""}</tr>`).join("")}</tbody></table></div></div>` : ""}`;
-    X = { ...(X || {}), [`Open ${co}`.slice(0, 31)]: [["Side", "Date", "Type", "No", "Amount", "Ledgers", "Narration", "Status", "Note"], ...rows.map(x => [x.side === "cb" ? "Cash & Bank" : co, x.vdate, x.vtype, x.vno, +x.amount, x.ledgers, x.narration, x.status || "open", x.note || ""])] };
-    if (!admin) return;
-    const act = async (a, cb, u, note) => { const x = await rcRpc("ic_set", { p_action: a, p_company: co, p_cb_guid: cb || null, p_unit_guid: u || null, p_note: note || null }); if (x.error) { toast(x.error.message || "Error", "err"); return false; } return true; };
-    $$("[data-ok]", box).forEach(b => b.onclick = async () => { if (await act("confirm", b.dataset.ok, b.dataset.u)) icDetail(); });
-    $$("[data-no]", box).forEach(b => b.onclick = async () => { if (await act("clear", b.dataset.no, b.dataset.u)) icDetail(); });
-    $$("[data-mk]", box).forEach(b => b.onclick = async e => { e.preventDefault(); const note = prompt(tr(b.dataset.mk === "missing" ? "নোট (ঐচ্ছিক): কেন অন্য দিকে নেই?" : "নোট (ঐচ্ছিক): কেন বাদ?"), "") ?? null; if (note === null) return; const cb = b.dataset.s === "cb" ? b.dataset.g : null, u = b.dataset.s === "unit" ? b.dataset.g : null; if (await act(b.dataset.mk, cb, u, note)) icDetail(); });
-    $$("[data-clr]", box).forEach(b => b.onclick = async () => { const cb = b.dataset.s === "cb" ? b.dataset.clr : null, u = b.dataset.s === "unit" ? b.dataset.clr : null; if (await act("clear", cb, u)) icDetail(); });
-    const link = $("#rc-link", box), picked = s => $(`input[name="rc-${s}"]:checked`, box)?.value;
-    $$('input[type="radio"]', box).forEach(i => i.onchange = () => { link.disabled = !(picked("cb") && picked("unit")); });
-    if (link) link.onclick = async () => {
-      const a = byGuid.get("cb:" + picked("cb")), b = byGuid.get("unit:" + picked("unit"));
-      if (!a || !b) return;
-      if (Math.abs(+a.amount - +b.amount) >= 0.01 && !ask(`টাকা মেলে না (৳ ${rcAmt(+a.amount)} বনাম ৳ ${rcAmt(+b.amount)})। তবুও লিংক করবেন?`)) return;
-      if (await act("link", a.guid, b.guid)) icDetail();
+    box.innerHTML = `<div class="card rc-icf-card noprint"><div class="rc-icf">
+        <div class="rc-icf-q"><label class="f" for="icf-q">${bi("খুঁজুন", "Search")}</label><input class="in" id="icf-q" type="search" autocomplete="off" placeholder="${esc(bi("narration, ledger, ভাউচার নং, টাকা", "narration, ledger, voucher no, amount"))}" value="${esc(fl.q)}"></div>
+        <div><label class="f" for="icf-st">${bi("অবস্থা", "Status")}</label><select class="in" id="icf-st">${[["open", bi("মেলেনি", "Not matched")], ["suggested", bi("প্রস্তাবিত", "Suggested")], ["marked", bi("চিহ্নিত", "Marked")], ["matched", bi("মিলেছে", "Matched")], ["all", bi("সব", "Everything")]].map(([k, l]) => `<option value="${k}"${fl.st === k ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div><label class="f" for="icf-side">${bi("দিক", "Side")}</label><select class="in" id="icf-side"><option value="">${bi("দুই দিক", "Both sides")}</option><option value="cb"${fl.side === "cb" ? " selected" : ""}>Cash & Bank</option><option value="unit"${fl.side === "unit" ? " selected" : ""}>${coName}</option></select></div>
+        <div><label class="f" for="icf-vt">${bi("ভাউচারের ধরন", "Voucher type")}</label><select class="in" id="icf-vt"><option value="">${bi("সব", "All")}</option>${types.map(t => `<option${fl.vt === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+        <div class="rc-icf-amt"><label class="f" for="icf-min">${bi("টাকা (থেকে – পর্যন্ত)", "Amount (min – max)")}</label><span><input class="in" id="icf-min" type="number" inputmode="decimal" min="0" placeholder="0" value="${esc(fl.min)}"><input class="in" id="icf-max" type="number" inputmode="decimal" min="0" placeholder="∞" aria-label="${esc(bi("সর্বোচ্চ টাকা", "Maximum amount"))}" value="${esc(fl.max)}"></span></div>
+        <div><label class="f" for="icf-sort">${bi("সাজান", "Sort")}</label><select class="in" id="icf-sort">${[["date", bi("তারিখ", "Date")], ["amt-d", bi("টাকা: বেশি আগে", "Amount: high first")], ["amt-a", bi("টাকা: কম আগে", "Amount: low first")]].map(([k, l]) => `<option value="${k}"${fl.sort === k ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <button type="button" class="btn sm rc-icf-x" id="icf-x">${ico("xmark")} ${bi("ফিল্টার মুছুন", "Clear filters")}</button>
+      </div>${v2 ? "" : `<div class="hint am">${bi("একাধিক ভাউচার একসাথে লিংক আর নতুন মিলানোর নিয়ম SQL চালানোর পর চালু হবে (schema_ic_reconcile_v2.sql)।", "Group links and the new matching rules start after the SQL is run (schema_ic_reconcile_v2.sql).")}</div>`}</div>
+      <div id="rc-icb"></div>`;
+    const body = $("#rc-icb", box);
+    const pass = x => {
+      if (fl.side && x.side !== fl.side) return false;
+      if (fl.vt && x.vtype !== fl.vt) return false;
+      if (fl.min !== "" && x.amount < +fl.min) return false;
+      if (fl.max !== "" && x.amount > +fl.max) return false;
+      if (fl.q) { const hay = `${x.narration || ""} ${x.ledgers || ""} ${x.vno || ""} ${x.vtype || ""} ${x.amount} ${money0(x.amount)} ${dmy(x.vdate)} ${x.note || ""}`.toLowerCase(); if (!fl.q.toLowerCase().split(/\s+/).filter(Boolean).every(t => hay.includes(t))) return false; }
+      return true;
     };
+    const sortF = (a, b) => fl.sort === "amt-d" ? b.amount - a.amount || a.vdate.localeCompare(b.vdate) : fl.sort === "amt-a" ? a.amount - b.amount || a.vdate.localeCompare(b.vdate) : a.vdate.localeCompare(b.vdate) || b.amount - a.amount;
+    const isM = x => IC_MATCHED.has(x.status), isMk = x => x.status && !isM(x) && x.status !== "suggested";
+    const vch = (x, extra = "") => `<div class="rc-v"><div><b class="num">৳ ${rcAmt(x.amount)}</b> <span class="mut sm">${dmy(x.vdate)} · ${esc(x.vtype || "")} #${esc(x.vno || "")}</span>${extra}</div><div class="mut sm rc-led">${esc(x.ledgers || "")}</div>${x.narration ? `<div class="sm rc-nar">${esc(x.narration)}</div>` : ""}${x.note ? `<div class="sm am">${esc(x.note)}</div>` : ""}</div>`;
+    const act = async (a, cb, u, note) => { const x = await rcRpc("ic_set", { p_action: a, p_company: co, p_cb_guid: cb || null, p_unit_guid: u || null, p_note: note || null }); if (x.error) { toast(icErr(x.error), "err"); return false; } return true; };
+
+    const paint = () => {
+      const rows = all.filter(pass).sort(sortF);
+      const sug = rows.filter(x => x.side === "cb" && x.status === "suggested");
+      const open = s => rows.filter(x => x.side === s && !x.status), mk = rows.filter(isMk);
+      const showOpen = fl.st === "open" || fl.st === "all", showSug = fl.st !== "marked" && fl.st !== "matched", showMk = fl.st === "open" || fl.st === "marked" || fl.st === "all", showM = fl.st === "matched" || fl.st === "all";
+      const sum = L => L.reduce((t, x) => t + x.amount, 0);
+      const side = (s, title) => { const L = open(s); return `<div class="rc-side"><h4>${title} <span class="gn">${L.length}</span> <span class="mut sm">৳ ${rcAmt(sum(L))}</span></h4>${L.length ? L.slice(0, 400).map(x => `<label class="rc-row${IC[s].has(x.guid) ? " on" : ""}">${admin ? `<input type="checkbox" data-pk="${s}" value="${esc(x.guid)}"${IC[s].has(x.guid) ? " checked" : ""} aria-label="${esc(bi("বাছাই", "Select"))} ৳ ${rcAmt(x.amount)} ${dmy(x.vdate)}">` : ""}${vch(x)}${admin ? `<span class="rc-acts"><button type="button" class="btn sm" data-mk="missing" data-s="${s}" data-g="${esc(x.guid)}">${s === "cb" ? bi("ইউনিটে নেই", "Missing in unit") : bi("C&B-তে নেই", "Missing in C&B")}</button><button type="button" class="btn sm" data-mk="ignore" data-s="${s}" data-g="${esc(x.guid)}">${bi("বাদ", "Ignore")}</button></span>` : ""}</label>`).join("") + (L.length > 400 ? `<div class="hint">${bi(`আরো ${L.length - 400}টি — ফিল্টার দিয়ে ছোট করুন`, `${L.length - 400} more — narrow with the filters`)}</div>` : "") : `<div class="empty">${fl.q || fl.min || fl.max || fl.vt ? bi("ফিল্টারে কিছু নেই", "Nothing for these filters") : bi("সব মিলেছে", "All matched")}</div>`}</div>`; };
+      /* matched pairs and groups */
+      let mHtml = "";
+      if (showM) {
+        const seen = new Set(), units = [];
+        rows.filter(isM).forEach(x => {
+          const key = x.grp ? "g:" + x.grp : x.side === "cb" ? "p:" + x.guid : "p:" + x.pair_guid;
+          if (seen.has(key)) return; seen.add(key);
+          let L, Rr;
+          if (x.grp) { const G = all.filter(y => y.grp === x.grp); L = G.filter(y => y.side === "cb"); Rr = G.filter(y => y.side === "unit"); }
+          else { const c = x.side === "cb" ? x : by.get("cb:" + x.pair_guid), u = x.side === "unit" ? x : by.get("unit:" + x.pair_guid); L = c ? [c] : []; Rr = u ? [u] : []; }
+          units.push({ x, L, Rr });
+        });
+        mHtml = `<div class="card"><div class="ch ch-in"><h3>${bi("মিলেছে", "Matched")}</h3><span class="gn">${units.length}</span><span class="mut sm rc-sub">${bi("জোড়া আর গ্রুপ; ভুল হলে খুলে দিন", "Pairs and groups; reopen any that is wrong")}</span></div>
+          ${units.length ? `<div class="rc-pairs">${units.slice(0, 300).map(({ x, L, Rr }) => { const d = sum(L) - sum(Rr); return `<div class="rc-pair rc-mt${x.grp ? " grp" : ""}"><div>${L.map(y => vch(y)).join("") || "—"}</div><div class="rc-arrow" aria-hidden="true">⇄</div><div>${Rr.map(y => vch(y)).join("") || "—"}</div>
+            <div class="rc-mt-f"><span class="tag ${x.status === "auto" ? "" : "au-insert"}">${esc(icMethod(x))}</span>${x.grp ? `<span class="tag">${L.length} + ${Rr.length}</span>` : ""}${Math.abs(d) >= 1 ? `<span class="tag rd">${bi("পার্থক্য", "Difference")} ৳ ${rcSigned(d)}</span>` : ""}${x.by_name && x.by_name !== "auto" ? `<span class="mut sm">${esc(x.by_name)}</span>` : ""}
+            ${admin ? `<button type="button" class="btn sm" data-clr="${esc(x.guid)}" data-s="${x.side}">${ico("refresh")} ${bi("খুলুন", "Reopen")}</button>` : ""}</div></div>`; }).join("")}</div>${units.length > 300 ? `<div class="hint">${bi("প্রথম ৩০০টি দেখানো হলো; Excel-এ সব আছে", "First 300 shown; Excel has all")}</div>` : ""}` : `<div class="empty">${bi("কিছু নেই", "Nothing here")}</div>`}</div>`;
+      }
+      body.innerHTML = `${showSug && sug.length ? `<div class="card"><div class="ch ch-in"><h3>${bi("প্রস্তাবিত জোড়া", "Suggested pairs")}</h3><span class="gn">${sug.length}</span><span class="mut sm rc-sub">${bi("একই টাকা; একই দিন বা ৩ দিনের মধ্যে", "Same amount; same day or within 3 days")}</span>${admin ? `<div class="sp" style="flex:1"></div><button type="button" class="btn sm" id="rc-okall">${ico("check")} ${bi("সব ঠিক আছে", "Confirm all")}</button>` : ""}</div><div class="rc-pairs">${sug.slice(0, 200).map(x => { const u = by.get("unit:" + x.pair_guid), sc = u ? icSim(x, u) : 0; return `<div class="rc-pair"><div>${vch(x)}</div><div class="rc-arrow" aria-hidden="true">⇄</div><div>${u ? vch(u) : "—"}</div><div class="rc-mt-f">${icBadges(x, u, sc)}${admin ? `<span class="rc-acts"><button type="button" class="btn pri sm" data-ok="${esc(x.guid)}" data-u="${esc(x.pair_guid)}">${ico("check")} ${bi("ঠিক আছে", "Confirm")}</button><button type="button" class="btn sm" data-no="${esc(x.guid)}" data-u="${esc(x.pair_guid)}">${bi("না", "Not a pair")}</button></span>` : ""}</div></div>`; }).join("")}</div></div>` : ""}
+        ${showOpen ? `<div class="card"><div class="ch ch-in"><h3>${bi("মেলেনি", "Not matched")} · ${coName}</h3>${admin ? `<span class="mut sm rc-sub">${bi("দুই দিকে এক বা একাধিক ভাউচার বাছাই করুন, নিচে মোট আর পার্থক্য দেখুন", "Tick one or more vouchers on each side; totals and the difference show below")}</span>` : ""}</div>
+          <div class="rc-two">${fl.side === "unit" ? "" : side("cb", "Nabiad-Cash & Bank")}${fl.side === "cb" ? "" : side("unit", coName)}</div>
+          ${admin ? `<div id="rc-sug"></div><div class="rc-selbar" id="rc-sel" hidden></div>` : ""}</div>` : ""}
+        ${showMk && mk.length ? `<div class="card"><div class="ch ch-in"><h3>${bi("চিহ্নিত", "Marked")}</h3><span class="gn">${mk.length}</span></div><div class="tw"><table class="rc-t"><thead><tr><th scope="col">${bi("দিক", "Side")}</th><th scope="col">${bi("ভাউচার", "Voucher")}</th><th scope="col">${bi("অবস্থা", "Status")}</th><th scope="col">${bi("কে", "By")}</th>${admin ? "<th></th>" : ""}</tr></thead><tbody>${mk.map(x => `<tr><td>${x.side === "cb" ? "C&B" : coName}</td><td>${vch(x)}</td><td><span class="tag">${stL[x.status] || esc(x.status)}</span></td><td class="sm">${esc(x.by_name || "")}</td>${admin ? `<td><button type="button" class="btn sm" data-clr="${esc(x.guid)}" data-s="${x.side}">${bi("খুলুন", "Reopen")}</button></td>` : ""}</tr>`).join("")}</tbody></table></div></div>` : ""}
+        ${mHtml}
+        ${!rows.length ? `<div class="card"><div class="empty">${bi("এই ফিল্টারে কোনো ভাউচার নেই।", "No vouchers for these filters.")}</div></div>` : ""}`;
+      X = { ...(X || {}), [`${fl.st} ${co}`.slice(0, 31)]: [["Side", "Date", "Type", "No", "Amount", "Ledgers", "Narration", "Status", "Method", "Group", "Pair voucher", "Note", "By"], ...rows.map(x => [x.side === "cb" ? "Cash & Bank" : co, x.vdate, x.vtype, x.vno, x.amount, x.ledgers, x.narration, x.status || "open", x.method || "", x.grp || "", (x.pair_guid && by.get((x.side === "cb" ? "unit:" : "cb:") + x.pair_guid)?.vno) || "", x.note || "", x.by_name || ""])] };
+      if (admin) wire();
+    };
+
+    /* selection bar and smart suggestions */
+    const selRows = s => [...IC[s]].map(g => by.get(s + ":" + g)).filter(Boolean);
+    const openOf = s => all.filter(x => x.side === s && !x.status);
+    const updSel = () => {
+      const bar = $("#rc-sel", body), sg = $("#rc-sug", body);
+      if (!bar) return;
+      const A = selRows("cb"), B = selRows("unit"), ta = A.reduce((t, x) => t + x.amount, 0), tb = B.reduce((t, x) => t + x.amount, 0), d = ta - tb;
+      bar.hidden = !A.length && !B.length;
+      bar.innerHTML = `<div class="rc-sel-t"><span><b>C&B</b> ${A.length} · ৳ ${rcAmt(ta)}</span><span><b>${coName}</b> ${B.length} · ৳ ${rcAmt(tb)}</span><span class="${Math.abs(d) < 1 ? "gr" : "rd"}"><b>${bi("পার্থক্য", "Difference")}</b> ৳ ${rcSigned(d)}</span></div>
+        <div class="rc-acts"><button type="button" class="btn sm" id="rc-selx">${bi("বাছাই মুছুন", "Clear")}</button><button type="button" class="btn pri sm" id="rc-link"${A.length && B.length ? "" : " disabled"}>${ico("link")} ${A.length + B.length > 2 ? bi("গ্রুপ লিংক করুন", "Link as group") : bi("লিংক করুন", "Link")}</button></div>`;
+      $("#rc-selx", bar).onclick = () => { IC.cb.clear(); IC.unit.clear(); $$("[data-pk]", body).forEach(i => { i.checked = false; i.closest(".rc-row")?.classList.remove("on"); }); updSel(); };
+      $("#rc-link", bar).onclick = () => linkSel(A, B, d);
+      if (sg) sg.innerHTML = suggest(A, B, d);
+      if (sg) $$("[data-sg]", sg).forEach(b => b.onclick = () => { const it = SG[+b.dataset.sg]; if (!it) return; it.list.forEach(x => IC[x.side].add(x.guid)); paint(); $("#rc-sel", body)?.scrollIntoView({ block: "nearest" }); });
+    };
+    let SG = [];
+    const suggest = (A, B, d) => {
+      SG = [];
+      const one = A.length && !B.length ? ["cb", A] : B.length && !A.length ? ["unit", B] : null;
+      let target, other, ref, title;
+      if (one) { ref = one[1]; other = one[0] === "cb" ? "unit" : "cb"; target = ref.reduce((t, x) => t + x.amount, 0); title = bi(`অন্য দিকে ৳ ${rcAmt(target)}-এর সাথে যা মিলতে পারে`, `What may match ৳ ${rcAmt(target)} on the other side`); }
+      else if (A.length && B.length && Math.abs(d) >= 1) { ref = [...A, ...B]; other = d > 0 ? "unit" : "cb"; target = Math.abs(d); title = bi(`পার্থক্য ৳ ${rcAmt(target)} পূরণ করতে পারে`, `May fill the ৳ ${rcAmt(target)} difference`); }
+      else return "";
+      const picked = IC[other], dates = ref.map(x => x.vdate).sort(), lo = rcAddDay(dates[0], -7), hi = rcAddDay(dates[dates.length - 1], 7);
+      const cand = openOf(other).filter(x => !picked.has(x.guid) && x.vdate >= lo && x.vdate <= hi).map(x => ({ x, sc: Math.max(0, ...ref.map(y => icSim(y, x))), dd: Math.min(...ref.map(y => icDays(y.vdate, x.vdate))) }));
+      const singles = cand.filter(c => Math.abs(c.x.amount - target) < 1).sort((a, b) => b.sc - a.sc || a.dd - b.dd).slice(0, 4).map(c => ({ list: [c.x], sc: c.sc, dd: c.dd, kind: "one" }));
+      const pool = cand.filter(c => c.dd <= 3 && c.x.amount < target + 1).sort((a, b) => b.sc - a.sc || a.dd - b.dd || b.x.amount - a.x.amount);
+      const combos = icCombos(target, pool.map(c => c.x)).map(list => { const cs = list.map(x => pool.find(c => c.x === x)); return { list, sc: cs.reduce((t, c) => t + c.sc, 0), dd: Math.max(...cs.map(c => c.dd)), kind: "many" }; })
+        .sort((a, b) => b.sc - a.sc || a.dd - b.dd || a.list.length - b.list.length).slice(0, 4);
+      const names = one ? cand.filter(c => c.sc > 0 && Math.abs(c.x.amount - target) >= 1).sort((a, b) => b.sc - a.sc || a.dd - b.dd).slice(0, 3).map(c => ({ list: [c.x], sc: c.sc, dd: c.dd, kind: "name" })) : [];
+      SG = [...singles, ...combos, ...names];
+      const kindL = { one: bi("একই টাকা", "Same amount"), many: bi("যোগফল মেলে", "Sum matches"), name: bi("নাম মেলে, টাকা আলাদা", "Name matches, other amount") };
+      return `<div class="rc-sug"><div class="rc-sug-h">${ico("bulb")} <b>${bi("স্মার্ট প্রস্তাব", "Smart suggestions")}</b> <span class="mut sm">${title} · ${bi("±৭ দিন; যোগফল ±৩ দিন", "±7 days; sums ±3 days")}</span></div>
+        ${SG.length ? SG.map((it, i) => `<div class="rc-sg"><div class="rc-sg-l">${it.list.map(x => `<span class="rc-sg-v"><b class="num">৳ ${rcAmt(x.amount)}</b> <span class="mut">${dmy(x.vdate)} #${esc(x.vno || "")}</span> ${esc(x.narration || x.party || x.ledgers || "")}</span>`).join("")}</div>
+          <div class="rc-sg-r"><span class="tag ${it.kind === "name" ? "" : "au-insert"}">${kindL[it.kind]}${it.kind === "many" ? ` · ${it.list.length}` : ""}</span>${it.sc ? `<span class="tag gr" title="${esc(bi("narration / লেজারের নামে মিল", "Narration / ledger name match"))}">${it.sc >= 10 ? bi("একই narration", "Same narration") : bi("নামে মিল", "Name match") + " ★" + it.sc}</span>` : ""}${it.dd ? `<span class="tag">±${it.dd} ${bi("দিন", "d")}</span>` : `<span class="tag">${bi("একই দিন", "Same day")}</span>`}
+          <button type="button" class="btn sm pri" data-sg="${i}">${ico("plus")} ${bi("বাছাই করুন", "Select")}</button></div></div>`).join("") : `<div class="mut sm">${bi("কাছাকাছি তারিখে মেলার মতো কিছু পাওয়া যায়নি।", "Nothing that fits on nearby dates.")}</div>`}</div>`;
+    };
+    const linkSel = async (A, B, d) => {
+      if (!A.length || !B.length) return;
+      let note = null;
+      if (Math.abs(d) >= 1) { note = prompt(tr(`টাকা মেলেনি (পার্থক্য ৳ ${rcSigned(d)})। কারণ লিখুন (দরকারি):`), ""); if (note === null) return; if (!note.trim()) return toast(bi("পার্থক্য থাকলে নোট লাগবে", "A note is needed when the totals differ"), "err"); }
+      const btn = $("#rc-link", body); if (btn) btn.disabled = true;
+      let x;
+      if (v2) x = await rcRpc("ic_link_group", { p_company: co, p_cb: A.map(y => y.guid), p_unit: B.map(y => y.guid), p_note: note });
+      else if (A.length === 1 && B.length === 1) x = await rcRpc("ic_set", { p_action: "link", p_company: co, p_cb_guid: A[0].guid, p_unit_guid: B[0].guid, p_note: note });
+      else { if (btn) btn.disabled = false; return toast(bi("গ্রুপ লিংক SQL চালানোর পর চালু হবে", "Group links start after the SQL is run"), "err"); }
+      if (x.error) { if (btn) btn.disabled = false; return toast(icErr(x.error), "err"); }
+      toast(bi(A.length + B.length > 2 ? `গ্রুপ লিংক হয়েছে: ${A.length} C&B + ${B.length} ইউনিট` : "লিংক হয়েছে", A.length + B.length > 2 ? `Group linked: ${A.length} C&B + ${B.length} unit` : "Linked"), "ok");
+      IC.cb.clear(); IC.unit.clear(); icDetail();
+    };
+    const wire = () => {
+      $$("[data-pk]", body).forEach(i => i.onchange = () => { const s = i.dataset.pk; i.checked ? IC[s].add(i.value) : IC[s].delete(i.value); i.closest(".rc-row")?.classList.toggle("on", i.checked); updSel(); });
+      $$("[data-ok]", body).forEach(b => b.onclick = async () => { b.disabled = true; if (await act("confirm", b.dataset.ok, b.dataset.u)) icDetail(); else b.disabled = false; });
+      $$("[data-no]", body).forEach(b => b.onclick = async () => { b.disabled = true; if (await act("clear", b.dataset.no, b.dataset.u)) icDetail(); else b.disabled = false; });
+      $$("[data-mk]", body).forEach(b => b.onclick = async e => { e.preventDefault(); const note = prompt(tr(b.dataset.mk === "missing" ? "নোট (ঐচ্ছিক): কেন অন্য দিকে নেই?" : "নোট (ঐচ্ছিক): কেন বাদ?"), "") ?? null; if (note === null) return; const cb = b.dataset.s === "cb" ? b.dataset.g : null, u = b.dataset.s === "unit" ? b.dataset.g : null; if (await act(b.dataset.mk, cb, u, note)) icDetail(); });
+      $$("[data-clr]", body).forEach(b => b.onclick = async () => { const x = by.get(b.dataset.s + ":" + b.dataset.clr); if (x?.grp && !ask(bi("পুরো গ্রুপটি খুলে যাবে। ঠিক আছে?", "The whole group will reopen. OK?"))) return; const cb = b.dataset.s === "cb" ? b.dataset.clr : null, u = b.dataset.s === "unit" ? b.dataset.clr : null; if (await act("clear", cb, u)) icDetail(); });
+      const okAll = $("#rc-okall", body);
+      if (okAll) okAll.onclick = async () => {
+        const n = all.filter(x => x.side === "cb" && x.status === "suggested").length;
+        if (!ask(bi(`${n}টি প্রস্তাবিত জোড়া সব ঠিক আছে বলে নিশ্চিত করবেন?`, `Confirm all ${n} suggested pairs?`))) return;
+        okAll.disabled = true;
+        const x = v2 ? await rcRpc("ic_confirm_all", { p_company: co, ...R }) : { error: { message: bi("SQL চালানোর পর চালু হবে", "Starts after the SQL is run") } };
+        if (x.error) { okAll.disabled = false; return toast(icErr(x.error), "err"); }
+        toast(bi(`${x.data}টি জোড়া নিশ্চিত হলো`, `${x.data} pairs confirmed`), "ok"); icDetail();
+      };
+      updSel();
+    };
+
+    /* filter events: list filters repaint, the status filter may fetch again */
+    const saveF = () => save();
+    let qt = 0;
+    $("#icf-q", box).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { fl.q = e.target.value.trim(); saveF(); paint(); }, 220); };
+    [["#icf-side", "side"], ["#icf-vt", "vt"], ["#icf-sort", "sort"]].forEach(([id, k]) => $(id, box).onchange = e => { fl[k] = e.target.value; saveF(); paint(); });
+    [["#icf-min", "min"], ["#icf-max", "max"]].forEach(([id, k]) => $(id, box).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { fl[k] = e.target.value; saveF(); paint(); }, 300); });
+    $("#icf-st", box).onchange = e => { const was = mode; fl.st = e.target.value; saveF(); const now = fl.st === "matched" || fl.st === "all" ? "all" : "open"; if (now !== was) icDetail(); else paint(); };
+    $("#icf-x", box).onclick = () => { Object.assign(fl, { q: "", side: "", vt: "", min: "", max: "", sort: "date" }); saveF(); icDetail(); };
+    paint();
   };
 
   const load = () => { save(); const my = ++seq; busy(); return (F.tab === "cash" ? cash : F.tab === "ic" ? ic : bank)(my); };
