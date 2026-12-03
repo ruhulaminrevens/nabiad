@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.233
+
+**Inter-company map in one list**
+
+- More → Cash Ledger has a new view **Inter-company map**: every Nabiad-Cash & Bank ledger with a Bridge inter-company hint or a map, with the unit company and ledger it maps to, who mapped it and when, and Mapped / Left tiles; unmapped first; a warning when the map's company differs from the Bridge's. The Admin maps, changes or removes a map from the row (same `cashbook_ledger_ic_set`, audit-logged); others see it read-only. Excel sheet "Inter-company". A map is per ledger, not per month.
+- Production 2026-12-03 (owner OK on the card): 7 of 8 inter-company ledgers mapped to their unit's "NABIAD-CASH & BANK" ledger; backup `cashbook_ledgers_backup_20261203b`, audit rows written. "Nabiad Dertergent Factory" left for the owner (its Bridge hint points to Savar Coil Factory).
+- Tally Reconcile → Bank Closing: the list heading reads "All differences (within ৳1,000 included)" and shows the count over ৳1,000, which is the "Different days" tile.
+- No database change.
+
 ## v6.232
 
 **Bank Closing drafts kept up to date from Tally; Cash Ledger compares bank lines**

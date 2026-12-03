@@ -426,7 +426,7 @@ async function vRegister(v) {
   v.innerHTML = head("ক্যাশ লেজার", `${S.me.role === "admin" ? `<button type="button" class="btn pri" id="rg-list">${ico("list")} ${bi("লেজার তালিকা", "Ledger list")}</button>` : ""}${canMap ? `<button type="button" class="btn" id="rg-map">${ico("sliders")} ${bi("লেজার ম্যাপ", "Map Ledgers")}</button>` : ""}<button type="button" class="btn" id="rg-x">${ico("dl")} Excel</button>`) +
     `<div class="card tbar rg-tools noprint">
        <div class="rg-source chips cl-views" id="rg-source" role="group" aria-label="${bi("দেখার ধরন", "View")}">
-         ${[["days", "cal", bi("দিনের হিসাব", "Day by day")], ["byled", "ledger", bi("লেজার অনুযায়ী", "By ledger")], ["app", "list", bi("সব লাইন", "All lines")], ["tally", "book", bi("Tally ভাউচার", "Tally vouchers")], ["ledgers", "sliders", bi("লেজার তালিকা", "Ledger list")]].map(([k, ic, l]) => `<button type="button" class="chip" data-rg-view="${k}" aria-pressed="false">${ico(ic)} ${l}</button>`).join("")}
+         ${[["days", "cal", bi("দিনের হিসাব", "Day by day")], ["byled", "ledger", bi("লেজার অনুযায়ী", "By ledger")], ["app", "list", bi("সব লাইন", "All lines")], ["tally", "book", bi("Tally ভাউচার", "Tally vouchers")], ["ledgers", "sliders", bi("লেজার তালিকা", "Ledger list")], ["icmap", "link", bi("ইন্টার-কোম্পানি ম্যাপ", "Inter-company map")]].map(([k, ic, l]) => `<button type="button" class="chip" data-rg-view="${k}" aria-pressed="false">${ico(ic)} ${l}</button>`).join("")}
        </div>
        <div id="rg-period">${pbBar("rg", F)}</div>
        <div class="rg-filters">
@@ -461,7 +461,7 @@ async function vRegister(v) {
     page = 0; ready = false; shown = []; shownLedgers = []; excel.disabled = true;
     g("rg-sum").textContent = ""; g("rg-pager").hidden = true; showNotice("");
     out.innerHTML = `<div class="empty">${bi("লোড হচ্ছে…", "Loading…")}</div>`;
-    if (source === "ledgers") {
+    if (source === "ledgers" || source === "icmap") {
       const result = await cbLedLoad(true);
       if (!current()) return;
       if (result.err) {
@@ -551,7 +551,7 @@ async function vRegister(v) {
     return { type, typeLabel, groupFields, groups, dates, id: String(row.id).padStart(2, "0") };
   }
   const rgHl = txt => typeof ivHl === "function" ? ivHl(txt, F.q) : esc(txt);
-  const rgDesc = () => { const d = g("rg-desc"); if (!d) return; d.innerHTML = ico("info") + "<span>" + (source === "days" ? bi("প্রতিদিন: শুরুর নগদ → প্রাপ্তি → পরিশোধ → শেষ নগদ, আর অ্যাপের প্রাপ্তি/পরিশোধ (ব্যাংক জমা/উত্তোলনসহ) বনাম Tally-র Cash ভাউচার। শেষ নগদ = হাতে গোনা নগদ। দিনের উপর চাপলে ভাউচার ধরে মিল দেখা যায়।", "Each day: opening cash → receipts → payments → closing cash, and the app's receipts/payments (bank deposits/withdrawals included) against the Tally cash vouchers. Closing = counted cash in hand. Tap a day to see the vouchers paired.") : source === "byled" ? bi("প্রতিটি লেজারের মোট: অ্যাপের Cash Book বনাম Tally। অমিল লেজার আগে; চাপলে তারিখ ধরে লাইন দেখা যায়।", "Each ledger's totals: app Cash Book against Tally. Differences come first; tap a ledger to see its lines by date.") : source === "ledgers" ? bi("Tally-র সব লেজার আর প্রতিটি লেজার কোন খাতে (Purpose / Group) যায়। “খাত নির্ধারিত নয়” লেজারগুলোর voucher রিপোর্টে আলাদা থাকে — উপরের “লেজার খাত নির্ধারণ” থেকে ঠিক করুন।", "Every Tally ledger and the purpose / group it maps to. Vouchers of “Unmapped” ledgers stay separate in reports — fix them with “Ledger → Purpose/Group” above.") : source === "tally" ? bi("Tally থেকে import করা Cash Book voucher — লেজারের খাত অনুযায়ী সাজানো।", "Cash Book vouchers imported from Tally, grouped by each ledger's purpose.") : bi("অ্যাপে লেখা ক্যাশের হিসাব: যেদিন Cash Book আছে সেদিনের লেজারভিত্তিক লাইন, না থাকলে Cash Review-এর খাতভিত্তিক মোট।", "Cash recorded in the app: ledger lines from the Cash Book where a day has one, otherwise the Cash Review category totals.")) + ` <kbd>/</kbd> ${bi("চাপলে সার্চ", "to search")}</span>`; };
+  const rgDesc = () => { const d = g("rg-desc"); if (!d) return; d.innerHTML = ico("info") + "<span>" + (source === "days" ? bi("প্রতিদিন: শুরুর নগদ → প্রাপ্তি → পরিশোধ → শেষ নগদ, আর অ্যাপের প্রাপ্তি/পরিশোধ (ব্যাংক জমা/উত্তোলনসহ) বনাম Tally-র Cash ভাউচার। শেষ নগদ = হাতে গোনা নগদ। দিনের উপর চাপলে ভাউচার ধরে মিল দেখা যায়।", "Each day: opening cash → receipts → payments → closing cash, and the app's receipts/payments (bank deposits/withdrawals included) against the Tally cash vouchers. Closing = counted cash in hand. Tap a day to see the vouchers paired.") : source === "byled" ? bi("প্রতিটি লেজারের মোট: অ্যাপের Cash Book বনাম Tally। অমিল লেজার আগে; চাপলে তারিখ ধরে লাইন দেখা যায়।", "Each ledger's totals: app Cash Book against Tally. Differences come first; tap a ledger to see its lines by date.") : source === "icmap" ? bi("Nabiad-Cash & Bank-এর যে লেজারগুলো অন্য কোম্পানির সাথে লেনদেনের, সেগুলো এক তালিকায়। ম্যাপ প্রতি মাসে করতে হয় না: একবার করলে সব মাসে কাজ করে। শুধু Admin ম্যাপ করতে, বদলাতে বা মুছতে পারে; প্রতিটি বদল Audit log-এ থাকে।", "The Nabiad-Cash & Bank ledgers that trade with another group company, in one list. A map is not monthly: set once, it is used for every month. Only the Admin maps, changes or removes one; every change is in the Audit log.") : source === "ledgers" ? bi("Tally-র সব লেজার আর প্রতিটি লেজার কোন খাতে (Purpose / Group) যায়। “খাত নির্ধারিত নয়” লেজারগুলোর voucher রিপোর্টে আলাদা থাকে — উপরের “লেজার খাত নির্ধারণ” থেকে ঠিক করুন।", "Every Tally ledger and the purpose / group it maps to. Vouchers of “Unmapped” ledgers stay separate in reports — fix them with “Ledger → Purpose/Group” above.") : source === "tally" ? bi("Tally থেকে import করা Cash Book voucher — লেজারের খাত অনুযায়ী সাজানো।", "Cash Book vouchers imported from Tally, grouped by each ledger's purpose.") : bi("অ্যাপে লেখা ক্যাশের হিসাব: যেদিন Cash Book আছে সেদিনের লেজারভিত্তিক লাইন, না থাকলে Cash Review-এর খাতভিত্তিক মোট।", "Cash recorded in the app: ledger lines from the Cash Book where a day has one, otherwise the Cash Review category totals.")) + ` <kbd>/</kbd> ${bi("চাপলে সার্চ", "to search")}</span>`; };
   const tile = (label, value, cls, attr = "") => `<${attr ? `button type="button" ${attr}` : "div"} class="card${attr ? " rg-click" : ""}"><span class="mut sm">${label}</span><strong class="${cls}">${value}</strong></${attr ? "button" : "div"}>`;
   function rgViz(rows) {
     const box = g("rg-viz"); if (!box) return;
@@ -590,6 +590,25 @@ async function vRegister(v) {
         return `<tr><td class="num">${esc(id)}</td><td><span class="tag ty-${esc(row.kind || "both")}">${esc(typeLabel)}</span></td><td><b>${rgHl(row.name)}</b>${cbLedMeta(row)}</td><td>${groups.length ? details(groups) : `<span class="rg-unm">${esc(ungrouped)}</span>`}</td><td class="num sm">${details(dates)}</td><td>${control}</td></tr>`;
       }).join("")}
       </tbody></table></div>${shownLedgers.length ? "" : `<div class="empty">${bi("কোনো লেজার মেলেনি", "No ledgers match these filters")}</div>`}`;
+  }
+  /* v6.233 inter-company map: every Nabiad-Cash & Bank ledger that pairs with a unit company, in one list.
+     A map is per ledger (not per month): set once, it is used for every month. Only the Admin maps, changes or removes. */
+  let icRows = [];
+  function drawIcMap() {
+    const q = chequeSearchKey(F.q);
+    icRows = ledgerRows.filter(r => r.ic_hint || r.ic_company).filter(r => !q || chequeSearchKey([r.name, r.ic_hint, r.ic_company, r.ic_ledger].join(" ")).includes(q))
+      .sort((a, b) => (!!a.ic_company - !!b.ic_company) || ledgerCmp(a.name || "", b.name || ""));
+    const done = icRows.filter(r => r.ic_company).length, left = icRows.length - done;
+    excel.disabled = !icRows.length; g("rg-pager").hidden = true;
+    g("rg-sum").innerHTML = tile(bi("ইন্টার-কোম্পানি লেজার", "Inter-company ledgers"), icRows.length, "") + tile(bi("ম্যাপ হয়েছে", "Mapped"), done, done ? "gr" : "") + tile(bi("বাকি", "Left to map"), left, left ? "am" : "");
+    rgViz([]); rgDesc();
+    const admin = S.me.role === "admin", act = bi("ম্যাপ", "Map");
+    out.innerHTML = icRows.length ? `<div class="tw cards"><table class="rg-table cl-ic"><thead><tr><th scope="col">${bi("Nabiad-Cash & Bank লেজার", "Nabiad-Cash & Bank ledger")}</th><th scope="col">${bi("Unit কোম্পানি · লেজার", "Unit company · ledger")}</th><th scope="col">${bi("কে · কখন", "By · when")}</th><th scope="col">${bi("অবস্থা", "Status")}</th></tr></thead><tbody>
+      ${icRows.map(r => `<tr><td data-l=""><b>${rgHl(r.name)}</b>${r.ic_hint ? `<div class="mut xs">Bridge: ↔ ${esc(r.ic_hint)}</div>` : ""}</td>
+        <td data-l="${esc(bi("Unit", "Unit"))}">${r.ic_company ? `<b>${esc(r.ic_company)}</b><div class="mut xs">${esc(r.ic_ledger)}</div>` : `<span class="mut">—</span>`}${r.ic_company && r.ic_hint && r.ic_company !== r.ic_hint ? `<div class="xs cl-bad">${bi("Bridge-এর কোম্পানির সাথে মেলে না", "Differs from the Bridge's company")}</div>` : ""}</td>
+        <td class="sm" data-l="${esc(bi("কে · কখন", "By · when"))}">${r.ic_by ? `${esc(r.ic_by)}<div class="mut xs">${esc(ledgerDate(r.ic_at))}</div>` : "—"}</td>
+        <td data-l="${esc(bi("অবস্থা", "Status"))}"><span class="cl-tag ${r.ic_company ? "ok" : "warn"}">${r.ic_company ? bi("ম্যাপ হয়েছে", "Mapped") : bi("ম্যাপ হয়নি", "Not mapped")}</span>${admin ? ` <button type="button" class="btn sm" data-cb-icmap="${r.id}" aria-label="${esc(act + " · " + r.name)}">${ico("link")} ${r.ic_company ? bi("বদলান", "Change") : act}</button>` : ""}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="empty">${bi("কোনো ইন্টার-কোম্পানি লেজার নেই", "No inter-company ledgers")}</div>`;
   }
   out.addEventListener("click", async event => {
     const icBtn = event.target.closest("[data-cb-icmap]");
@@ -693,6 +712,7 @@ async function vRegister(v) {
   function draw() {
     if (!ready || !out.isConnected) return;
     if (source === "ledgers") { drawLedgers(); return; }
+    if (source === "icmap") { drawIcMap(); return; }
     if (source === "days") { drawDays(); return; }
     if (source === "byled") { drawByLed(); return; }
     const q = chequeSearchKey(F.q), isTally = source === "tally";
@@ -722,8 +742,8 @@ async function vRegister(v) {
     const prev = source; source = next;
     try { localStorage.setItem(CL_VIEW_KEY, next); } catch { }
     const isLedger = source === "ledgers", isTally = ["tally", "ledgers", "byled"].includes(source);
-    g("rg-period").hidden = isLedger;
-    v.querySelector(".rg-filters").hidden = source === "days";
+    g("rg-period").hidden = isLedger || source === "icmap";
+    v.querySelector(".rg-filters").hidden = source === "days" || source === "icmap";
     g("rg-query-label").textContent = isLedger ? bi("আইডি, লেজার বা খাত", "ID, ledger or group") : source === "byled" ? bi("লেজার বা খাত", "Ledger or group") : bi("লেজার, voucher, নোট বা অঙ্ক", "Ledger, voucher, note or amount");
     const purpose = g("rg-k"), option = purpose.querySelector('option[value="unmapped"]');
     if (isTally && !option) purpose.add(new Option(ungrouped, "unmapped"));
@@ -767,6 +787,11 @@ async function vRegister(v) {
   const changePage = delta => { page += delta; draw(); out.scrollIntoView({block: "start"}); };
   g("rg-prev").onclick = () => changePage(-1); g("rg-next").onclick = () => changePage(1);
   excel.onclick = () => {
+    if (source === "icmap") {
+      if (icRows.length) exportXlsx({ "Inter-company": [["Nabiad-Cash & Bank ledger", "Bridge hint", "Unit company", "Unit ledger", "Status", "Mapped by", "Mapped at"],
+        ...icRows.map(r => [r.name, r.ic_hint || "", r.ic_company || "", r.ic_ledger || "", r.ic_company ? "Mapped" : "Not mapped", r.ic_by || "", r.ic_at ? ledgerDate(r.ic_at) : ""])] }, "Cash_Ledger_Inter_Company_Map.xlsx");
+      return;
+    }
     if (source === "ledgers") {
       if (shownLedgers.length) exportXlsx({ Ledgers: [ledgerHeadings, ...shownLedgers.map(({ row, id, typeLabel, groups, dates }) => [
         id, typeLabel, row.name, groups.join(" · ") || ungrouped, dates.join(" · "), ledgerStatus(row.active !== false)
@@ -792,7 +817,7 @@ async function vRegister(v) {
   };
   pbBind(v, "rg", F, load);
   let startView = "days"; try { startView = localStorage.getItem(CL_VIEW_KEY) || "days"; } catch { }
-  await setSource(["days", "byled", "app", "tally", "ledgers"].includes(startView) ? startView : "days");
+  await setSource(["days", "byled", "app", "tally", "ledgers", "icmap"].includes(startView) ? startView : "days");
   return () => document.removeEventListener("keydown", rgSlash);
 }
 
