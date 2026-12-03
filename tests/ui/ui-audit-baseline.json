@@ -170,7 +170,7 @@
     "small": 0,
     "fonts": 6,
     "btnKinds": 4,
-    "lowContrast": 2
+    "lowContrast": 1
    },
    "dparty": {
     "overflow": 0,
@@ -198,6 +198,24 @@
     "fonts": 9,
     "btnKinds": 3,
     "lowContrast": 2
+   },
+   "pl": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 7,
+    "btnKinds": 2,
+    "lowContrast": 31
+   },
+   "recon": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 5,
+    "btnKinds": 2,
+    "lowContrast": 0
    },
    "admin": {
     "overflow": 0,
@@ -415,7 +433,7 @@
     "small": 0,
     "fonts": 6,
     "btnKinds": 4,
-    "lowContrast": 2
+    "lowContrast": 1
    },
    "dparty": {
     "overflow": 0,
@@ -443,6 +461,24 @@
     "fonts": 9,
     "btnKinds": 3,
     "lowContrast": 2
+   },
+   "pl": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 7,
+    "btnKinds": 2,
+    "lowContrast": 31
+   },
+   "recon": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 5,
+    "btnKinds": 2,
+    "lowContrast": 0
    },
    "admin": {
     "overflow": 0,
@@ -569,6 +605,12 @@
    "settings": {
     "lowContrast": 0
    },
+   "pl": {
+    "lowContrast": 0
+   },
+   "recon": {
+    "lowContrast": 0
+   },
    "admin": {
     "lowContrast": 0
    },
@@ -688,6 +730,16 @@
     "small": 0
    },
    "settings": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "pl": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "recon": {
     "hscroll": 0,
     "overflow": 0,
     "small": 0

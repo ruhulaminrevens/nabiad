@@ -1148,6 +1148,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.232", d: "2026-12-03", items: [
+    ["Bank Closing: Tally-র নতুন বা বদলানো ভাউচার এলে প্রতিটি খোলা দিনের Tally draft প্রতি ৩০ মিনিটে নিজে থেকে update হয়; বাদ দেওয়া draft আবার তৈরি হয়। Save করা closing আর কারও নিজের draft কখনো বদলায় না।", "Bank Closing: every open day's Tally draft updates itself every 30 minutes when Tally vouchers are added or edited; a discarded draft is made again. Saved closings and a person's own draft are never changed."],
+    ["ক্যাশ লেজার → দিনের হিসাব: ব্যাংক জমা/উত্তোলনও এখন Tally-র Cash ভাউচারের সাথে মেলানো হয় (Tally-তে এগুলো Regular Bank A/C লেজারে Receipt/Payment)। শেষ নগদ = হাতে গোনা নগদ; হিসাবের সাথে আলাদা হলে নিচে দেখায়।", "Cash Ledger → Day by day: bank deposits/withdrawals are now compared with the Tally cash vouchers too (Tally posts them as Receipt/Payment against the bank ledger). Closing = counted cash in hand; a different computed closing shows below it."]
+  ] },
   { v: "6.231", d: "2026-12-03", items: [
     ["More → ক্যাশ লেজার নতুন করে সাজানো: 'দিনের হিসাব', 'লেজার অনুযায়ী', 'সব লাইন', 'Tally ভাউচার' আর 'লেজার তালিকা' এক সারিতে।", "More → Cash Ledger reorganised: Day by day, By ledger, All lines, Tally vouchers and Ledger list in one row."],
     ["দিনের হিসাব: প্রতিদিনের শুরুর নগদ → প্রাপ্তি → পরিশোধ → শেষ নগদ, আর অ্যাপ বনাম Tally-র Cash ভাউচার; অমিল দিন লাল, হাতে নগদ আলাদা হলে দেখায়। দিনের উপর চাপলে ভাউচার ধরে মিল (মিলেছে / টাকা আলাদা / শুধু অ্যাপে / শুধু Tally-তে)।", "Day by day: opening → receipts → payments → closing cash, app against the Tally cash vouchers; days that differ are red and a different cash-in-hand shows. Tap a day for the vouchers paired (matched / amount differs / only in app / only in Tally)."],
