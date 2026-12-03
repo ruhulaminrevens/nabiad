@@ -1148,6 +1148,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.231", d: "2026-12-03", items: [
+    ["More → ক্যাশ লেজার নতুন করে সাজানো: 'দিনের হিসাব', 'লেজার অনুযায়ী', 'সব লাইন', 'Tally ভাউচার' আর 'লেজার তালিকা' এক সারিতে।", "More → Cash Ledger reorganised: Day by day, By ledger, All lines, Tally vouchers and Ledger list in one row."],
+    ["দিনের হিসাব: প্রতিদিনের শুরুর নগদ → প্রাপ্তি → পরিশোধ → শেষ নগদ, আর অ্যাপ বনাম Tally-র Cash ভাউচার; অমিল দিন লাল, হাতে নগদ আলাদা হলে দেখায়। দিনের উপর চাপলে ভাউচার ধরে মিল (মিলেছে / টাকা আলাদা / শুধু অ্যাপে / শুধু Tally-তে)।", "Day by day: opening → receipts → payments → closing cash, app against the Tally cash vouchers; days that differ are red and a different cash-in-hand shows. Tap a day for the vouchers paired (matched / amount differs / only in app / only in Tally)."],
+    ["লেজার অনুযায়ী: প্রতিটি লেজারের অ্যাপ বনাম Tally মোট আর পার্থক্য, অমিল আগে। সব লাইনে প্রতিটি Cash Book লাইনের পাশে Tally-তে আছে কি না দেখা যায়। Excel-এ দিন ও ভাউচার মিলের শিট।", "By ledger: each ledger's app vs Tally totals and difference, differences first. All lines shows whether each Cash Book line is in Tally. Excel has day and voucher sheets."]
+  ] },
   { v: "6.230", d: "2026-12-03", items: [
     ["Tally মিলানো → ইন্টার-কোম্পানি এখন পুরো বছরের জন্যও দ্রুত খোলে (আগে timeout হতো)।", "Tally reconcile → Inter-company now opens fast even for a whole year (it used to time out)."],
     ["দুই দিকে একাধিক ভাউচার টিক দিয়ে একসাথে 'গ্রুপ লিংক' করা যায় (যেমন C&B-র ২,৫০,০০০ = ইউনিটের ৫টি receipt)। নিচে দুই দিকের মোট আর পার্থক্য দেখা যায়; পার্থক্য থাকলে নোট লাগে।", "Tick several vouchers on each side and link them as one group (e.g. one C&B 2,50,000 = five unit receipts). Totals and the difference show below; a difference needs a note."],

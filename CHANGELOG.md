@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.231
+
+**Cash Ledger: day reconcile and by-ledger views**
+
+- More → Cash Ledger has one row of views: **Day by day** (new default), **By ledger** (new), **All lines** (the former App records), **Tally vouchers** and **Ledger list**. The last view is remembered.
+- **Day by day**: for every day the opening cash, receipts, payments and closing cash from the app (the day's Cash Book, or the Cash Review totals when a day has no Cash Book), next to the Tally Receipt/Payment cash vouchers of Nabiad-Cash & Bank (`cash_tally_vouchers`). Each day is marked Matches, Differs, No Tally or Not in app; a cash-in-hand that differs from the closing is shown. Tiles: opening, total receipt, total payment, closing, days matching Tally, days to check (click to show only those). Tapping a day pairs its Cash Book lines with the Tally vouchers (voucher no + amount, ledger + amount, voucher no with another amount, amount only) and lists matched, amount differs, name differs, only in app and only in Tally. Bank deposit/withdrawal lines are Contra in Tally, so they are shown but not compared.
+- **By ledger**: each ledger's receipt and payment totals in the app against Tally for the Cash Book days, with the difference; differences first, filters for search, type, purpose and "differences only"; tapping a ledger lists its lines by date from both sides.
+- **All lines**: each Cash Book line shows whether it is in Tally (or its mismatch).
+- Excel: Days and Vouchers sheets for the day view, a Ledgers sheet for the by-ledger view.
+- No database change. Migration 44 recorded as applied (owner ran it 2026-12-03).
+
 ## v6.230
 
 **Inter-company reconcile: fast, filters, group links, narration-aware matching**
