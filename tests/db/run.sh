@@ -78,3 +78,5 @@ trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$
 psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/supabase-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/reconcile-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/cashbank-reconcile-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Cash Book ledger list from Tally + inter-company map (same database, after the reconcile checks)
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/cashbook-ledger-tally-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
