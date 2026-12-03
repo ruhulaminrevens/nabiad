@@ -122,7 +122,7 @@ class T(unittest.TestCase):
         self.assertEqual(got["amount"], 3134910.0)
 
     def test_only_standard_export_requests(self):
-        _, _, h = run({}, ["--company", "Co A"])
+        _, _, h = run({"stock_snapshot": False}, ["--company", "Co A"])
         self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in b and "<TYPE>Data</TYPE>" in b for b in h.log))
         self.assertFalse(any("TDL" in b or "Import" in b for b in h.log))
         self.assertEqual(len(h.log), 2 + 14)  # ledgers + groups + one request per day
@@ -187,8 +187,8 @@ class T(unittest.TestCase):
         self.assertEqual(led["Cash"]["opening"], -1500.0)  # negative = debit, like voucher amounts
         self.assertIn("opening", led["Test Party & Co"])   # same keys on every row
         self.assertIsNone(led["Test Party & Co"]["opening"])
-        self.assertEqual(d["stock"], [])                   # stock is off unless the config asks for it
-        self.assertFalse(any("Stock Summary" in b for b in h.log))
+        self.assertEqual(d["stock"], [{"company": "Co A", "as_of": "2026-11-30", "value": 3500.5}])  # stock is on by default
+        self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in b for b in h.log))
 
     def test_stock_total_and_month_ends(self):
         self.assertEqual(bridge.parse_stock_total(mock_tally.STOCK), 3500.5)
@@ -196,10 +196,9 @@ class T(unittest.TestCase):
         ends = bridge.month_ends(dt.date(2026, 1, 1), dt.date(2026, 12, 2), 2, 3, {"2026-09-30"})
         self.assertEqual([str(e) for e in ends], ["2026-11-30", "2026-10-31", "2026-08-31", "2026-07-31", "2026-06-30"])
 
-    def test_stock_enabled_default_is_test_company_only(self):
-        self.assertTrue(bridge.stock_enabled({}, bridge.STOCK_TEST_COMPANIES[0]))
-        self.assertFalse(bridge.stock_enabled({}, "Co A"))
-        self.assertFalse(bridge.stock_enabled({"stock_snapshot": False}, bridge.STOCK_TEST_COMPANIES[0]))
+    def test_stock_enabled_default_is_every_company(self):
+        self.assertTrue(bridge.stock_enabled({}, "Co A"))
+        self.assertFalse(bridge.stock_enabled({"stock_snapshot": False}, "Co A"))
         self.assertTrue(bridge.stock_enabled({"stock_snapshot": True}, "Co A"))
         self.assertTrue(bridge.stock_enabled({"stock_snapshot": ["Co A"]}, "Co A"))
         self.assertFalse(bridge.stock_enabled({"stock_snapshot": ["Co B"]}, "Co A"))

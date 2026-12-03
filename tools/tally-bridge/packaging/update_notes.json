@@ -1,5 +1,5 @@
 {
- "released": "2026-12-02",
- "notes_en": "The window can be found again after it is closed: a 'Tally Bridge' shortcut is added to the Desktop and the Start menu once (an existing one is never changed). Includes 1.7.2: the owner-approved stock test (month-end closing stock read for Lalmatia Depo only). Everything else is unchanged.",
- "notes_bn": "Window বন্ধ করলেও আবার খুঁজে পাওয়া যাবে: Desktop আর Start menu-তে একবার 'Tally Bridge' shortcut যোগ হবে (আগে থেকে থাকলে বদলানো হয় না)। এতে 1.7.2-ও আছে: owner-এর অনুমোদিত stock test (শুধু Lalmatia Depo-র মাস শেষের closing stock পড়া)। বাকি সব আগের মতো।"
+ "released": "2026-12-03",
+ "notes_en": "Month-end closing stock is now read for every company, so the Profit & Loss page shows profit after stock for all of them (the one-company test matched Tally's own closing stock exactly). A company can be switched off with \"stock_snapshot\" in the config. setup.bat now prefers Python 3.12 when a newer Python without PySide6 is also installed. Everything else is unchanged.",
+ "notes_bn": "এখন থেকে সব company-র মাস শেষের closing stock পড়া হবে, তাই Profit & Loss page-এ সবার stock-সহ লাভ দেখাবে (এক company-র test-এ Tally-র closing stock হুবহু মিলেছে)। দরকার হলে config-এ \"stock_snapshot\" দিয়ে কোনো company বন্ধ রাখা যায়। নতুন Python (PySide6 ছাড়া) পাশাপাশি থাকলেও setup.bat এখন Python 3.12 দিয়ে চালু করে। বাকি সব আগের মতো।"
 }

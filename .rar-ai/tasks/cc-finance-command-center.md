@@ -13,3 +13,8 @@
 - Next safe action: CC-2 Bridge sync of the Tally group tree and opening/closing balances (needs a Bridge release on the Tally PC), Bhulta Gausia onboarding, then CC-3+ per the roadmap.
 - Handoff: REMOTE VERIFIED (branch `claude/project-thread-xaccve`, PR #214)
 - 2026-12-02 17:47 UTC: owner said YES to the stock test. Bridge 1.7.2 reads month-end stock for Lalmatia Depo only (STOCK_TEST_COMPANIES; config `stock_snapshot` true/false/list overrides). Next: compare tally_stock with Lalmatia's Tally P&L closing/opening stock, then enable for all companies.
+
+2026-12-03: stock test passed. The nightly run on Bridge 0.4.2 read 8 month-ends for the test company and the
+Oct 31 / Nov 30 values equal Tally's own closing stock exactly. Bridge 0.4.3 / app 1.7.4 reads stock for every
+company by default ("stock_snapshot": false or a list in config.json still overrides). Note: the Bridge PC also
+has a newer Python without PySide6, so setup.bat now prefers Python 3.12.
