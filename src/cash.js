@@ -363,13 +363,55 @@ async function cashTallyRows(file) {
     return {date, type, a: Math.round(amount * 100) / 100, led, ref, source: "tally"};
   });
 }
+/* v6.231 Cash Ledger: day reconcile and by-ledger views. App side = the day's Cash Book (or Cash Review totals
+   when a day has no Cash Book); Tally side = Cash-ledger Receipt/Payment vouchers of Nabiad-Cash & Bank
+   (cash_tally_vouchers, filled from the Bridge mirror). Bank deposit/withdrawal lines (memo) are Contra in Tally,
+   so they are shown but not compared. */
+const CL_VIEW_KEY = "nabiad_cl_view";
+const clRef = r => { const s = String(r ?? "").trim(), m = s.match(/no\.?\s*:?\s*([\w\/-]+)/i); return (m ? m[1] : s).toLowerCase(); };
+const clAppLines = b => [["r", "receipt"], ["p", "payment"]].flatMap(([side, type]) => (b?.lines?.[side] || []).filter(l => +l.a && !l.x)
+  .map(l => ({ date: b.date, type, a: +l.a, led: l.n || "", ref: l.ref || "", k: cashCategory(l.k), n: l.note || "", accounts: l.c || "", side })));
+/* pair one day's app lines with its Tally vouchers: voucher no + amount, ledger + amount, voucher no (amount differs), amount only */
+function clMatch(app, tally) {
+  const A = app.map(x => ({ x, used: false })), T = tally.map(x => ({ x, used: false })), out = [];
+  const same = (p, q) => Math.abs(p.a - q.a) < 0.5, ref = (p, q) => !!p.ref && clRef(p.ref) !== "" && clRef(p.ref) === clRef(q.ref), led = (p, q) => tallyLedgerKey(p.led) === tallyLedgerKey(q.led);
+  const pass = (fit, st) => { for (const a of A) { if (a.used) continue; const t = T.find(t => !t.used && t.x.type === a.x.type && fit(a.x, t.x)); if (t) { a.used = t.used = true; out.push({ st, a: a.x, t: t.x }); } } };
+  pass((p, q) => ref(p, q) && same(p, q), "ok");
+  pass((p, q) => led(p, q) && same(p, q), "ok");
+  pass(ref, "amt");
+  pass(same, "name");
+  A.filter(a => !a.used).forEach(a => out.push({ st: "app", a: a.x }));
+  T.filter(t => !t.used).forEach(t => out.push({ st: "tally", t: t.x }));
+  out.forEach(m => { if (m.a) m.a.tm = m.st; });
+  const ord = { amt: 0, name: 1, app: 2, tally: 3, ok: 4 };
+  return out.sort((p, q) => ord[p.st] - ord[q.st] || (p.a || p.t).type.localeCompare((q.a || q.t).type) || (q.a || q.t).a - (p.a || p.t).a);
+}
+function clDays(records, books, tally) {
+  const rec = new Map(records.map(r => [r.date, r])), bk = new Map(books.map(b => [b.date, b])), tl = new Map();
+  tally.forEach(t => { if (!tl.has(t.date)) tl.set(t.date, []); tl.get(t.date).push(t); });
+  const sum = (L, type) => L.filter(l => l.type === type).reduce((s, l) => s + l.a, 0);
+  return [...new Set([...rec.keys(), ...bk.keys(), ...tl.keys()])].sort().map(date => {
+    const r = rec.get(date), b = bk.get(date), useBook = cashUseBook(b, r) && clAppLines(b).length > 0, src = useBook ? b : r || null;
+    const all = useBook ? clAppLines(b) : [], cmp = all.filter(l => !CASH_MEMO.includes(l.k)), memo = all.filter(l => CASH_MEMO.includes(l.k));
+    const T = tl.get(date) || [];
+    const ar = useBook ? sum(cmp, "receipt") : r ? CASH_SUM_KEYS("receipt").reduce((s, k) => s + (+r.items?.[k]?.a || 0), 0) : 0;
+    const ap = useBook ? sum(cmp, "payment") : r ? CASH_SUM_KEYS("payment").reduce((s, k) => s + (+r.items?.[k]?.a || 0), 0) : 0;
+    const memoIn = useBook ? sum(memo, "receipt") : r ? +r.items?.bank_in?.a || 0 : 0, memoOut = useBook ? sum(memo, "payment") : r ? +r.items?.bank_out?.a || 0 : 0;
+    const open = src && src.opening_cash != null ? +src.opening_cash : null;
+    const totR = src && src.total_receipt != null ? +src.total_receipt : ar + memoIn, totP = src && src.total_payment != null ? +src.total_payment : ap + memoOut;
+    const tr = sum(T, "receipt"), tp = sum(T, "payment");
+    const state = !src ? "noApp" : !T.length ? "noTally" : Math.abs(ar - tr) < 0.5 && Math.abs(ap - tp) < 0.5 ? "ok" : "diff";
+    return { date, src: useBook ? "book" : r ? "checker" : "", st: src?.status || "", by: src?.entered_by || "", open, ar, ap, memoIn, memoOut, totR, totP,
+      close: open == null ? null : open + totR - totP, hand: src?.cash_in_hand != null ? +src.cash_in_hand : null, tr, tp, tn: T.length, app: cmp, memo, tally: T, state };
+  });
+}
 async function vRegister(v) {
   const routeToken = ROUTE_TOK;
   const date = sessionStorage.getItem("nabiad_register_date");
   sessionStorage.removeItem("nabiad_register_date");
   await cashGroupLoad();
   if (routeToken !== ROUTE_TOK) return;
-  const F = { ...pbInit("month"), ...(date ? { m: "day", d: date } : {}), q: "", type: "", k: "" };
+  const F = { ...pbInit("month"), ...(date ? { m: "day", d: date } : {}), q: "", type: "", k: "", diff: false };
   const canMap = ["admin","staff"].includes(S.me.role) && moduleOpen("cash");
   const canToggleLedger = S.me.role === "admin";   /* v6.229: only the Admin switches ledgers on/off */
   const ledgerTypes = { r: ["receipt", bi("প্রাপ্তি", "Receipt")], p: ["payment", bi("পরিশোধ", "Payment")], both: ["both", bi("উভয়", "Both")] };
@@ -383,13 +425,8 @@ async function vRegister(v) {
   const all = bi("সব", "All");
   v.innerHTML = head("ক্যাশ লেজার", `${S.me.role === "admin" ? `<button type="button" class="btn pri" id="rg-list">${ico("list")} ${bi("লেজার তালিকা", "Ledger list")}</button>` : ""}${canMap ? `<button type="button" class="btn" id="rg-map">${ico("sliders")} ${bi("লেজার ম্যাপ", "Map Ledgers")}</button>` : ""}<button type="button" class="btn" id="rg-x">${ico("dl")} Excel</button>`) +
     `<div class="card tbar rg-tools noprint">
-       <div class="rg-source chips" id="rg-source" role="group" aria-label="${bi("রেকর্ডের উৎস", "Record source")}">
-         <button type="button" class="chip on" data-rg-source="app" aria-pressed="true">${bi("অ্যাপ রেকর্ড", "App records")}</button>
-         <button type="button" class="chip" data-rg-source="ledgers" aria-pressed="false">${bi("Tally ভাউচার", "Tally vouchers")}</button>
-       </div>
-       <div class="chips" id="rg-tally-view" role="group" aria-label="${bi("Tally ভিউ", "Tally view")}" hidden>
-         <button type="button" class="chip" data-rg-tally="ledgers" aria-pressed="true">${bi("লেজার তালিকা", "Ledger list")}</button>
-         <button type="button" class="chip" data-rg-tally="tally" aria-pressed="false">${bi("ভাউচার ইতিহাস", "Voucher history")}</button>
+       <div class="rg-source chips cl-views" id="rg-source" role="group" aria-label="${bi("দেখার ধরন", "View")}">
+         ${[["days", "cal", bi("দিনের হিসাব", "Day by day")], ["byled", "ledger", bi("লেজার অনুযায়ী", "By ledger")], ["app", "list", bi("সব লাইন", "All lines")], ["tally", "book", bi("Tally ভাউচার", "Tally vouchers")], ["ledgers", "sliders", bi("লেজার তালিকা", "Ledger list")]].map(([k, ic, l]) => `<button type="button" class="chip" data-rg-view="${k}" aria-pressed="false">${ico(ic)} ${l}</button>`).join("")}
        </div>
        <div id="rg-period">${pbBar("rg", F)}</div>
        <div class="rg-filters">
@@ -405,7 +442,8 @@ async function vRegister(v) {
      <div class="card flush" id="rg-out"></div>
      <div class="cq-pager rg-pager" id="rg-pager" hidden><button type="button" class="btn" id="rg-prev">${bi("আগের", "Previous")}</button><span class="mut sm" id="rg-page"></span><button type="button" class="btn" id="rg-next">${bi("পরের", "Next")}</button></div>`;
   const g = id => $("#" + id, v), out = g("rg-out"), excel = g("rg-x");
-  let source = "app", page = 0, version = 0, ready = false, lines = [], shown = [];
+  let source = "days", page = 0, version = 0, ready = false, lines = [], shown = [];
+  let dayRows = [], bookLines = [], tallyLines = [], reviewDays = 0, bookDays = new Set();
   let ledgerMap = new Map(), checkerLabels = new Map(), ledgerRows = [], shownLedgers = [];
   const toggling = new Set();
   function setLedgers(list) {
@@ -449,16 +487,21 @@ async function vRegister(v) {
       }
     } else {
       try {
-        const [rows, allBooks, ledgers] = await Promise.all([
+        const [rows, allBooks, ledgers, tallyRows] = await Promise.all([
           API.cashRange(f, t).then(rows => rows.map(r => ({ ...r, items: cashItems(r.items) }))),
           API.cbRange(f, t).catch(() => null),
-          cbLedLoad()
+          cbLedLoad(),
+          API.cashTallyRange(f, t).catch(() => null)
         ]);
         if (!current()) return;
         setLedgers(ledgers.list);
+        /* v6.231: day reconcile, by-ledger comparison and each Cash Book line's Tally match */
+        dayRows = clDays(rows, allBooks || [], tallyRows || []);
+        dayRows.forEach(d => { if (d.src === "book") clMatch(d.app, d.tally); });
+        bookDays = new Set(dayRows.filter(d => d.src === "book").map(d => d.date));
+        bookLines = dayRows.flatMap(d => d.app); tallyLines = tallyRows || []; reviewDays = dayRows.filter(d => d.src === "checker").length;
         const checkerDays = new Map(rows.map(r => [r.date, r]));
         const books = (allBooks || []).filter(b => ["r", "p"].some(tt => (b.lines?.[tt] || []).some(l => +l.a && !l.x)) && !(checkerDays.get(b.date)?.status === "final" && b.status !== "final"));
-        const bookDays = new Set(books.map(b => b.date));
         const diffs = books.filter(b => {
           const c = checkerDays.get(b.date);
           if (c?.status !== "final" || b.status !== "final") return false;
@@ -468,17 +511,16 @@ async function vRegister(v) {
             return Math.abs(bookTotal - checkerTotal) > 0.5;
           });
         });
-        if (allBooks === null) showNotice(bi("Cash Book লোড হয়নি। আপাতত Cash Review-এর খাতভিত্তিক মোট দেখানো হচ্ছে।", "Cash Book could not load. Showing Cash Review category totals."));
+        if (tallyRows === null) showNotice(bi("Tally ভাউচার লোড হয়নি; শুধু অ্যাপের হিসাব দেখানো হচ্ছে।", "Tally vouchers could not load; showing app records only."));
+        else if (allBooks === null) showNotice(bi("Cash Book লোড হয়নি। আপাতত Cash Review-এর খাতভিত্তিক মোট দেখানো হচ্ছে।", "Cash Book could not load. Showing Cash Review category totals."));
         else if (diffs.length) showNotice(bi("Cash Book ও Cash Review-এর মোটে অমিল · ", "Cash Book and Cash Review totals differ · ") + diffs.map(b => dmy(b.date)).join(", "));
         const fromChecker = rows.filter(r => !bookDays.has(r.date)).flatMap(r => Object.entries(r.items || {}).filter(([, it]) => +it?.a).map(([k, it]) => ({
           date: r.date, k, type: cashType(k), a: +it.a, led: "", n: it.n, x: it.x,
           accounts: Array.isArray(it.accs) ? [...new Set(it.accs.filter(z => z?.c && +z.a).map(z => z.c))].join(", ") : "",
           st: r.status, by: r.entered_by, source: "checker"
         })));
-        const fromBook = books.flatMap(b => [["r", "receipt"], ["p", "payment"]].flatMap(([side, type]) => (b.lines?.[side] || []).filter(l => +l.a && !l.x).map(l => ({
-          date: b.date, k: CASH_KEYS(type).includes(cashCategory(l.k)) ? cashCategory(l.k) : side === "r" ? "cz_oth" : "p_oth",
-          type, a: +l.a, led: l.n, ref: l.ref, n: l.note, x: l.x, accounts: l.c, st: b.status, by: b.entered_by, source: "book"
-        }))));
+        const fromBook = dayRows.filter(d => d.src === "book").flatMap(d => [...d.app, ...d.memo].map(l => ({ ...l,
+          k: CASH_KEYS(l.type).includes(l.k) ? l.k : l.type === "receipt" ? "cz_oth" : "p_oth", x: "", st: d.st, by: d.by, source: "book", tm: CASH_MEMO.includes(l.k) ? "memo" : l.tm })));
         lines = [...fromChecker, ...fromBook];
       } catch (e) {
         if (current()) out.innerHTML = `<div class="alert rd">${esc(cashErr(e))}</div>`;
@@ -509,7 +551,7 @@ async function vRegister(v) {
     return { type, typeLabel, groupFields, groups, dates, id: String(row.id).padStart(2, "0") };
   }
   const rgHl = txt => typeof ivHl === "function" ? ivHl(txt, F.q) : esc(txt);
-  const rgDesc = () => { const d = g("rg-desc"); if (!d) return; d.innerHTML = ico("info") + "<span>" + (source === "ledgers" ? bi("Tally-র সব লেজার আর প্রতিটি লেজার কোন খাতে (Purpose / Group) যায়। “খাত নির্ধারিত নয়” লেজারগুলোর voucher রিপোর্টে আলাদা থাকে — উপরের “লেজার খাত নির্ধারণ” থেকে ঠিক করুন।", "Every Tally ledger and the purpose / group it maps to. Vouchers of “Unmapped” ledgers stay separate in reports — fix them with “Ledger → Purpose/Group” above.") : source === "tally" ? bi("Tally থেকে import করা Cash Book voucher — লেজারের খাত অনুযায়ী সাজানো।", "Cash Book vouchers imported from Tally, grouped by each ledger's purpose.") : bi("অ্যাপে লেখা ক্যাশের হিসাব: যেদিন Cash Book আছে সেদিনের লেজারভিত্তিক লাইন, না থাকলে Cash Review-এর খাতভিত্তিক মোট।", "Cash recorded in the app: ledger lines from the Cash Book where a day has one, otherwise the Cash Review category totals.")) + ` <kbd>/</kbd> ${bi("চাপলে সার্চ", "to search")}</span>`; };
+  const rgDesc = () => { const d = g("rg-desc"); if (!d) return; d.innerHTML = ico("info") + "<span>" + (source === "days" ? bi("প্রতিদিন: শুরুর নগদ → প্রাপ্তি → পরিশোধ → শেষ নগদ, আর অ্যাপের প্রাপ্তি/পরিশোধ বনাম Tally-র Cash ভাউচার। দিনের উপর চাপলে ভাউচার ধরে মিল দেখা যায়। ব্যাংক জমা/উত্তোলন Tally-তে Contra, তাই তুলনায় ধরা হয় না।", "Each day: opening cash → receipts → payments → closing cash, and the app's receipts/payments against the Tally cash vouchers. Tap a day to see the vouchers paired. Bank deposits/withdrawals are Contra in Tally and are not compared.") : source === "byled" ? bi("প্রতিটি লেজারের মোট: অ্যাপের Cash Book বনাম Tally। অমিল লেজার আগে; চাপলে তারিখ ধরে লাইন দেখা যায়।", "Each ledger's totals: app Cash Book against Tally. Differences come first; tap a ledger to see its lines by date.") : source === "ledgers" ? bi("Tally-র সব লেজার আর প্রতিটি লেজার কোন খাতে (Purpose / Group) যায়। “খাত নির্ধারিত নয়” লেজারগুলোর voucher রিপোর্টে আলাদা থাকে — উপরের “লেজার খাত নির্ধারণ” থেকে ঠিক করুন।", "Every Tally ledger and the purpose / group it maps to. Vouchers of “Unmapped” ledgers stay separate in reports — fix them with “Ledger → Purpose/Group” above.") : source === "tally" ? bi("Tally থেকে import করা Cash Book voucher — লেজারের খাত অনুযায়ী সাজানো।", "Cash Book vouchers imported from Tally, grouped by each ledger's purpose.") : bi("অ্যাপে লেখা ক্যাশের হিসাব: যেদিন Cash Book আছে সেদিনের লেজারভিত্তিক লাইন, না থাকলে Cash Review-এর খাতভিত্তিক মোট।", "Cash recorded in the app: ledger lines from the Cash Book where a day has one, otherwise the Cash Review category totals.")) + ` <kbd>/</kbd> ${bi("চাপলে সার্চ", "to search")}</span>`; };
   const tile = (label, value, cls, attr = "") => `<${attr ? `button type="button" ${attr}` : "div"} class="card${attr ? " rg-click" : ""}"><span class="mut sm">${label}</span><strong class="${cls}">${value}</strong></${attr ? "button" : "div"}>`;
   function rgViz(rows) {
     const box = g("rg-viz"); if (!box) return;
@@ -575,9 +617,85 @@ async function vRegister(v) {
       }
     }
   });
+  /* ---------- v6.231 day reconcile ---------- */
+  const tk = n => n == null ? "—" : (n < 0 ? "−" : "") + "৳ " + money(Math.abs(n));
+  const dif = n => Math.abs(n) < 0.5 ? `<span class="cl-ok">${ico("check")}</span>` : `<span class="cl-bad">${n > 0 ? "+" : "−"}${money(Math.abs(n))}</span>`;
+  const clSrc = d => d.src ? `${d.src === "book" ? sources.book : sources.checker}${d.st ? ` · ${d.st === "final" ? bi("ফাইনাল", "Final") : bi("ড্রাফট", "Draft")}` : ""}` : bi("অ্যাপে নেই", "Not in app");
+  const clState = { ok: [bi("মিলেছে", "Matches"), "ok"], diff: [bi("অমিল", "Differs"), "bad"], noTally: [bi("Tally-তে নেই", "No Tally"), "warn"], noApp: [bi("অ্যাপে নেই", "Not in app"), "warn"] };
+  const clMt = { ok: [bi("মিলেছে", "Matched"), "ok"], amt: [bi("টাকা আলাদা", "Amount differs"), "bad"], name: [bi("নাম আলাদা", "Name differs"), "warn"], app: [bi("শুধু অ্যাপে", "Only in app"), "bad"], tally: [bi("শুধু Tally-তে", "Only in Tally"), "bad"], memo: [bi("ব্যাংক (Contra)", "Bank (Contra)"), "mut"] };
+  const clTag = ([label, cls]) => `<span class="cl-tag ${cls}">${esc(label)}</span>`;
+  const clDayDetail = d => {
+    if (d.src !== "book") return `<div class="cl-dd-in"><p class="mut sm">${d.src === "checker" ? bi("এই দিনে Cash Book নেই; শুধু Cash Review-এর খাতের মোট আছে, তাই ভাউচার ধরে মেলানো যায় না।", "No Cash Book on this day, only Cash Review category totals, so vouchers cannot be paired.") : bi("অ্যাপে এই দিনের হিসাব নেই। Tally ভাউচার:", "No app record for this day. Tally vouchers:")}</p>${d.src ? "" : d.tally.map(t => `<div class="cl-m"><span class="cl-tag ${t.type === "receipt" ? "ok" : "bad"}">${t.type === "receipt" ? "R" : "P"}</span><span>${esc(t.led)} <span class="mut xs">${esc(t.ref)}</span></span><b class="num">${money(t.a)}</b></div>`).join("")}</div>`;
+    const M = clMatch(d.app, d.tally), cnt = {}; M.forEach(m => cnt[m.st] = (cnt[m.st] || 0) + 1);
+    const side = x => x ? `<span class="cl-ms"><b>${esc(x.led || "—")}</b>${x.ref ? ` <span class="mut xs">${esc(x.ref)}</span>` : ""}<b class="num">${money(x.a)}</b></span>` : `<span class="cl-ms mut">—</span>`;
+    return `<div class="cl-dd-in"><div class="cl-chips">${Object.keys(clMt).filter(k => cnt[k]).map(k => `${clTag(clMt[k])} ${cnt[k]}`).join(" ")}${d.memo.length ? ` ${clTag(clMt.memo)} ${d.memo.length}` : ""}</div>
+      <div class="cl-mh"><span></span><span>${bi("অ্যাপ (Cash Book)", "App (Cash Book)")}</span><span>Tally</span><span></span></div>
+      ${M.map(m => `<div class="cl-m ${m.st}"><span class="cl-tag ${(m.a || m.t).type === "receipt" ? "ok" : "bad"}" title="${(m.a || m.t).type}">${(m.a || m.t).type === "receipt" ? "R" : "P"}</span>${side(m.a)}${side(m.t)}${clTag(clMt[m.st])}</div>`).join("")}
+      ${d.memo.map(l => `<div class="cl-m memo"><span class="cl-tag mut">${l.type === "receipt" ? "R" : "P"}</span>${side(l)}<span class="cl-ms mut">${bi("Tally-তে Contra", "Contra in Tally")}</span>${clTag(clMt.memo)}</div>`).join("")}</div>`;
+  };
+  function drawDays() {
+    const rows = [...dayRows].reverse().filter(d => !F.diff || d.state !== "ok");
+    const both = dayRows.filter(d => d.src && d.tn), ok = both.filter(d => d.state === "ok").length, bad = dayRows.filter(d => d.state !== "ok").length;
+    const withApp = dayRows.filter(d => d.src), first = withApp[0], last = withApp.at(-1);
+    const sr = withApp.reduce((s, d) => s + d.totR, 0), sp = withApp.reduce((s, d) => s + d.totP, 0);
+    g("rg-sum").innerHTML = tile(bi("শুরুর নগদ", "Opening cash") + (first ? " · " + dmy(first.date) : ""), tk(first?.open), "") + tile(bi("মোট প্রাপ্তি", "Total receipt"), tk(sr), "gr") + tile(bi("মোট পরিশোধ", "Total payment"), tk(sp), "rd")
+      + tile(bi("শেষ নগদ", "Closing cash") + (last ? " · " + dmy(last.date) : ""), tk(last?.close), "")
+      + tile(bi("Tally-র সাথে মিলেছে", "Matches Tally"), `${ok} / ${both.length} ${bi("দিন", "days")}`, !both.length ? "" : ok === both.length ? "gr" : "am")
+      + tile(bi("অমিল / বাকি দিন", "Days to check"), bad, bad ? "rd" : "", `data-rgdiff="1" title="${bi("ক্লিক করলে শুধু এগুলো", "Click to show only these")}"`);
+    rgViz([]); rgDesc();
+    const first0 = paginate(rows.length);
+    out.innerHTML = rows.length ? `<div class="tw cards"><table class="rg-table cl-days"><thead><tr><th scope="col">${bi("তারিখ", "Date")}</th><th scope="col" class="r">${bi("শুরু", "Opening")}</th><th scope="col" class="r">${bi("প্রাপ্তি · অ্যাপ / Tally", "Receipt · app / Tally")}</th><th scope="col" class="r">${bi("পরিশোধ · অ্যাপ / Tally", "Payment · app / Tally")}</th><th scope="col" class="r">${bi("শেষ", "Closing")}</th><th scope="col">${bi("অবস্থা", "Status")}</th></tr></thead><tbody>
+      ${rows.slice(first0, first0 + pageSize).map(d => `<tr class="cl-day ${d.state}" data-cl-day="${d.date}" tabindex="0" aria-expanded="false"><td data-l=""><b>${dmy(d.date)}</b><div class="mut xs">${esc(clSrc(d))}</div></td>
+        <td class="r num" data-l="${esc(bi("শুরু", "Opening"))}">${tk(d.open)}</td>
+        <td class="r" data-l="${esc(bi("প্রাপ্তি", "Receipt"))}"><b class="num gr">${money(d.ar)}</b><div class="xs mut">Tally ${money(d.tr)} ${d.src && d.tn ? dif(d.ar - d.tr) : ""}</div>${d.memoIn ? `<div class="xs mut">+ ${bi("ব্যাংক", "Bank")} ${money(d.memoIn)}</div>` : ""}</td>
+        <td class="r" data-l="${esc(bi("পরিশোধ", "Payment"))}"><b class="num rd">${money(d.ap)}</b><div class="xs mut">Tally ${money(d.tp)} ${d.src && d.tn ? dif(d.ap - d.tp) : ""}</div>${d.memoOut ? `<div class="xs mut">+ ${bi("ব্যাংক", "Bank")} ${money(d.memoOut)}</div>` : ""}</td>
+        <td class="r num" data-l="${esc(bi("শেষ", "Closing"))}">${tk(d.close)}${d.hand != null && d.close != null && Math.abs(d.hand - d.close) >= 0.5 ? `<div class="xs cl-bad">${bi("হাতে", "In hand")} ${money(d.hand)}</div>` : ""}</td>
+        <td data-l="${esc(bi("অবস্থা", "Status"))}">${clTag(clState[d.state])} <span class="cl-chev" aria-hidden="true">${ico("chev")}</span></td></tr>
+        <tr class="cl-dd" hidden><td colspan="6" data-l=""></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${F.diff ? bi("সব দিন Tally-র সাথে মিলেছে 🎉", "Every day matches Tally 🎉") : bi("এই সময়ে কোনো হিসাব নেই", "No records in this period")}</div>`;
+  }
+  /* ---------- v6.231 by ledger: app Cash Book lines vs Tally vouchers per ledger ---------- */
+  let ledAgg = [];
+  function drawByLed() {
+    const m = new Map(), q = chequeSearchKey(F.q);
+    const add = (l, s) => { const key = tallyLedgerKey(l.led) || "—"; if (!m.has(key)) m.set(key, { name: l.led || "—", ar: 0, ap: 0, tr: 0, tp: 0, an: 0, tn: 0, A: [], T: [] }); const o = m.get(key); o[s + (l.type === "receipt" ? "r" : "p")] += l.a; o[s + "n"]++; o[s === "a" ? "A" : "T"].push(l); };
+    bookLines.forEach(l => add(l, "a")); tallyLines.filter(t => bookDays.has(t.date)).forEach(l => add(l, "t"));
+    ledAgg = [...m.values()].map(o => { const row = ledgerMap.get(tallyLedgerKey(o.name)), dr = o.ar - o.tr, dp = o.ap - o.tp; const keys = row ? [cbLedCat(row, "r"), cbLedCat(row, "p")].filter(Boolean) : [];
+      return { ...o, row, dr, dp, off: Math.abs(dr) + Math.abs(dp), keys, st: !o.an ? "tally" : !o.tn ? "app" : Math.abs(dr) + Math.abs(dp) < 0.5 ? "ok" : "amt" }; });
+    const rows = ledAgg.filter(o => (!F.diff || o.st !== "ok") && (!F.type || (F.type === "receipt" ? o.ar + o.tr : o.ap + o.tp) > 0)
+      && (!F.k || (F.k === "unmapped" ? !o.keys.length : o.keys.includes(F.k))) && (!q || chequeSearchKey([o.name, ...o.keys.map(cashLabel)].join(" ")).includes(q)))
+      .sort((x, y) => y.off - x.off || (y.ar + y.ap + y.tr + y.tp) - (x.ar + x.ap + x.tr + x.tp));
+    const cnt = st => ledAgg.filter(o => o.st === st).length, bad = ledAgg.length - cnt("ok");
+    g("rg-sum").innerHTML = tile(bi("লেজার", "Ledgers"), ledAgg.length, "") + tile(bi("মিলেছে", "Match"), cnt("ok"), "gr") + tile(bi("অমিল", "Differ"), bad, bad ? "rd" : "", `data-rgdiff="1" title="${bi("ক্লিক করলে শুধু অমিল", "Click to show only differences")}"`)
+      + tile(bi("শুধু অ্যাপে / শুধু Tally-তে", "Only app / only Tally"), `${cnt("app")} / ${cnt("tally")}`, cnt("app") + cnt("tally") ? "am" : "");
+    rgViz([]); rgDesc();
+    if (reviewDays) showNotice(bi(`${reviewDays} দিনে Cash Book নেই (শুধু Cash Review-এর মোট) — সেই দিনগুলো লেজার তুলনায় ধরা হয়নি।`, `${reviewDays} days have no Cash Book (Cash Review totals only) and are left out of the ledger comparison.`));
+    const first = paginate(rows.length);
+    out.innerHTML = rows.length ? `<div class="tw cards"><table class="rg-table cl-led"><thead><tr><th scope="col">${bi("লেজার", "Ledger")}</th><th scope="col" class="r">${bi("প্রাপ্তি · অ্যাপ / Tally", "Receipt · app / Tally")}</th><th scope="col" class="r">${bi("পরিশোধ · অ্যাপ / Tally", "Payment · app / Tally")}</th><th scope="col">${bi("অবস্থা", "Status")}</th></tr></thead><tbody>
+      ${rows.slice(first, first + pageSize).map((o, i) => `<tr class="cl-day ${o.st === "ok" ? "ok" : "diff"}" data-cl-led="${first + i}" tabindex="0" aria-expanded="false"><td data-l=""><b>${rgHl(o.name)}</b><div class="mut xs">${o.keys.length ? o.keys.map(k => esc(cashLabel(k))).join(" · ") : `<span class="rg-unm">${esc(ungrouped)}</span>`} · ${o.an}/${o.tn} ${bi("লাইন", "lines")}</div>${o.row ? cbLedMeta(o.row) : ""}</td>
+        <td class="r" data-l="${esc(bi("প্রাপ্তি", "Receipt"))}">${o.ar || o.tr ? `<b class="num gr">${money(o.ar)}</b><div class="xs mut">Tally ${money(o.tr)} ${dif(o.dr)}</div>` : "—"}</td>
+        <td class="r" data-l="${esc(bi("পরিশোধ", "Payment"))}">${o.ap || o.tp ? `<b class="num rd">${money(o.ap)}</b><div class="xs mut">Tally ${money(o.tp)} ${dif(o.dp)}</div>` : "—"}</td>
+        <td data-l="${esc(bi("অবস্থা", "Status"))}">${clTag(clMt[o.st])} <span class="cl-chev" aria-hidden="true">${ico("chev")}</span></td></tr><tr class="cl-dd" hidden><td colspan="4" data-l=""></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty">${F.diff ? bi("সব লেজার Tally-র সাথে মিলেছে 🎉", "Every ledger matches Tally 🎉") : bi("কোনো লেজার মেলেনি", "No ledgers match these filters")}</div>`;
+    out._rows = rows;
+  }
+  const clLedDetail = o => {
+    const L = [...o.A.map(x => ({ x, s: "app" })), ...o.T.map(x => ({ x, s: "tally" }))].sort((p, q) => q.x.date.localeCompare(p.x.date) || p.s.localeCompare(q.s)).slice(0, 300);
+    return `<div class="cl-dd-in">${L.map(({ x, s }) => `<div class="cl-m"><span class="cl-tag ${x.type === "receipt" ? "ok" : "bad"}">${x.type === "receipt" ? "R" : "P"}</span><span class="cl-ms">${dmy(x.date)} <span class="mut xs">${esc(x.ref || "")}</span></span><span class="cl-ms"><b class="num">${money(x.a)}</b></span>${clTag(s === "app" ? [bi("অ্যাপ", "App") + (x.tm && x.tm !== "ok" ? " · " + clMt[x.tm][0] : ""), x.tm && x.tm !== "ok" ? "bad" : "ok"] : ["Tally", "mut"])}</div>`).join("")}${o.A.length + o.T.length > 300 ? `<p class="mut xs">${bi("প্রথম ৩০০ লাইন", "First 300 lines")}</p>` : ""}</div>`;
+  };
+  const clToggle = tr => {
+    const dd = tr.nextElementSibling; if (!dd?.classList.contains("cl-dd")) return;
+    const open = dd.hidden;
+    if (open && !dd.dataset.done) { const td = dd.firstElementChild;
+      if (tr.dataset.clDay) { const d = dayRows.find(x => x.date === tr.dataset.clDay); if (d) td.innerHTML = clDayDetail(d); }
+      else { const o = out._rows?.[+tr.dataset.clLed]; if (o) td.innerHTML = clLedDetail(o); }
+      dd.dataset.done = "1"; }
+    dd.hidden = !open; tr.setAttribute("aria-expanded", open); tr.classList.toggle("open", open);
+  };
   function draw() {
     if (!ready || !out.isConnected) return;
     if (source === "ledgers") { drawLedgers(); return; }
+    if (source === "days") { drawDays(); return; }
+    if (source === "byled") { drawByLed(); return; }
     const q = chequeSearchKey(F.q), isTally = source === "tally";
     const rows = lines.map(row => {
       if (isTally) return {...row, k: tallyPurpose(row, ledgerMap)};
@@ -598,15 +716,16 @@ async function vRegister(v) {
       <td>${l.led ? `<b>${rgHl(l.led)}</b>${l.source === "checker" ? `<div class="mut xs">${mappedCategoryTotal}</div>` : ""}` : `<span class="mut" title="${esc(l.source === "checker" ? categoryTotal : bi("নাম দেওয়া হয়নি", "Unnamed entry"))}">—</span>`}</td>
       <td>${l.k ? esc(cashLabel(l.k)) : `<span class="rg-unm">${esc(ungrouped)}</span>`}</td><td class="r num b ${l.type === "receipt" ? "gr" : "rd"}">${money(l.a)}${l.x ? `<div class="mut xs">${esc(l.x)}</div>` : ""}</td>
       <td class="sm">${[l.ref, l.accounts && "A/C " + l.accounts, l.n].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join("") || "—"}</td>
-      <td class="mut sm">${sources[l.source]}${l.st ? ` · ${l.st === "final" ? bi("ফাইনাল", "Final") : bi("ড্রাফট", "Draft")}` : ""}${l.by ? " · " + esc(l.by) : ""}</td></tr>`).join("")}
+      <td class="mut sm cl-srccell">${sources[l.source]}${l.st ? ` · ${l.st === "final" ? bi("ফাইনাল", "Final") : bi("ড্রাফট", "Draft")}` : ""}${l.by ? " · " + esc(l.by) : ""}${l.tm ? `<div>${clTag(l.tm === "ok" ? [bi("Tally-তে আছে", "In Tally"), "ok"] : clMt[l.tm])}</div>` : ""}</td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty">${bi("এই ফিল্টারে কোনো লাইন নেই", "No lines match these filters")}</div>`;
   }
   function setSource(next) {
-    source = next;
-    const isLedger = source === "ledgers", isTally = source !== "app";
+    const prev = source; source = next;
+    try { localStorage.setItem(CL_VIEW_KEY, next); } catch { }
+    const isLedger = source === "ledgers", isTally = ["tally", "ledgers", "byled"].includes(source);
     g("rg-period").hidden = isLedger;
-    g("rg-tally-view").hidden = !isTally;
-    g("rg-query-label").textContent = isLedger ? bi("আইডি, লেজার বা খাত", "ID, ledger or group") : bi("লেজার, voucher, নোট বা অঙ্ক", "Ledger, voucher, note or amount");
+    v.querySelector(".rg-filters").hidden = source === "days";
+    g("rg-query-label").textContent = isLedger ? bi("আইডি, লেজার বা খাত", "ID, ledger or group") : source === "byled" ? bi("লেজার বা খাত", "Ledger or group") : bi("লেজার, voucher, নোট বা অঙ্ক", "Ledger, voucher, note or amount");
     const purpose = g("rg-k"), option = purpose.querySelector('option[value="unmapped"]');
     if (isTally && !option) purpose.add(new Option(ungrouped, "unmapped"));
     if (!isTally && option) {
@@ -619,12 +738,11 @@ async function vRegister(v) {
       both.remove();
       if (F.type === "both") { F.type = ""; type.value = ""; }
     }
-    for (const btn of $$("[data-rg-source], [data-rg-tally]", v)) {
-      const active = btn.dataset.rgTally ? btn.dataset.rgTally === source
-        : btn.dataset.rgSource === (isTally ? "ledgers" : "app");
-      btn.classList.toggle("on", active);
-      btn.setAttribute("aria-pressed", active);
-    }
+    for (const btn of $$("[data-rg-view]", v)) { const on = btn.dataset.rgView === source; btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on); }
+    F.diff = false;
+    /* the three app views share one load: switching between them only redraws */
+    const appViews = ["days", "byled", "app"];
+    if (ready && appViews.includes(prev) && appViews.includes(next)) { showNotice(""); page = 0; draw(); return Promise.resolve(); }
     return load();
   }
   /* v6.229: the Admin adds, renames, switches on/off ledgers and maps inter-company ledgers here */
@@ -637,12 +755,11 @@ async function vRegister(v) {
     });
     resetPage();
   }, {mappingOnly:true});
-  for (const btn of $$("[data-rg-source], [data-rg-tally]", v)) btn.onclick = () => {
-    const next = btn.dataset.rgTally || btn.dataset.rgSource;
-    if (source !== next) setSource(next);
-  };
+  for (const btn of $$("[data-rg-view]", v)) btn.onclick = () => { if (source !== btn.dataset.rgView) setSource(btn.dataset.rgView); };
+  out.addEventListener("click", e => { if (e.target.closest("button, a, input")) return; const tr = e.target.closest("[data-cl-day],[data-cl-led]"); if (tr) clToggle(tr); });
+  out.addEventListener("keydown", e => { const tr = e.target.closest?.("[data-cl-day],[data-cl-led]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); clToggle(tr); } });
   let rgT = 0; g("rg-q").oninput = e => { clearTimeout(rgT); rgT = setTimeout(() => { F.q = e.target.value; resetPage(); }, 90); };
-  const rgPick = e => { const b = e.target.closest("[data-rgk],[data-rgt]"); if (!b) return; if (b.dataset.rgt) { F.type = F.type === b.dataset.rgt ? "" : b.dataset.rgt; g("rg-t").value = F.type; } else { const k = b.dataset.rgk; if (k === "unmapped" && !g("rg-k").querySelector('option[value="unmapped"]')) g("rg-k").add(new Option(ungrouped, "unmapped")); F.k = F.k === k ? "" : k; g("rg-k").value = F.k; } resetPage(); };
+  const rgPick = e => { const b = e.target.closest("[data-rgk],[data-rgt],[data-rgdiff]"); if (!b) return; if (b.dataset.rgdiff) { F.diff = !F.diff; return resetPage(); } if (b.dataset.rgt) { F.type = F.type === b.dataset.rgt ? "" : b.dataset.rgt; g("rg-t").value = F.type; } else { const k = b.dataset.rgk; if (k === "unmapped" && !g("rg-k").querySelector('option[value="unmapped"]')) g("rg-k").add(new Option(ungrouped, "unmapped")); F.k = F.k === k ? "" : k; g("rg-k").value = F.k; } resetPage(); };
   g("rg-sum").onclick = rgPick; g("rg-viz").onclick = rgPick;
   const rgSlash = e => { if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.querySelector(".mback")) { e.preventDefault(); g("rg-q")?.focus(); } };
   document.addEventListener("keydown", rgSlash);
@@ -658,12 +775,25 @@ async function vRegister(v) {
       return;
     }
     const [from, to] = cashPeriod(F);
+    if (source === "days") {
+      if (dayRows.length) exportXlsx({ Days: [["Date", "App source", "Status", "Opening", "Receipt (app)", "Receipt (Tally)", "Receipt diff", "Payment (app)", "Payment (Tally)", "Payment diff", "Bank in (memo)", "Bank out (memo)", "Closing", "Cash in hand", "Check"],
+        ...dayRows.map(d => [dmy(d.date), d.src, d.st, d.open, d.ar, d.tr, d.ar - d.tr, d.ap, d.tp, d.ap - d.tp, d.memoIn, d.memoOut, d.close, d.hand, clState[d.state][0]])],
+        Vouchers: [["Date", "Type", "Check", "App ledger", "App voucher", "App amount", "Tally ledger", "Tally voucher", "Tally amount"],
+          ...dayRows.filter(d => d.src === "book").flatMap(d => clMatch(d.app, d.tally).map(m => [dmy(d.date), (m.a || m.t).type, clMt[m.st][0], m.a?.led || "", m.a?.ref || "", m.a?.a ?? "", m.t?.led || "", m.t?.ref || "", m.t?.a ?? ""]))] }, `Cash_Ledger_Days_${from}_to_${to}.xlsx`);
+      return;
+    }
+    if (source === "byled") {
+      if (ledAgg.length) exportXlsx({ Ledgers: [["Ledger", "Purpose", "App lines", "Tally lines", "Receipt (app)", "Receipt (Tally)", "Receipt diff", "Payment (app)", "Payment (Tally)", "Payment diff", "Check"],
+        ...ledAgg.map(o => [o.name, o.keys.map(cashLabel).join(" · ") || ungrouped, o.an, o.tn, o.ar, o.tr, o.dr, o.ap, o.tp, o.dp, clMt[o.st][0]])] }, `Cash_Ledger_By_Ledger_${from}_to_${to}.xlsx`);
+      return;
+    }
     if (shown.length) exportXlsx({ Register: [["Date", "Type", "Ledger", "Category", "Amount", "Expression", "Note", "Status", "By", "Voucher", "A/C", "Source"],
       ...shown.map(l => [dmy(l.date), l.type, l.led || "", l.k ? cashLabel(l.k) : l.source === "tally" ? ungrouped : "", l.a, l.x || "", l.n || "", l.st || "", l.by || "", l.ref || "", l.accounts || "", l.source === "checker" ? sources.checker + " · " + (l.led ? mappedCategoryTotal : categoryTotal) : sources[l.source]])] },
       `Cash_Register_${source}_${from}_to_${to}.xlsx`);
   };
   pbBind(v, "rg", F, load);
-  await setSource("app");
+  let startView = "days"; try { startView = localStorage.getItem(CL_VIEW_KEY) || "days"; } catch { }
+  await setSource(["days", "byled", "app", "tally", "ledgers"].includes(startView) ? startView : "days");
   return () => document.removeEventListener("keydown", rgSlash);
 }
 
