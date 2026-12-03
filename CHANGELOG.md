@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.229
+
+**Cash Book ledger list from Tally, inter-company ledger map**
+
+- **Particulars list**: the Cash Book Receipt/Payment dropdown offers only active ledgers: ledgers used with the Cash ledger in Nabiad-Cash & Bank Receipt/Payment vouchers from 01.01.2026 (marked "Tally") and ledgers the Admin added. Names from earlier entries are no longer offered, and a new or changed entry must use a ledger from the list (an unchanged old name can still be saved). New Tally ledgers are added every 15 minutes by the existing Cash Book sync job.
+- Older names that Tally never used with Cash are switched off, not deleted; their group mapping stays and the Admin can switch them on again.
+- **Admin only** adds a ledger, renames a non-Tally ledger and switches ledgers on or off (Cash Ledger page → Ledger list). Staff still set Receipt/Payment groups with Map Ledgers.
+- **Inter-company**: a ledger whose Cash & Bank vouchers the Bridge marks with a unit company (Niramoy, ChawkBazar, Savar Coil, …) shows "↔ unit · not mapped" until the Admin maps it with the link button (Cash Book entry, Cash Ledger list or Ledger list) to the unit company and the unit's own ledger, picked from all Bridge companies' ledgers with the company name beside each. Mapped entries show "↔ company · ledger".
+- The Cash Book's "Ledgers" button is replaced by a "Cash Ledger" button (More → Cash Ledger).
+- New migration `schema_cashbook_ledger_tally.sql` (order 43, not applied): backup `cashbook_ledgers_backup_20261203` first, columns in_tally / origin / ic_hint / ic_company / ic_ledger, Admin-only insert, `cashbook_ledgers_tally_refresh()`, `cashbook_ledger_ic_set()`, cron `cash_tally_sync` also refreshes the list. DB checks: `tests/db/cashbook-ledger-tally-test.sql` (18).
+
 ## v6.228
 
 **Fix: Bank Summary report sheet layout**

@@ -371,7 +371,7 @@ async function vRegister(v) {
   if (routeToken !== ROUTE_TOK) return;
   const F = { ...pbInit("month"), ...(date ? { m: "day", d: date } : {}), q: "", type: "", k: "" };
   const canMap = ["admin","staff"].includes(S.me.role) && moduleOpen("cash");
-  const canToggleLedger = canMap && moduleCan("cash", "edit");
+  const canToggleLedger = S.me.role === "admin";   /* v6.229: only the Admin switches ledgers on/off */
   const ledgerTypes = { r: ["receipt", bi("প্রাপ্তি", "Receipt")], p: ["payment", bi("পরিশোধ", "Payment")], both: ["both", bi("উভয়", "Both")] };
   const ledgerHeadings = [bi("আইডি", "ID"), bi("ধরন", "Type"), bi("লেজার", "Ledger"), bi("খাত", "Purpose / Group"), bi("তারিখ", "Date"), bi("অবস্থা", "Status")];
   const dateFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -381,7 +381,7 @@ async function vRegister(v) {
   const mappedCategoryTotal = bi("ম্যাপ করা লেজার · খাতের মোট", "Mapped ledger · category total");
   const sources = { checker: bi("ক্যাশ যাচাই", "Cash Review"), book: bi("ক্যাশ খাতা", "Cash Book"), tally: "Tally" };
   const all = bi("সব", "All");
-  v.innerHTML = head("ক্যাশ লেজার", `${canMap ? `<button type="button" class="btn" id="rg-map">${ico("sliders")} ${bi("লেজার ম্যাপ", "Map Ledgers")}</button>` : ""}<button type="button" class="btn" id="rg-x">${ico("dl")} Excel</button>`) +
+  v.innerHTML = head("ক্যাশ লেজার", `${S.me.role === "admin" ? `<button type="button" class="btn pri" id="rg-list">${ico("list")} ${bi("লেজার তালিকা", "Ledger list")}</button>` : ""}${canMap ? `<button type="button" class="btn" id="rg-map">${ico("sliders")} ${bi("লেজার ম্যাপ", "Map Ledgers")}</button>` : ""}<button type="button" class="btn" id="rg-x">${ico("dl")} Excel</button>`) +
     `<div class="card tbar rg-tools noprint">
        <div class="rg-source chips" id="rg-source" role="group" aria-label="${bi("রেকর্ডের উৎস", "Record source")}">
          <button type="button" class="chip on" data-rg-source="app" aria-pressed="true">${bi("অ্যাপ রেকর্ড", "App records")}</button>
@@ -545,11 +545,13 @@ async function vRegister(v) {
         const control = canToggleLedger
           ? `<button type="button" class="tgl ${active ? "on" : "off"}" data-rg-ledger="${esc(row.id)}" aria-pressed="${active}" title="${esc(active ? bi("নিষ্ক্রিয় করতে ক্লিক করুন", "Click to disable") : bi("সক্রিয় করতে ক্লিক করুন", "Click to activate"))}" aria-label="${esc(`${act} · ${row.name}`)}"${toggling.has(String(row.id)) ? " disabled" : ""}>${esc(status)}</button>`
           : `<span class="tag ${tag}">${esc(status)}</span>`;
-        return `<tr><td class="num">${esc(id)}</td><td><span class="tag ty-${esc(row.kind || "both")}">${esc(typeLabel)}</span></td><td><b>${rgHl(row.name)}</b></td><td>${groups.length ? details(groups) : `<span class="rg-unm">${esc(ungrouped)}</span>`}</td><td class="num sm">${details(dates)}</td><td>${control}</td></tr>`;
+        return `<tr><td class="num">${esc(id)}</td><td><span class="tag ty-${esc(row.kind || "both")}">${esc(typeLabel)}</span></td><td><b>${rgHl(row.name)}</b>${cbLedMeta(row)}</td><td>${groups.length ? details(groups) : `<span class="rg-unm">${esc(ungrouped)}</span>`}</td><td class="num sm">${details(dates)}</td><td>${control}</td></tr>`;
       }).join("")}
       </tbody></table></div>${shownLedgers.length ? "" : `<div class="empty">${bi("কোনো লেজার মেলেনি", "No ledgers match these filters")}</div>`}`;
   }
   out.addEventListener("click", async event => {
+    const icBtn = event.target.closest("[data-cb-icmap]");
+    if (icBtn) { const row = ledgerRows.find(item => item.id === Number(icBtn.dataset.cbIcmap)); if (row) cbIcMapModal(row, () => out.isConnected && draw()); return; }
     const button = event.target.closest("[data-rg-ledger]");
     if (!button || !canToggleLedger || source !== "ledgers") return;
     const id = button.dataset.rgLedger;
@@ -625,6 +627,8 @@ async function vRegister(v) {
     }
     return load();
   }
+  /* v6.229: the Admin adds, renames, switches on/off ledgers and maps inter-company ledgers here */
+  if (S.me.role === "admin") g("rg-list").onclick = () => cbLedgerModal(() => { if (out.isConnected) { setLedgers(CBLED?.list || []); resetPage(); } });
   if (canMap) g("rg-map").onclick = () => cbLedgerModal(() => {
     if (!out.isConnected) return;
     setLedgers(CBLED?.list || []);

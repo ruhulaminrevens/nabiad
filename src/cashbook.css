@@ -304,8 +304,8 @@
   .cb-activity-body { padding-inline: 10px; }
 }
 @media (max-width: 700px) {
-  .top.ph.cb-page-head .acts { flex: 1 0 100%; width: 100%; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px; }
-  .top.ph.cb-page-head .acts > .btn { width: 100%; height: auto; min-height: var(--btn-h); padding: 6px 4px; gap: 4px; justify-content: center; font-size: var(--fs-md); }
+  .top.ph.cb-page-head .acts { flex: 1 0 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, .95fr); gap: 6px; }
+  .top.ph.cb-page-head .acts > .btn { width: 100%; height: auto; min-height: var(--btn-h); padding: 6px 4px; gap: 4px; justify-content: center; font-size: var(--fs-md); white-space: normal; text-align: center; }
   .top.ph.cb-page-head .acts > .btn svg { width: 14px; height: 14px; }
   .cb-opening-field { width: 100%; max-width: none; flex: none; }
   .cb-opening-field > #cb-oc { height: 44px; }
@@ -526,3 +526,15 @@
   .tw.cards.cb-act-table tr.cba.cxl{border-left-color:var(--mut)}
   .tw.cards.cb-act-table tbody tr.cba.cxl td:not(:last-child){opacity:.6}
 }
+/* v6.229 Cash Book ledger list + inter-company map */
+.cb-ic{margin-top:2px;color:var(--mut);overflow-wrap:anywhere}
+.cb-ic.am{color:var(--am)}
+.cb-lmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:3px;font-size:var(--fs-xs);font-weight:500;color:var(--mut)}
+.cb-lmeta .tag{font-size:var(--fs-xs)}
+.cb-lmeta .iconbtn{width:28px;height:28px}
+.cb-icm-src{margin:8px 0 12px;overflow-wrap:anywhere}
+.cb-icm-list{display:grid;gap:4px;max-height:46vh;overflow:auto;margin-top:8px;padding:2px}
+.cb-icm-r{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.cb-icm-r:hover{border-color:var(--pri)}
+.cb-icm-r.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset}
+.cb-icm-r b{overflow-wrap:anywhere}

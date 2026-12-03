@@ -78,7 +78,7 @@ Object.assign(SbAPI, {
   async cbLedgerDel(id) { const { error } = await sb.from("cashbook_ledgers").delete().eq("id", id).select("id").single(); if (error) throw error; }
 });
 Object.assign(DemoAPI, {
-  _cbl() { return demoStore.cbl ||= [["Demo Cosmetics Store", "r", "cz_cos", null], ["Demo Food Store", "r", "cz_food", null], ["Niramoy Traders", "both", "niramoy", "supp"], ["Demo Supplier Ltd", "p", null, "supp"], ["Office Expenses", "p", null, "p_oth"], ["Demo Bank Main", "both", "bank_in", "bank_out"]].map(([name, kind, cat_r, cat_p], i) => ({ id: i + 1, name, kind, cat_r, cat_p, bank_code: null, active: true })); },
+  _cbl() { return demoStore.cbl ||= [["Demo Cosmetics Store", "r", "cz_cos", null], ["Demo Food Store", "r", "cz_food", null], ["Niramoy Traders", "both", "niramoy", "supp"], ["Demo Supplier Ltd", "p", null, "supp"], ["Office Expenses", "p", null, "p_oth"], ["Demo Bank Main", "both", "bank_in", "bank_out"]].map(([name, kind, cat_r, cat_p], i) => ({ id: i + 1, name, kind, cat_r, cat_p, bank_code: null, active: true, in_tally: i !== 4, origin: i === 4 ? "admin" : "tally", ic_hint: name === "Niramoy Traders" ? "Unit Alpha" : null, ic_company: null, ic_ledger: null })); },
   async cbLedgers() { return this._cbl().map(x => ({ ...x })); },
   async cbLedgerGroupSave(id, patch) {
     const row = this._cbl().find(entry => entry.id === id);
@@ -102,16 +102,21 @@ async function cbLedLoad(force) {
   return CBLED = L;
 }
 const cbLedCat = (m, t) => cashCategory(t === "r" ? m.cat_r : m.cat_p);
-/* dropdown items for one side: this side's ledgers first, then the rest, then names typed on earlier days that are not in the list */
+/* v6.229: inter-company label "↔ unit · unit ledger" (Admin map) or the Bridge hint */
+const cbIcText = m => m?.ic_company ? `↔ ${m.ic_company} · ${m.ic_ledger}` : "";
+const cbLedTag = m => m?.in_tally ? "Tally" : m?.origin === "admin" ? "Admin" : "";
+/* dropdown items for one side (v6.229): only active ledgers (Tally Cash ledgers from 01.01.2026 + Admin-added); this side first, then by use */
 function cbLedItems(t) {
-  const used = CBL?.nm?.[t], seen = new Set(), out = [], other = t === "r" ? "p" : "r";
+  const used = CBL?.nm?.[t], out = [];
   (CBLED?.list || []).filter(m => m.active !== false).forEach(m => {
-    const nn = cbNorm(m.name), side = m.kind === "both" || m.kind === t, k = cbLedCat(m, t); seen.add(nn);
-    out.push({ value: m.name, label: "", sub: "", c: (used?.get(nn)?.c || 0) + (side ? 1e6 : 0), html: `<span class="sgn"><b>${esc(m.name)}</b>${k ? `<em>${esc(cbCatName(k))}${CB_BANK.includes(k) && m.bank_code ? " · " + esc(m.bank_code) : ""}</em>` : ""}</span>` });
+    const nn = cbNorm(m.name), side = m.kind === "both" || m.kind === t, k = cbLedCat(m, t);
+    const sub = [k && cbCatName(k) + (CB_BANK.includes(k) && m.bank_code ? " · " + m.bank_code : ""), cbIcText(m) || (m.ic_hint ? "↔ " + m.ic_hint : ""), cbLedTag(m)].filter(Boolean).join(" · ");
+    out.push({ value: m.name, label: "", sub: "", c: (used?.get(nn)?.c || 0) + (side ? 1e6 : 0), html: `<span class="sgn"><b>${esc(m.name)}</b>${sub ? `<em>${esc(sub)}</em>` : ""}</span>` });
   });
-  used?.forEach((x, nn) => { if (!seen.has(nn)) out.push({ value: x.n, label: "", sub: "", c: x.c + 5e5, html: `<span class="sgn"><b>${esc(x.n)}</b><em>${bi("আগের এন্ট্রি থেকে", "from earlier entries")}</em></span>` }); });
   return out.sort((a, b) => b.c - a.c || a.value.localeCompare(b.value));
 }
+/* a Particular must be an active ledger, unless the ledger list could not be read */
+const cbLedOk = name => !CBLED || CBLED.err || !CBLED.list.length || CBLED.list.some(m => m.active !== false && cbNorm(m.name) === cbNorm(name));
 function cbBank(name) {
   const m = String(name || "").match(/([A-Za-z]{2,6})\s*[-–. ]?\s*(\d{1,6})/); if (!m) return null;
   const pre = m[1].toUpperCase(), dg = m[2], pa = c => { const x = String(c || "").toUpperCase().match(/^([A-Z]{2,6})[-\s]?(\d+)\s*$/); return x ? { p: x[1], d: x[2] } : null; };
@@ -706,7 +711,7 @@ async function vCashBook(v) {
   const last = [...latest, S.lastBook, S.lastCash].filter(date => date && date <= localDay).sort().pop();
   const initial = handoff || last || localDay;
   sessionStorage.removeItem("nabiad_cash_date");
-  v.innerHTML = head(ROUTES[CUR].t, `<button type="button" class="btn cb-action" id="cb-led">${ico("list")}<span>${bi("লেজার", "Ledgers")}</span></button>
+  v.innerHTML = head(ROUTES[CUR].t, `<a class="btn cb-action" href="#/register" id="cb-led">${ico("list")}<span>${bi("ক্যাশ লেজার", "Cash Ledger")}</span></a>
     <a class="btn cb-action" href="#/cashchk" id="cb-checker">${ico("check")}<span>${bi("ক্যাশ যাচাই", "Cash Review")}</span></a>
     <a class="btn cb-action cb-summary-link" href="#/cashsum">${ico("chart")}<span>${bi("সামারি", "Summary")}</span></a>`, "tc cb-page-head") +
     `<div class="card tbar navcard cb-date-card"><div class="cb-date-row">
@@ -721,7 +726,6 @@ async function vCashBook(v) {
   let revision = 0, activitySide = "r", reportMode = "app", saving = false, canSwitchDate = () => true;
   const dateStat = key => $("#cb-" + key, v);
   const sides = ["r", "p"];
-  $("#cb-led", v).onclick = () => cbLedgerModal();
   $("#cb-checker", v).onclick = () => sessionStorage.setItem("nabiad_cash_date", dateInput.value);
   async function draw(focusSide = null, reopenNotes = false) {
     const date = dateInput.value, drawId = ++revision;
@@ -918,7 +922,7 @@ async function vCashBook(v) {
         $(".cb-side-count", button).textContent = activityBook ? ((activityBook.lines[button.dataset.cbSide] || []).filter(cbLive).length) : "—";
       }
       const entries = activityBook?.lines[activitySide] || [];
-      get("activity-lines").innerHTML = entries.length ? `<table><thead><tr><th scope="col">SL</th><th scope="col">${bi("লেজার", "Ledger")}</th><th scope="col" class="r">${bi("টাকা", "Amount")}</th><th scope="col">${bi("অ্যাকশন", "Action")}</th></tr></thead><tbody>${entries.map((item, index) => `<tr class="cba s${activitySide}${item.x ? " cxl" : ""}"><td class="num cb-sl" data-l="SL">${index + 1}</td><td data-l=""><span class="cb-led-name">${esc(cbRegisterLineLabel(item, rawTally))}</span>
+      get("activity-lines").innerHTML = entries.length ? `<table><thead><tr><th scope="col">SL</th><th scope="col">${bi("লেজার", "Ledger")}</th><th scope="col" class="r">${bi("টাকা", "Amount")}</th><th scope="col">${bi("অ্যাকশন", "Action")}</th></tr></thead><tbody>${entries.map((item, index) => `<tr class="cba s${activitySide}${item.x ? " cxl" : ""}"><td class="num cb-sl" data-l="SL">${index + 1}</td><td data-l=""><span class="cb-led-name">${esc(cbRegisterLineLabel(item, rawTally))}</span>${cbIcLine(item.n)}
         ${item.ref || item.c ? `<div class="mut sm">${esc([item.ref && cbVoucherLabel(activitySide) + " " + item.ref, item.c].filter(Boolean).join(" · "))}</div>` : ""}
         ${cbPendingPartyRef(item, rawTally) ? `<div class="am sm">${esc(cbPendingPartyRef(item, rawTally))}</div>` : ""}
         ${item.note ? `<div class="mut sm cb-narr">${esc(item.note)}</div>` : ""}${item.x ? `<div class="cb-cxl-tag"><span class="tag rd">${bi("বাতিল", "Cancelled")}</span>${item.xby ? ` <span class="mut xs">${esc(item.xby)}</span>` : ""}</div>` : ""}</td>
@@ -928,6 +932,7 @@ async function vCashBook(v) {
           ${!imported && !rawTally && mayUpdate(item) ? (item.x
             ? `<button type="button" class="iconbtn sm cpi vi" data-cb-restore="${index}" title="${esc(bi("ফিরিয়ে আনুন", "Restore"))}" aria-label="${esc(bi("ফিরিয়ে আনুন", "Restore"))}">${ico("refresh")}</button>`
             : `<button type="button" class="iconbtn sm cpi rd" data-cb-cancel="${index}" title="${esc(bi("লেনদেন বাতিল", "Cancel entry"))}" aria-label="${esc(bi("লেনদেন বাতিল", "Cancel entry"))}">${ico("xmark")}</button>`) : ""}
+          ${cbIcButton(item.n)}
           ${!imported && admin ? `<button type="button" class="iconbtn sm cpi rd" data-cb-delete="${index}" title="${esc(bi("মুছুন", "Delete"))}" aria-label="${esc(bi("মুছুন", "Delete"))}">${ico("trash")}</button>` : ""}
         </div></td></tr>`).join("")}</tbody></table>` : "";
       get("activity-lines").hidden = !entries.length;
@@ -948,6 +953,7 @@ async function vCashBook(v) {
       state.dirtyEdit = false;
       state.section.hidden = !mayAdd && index == null;
       state.name.value = item.n || "";
+      state.origName = index == null ? "" : item.n || "";
       state.amount.value = item.x ?? (item.a == null ? "" : fmtIn(item.a));
       state.ref.value = item.ref ?? importedItem?.sourceRef ?? "";
       state.note = item.note ?? "";
@@ -997,6 +1003,7 @@ async function vCashBook(v) {
         const data = read(), value = evalAmt(data.x);
         if (!data.n || !Number.isFinite(value) || !value) return fail(new Error(bi("বিবরণ ও সঠিক অঙ্ক লিখুন।", "Enter particulars and a valid nonzero amount.")));
         if (CB_BANK.includes(data.k) && !data.c) { state.account.focus(); return fail(new Error(bi("ব্যাংক A/C বাছুন।", "Select a bank account."))); }
+        if (cbNorm(data.n) !== cbNorm(state.origName) && !cbLedOk(data.n)) { state.name.focus(); return fail(new Error(bi("এই Particular লেজার তালিকায় নেই। তালিকা থেকে বাছুন; নতুন লেজার লাগলে Admin ক্যাশ লেজার পাতা থেকে যোগ করবেন।", "This particular is not in the ledger list. Pick one from the list; the Admin adds new ledgers on the Cash Ledger page."))); }
         const { index, importedItem } = state, amount = Math.round(value * 100) / 100;
         if (importedItem) {
           if (!admin) return;
@@ -1012,6 +1019,8 @@ async function vCashBook(v) {
     }
     for (const button of $$("[data-cb-side]", body)) button.onclick = () => { activitySide = button.dataset.cbSide; drawActivity(); };
     get("activity-lines").onclick = event => {
+      const icBtn = event.target.closest("[data-cb-icmap]");
+      if (icBtn) { const m = CBLED?.list.find(x => x.id === Number(icBtn.dataset.cbIcmap)); if (m) cbIcMapModal(m, () => current() && drawActivity()); return; }
       const target = event.target.closest("[data-cb-edit], [data-cb-delete], [data-cb-cancel], [data-cb-restore]");
       if (!target || !activityBook || cbIsTallyReport(activityBook)) return;
       const side = activitySide, imported = activityBook.importedForCashBook;
@@ -1175,9 +1184,76 @@ async function vCashBook(v) {
 }
 
 /* ---------- ledger list manager (v6.77) ---------- */
+/* v6.229 inter-company: small "↔ unit · unit ledger" line, and the Admin's map button on entries */
+const cbIcLed = name => name ? CBLED?.byNorm.get(cbNorm(name)) : null;
+function cbIcLine(name) {
+  const m = cbIcLed(name); if (!m || !(m.ic_company || m.ic_hint)) return "";
+  return m.ic_company ? `<div class="sm cb-ic">${esc(cbIcText(m))}</div>`
+    : `<div class="sm cb-ic am">↔ ${esc(m.ic_hint)} · ${bi("ম্যাপ হয়নি", "not mapped")}</div>`;
+}
+function cbIcButton(name) {
+  const m = cbIcLed(name); if (S.me.role !== "admin" || !m || !(m.ic_company || m.ic_hint)) return "";
+  const t = bi("ইন্টার-কোম্পানি লেজার ম্যাপ", "Inter-company ledger map");
+  return `<button type="button" class="iconbtn sm cpi ${m.ic_company ? "gr" : "am"}" data-cb-icmap="${m.id}" title="${esc(t)}" aria-label="${esc(t + " · " + m.name)}">${ico("link")}</button>`;
+}
+let CBTL = null;   /* Bridge companies' ledgers for the map picker (Admin only; tally_ledgers is Admin/Boss read) */
+async function cbTallyLedgers() {
+  if (CBTL && Date.now() - CBTL.t < 600000) return CBTL;
+  const rows = DEMO ? [["Unit Alpha", "Nabiad-Cash & Bank", "Sundry Creditors"], ["Unit Alpha", "Office Rent", "Indirect Expenses"], ["Unit Beta", "Nabiad-Cash & Bank", "Sundry Creditors"]].map(([company, name, parent]) => ({ company, name, parent }))
+    : await fetchAll("tally_ledgers", ["company", "name"], "company,name,parent");
+  return CBTL = { rows, t: Date.now() };
+}
+const cbIsCbLedger = name => /cash\s*&?\s*bank/i.test(name);
+async function cbIcMapModal(ledger, after) {
+  if (S.me.role !== "admin") return;
+  let TL;
+  try { TL = await cbTallyLedgers(); } catch (e) { return toast(e.message || String(e), "err"); }
+  const companies = [...new Set(TL.rows.map(r => r.company))].filter(c => c !== "Nabiad-Cash & Bank").sort((a, b) => a.localeCompare(b));
+  const co0 = ledger.ic_company || ledger.ic_hint || "";
+  modal(`<h2>${ico("link")} ${bi("ইন্টার-কোম্পানি লেজার ম্যাপ", "Inter-company ledger map")}</h2>
+    <p class="mut sm">${bi("Nabiad-Cash & Bank-এর এই লেজারটি কোন কোম্পানির কোন লেজারের সাথে মিলবে, তা বেছে নিন। Reconcile-এর সময় এই জোড়া দেখা যাবে।", "Choose the unit company and its own ledger that pairs with this Nabiad-Cash & Bank ledger. Reconcile uses this pair.")}</p>
+    <div class="cb-icm-src"><b>${esc(ledger.name)}</b> <span class="mut xs">Nabiad-Cash & Bank${ledger.ic_hint ? ` · Bridge: ↔ ${esc(ledger.ic_hint)}` : ""}</span></div>
+    <label class="f" for="icm-co">${bi("কোম্পানি", "Company")}</label>
+    <select class="in" id="icm-co"><option value="">${bi("সব কোম্পানি", "All companies")}</option>${companies.map(c => `<option value="${esc(c)}" ${c === co0 ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <label class="f" for="icm-q">${bi("ঐ কোম্পানির লেজার", "Ledger in that company")}</label>
+    <input class="in" id="icm-q" type="search" autocomplete="off" placeholder="${bi("লেজার খুঁজুন…", "Search ledgers…")}">
+    <div class="cb-icm-list" id="icm-l" role="listbox" aria-label="${bi("লেজার", "Ledgers")}"></div>
+    <div class="modal-actions"><span class="mut sm" id="icm-pick" role="status"></span>${ledger.ic_company ? `<button type="button" class="btn" id="icm-clr">${bi("ম্যাপ মুছুন", "Remove map")}</button>` : ""}<button type="button" class="btn" data-role="close">${bi("বন্ধ", "Close")}</button><button type="button" class="btn pri" id="icm-save">${ico("save")} ${bi("সেভ", "Save")}</button></div>`, (root, close) => {
+    const g = id => $("#" + id, root), co = g("icm-co"), q = g("icm-q"), list = g("icm-l");
+    let pick = ledger.ic_company ? { company: ledger.ic_company, name: ledger.ic_ledger } : null;
+    const same = r => pick && pick.company === r.company && pick.name === r.name;
+    const draw = () => {
+      const c = co.value, nq = norm(q.value);
+      const rows = TL.rows.filter(r => r.company !== "Nabiad-Cash & Bank" && (!c || r.company === c) && (!nq || norm(r.name).includes(nq)));
+      rows.sort((a, b) => (cbIsCbLedger(b.name) - cbIsCbLedger(a.name)) || a.name.localeCompare(b.name));   /* the unit's own "Cash & Bank" ledger first */
+      list.innerHTML = rows.slice(0, 80).map(r => `<button type="button" class="cb-icm-r${same(r) ? " on" : ""}" role="option" aria-selected="${!!same(r)}" data-co="${esc(r.company)}" data-n="${esc(r.name)}"><b>${esc(r.name)}</b><span class="mut xs">${esc(r.company)}${r.parent ? " · " + esc(r.parent) : ""}</span></button>`).join("")
+        || `<div class="empty">${bi("কোনো লেজার মেলেনি", "No ledgers match")}</div>`;
+      g("icm-pick").textContent = pick ? `↔ ${pick.company} · ${pick.name}` : "";
+    };
+    co.onchange = () => { pick = null; draw(); };
+    q.oninput = draw;
+    list.onclick = e => { const b = e.target.closest(".cb-icm-r"); if (!b) return; pick = { company: b.dataset.co, name: b.dataset.n }; draw(); };
+    $$('[data-role="close"]', root).forEach(b => b.onclick = close);
+    const send = async (company, name) => {
+      try {
+        let row = { ...ledger, ic_company: company, ic_ledger: name };
+        if (!DEMO) { const { data, error } = await sb.rpc("cashbook_ledger_ic_set", { p_id: ledger.id, p_company: company, p_ledger: name }); if (error) throw error; row = data; }
+        Object.assign(ledger, row);
+        toast(company ? bi("ম্যাপ সেভ হয়েছে", "Map saved") : bi("ম্যাপ মুছে ফেলা হয়েছে", "Map removed"), "ok"); close(); after?.();
+      } catch (e) { toast(/unknown_tally_ledger/.test(e.message || "") ? bi("ঐ কোম্পানিতে এই নামের লেজার নেই", "No ledger with this name in that company") : e.message || String(e), "err"); }
+    };
+    g("icm-save").onclick = () => pick ? send(pick.company, pick.name) : (q.focus(), toast(bi("তালিকা থেকে একটি লেজার বাছুন", "Pick a ledger from the list"), "err"));
+    if (g("icm-clr")) g("icm-clr").onclick = () => send(null, null);
+    draw();
+  });
+}
+function cbLedMeta(m) {
+  const tag = cbLedTag(m) || (m.origin === "old" ? bi("পুরনো", "Old") : "");
+  return `<span class="cb-lmeta">${tag ? `<span class="tag ${m.in_tally ? "au-insert" : ""}">${esc(tag)}</span>` : ""}${cbIcLine(m.name).replace(/<\/?div[^>]*>/g, "")}${cbIcButton(m.name)}</span>`;
+}
 function cbLedgerModal(after, {mappingOnly = false} = {}) {
   const admin = S.me.role === "admin";
-  const canAdd = !mappingOnly || moduleCan("cash","entry"), canEdit = !mappingOnly || moduleCan("cash","edit");
+  const canAdd = admin, canEdit = !mappingOnly || moduleCan("cash","edit");
   const title = mappingOnly ? bi("লেজার ম্যাপ", "Map Ledgers") : bi("লেজার তালিকা", "Ledger list");
   modal(`<h2>📒 ${title}</h2>
    ${mappingOnly ? `<p class="mut sm">${bi("Tally voucher ও নতুন Cash Book এন্ট্রির Receipt এবং Payment খাত নির্ধারণ করুন। কোনো খাতে একটিমাত্র সক্রিয় লেজার ম্যাপ করা থাকলে Cash Review-এর খাতের মোটে সেই নাম দেখা যাবে।","Set receipt and payment groups for Tally vouchers and future Cash Book entries. Cash Review category totals show a ledger label where one active ledger is mapped.")}</p>` : `<p class="mut sm">${bi("এখানে ক্যাশ এন্ট্রির লেজার, প্রাপ্তি ও পরিশোধের খাত এবং ব্যাংক অ্যাকাউন্ট নির্ধারণ করুন।", "Set up the ledgers, receipt and payment categories, and bank accounts used for Cash Book entry.")}</p>`}
@@ -1194,6 +1270,7 @@ function cbLedgerModal(after, {mappingOnly = false} = {}) {
        <option value="">${bi("সব খাত", "All groups")}</option>
        <option value="mapped">${bi("খাত নির্ধারিত", "Mapped")}</option>
        <option value="unmapped">${bi("খাত নির্ধারিত নয়", "Unmapped")}</option>
+       <optgroup label="${bi("উৎস ও অবস্থা", "Source & status")}"><option value="src:tally">${bi("Tally লেজার", "Tally ledgers")}</option><option value="src:admin">${bi("Admin যোগ করেছেন", "Added by Admin")}</option><option value="src:old">${bi("পুরনো নাম (Tally-তে নেই)", "Old names (not in Tally)")}</option><option value="ic">${bi("ইন্টার-কোম্পানি", "Inter-company")}</option><option value="off">${bi("নিষ্ক্রিয়", "Inactive")}</option></optgroup>
        ${[["r", "Receipt"], ["p", "Payment"]].map(([side, label]) => `<optgroup label="${label}">${CB_CAT[side].map(k => `<option value="${side}:${k}">${esc(cbCatName(k))}</option>`).join("")}</optgroup>`).join("")}
      </select></div>
    </div>
@@ -1248,7 +1325,7 @@ function cbLedgerModal(after, {mappingOnly = false} = {}) {
       const busy = saving || deleting.has(ledger.id) ? "disabled" : "";
       return `<div class="cblg-actions">
         <span class="tag ${active ? "au-insert" : "au-delete"}">${state}${pending !== undefined ? ` · ${bi("সেভ হয়নি", "Unsaved")}` : ""}</span>
-        ${canEdit ? `<button type="button" class="btn sm lg-toggle" aria-label="${esc(action + " · " + ledger.name)}" ${busy}>${action}</button>` : ""}
+        ${canEdit && admin ? `<button type="button" class="btn sm lg-toggle" aria-label="${esc(action + " · " + ledger.name)}" ${busy}>${action}</button>` : ""}
         ${admin ? `<button type="button" class="btn sm ld" aria-label="${esc(bi("মুছুন", "Delete") + " · " + ledger.name)}" ${busy}>${bi("মুছুন", "Delete")}</button>` : ""}
       </div>`;
     }
@@ -1262,13 +1339,14 @@ function cbLedgerModal(after, {mappingOnly = false} = {}) {
           const key = `${side}:${cbLedCat(ledger, side)}`;
           return counts.has(key) ? [key] : [];
         });
-        const filters = ["", groups.length ? "mapped" : "unmapped", ...groups];
+        const filters = ["", groups.length ? "mapped" : "unmapped", ...groups, ledger.in_tally ? "src:tally" : "src:" + (ledger.origin || "old"),
+          ...(ledger.ic_company || ledger.ic_hint ? ["ic"] : []), ...(ledger.active === false ? ["off"] : [])];
         for (const key of filters) counts.set(key, counts.get(key) + 1);
         if (filters.includes(selected)) matches.push(ledger);
       }
       for (const option of group.options) {
         const key = option.value.split(":")[1];
-        option.textContent = `${key ? cbCatName(key) : groupLabels.get(option.value)} (${counts.get(option.value)})`;
+        option.textContent = `${key && !option.value.startsWith("src:") ? cbCatName(key) : groupLabels.get(option.value)} (${counts.get(option.value)})`;
       }
       const shown = matches.slice(0, limit);
       more.hidden = shown.length === matches.length;
@@ -1278,7 +1356,7 @@ function cbLedgerModal(after, {mappingOnly = false} = {}) {
     const draw = (shown = visibleLedgers()) => {
       const selectable = canEdit && (!mappingOnly || (editing && !saving));
       g("lg-l").innerHTML = shown.map(m => `<div class="cblg-r ${mappingOnly ? "cblg-map" : ""} ${!mappingOnly && m.active === false ? "off" : ""}" data-id="${m.id}">
-        <span class="nm" title="${esc(m.name)}">${mappingOnly ? esc(m.name) : `<input class="cell ln" value="${esc(m.name)}">`}</span>
+        <span class="nm" title="${esc(m.name)}">${mappingOnly || !admin || m.in_tally ? esc(m.name) : `<input class="cell ln" value="${esc(m.name)}" aria-label="${esc(bi("লেজারের নাম", "Ledger name"))}">`}${cbLedMeta(m)}</span>
         <select class="in lr" aria-label="${esc(m.name)} · Receipt group" ${selectable ? "" : "disabled"}>${cbLgOpts("r", cbLedCat({ ...m, ...mappings.get(m.id) }, "r"))}</select>
         <select class="in lp" aria-label="${esc(m.name)} · Payment group" ${selectable ? "" : "disabled"}>${cbLgOpts("p", cbLedCat({ ...m, ...mappings.get(m.id) }, "p"))}</select>
         ${mappingOnly ? mappingActions(m) : `<select class="in la" aria-label="${esc(m.name)} · Bank A/C">${acOpts(m.bank_code)}</select><span class="act"><button type="button" class="tgl lo ${m.active === false ? "off" : "on"}" aria-pressed="${m.active !== false}" title="${esc(m.active === false ? bi("সক্রিয় করতে ক্লিক করুন", "Click to activate") : bi("নিষ্ক্রিয় করতে ক্লিক করুন", "Click to disable"))}" aria-label="${esc((m.active === false ? bi("সক্রিয় করুন", "Activate") : bi("নিষ্ক্রিয় করুন", "Disable")) + " · " + m.name)}">${m.active === false ? bi("নিষ্ক্রিয়", "Inactive") : bi("সক্রিয়", "Active")}</button>${admin ? `<button type="button" class="btn sm ld" aria-label="${esc(bi("মুছুন", "Delete") + " · " + m.name)}">${bi("মুছুন", "Delete")}</button>` : ""}</span>`}
@@ -1393,17 +1471,19 @@ function cbLedgerModal(after, {mappingOnly = false} = {}) {
         const id = Number(t.closest(".cblg-r").dataset.id), ledger = CBLED.list.find(row => row.id === id);
         if (ledger && !deleting.has(id)) stage(ledger, field, t.value || null);
       } else if (t.classList.contains("ln")) {
-        const name = t.value.trim(); if (!name) return draw();
+        const name = t.value.trim(); if (!name || !admin) return draw();
         save(t, { name });
       } else if (t.classList.contains("lr")) save(t, { cat_r: t.value || null });
       else if (t.classList.contains("lp")) save(t, { cat_p: t.value || null });
       else if (t.classList.contains("la")) save(t, { bank_code: t.value || null });
     };
     g("lg-l").onclick = async e => {
+      const icBtn = e.target.closest("[data-cb-icmap]");
+      if (icBtn) { const m = CBLED.list.find(x => x.id === Number(icBtn.dataset.cbIcmap)); if (m) cbIcMapModal(m, () => { notify(); if (panel.isConnected) draw(); }); return; }
       const button = e.target.closest(".ld, .lg-toggle, .lo");
       if (!button || saving) return;
       if (button.classList.contains("lo")) {
-        if (!canEdit) return;
+        if (!canEdit || !admin) return;
         const row = CBLED.list.find(x => x.id === Number(button.closest(".cblg-r").dataset.id)); if (!row) return;
         const rid = row.id;
         await save(button, { active: row.active === false });

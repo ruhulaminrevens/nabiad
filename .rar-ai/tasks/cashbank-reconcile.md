@@ -18,3 +18,8 @@
 - PR #221 merged (v6.226). Migration order 41 and the activation SQL were run by the owner in the SQL Editor at 18:31 UTC.
 - Verified: 49 map rows, 18 Bank Closing drafts for staff to Save, Cash Book Tally part equals the mirror on every day 01.01-02.12, 6,989 inter-company auto pairs + 53 suggested, both cron jobs active.
 - Open: owner to confirm the unmapped accounts; Niramoy match rate is lower than the other units.
+
+## v6.229 follow-up (2026-12-03): Cash Book ledger list + inter-company map
+
+- Owner asked: Particulars = only Nabiad-Cash & Bank Tally ledgers used with Cash from 01.01.2026 (+ Admin adds/edits/active/disable); inter-company ledgers get a map to the unit company and its own ledger (company name shown small); Cash Book "Ledgers" button -> Cash Ledger page.
+- Migration order 43 schema_cashbook_ledger_tally.sql (backup first; old names switched off, not deleted). DB checks: tests/db/cashbook-ledger-tally-test.sql.

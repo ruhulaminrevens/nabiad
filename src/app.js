@@ -1148,6 +1148,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.229", d: "2026-12-03", items: [
+    ["ক্যাশ খাতার Particulars তালিকায় এখন শুধু সেই লেজার আসে, যেগুলো ০১.০১.২০২৬ থেকে Nabiad-Cash & Bank-এর Tally-তে Cash-এর সাথে এন্ট্রি হয়েছে, আর Admin যেগুলো যোগ করেছেন। তালিকার বাইরের নাম আর নেওয়া হয় না; নতুন Tally লেজার নিজে থেকে যোগ হয়।", "Cash Book Particulars now list only ledgers used with Cash in Nabiad-Cash & Bank Tally from 01.01.2026, plus ledgers the Admin added. Names outside the list are not accepted; new Tally ledgers are added by themselves."],
+    ["ইন্টার-কোম্পানি লেজারে (Niramoy, ChawkBazar, Savar Coil…) Admin একটি Map বোতামে ঐ কোম্পানির নিজের লেজার বেছে দিতে পারেন; এন্ট্রিতে ছোট করে '↔ কোম্পানি · লেজার' দেখা যায়।", "On inter-company ledgers (Niramoy, ChawkBazar, Savar Coil…) the Admin picks the unit's own ledger with a Map button; entries show '↔ company · ledger'."],
+    ["ক্যাশ খাতার উপরে 'Ledgers'-এর জায়গায় এখন 'ক্যাশ লেজার' পাতায় যাওয়ার বোতাম। সেখানে Admin লেজার যোগ, নাম বদল আর সক্রিয়/নিষ্ক্রিয় করেন।", "The Cash Book's 'Ledgers' button now opens the Cash Ledger page, where the Admin adds, renames and switches ledgers on or off."]
+  ] },
   { v: "6.228", d: "2026-12-03", items: [
     ["Bank Summary-র Daily Bank Closing Report sheet আবার ঠিক: header আর সারিগুলো এক table-এ, Image / PDF / Share-ও ঠিক আসবে।", "Bank Summary's Daily Bank Closing Report sheet is fixed again: header and rows sit in one table, and Image / PDF / Share come out right."]
   ] },
