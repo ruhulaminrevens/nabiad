@@ -4,16 +4,17 @@
 -- cash book, collections, parties ...). A 'sales' login must never see those. This file closes that in three layers,
 -- and changes nothing for admin, staff or boss:
 --   1. Table rows: a RESTRICTIVE policy "sales_guard" on every RLS table in public (and on storage.objects). For any role
---      other than 'sales' it is always true. For 'sales' it is false everywhere, except their own profile, their team in
---      dist_asms, their parties (and those parties' collections, orders, opening and sales register), Distribution items
---      and the brand. Sales logins are read-only in phase 1 (only their own speed samples may be inserted).
+--      other than 'sales' it is always true. For 'sales' it is false everywhere, except their own profile, their own
+--      sales person in dist_asms, their parties (and those parties' collections, orders, opening and sales register),
+--      their group list, Distribution items and the brand. Sales logins are read-only in phase 1 (only their own speed samples may be inserted).
 --   2. API gate: public.api_request_guard() runs before every Data API request (PostgREST db_pre_request). For 'sales'
 --      it allows only the tables and functions listed below and refuses everything else, including SECURITY DEFINER
 --      functions, views and any table added later. For other roles it returns at once.
 --   3. Admin can create a 'sales' user (admin_create_user) and set the role in Edit user (profiles_role_check).
 --
--- Party scope = schema_sales_scope.sql (migration 36): the login's linked sales person and everyone below them.
--- Needs schema_sales_scope.sql. Safe to run twice. Run after a backup: select make_backup('manual');
+-- Party scope = Tally groups the Admin assigns to each sales login (table sales_group_access): a party is in scope when
+-- its name matches a Tally ledger under an assigned group or its sub-groups (tally_groups / tally_ledgers mirror).
+-- Needs schema_sales_scope.sql and schema_group_pl.sql (tally_groups). Safe to run twice. Run after a backup: select make_backup('manual');
 -- Before running: no 'sales' user exists yet, so nothing changes for anyone until the Admin creates one.
 --
 -- Rollback (in this order):
@@ -40,21 +41,54 @@ end $$;
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check check (role in ('admin','staff','boss','sales'));
 
--- 2) scope helpers for the signed-in sales login (empty for everyone else)
+-- 2) which parties a sales login may see: the Admin assigns Tally groups (group-wise parties) to each sales login.
+--    A party is in scope when its name matches a Tally ledger under an assigned group or any of its sub-groups.
+create table if not exists public.sales_group_access (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  company text not null,
+  grp text not null,
+  created_by text,
+  created_at timestamptz not null default now(),
+  primary key (user_id, company, grp));
+alter table public.sales_group_access enable row level security;
+drop policy if exists sga_read on public.sales_group_access;
+drop policy if exists sga_admin on public.sales_group_access;
+create policy sga_read on public.sales_group_access for select to authenticated
+  using (public.my_role() in ('admin','boss') or user_id = (select auth.uid()));
+create policy sga_admin on public.sales_group_access for all to authenticated
+  using (public.my_role() = 'admin') with check (public.my_role() = 'admin');
+revoke all on public.sales_group_access from anon;
+grant select, insert, delete on public.sales_group_access to authenticated;
+
+-- Tally ledgers under a login's assigned groups (sub-groups included, depth-limited)
+create or replace function public.sales_ledgers_of(p_user uuid) returns table(company text, ledger text)
+language sql stable security definer set search_path = '' as $$
+  with recursive g(company, name, depth) as (
+    select a.company, a.grp, 0 from public.sales_group_access a where a.user_id = p_user
+    union all
+    select t.company, t.name, g.depth + 1 from public.tally_groups t
+      join g on t.company = g.company and lower(btrim(t.parent)) = lower(btrim(g.name)) where g.depth < 20)
+  select distinct l.company, l.name from public.tally_ledgers l
+    join (select distinct g.company, lower(btrim(g.name)) n from g) x on x.company = l.company and lower(btrim(l.parent)) = x.n
+$$;
+
+-- app parties (dist_parties) of a sales login: name = one of those ledgers; empty for any other role
+create or replace function public.sales_party_ids_of(p_user uuid) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select p.id from public.dist_parties p
+  where exists (select 1 from public.profiles pr where pr.id = p_user and pr.role = 'sales' and pr.active)
+    and lower(btrim(p.name)) in (select lower(btrim(x.ledger)) from public.sales_ledgers_of(p_user) x)
+$$;
+
 create or replace function public.my_sales_person() returns uuid
 language sql stable security definer set search_path = '' as $$
   select pr.sales_person_id from public.profiles pr
   where pr.id = auth.uid() and pr.role = 'sales' and pr.active
 $$;
 
-create or replace function public.my_sales_team_ids() returns setof uuid
-language sql stable security definer set search_path = '' as $$
-  select public.sales_team_ids(p) from (select public.my_sales_person() p) x where p is not null
-$$;
-
 create or replace function public.my_sales_party_ids() returns setof uuid
 language sql stable security definer set search_path = '' as $$
-  select public.sales_party_ids(auth.uid()) where public.my_sales_person() is not null
+  select public.sales_party_ids_of(auth.uid())
 $$;
 
 create or replace function public.my_sales_party_names() returns setof text
@@ -62,8 +96,68 @@ language sql stable security definer set search_path = '' as $$
   select lower(btrim(p.name)) from public.dist_parties p where p.id in (select public.my_sales_party_ids())
 $$;
 
-revoke all on function public.my_sales_person(), public.my_sales_team_ids(), public.my_sales_party_ids(), public.my_sales_party_names() from public, anon;
-grant execute on function public.my_sales_person(), public.my_sales_team_ids(), public.my_sales_party_ids(), public.my_sales_party_names() to authenticated;
+-- for the app: the login's groups and party ids (own login, or the Admin for any login)
+create or replace function public.sales_party_scope(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_user is distinct from auth.uid() and public.my_role() is distinct from 'admin' then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'groups', coalesce((select jsonb_agg(jsonb_build_object('company', a.company, 'grp', a.grp) order by a.company, a.grp)
+                        from public.sales_group_access a where a.user_id = p_user), '[]'::jsonb),
+    'ledgers', (select count(*) from public.sales_ledgers_of(p_user)),
+    'party_ids', coalesce((select jsonb_agg(x) from public.sales_party_ids_of(p_user) x), '[]'::jsonb));
+end $$;
+
+-- the Admin replaces a login's groups for one company (audit-logged)
+create or replace function public.admin_set_sales_groups(p_user uuid, p_company text, p_groups text[]) returns int
+language plpgsql security definer set search_path = '' as $$
+declare before jsonb; n int;
+begin
+  if public.my_role() is distinct from 'admin' then raise exception 'admin_only' using errcode = '42501'; end if;
+  if not exists (select 1 from public.profiles where id = p_user and role = 'sales') then raise exception 'not_sales_user'; end if;
+  if coalesce(btrim(p_company), '') = '' then raise exception 'bad_company'; end if;
+  select coalesce(jsonb_agg(grp order by grp), '[]'::jsonb) into before from public.sales_group_access where user_id = p_user and company = p_company;
+  delete from public.sales_group_access where user_id = p_user and company = p_company;
+  insert into public.sales_group_access(user_id, company, grp, created_by)
+    select p_user, p_company, g, (select name from public.profiles where id = auth.uid())
+    from (select distinct btrim(x) g from unnest(coalesce(p_groups, '{}')) x where btrim(x) <> '') q;
+  get diagnostics n = row_count;
+  insert into public.audit_log(user_name, tbl, action, row_key, old, new)
+    values ((select name from public.profiles where id = auth.uid()), 'users', 'update', p_user::text,
+      jsonb_build_object('sales_groups', before, 'company', p_company),
+      jsonb_build_object('sales_groups', to_jsonb(coalesce(p_groups, '{}')), 'company', p_company, 'event', 'sales_groups_changed'));
+  return n;
+end $$;
+
+-- "view as user" for a sales login previews the same group scope
+create or replace function public.admin_view_as_scope(p_target uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare person uuid; trole text;
+begin
+  if public.my_role() is distinct from 'admin' then raise exception 'admin_only' using errcode = '42501'; end if;
+  select pr.sales_person_id, pr.role into person, trole from public.profiles pr where pr.id = p_target;
+  if trole = 'sales' then
+    return jsonb_build_object('scoped', true, 'groups', true,
+      'person', (select jsonb_build_object('id', a.id, 'name', a.name, 'level', a.level) from public.dist_asms a where a.id = person),
+      'team', coalesce((select jsonb_agg(a.name) from public.dist_asms a where a.id = person), '[]'::jsonb),
+      'party_ids', coalesce((select jsonb_agg(x) from public.sales_party_ids_of(p_target) x), '[]'::jsonb));
+  end if;
+  if person is null then return jsonb_build_object('scoped', false); end if;
+  return jsonb_build_object(
+    'scoped', true,
+    'person', (select jsonb_build_object('id', a.id, 'name', a.name, 'level', a.level) from public.dist_asms a where a.id = person),
+    'team', coalesce((select jsonb_agg(a.name order by a.name) from public.dist_asms a where a.id in (select public.sales_team_ids(person))), '[]'::jsonb),
+    'party_ids', coalesce((select jsonb_agg(x) from public.sales_party_ids(p_target) x), '[]'::jsonb));
+end $$;
+
+drop function if exists public.my_sales_team_ids();
+revoke all on function public.sales_ledgers_of(uuid), public.sales_party_ids_of(uuid) from public, anon, authenticated;
+revoke all on function public.my_sales_person(), public.my_sales_party_ids(), public.my_sales_party_names(),
+  public.sales_party_scope(uuid), public.admin_set_sales_groups(uuid,text,text[]), public.admin_view_as_scope(uuid) from public, anon;
+grant execute on function public.my_sales_person(), public.my_sales_party_ids(), public.my_sales_party_names(),
+  public.sales_party_scope(uuid), public.admin_set_sales_groups(uuid,text,text[]), public.admin_view_as_scope(uuid) to authenticated;
 
 -- 3) row guard on every RLS table in public. Tables a sales login may read get their scope; all others: nothing.
 do $$
@@ -75,7 +169,8 @@ begin
   loop
     scope := case t.relname
       when 'profiles'        then 'id = (select auth.uid())'
-      when 'dist_asms'       then 'id in (select public.my_sales_team_ids())'
+      when 'dist_asms'       then 'id = (select public.my_sales_person())'
+      when 'sales_group_access' then 'user_id = (select auth.uid())'
       when 'dist_parties'    then 'id in (select public.my_sales_party_ids())'
       when 'dist_collections' then 'party_id in (select public.my_sales_party_ids())'
       when 'dist_opening'    then 'party_id in (select public.my_sales_party_ids())'
@@ -112,6 +207,7 @@ begin
   if p = any (array[
       'profiles', 'dist_asms', 'dist_parties', 'dist_collections', 'dist_opening', 'dist_sales_reg',
       'inv_items', 'inv_orders', 'app_brand', 'perf_samples',
+      'sales_group_access', 'rpc/sales_party_scope',
       'rpc/my_role', 'rpc/set_my_name', 'rpc/verify_my_password', 'rpc/module_access_flag']) then
     return;
   end if;

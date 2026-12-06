@@ -2,8 +2,8 @@
 /* Sales login role test (v6.247) — demo mode only, made-up parties and people.
  *
  * A 'sales' login gets only the Sales team pages (Sales home, My parties), every other page sends it back there,
- * it sees only its own team's parties and collections, and nothing from cheques / bank / cash is loaded or shown.
- * The Admin can pick the Sales role, and "view as user" for a sales login shows the same Sales pages.
+ * it sees only the parties (and their collections) of the Tally groups the Admin gave it, and nothing from cheques / bank / cash is loaded or shown.
+ * The Admin can pick the Sales role and give Party groups, and "view as user" for a sales login shows the same Sales pages.
  *
  *   node tests/ui/sales-role-test.js
  */
@@ -33,9 +33,10 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
       { id: "s-a", name: "Karim ASM", active: true, level: "ASM", manager_id: "s-r" },
       { id: "s-o", name: "Other ASM", active: true, level: "ASM", manager_id: null }];
     demoStore.dparties = [["p-r", "Party R", "Rahim RSM"], ["p-a", "Party A", "Karim ASM"], ["p-o", "Party O", "Other ASM"]]
-      .map(([id, name, asm]) => ({ id, name, asm, active: true, phone: "01711000000" }));
+      .map(([id, name, asm], i) => ({ id, name, asm, active: true, phone: "01711000000", district: i < 2 ? "Dhaka" : "Gazipur" }));
     demoStore.dcols = demoStore.dparties.map((p, i) => ({ id: "c" + i, date: t, party_id: p.id, party: p.name, asm: p.asm, account: "Cash", amount: 1000 * (i + 1), status: "approved", created_at: new Date().toISOString() }));
-    demoStore.users = [{ id: "demo-sales", email: "sales@demo", name: "Selim", role: "sales", active: true, sales_person_id: "s-r" }];
+    demoStore.users = [{ id: "demo-sales", email: "sales@demo", name: "Selim", role: "sales", active: true }];
+    demoStore.sales_groups = [];
     DemoAPI.save();
   });
 
@@ -44,11 +45,20 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.waitForSelector("[data-role='sales']", { timeout: 15000 });
   ok(await page.locator("[data-role='sales']").count() === 1, "Admin users list has a Sales role filter");
 
+  // Admin gives the sales login the Tally group "Dhaka Parties"
+  await page.locator("[data-sg='demo-sales']").click(); await page.waitForSelector("#sg-l [data-g]");
+  const groups = await page.$$eval("#sg-l [data-g]", cs => cs.map(c => c.dataset.g));
+  ok(groups.includes("Dhaka Parties") && groups.includes("Gazipur Parties"), `Party groups lists the Tally groups (${groups.join(", ")})`);
+  await page.check("#sg-l [data-g='Dhaka Parties']"); await page.click("#sg-ok"); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => JSON.stringify(demoStore.sales_groups.map(g => g.grp)) === '["Dhaka Parties"]'), "the group is saved for that login");
+
   // Admin "view as user" for the sales login shows the Sales pages
   await page.locator("[data-va='demo-sales']").click(); await page.waitForSelector("#va-go"); await page.click("#va-go");
   await page.waitForSelector(".shell .nav a[data-k='shome']");
   let keys = await page.$$eval(".shell .nav a[data-k]", as => as.map(a => a.dataset.k));
   ok(keys.includes("shome") && keys.includes("sparty") && !keys.includes("cheques") && !keys.includes("dash"), `view as sales login shows only Sales pages (${keys.join(",")})`);
+  await page.evaluate(() => { location.hash = "#/sparty"; }); await page.waitForSelector("#sl-b tr");
+  ok(await page.locator("#sl-b tr").count() === 2, "view as sales login lists only that login's 2 group parties");
   await page.click("#va-exit"); await page.waitForSelector("[data-demo], .shell");
 
   // sign in as the sales login
@@ -60,8 +70,8 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   ok(await page.evaluate(() => (S.cheques || []).length === 0 && (S.accounts || []).length === 0), "no cheques or bank accounts are loaded for a sales login");
   ok(await page.locator("#qs").isHidden(), "cheque / account search is hidden");
   const kpi = await page.locator(".dcx-stats").innerText();
-  ok(/My parties\s*2/i.test(kpi), `Sales home counts own + team parties (2): ${kpi.replace(/\s+/g, " ").slice(0, 80)}`);
-  ok(/3,000/.test(kpi) && !/6,000/.test(kpi), "approved collection = own team only (1,000 + 2,000)");
+  ok(/My parties\s*2/i.test(kpi), `Sales home counts the parties of its groups (2): ${kpi.replace(/\s+/g, " ").slice(0, 80)}`);
+  ok(/3,000/.test(kpi) && !/6,000/.test(kpi), "approved collection = own groups' parties only (1,000 + 2,000)");
 
   for (const k of ["cheques", "dash", "dcol", "accounts", "admin", "closing"]) {
     await page.evaluate(h => { location.hash = "#/" + h; }, k); await page.waitForTimeout(250);
@@ -71,7 +81,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
 
   await page.evaluate(() => { location.hash = "#/sparty"; }); await page.waitForSelector("#sl-b tr");
   const rows = await page.$$eval("#sl-b tr", trs => trs.map(t => t.innerText));
-  ok(rows.length === 2 && rows.some(r => r.includes("Party R")) && rows.some(r => r.includes("Party A")) && !rows.some(r => r.includes("Party O")), "My parties lists own + team parties, not another team");
+  ok(rows.length === 2 && rows.some(r => r.includes("Party R")) && rows.some(r => r.includes("Party A")) && !rows.some(r => r.includes("Party O")), "My parties lists the parties of its groups, not another group");
   ok(await page.locator("#sl-b a[href^='https://wa.me/8801711000000']").count() === 2, "phone has a WhatsApp link with the 88 country code");
   await page.fill("#sl-q", "karim"); await page.waitForTimeout(100);
   ok(await page.locator("#sl-b tr").count() === 1, "search narrows the list");

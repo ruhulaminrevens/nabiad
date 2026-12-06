@@ -18,7 +18,9 @@ create table public.perf_samples (id serial primary key, user_id uuid default au
 create table public.no_rls_table (id int);   -- RLS off: only the API gate protects it
 create schema storage;
 create table storage.objects (id serial primary key, bucket_id text, name text);
-create table public.audit_log (id serial primary key, user_name text, tbl text, action text, row_key text, new jsonb);
+create table public.audit_log (id serial primary key, user_name text, tbl text, action text, row_key text, old jsonb, new jsonb);
+create table public.tally_groups (company text, name text, parent text, primary key (company, name));
+create table public.tally_ledgers (company text, name text, parent text, primary key (company, name));
 
 \i database/migrations/schema_sales_scope.sql
 
@@ -73,6 +75,21 @@ insert into public.profiles(id, email, name, role, sales_person_id) values
   ('00000000-0000-0000-0000-0000000000c1', 'rsm@test', 'RSM user', 'sales', '00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-0000000000c2', 'asm@test', 'ASM user', 'sales', '00000000-0000-0000-0000-0000000000a2'),
   ('00000000-0000-0000-0000-0000000000c9', 'unlinked@test', 'Unlinked', 'sales', null);
+insert into public.tally_groups values ('Co D', 'Sundry Debtors', 'Primary'), ('Co D', 'Dhaka Parties', 'Sundry Debtors'),
+  ('Co D', 'Mirpur', 'Dhaka Parties'), ('Co D', 'Gazipur Parties', 'Sundry Debtors'), ('Co X', 'Dhaka Parties', 'Sundry Debtors');
+insert into public.tally_ledgers values ('Co D', 'Party R', 'Dhaka Parties'), ('Co D', 'party k ', 'Mirpur'), ('Co D', 'Party O', 'Gazipur Parties'),
+  ('Co X', 'Party O', 'Dhaka Parties');   -- same group name in another company must not leak Party O
+-- the Admin assigns groups (through the function, as the app does)
+select set_config('t.uid', '00000000-0000-0000-0000-00000000000a', false), set_config('t.role', 'admin', false);
+select public.admin_set_sales_groups('00000000-0000-0000-0000-0000000000c1', 'Co D', array['Dhaka Parties', ' Dhaka Parties']);
+select public.admin_set_sales_groups('00000000-0000-0000-0000-0000000000c2', 'Co D', array['Mirpur']);
+do $$ begin
+  if (select count(*) from public.sales_group_access) <> 2 then raise exception 'FAIL: group assignment rows'; end if;
+  if (select count(*) from public.audit_log where new->>'event' = 'sales_groups_changed') <> 2 then raise exception 'FAIL: group change not audit-logged'; end if;
+  begin perform public.admin_set_sales_groups('00000000-0000-0000-0000-00000000000c', 'Co D', array['Mirpur']); raise exception 'FAIL: groups given to a staff login'; exception when raise_exception then if sqlerrm <> 'not_sales_user' then raise; end if; end;
+  raise notice 'PASS: Admin assigns Tally groups to sales logins only (duplicates folded, audit-logged)';
+end $$;
+select set_config('t.uid', '', false), set_config('t.role', '', false);
 
 create function pg_temp.as_user(u text, r text) returns void language sql as $$
   select set_config('t.uid', u, false), set_config('t.role', r, false) $$;
@@ -97,7 +114,7 @@ set role authenticated;
 -- admin, boss and staff read exactly what they read before
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'admin');
 select pg_temp.expect('admin cheques', pg_temp.n('public.cheques'), 2), pg_temp.expect('admin parties', pg_temp.n('public.dist_parties'), 3),
-       pg_temp.expect('admin collections', pg_temp.n('public.dist_collections'), 3), pg_temp.expect('admin profiles', pg_temp.n('public.profiles'), 6),
+       pg_temp.expect('admin collections', pg_temp.n('public.dist_collections'), 3), pg_temp.expect('admin profiles', pg_temp.n('public.profiles'), 6), pg_temp.expect('admin groups', pg_temp.n('public.sales_group_access'), 2),
        pg_temp.expect('admin photos', pg_temp.n('storage.objects'), 1), pg_temp.expect('admin items', pg_temp.n('public.inv_items'), 3);
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'boss');
 select pg_temp.expect('boss cheques', pg_temp.n('public.cheques'), 2), pg_temp.expect('boss secrets', pg_temp.n('public.app_secrets'), 1),
@@ -108,33 +125,39 @@ insert into public.cheques(amount) values (3);
 select pg_temp.expect('admin/boss/staff gate', (pg_temp.gate('/cheques') and pg_temp.gate('/rpc/tally_overview'))::int, 1);
 do $$ begin raise notice 'PASS: admin, boss and staff keep their access; staff can still insert; the API gate lets them through'; end $$;
 
--- RSM: own parties + the ASM below; nothing else
+-- RSM login with group 'Dhaka Parties': its ledgers and the sub-group Mirpur's; nothing else
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1', 'sales');
 select pg_temp.expect('rsm cheques', pg_temp.n('public.cheques'), 0), pg_temp.expect('rsm accounts', pg_temp.n('public.accounts'), 0),
        pg_temp.expect('rsm secrets', pg_temp.n('public.app_secrets'), 0), pg_temp.expect('rsm photos', pg_temp.n('storage.objects'), 0),
        pg_temp.expect('rsm parties', pg_temp.n('public.dist_parties'), 2), pg_temp.expect('rsm collections', pg_temp.n('public.dist_collections'), 2),
-       pg_temp.expect('rsm team', pg_temp.n('public.dist_asms'), 2), pg_temp.expect('rsm own profile only', pg_temp.n('public.profiles'), 1),
+       pg_temp.expect('rsm own sales person', pg_temp.n('public.dist_asms'), 1), pg_temp.expect('rsm own profile only', pg_temp.n('public.profiles'), 1),
        pg_temp.expect('rsm dist orders of own parties', pg_temp.n('public.inv_orders'), 1), pg_temp.expect('rsm dist items', pg_temp.n('public.inv_items'), 1),
        pg_temp.expect('rsm opening', pg_temp.n('public.dist_opening'), 1), pg_temp.expect('rsm sales register', pg_temp.n('public.dist_sales_reg'), 1),
-       pg_temp.expect('rsm brand', pg_temp.n('public.app_brand'), 1);
+       pg_temp.expect('rsm brand', pg_temp.n('public.app_brand'), 1), pg_temp.expect('rsm own groups', pg_temp.n('public.sales_group_access'), 1),
+       pg_temp.expect('rsm scope rpc', jsonb_array_length(public.sales_party_scope('00000000-0000-0000-0000-0000000000c1')->'party_ids'), 2);
+do $$ begin
+  begin perform public.sales_party_scope('00000000-0000-0000-0000-0000000000c2'); raise exception 'FAIL: sales read another login''s scope'; exception when insufficient_privilege then null; end;
+  begin perform public.admin_set_sales_groups('00000000-0000-0000-0000-0000000000c1', 'Co D', array['Sundry Debtors']); raise exception 'FAIL: sales changed own groups'; exception when insufficient_privilege then null; end;
+  begin insert into public.sales_group_access(user_id, company, grp) values ('00000000-0000-0000-0000-0000000000c1', 'Co D', 'Sundry Debtors'); raise exception 'FAIL: sales inserted a group'; exception when insufficient_privilege then null; end;
+end $$;
 do $$ begin
   if exists (select 1 from public.dist_parties where name = 'Party O') then raise exception 'FAIL: RSM sees another team'; end if;
   begin insert into public.cheques(amount) values (9); raise exception 'FAIL: sales inserted a cheque'; exception when insufficient_privilege then null; end;
   begin insert into public.perf_samples(ms) values (5); exception when others then raise exception 'FAIL: sales cannot record a speed sample: %', sqlerrm; end;
-  raise notice 'PASS: RSM reads own + team parties, collections, orders, opening, sales register; no cheques, accounts, secrets, photos; read-only';
+  raise notice 'PASS: group Dhaka Parties (with sub-group Mirpur) gives 2 parties and their collections, orders, opening, sales register; no cheques, accounts, secrets, photos; read-only; cannot change groups';
 end $$;
 
--- ASM: only own party
+-- ASM login with sub-group 'Mirpur' only
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2', 'sales');
 select pg_temp.expect('asm parties', pg_temp.n('public.dist_parties'), 1), pg_temp.expect('asm collections', pg_temp.n('public.dist_collections'), 1),
-       pg_temp.expect('asm team', pg_temp.n('public.dist_asms'), 1), pg_temp.expect('asm orders', pg_temp.n('public.inv_orders'), 1),
+       pg_temp.expect('asm own sales person', pg_temp.n('public.dist_asms'), 1), pg_temp.expect('asm orders', pg_temp.n('public.inv_orders'), 1),
        pg_temp.expect('asm opening', pg_temp.n('public.dist_opening'), 1), pg_temp.expect('asm sales register', pg_temp.n('public.dist_sales_reg'), 0);
 
--- unlinked sales login: nothing at all except own profile, items and brand
+-- sales login without groups: nothing except own profile, items and brand
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c9', 'sales');
 select pg_temp.expect('unlinked parties', pg_temp.n('public.dist_parties'), 0), pg_temp.expect('unlinked collections', pg_temp.n('public.dist_collections'), 0),
-       pg_temp.expect('unlinked team', pg_temp.n('public.dist_asms'), 0), pg_temp.expect('unlinked profile', pg_temp.n('public.profiles'), 1);
-do $$ begin raise notice 'PASS: ASM sees only own party; an unlinked sales login sees no party'; end $$;
+       pg_temp.expect('unlinked sales person', pg_temp.n('public.dist_asms'), 0), pg_temp.expect('unlinked profile', pg_temp.n('public.profiles'), 1);
+do $$ begin raise notice 'PASS: a sub-group (Mirpur) login sees only its party; a login without groups sees no party; same group name in another company does not leak'; end $$;
 
 -- API gate for sales
 select pg_temp.expect('gate allows own tables', (pg_temp.gate('/dist_parties') and pg_temp.gate('dist_collections') and pg_temp.gate('/rpc/my_role'))::int, 1);
