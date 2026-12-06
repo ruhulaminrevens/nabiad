@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.245
+
+**Dashboard / Home redesigned (Finance Command Center)**
+
+- One hero panel: greeting, Live/Offline badge, live clock, today's checklist (Bank closing, Cash Book, Reminders, Pending cheques, Backup for Admin) as pills that open the right page, the day's task score ring and **Total funds** (latest bank closing + latest cash closing, with the bank/cash split). The separate status strip under the hero is gone (it repeated the Today tiles).
+- Quick actions sit in one row under the hero (2 x 2 on phone).
+- New **Smart insights** card: up to six plain sentences worked out from the data already on the page (bank balance change since the previous closing and over ~30 days, blocked money, biggest bank share, cash receipts vs payments for 14 days, 7-day collection and entries waiting for approval, old pending cheques, missing closing days, closing streak). Each opens its page.
+- Sections are numbered dividers (Action & system, Group finance, Trends, Banks & cheques, Collection, Latest). "Hide" folds a section; the choice is remembered on this device. The section bar still jumps and opens a folded section.
+- Larger rounded cards, KPI values no longer wrap on phone, accent line on group company tiles.
+- New stylesheet `src/dash.css`. No database change.
+
 ## v6.244
 
 **Admin → Brand: colour themes and custom palette**
