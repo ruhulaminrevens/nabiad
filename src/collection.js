@@ -53,12 +53,8 @@ Object.assign(SbAPI, {
   async asmSetLevel(id, level, manager_id) { const { error } = await sb.from("dist_asms").update({ level: level || null, manager_id: manager_id || null }).eq("id", id); if (error) throw /sales_manager_(self|loop)/.test(error.message || "") ? new Error(bi("এই ম্যানেজার দেওয়া যাবে না: কেউ নিজের বা নিজের নিচের কারো অধীনে থাকতে পারে না।", "This manager is not allowed: nobody can report to themself or to someone below them.")) : error; },
   async asmDelete(id) { const { error } = await sb.from("dist_asms").delete().eq("id", id); if (error) throw error.code === "23503" ? new Error(DC_INUSE) : error; },
   async dpartyRenameAsm(from, to) { const { error } = await sb.from("dist_parties").update({ asm: to || null }).eq("asm", from); if (error) throw error; },
-  async dcolParty(id, from, to) { let out = [], f = 0; for (;;) { const { data, error } = await sb.from("dist_collections").select("*").eq("party_id", id).gte("date", from).lte("date", to).order("date").order("created_at").order("id").range(f, f + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) break; f += 1000; } return out.map(dcRow); },
-  async dcolRange(from, to) {
-    let out = [], f = 0;
-    for (;;) { const { data, error } = await sb.from("dist_collections").select("*").gte("date", from).lte("date", to).order("date").order("created_at").order("id").range(f, f + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) break; f += 1000; }
-    return out.map(dcRow);
-  },
+  async dcolParty(id, from, to) { return (await fetchPaged(count => sb.from("dist_collections").select("*", count ? { count: "exact" } : undefined).eq("party_id", id).gte("date", from).lte("date", to).order("date").order("created_at").order("id"))).map(dcRow); },
+  async dcolRange(from, to) { return (await fetchPaged(count => sb.from("dist_collections").select("*", count ? { count: "exact" } : undefined).gte("date", from).lte("date", to).order("date").order("created_at").order("id"))).map(dcRow); },
   async dcolAdd(c) {
     const row = { id: c.id || crypto.randomUUID(), date: c.date, party_id: c.party_id || null, party: c.party, asm: c.asm || null, account: c.account || null, amount: c.amount, remarks: c.remarks || null, status: "pending", entered_by: S.me.name };
     const local = () => ({ ...dcRow({ ...row, created_at: new Date().toISOString() }), pending_sync: true });
@@ -196,7 +192,7 @@ function dcDecide(ids, st, after) {
       const n = await API.dcolStatus(ids, st, note);
       if (n < ids.length) toast(bi(`${ids.length - n}টি রো বদলানো যায়নি (অনুমতি নেই)`, `${ids.length - n} row(s) could not be changed (no permission)`), "err");
       if (n) toast(bi(`✔ ${n}টি ${DC_ST[st]} করা হয়েছে`, `✔ ${n} marked ${DC_ST[st]}`));
-      DCACHE.dcol = null; after && after(n);
+      dropCache("dcol"); after && after(n);
     } catch (e) { toast(dcErr(e), "err"); }
   };
   if (st === "approved" || st === "pending") return run("");
@@ -325,34 +321,38 @@ async function vDcol(v) {
     try {
       const r = await API.dcolAdd({ date: d, party_id: party.id, party: party.name, asm: aIn.value.trim(), account, amount });
       rows.push(r); toast(bi(`✔ ${party.name} — ৳ ${money0(amount)} যোগ হয়েছে`, `✔ ${party.name} — ৳ ${money0(amount)} added`)); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; qa();
-      DCACHE.dcol = null; draw(); pIn.focus();
+      dropCache("dcol"); draw(); pIn.focus();
     } catch (e) { err(dcErr(e)); } finally { busy = false; }
   }
+  let loadSeq = 0;
   async function load() {
+    const seq = ++loadSeq;
     date = $("#dc-d", v).value; if (!date) return; sel.clear(); list.innerHTML = `<div class="empty">লোড হচ্ছে…</div>`;
-    try { rows = await API.dcolRange(date, date); } catch (e) { rows = []; list.innerHTML = `<div class="alert rd" style="margin:12px">${esc(dcErr(e))}</div>`; if (!isNetErr(e)) return; }
+    let fetched = [];
+    try { fetched = await API.dcolRange(date, date); } catch (e) { if (seq !== loadSeq || !list.isConnected) return; rows = []; list.innerHTML = `<div class="alert rd" style="margin:12px">${esc(dcErr(e))}</div>`; if (!isNetErr(e)) return; }
+    if (seq !== loadSeq || !list.isConnected) return;
+    rows = fetched;
     const ids = new Set(rows.map(r => r.id)); dcPending().filter(r => r.date === date && !ids.has(r.id)).forEach(r => rows.push(r));
     draw();
     if (S.me.role === "admin" && API.dcolPostingStatus && ids.size) {
-      const loadedRows = rows;
-      try {
-        const status = await API.dcolPostingStatus([...ids]);
-        if (rows !== loadedRows) return;
-        const byId = new Map(status.map(item => [item.collection_id, item]));
+      const loadedRows = rows, idArr = [...ids];
+      const [tallyRes, cbRes] = await Promise.all([
+        API.dcolPostingStatus(idArr).catch(e => { console.warn("Collection Tally status unavailable", e.code); return null; }),
+        API.dcolCashbankStatus ? API.dcolCashbankStatus(idArr).catch(e => { console.warn("Collection Cash & Bank status unavailable", e.code); return null; }) : Promise.resolve(null)
+      ]);
+      if (seq !== loadSeq || rows !== loadedRows || !list.isConnected) return;
+      let changed = false;
+      if (tallyRes?.length) {
+        const byId = new Map(tallyRes.map(item => [item.collection_id, item]));
         rows.forEach(row => { row.tallyPosting = byId.get(row.id); });
-        if (status.length) draw();
-      } catch (e) {
-        console.warn("Collection Tally status unavailable", e.code);
+        changed = true;
       }
-      if (API.dcolCashbankStatus) try {
-        const status = await API.dcolCashbankStatus([...ids]);
-        if (rows !== loadedRows) return;
-        const byId = new Map(status.map(item => [item.collection_id, item]));
+      if (cbRes?.length) {
+        const byId = new Map(cbRes.map(item => [item.collection_id, item]));
         rows.forEach(row => { row.cashbankPosting = byId.get(row.id); });
-        if (status.length) draw();
-      } catch (e) {
-        console.warn("Collection Cash & Bank status unavailable", e.code);
+        changed = true;
       }
+      if (changed) draw();
     }
   }
   let wkKey = "", wkRows = [];
@@ -505,7 +505,7 @@ async function vDcol(v) {
         if (st.length && !dcTallySettled(r, st[0])) { r.tallyPosting = st[0]; draw(); return toast(bi("এই collection-এর Tally voucher এখনও চালু আছে, তাই মুছে ফেলা যাবে না। আগে বাতিল (Cancel) করুন। Tally-তে voucher বাতিল হলে বা হাতে ব্যবস্থা সম্পন্ন হলে মুছতে পারবেন।", "This collection still has an active Tally voucher, so it cannot be deleted. Cancel it first. You can delete it once the Tally voucher is cancelled or the manual action is complete."), "err"); }
         if (API.dcolCashbankStatus) { let cb; try { cb = await API.dcolCashbankStatus([r.id]); } catch (e) { return toast(bi("Cash & Bank posting অবস্থা যাচাই করা যায়নি, তাই মুছে ফেলা বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Cash & Bank posting status, so delete is blocked. Try again later."), "err"); }
           if (cb.length && !dcCashbankSettled(r, cb[0])) { r.cashbankPosting = cb[0]; draw(); return toast(bi("এই collection-এর Cash & Bank voucher এখনও চালু আছে, তাই মুছে ফেলা যাবে না। আগে Cancel করুন।", "This collection still has an active Cash & Bank voucher, so it cannot be deleted. Cancel it first."), "err"); } } }
-      if (!ask(bi(`"${r.party}" — ৳ ${money0(r.amount)} মুছে ফেলবেন?`, `Delete "${r.party}" — ৳ ${money0(r.amount)}?`))) return; try { await API.dcolDelete(r.id); DCACHE.dcol = null; toast("✔ মুছে ফেলা হয়েছে"); load(); } catch (e) { toast(dcErr(e), "err"); } });
+      if (!ask(bi(`"${r.party}" — ৳ ${money0(r.amount)} মুছে ফেলবেন?`, `Delete "${r.party}" — ৳ ${money0(r.amount)}?`))) return; try { await API.dcolDelete(r.id); dropCache("dcol"); toast("✔ মুছে ফেলা হয়েছে"); load(); } catch (e) { toast(dcErr(e), "err"); } });
     selbar(); qa(); week();
   }
   $("#dc-q", v).oninput = e => { F.q = e.target.value; draw(); };
@@ -670,7 +670,7 @@ function dcEditModal(r, after) {
         const check = await dcPostingCheck(r); if (check.blocked) { close(); after && after(r); return; }
         // Tally needs a party with a ledger: a posted collection must keep a party from the list.
         if (check.st && !patch.party_id) return err(bi("Tally-তে পোস্ট হওয়া collection-এ তালিকা থেকে পার্টি বেছে নিন।", "For a collection posted in Tally, choose a party from the list."));
-        await API.dcolUpdate(r.id, patch); DCACHE.dcol = null; close(); toast("✔ সেভ হয়েছে");
+        await API.dcolUpdate(r.id, patch); dropCache("dcol"); close(); toast("✔ সেভ হয়েছে");
         // A posted collection: show the before/after so the Admin can authorize the Tally update now.
         if (check.st && S.me.role === "admin") await dcCorrectionModal(r.id, () => after && after({ ...r, ...patch }));
         else after && after({ ...r, ...patch });
