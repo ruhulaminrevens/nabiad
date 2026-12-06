@@ -195,7 +195,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .grp-f em{font-style:normal}.grp-f em.grp-old{color:var(--am);font-weight:600}
 /* v6.223 Profit & Loss page */
 /* ===== v6.239 Profit & Loss: command bar, KPI tiles, smart notes, statement, waterfall, cost split, ranking, month charts ===== */
-.pl-cmd{display:grid;gap:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--pri) 7%,var(--surface)),var(--surface) 60%)}
+.pl-cmd{display:grid;gap:12px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--pri) 7%,var(--surface)),var(--surface) 60%)}
 .pl-cmd-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .pl-seg{display:inline-flex;padding:3px;gap:3px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
 .pl-seg button{min-height:34px;display:inline-flex;align-items:center;gap:6px;border:0;background:none;font:inherit;font-weight:700;font-size:var(--fs-sm);color:var(--txt2);padding:7px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
