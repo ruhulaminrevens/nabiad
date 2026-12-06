@@ -131,6 +131,9 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
     // 5. SPA route-churn leak check + zero <svg>undefined</svg> across key routes
+    // Park the cursor in a blank corner first: the cursor left over from the login click must not hover a new button
+    // (a hover animation still running after 180 ms is not a leak; this check is about players left behind by route changes).
+    await page.mouse.move(1, 899);
     const routes = ["#/dash", "#/cheques", "#/closing", "#/cash", "#/dcol", "#/ivdash", "#/accounts", "#/admin", "#/admin?tab=eng", "#/settings"];
     let undefCount = 0;
     for (const r of routes) {
