@@ -13,7 +13,7 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4.3"
+VERSION = "0.4.4"
 STOCK_DEFAULT = True  # month-end closing stock is read for every company unless "stock_snapshot" in the config says otherwise
 # (owner-approved 2026-12-02 after the one-company test matched Tally's own closing stock exactly)
 TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
@@ -23,7 +23,7 @@ class DataMismatch(Exception):
     """Tally answered for a different date than requested; the data cannot be trusted."""
 
 
-class TallyDown(Exception):
+class TallyDown(OSError):
     """Tally did not answer (closed, crashed or unreachable). The run must stop."""
 
 
@@ -271,6 +271,11 @@ def fetch_ledgers(cfg, company, log, raw_dir=None):
     text = tally_post(cfg["tally_url"], request_xml("List of Accounts", company, {"ACCOUNTTYPE": "Ledgers"}))
     if raw_dir:
         save_raw(raw_dir, company, "ledgers", text)
+    root = parse_root(text)
+    errors = [" ".join((n.text or "").split()) for n in root.iter() if local(n.tag) == "LINEERROR"]
+    if errors or any(local(n.tag) == "STATUS" and (n.text or "").strip() == "0" for n in root.iter()):
+        detail = "; ".join(e for e in errors if e)[:160] or "status=0"
+        raise RuntimeError(f"{company}: Tally did not return ledgers ({detail})")
     return parse_ledgers(text, company)
 
 
@@ -371,7 +376,7 @@ _RELOGIN = {"cfg": None}  # set in main(): lets a Supabase call renew an expired
 
 
 def http_json(method, url, headers, payload=None, _retry=True):
-    if _RELOGIN.get("auth") and "Authorization" in headers:
+    if _RELOGIN.get("auth") and "Authorization" in headers and headers.get("Authorization") == _RELOGIN.get("orig_auth"):
         headers = {**headers, **_RELOGIN["auth"]}  # newest token after a renewal
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json", **headers})
@@ -384,8 +389,11 @@ def http_json(method, url, headers, payload=None, _retry=True):
         # The sign-in token lasts about an hour; a long backfill outlives it. Sign in again once, update the
         # shared header dict in place (every later call uses it), and retry this request.
         if e.code == 401 and _retry and cfg and "Authorization" in headers and url.startswith(cfg["supabase_url"] + "/rest/"):
-            _RELOGIN["auth"] = sb_login(cfg)
-            return http_json(method, url, headers, payload, _retry=False)
+            orig_auth = headers.get("Authorization")
+            renewed = sb_login(cfg)
+            _RELOGIN["orig_auth"] = orig_auth
+            _RELOGIN["auth"] = renewed
+            return http_json(method, url, {**headers, **renewed}, payload, _retry=False)
         raise
 
 
@@ -439,16 +447,21 @@ def sb_mark_deleted(cfg, hdr, company, days, fetched_guids):
 
 def check_company_guard(cfg, hdr, company, rows):
     """For companies read via Tally's *selected* company: stop if these vouchers already exist under another company
-    (that means Tally had a different company open). Needs rows with at least a few vouchers."""
+    (that means Tally had a different company open). Needs rows with at least a few vouchers: with one or two
+    vouchers a company split from another (ChawkBazar-2026 from Cash & Bank) can match 100% by chance, so the
+    caller keeps checking the next batch instead."""
     guids = [v["guid"] for v in rows][:200]
     if len(guids) < 3:
         return
     ids = ",".join(guids)
     qs = urllib.parse.urlencode({"guid": f"in.({ids})", "company": "neq." + company, "select": "company,guid", "limit": 1000})
     hit = http_json("GET", f"{cfg['supabase_url']}/rest/v1/tally_vouchers?{qs}", hdr) or []
-    if len(hit) > len(guids) * 0.6:  # ChawkBazar-2026 was split from Cash & Bank, so a partial overlap (about 30%) is normal; the wrong-company case is about 100%
+    # ChawkBazar-2026 was split from Cash & Bank, so a partial overlap (about 30%) is normal; the wrong-company case is about 100%
+    matched_guids = {r["guid"] for r in hit if r.get("guid")}
+    overlap = len(matched_guids) if matched_guids else len(hit)
+    if overlap > len(guids) * 0.6:
         other = sorted({r["company"] for r in hit})
-        raise DataMismatch(f"{len(hit)} of {len(guids)} vouchers read for {company!r} already exist under {other}. "
+        raise DataMismatch(f"{overlap} of {len(guids)} vouchers read for {company!r} already exist under {other}. "
                            f"Tally probably has a different company open. Open {company!r} in Tally and run again. Nothing uploaded.")
 
 

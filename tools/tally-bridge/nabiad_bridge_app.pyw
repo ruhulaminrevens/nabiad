@@ -17,7 +17,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.7.4"
+APP_VERSION = "1.7.5"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 UPDATE_EVERY_S = 12 * 3600  # automatic check at most twice a day
@@ -91,7 +91,10 @@ def log_error(text):
         with open(ERR_LOG, "a", encoding="utf-8") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text + "\n")
         if os.path.getsize(ERR_LOG) > 1_000_000:
-            data = open(ERR_LOG, "rb").read(); open(ERR_LOG, "wb").write(data[len(data) // 2:])
+            with open(ERR_LOG, "rb") as f:
+                data = f.read()
+            with open(ERR_LOG, "wb") as f:
+                f.write(data[len(data) // 2:])
     except OSError:
         pass
 
@@ -129,17 +132,19 @@ class Job(QThread):
         if getattr(sys, "frozen", False):  # packaged build: the same exe runs the engine
             cmd = [sys.executable, "--engine"] + self.args
         try:
-            self.proc = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                                         errors="replace", creationflags=CREATE_NO_WINDOW)
-            for ln in self.proc.stdout:
-                self.line.emit(ln.rstrip())
-            self.finished_rc.emit(self.proc.wait())
+            with subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                  errors="replace", creationflags=CREATE_NO_WINDOW) as proc:
+                self.proc = proc
+                for ln in proc.stdout:
+                    self.line.emit(ln.rstrip())
+                self.finished_rc.emit(proc.wait())
         except Exception as e:  # noqa
             self.line.emit(f"{time.strftime('%Y-%m-%d %H:%M:%S')} STOP: could not start the job: {e}")
             self.finished_rc.emit(99)
 
     def request_stop(self):
-        open(ns.STOP_FLAG, "w").close()
+        with open(ns.STOP_FLAG, "w", encoding="utf-8"):
+            pass
 
 
 def level_of(text):
@@ -257,13 +262,15 @@ class Window(QMainWindow):
     # ---------------------------------------------------------------- settings / config
     def _load_ui(self):
         try:
-            return json.load(open(UI_SETTINGS, encoding="utf-8"))
+            with open(UI_SETTINGS, encoding="utf-8") as f:
+                return json.load(f)
         except Exception:
             return {}
 
     def _save_ui(self):
         try:
-            json.dump(self.ui, open(UI_SETTINGS, "w", encoding="utf-8"), indent=1)
+            with open(UI_SETTINGS, "w", encoding="utf-8") as f:
+                json.dump(self.ui, f, indent=1)
         except OSError:
             pass
 
@@ -286,7 +293,8 @@ class Window(QMainWindow):
         self.f_sbkey.setText(self.cfg.get("supabase_anon_key", ""))
         try:
             if ns.have_secret():
-                self.f_email.setText(json.load(open(ns.SECRET, encoding="utf-8")).get("email", ""))
+                with open(ns.SECRET, encoding="utf-8") as f:
+                    self.f_email.setText(json.load(f).get("email", ""))
                 self.f_pw.setPlaceholderText(t("f.pw_saved"))
         except Exception:
             pass
@@ -1029,7 +1037,8 @@ class Window(QMainWindow):
                 if manual:
                     self.al_sched.set("warn", t("t.sched_none")); self.toast(t("t.sched_none"), "warn")
             if os.path.exists(ns.STATUS):
-                parts.append(t("sched.last_run") + ":\n" + open(ns.STATUS, encoding="utf-8").read())
+                with open(ns.STATUS, encoding="utf-8") as f:
+                    parts.append(t("sched.last_run") + ":\n" + f.read())
             self.sched_out.setPlainText("\n\n".join(parts)); self.sched_out.verticalScrollBar().setValue(0)
             if res and ns.schedule_needs_refresh():
                 self.al_sched.set("warn", t("al.sched_old"))
@@ -1285,14 +1294,16 @@ class Window(QMainWindow):
     def _load_ov_cache(self):
         """Show the last saved history at once; the database answer replaces it a moment later."""
         try:
-            c = json.load(open(OV_CACHE, encoding="utf-8"))
+            with open(OV_CACHE, encoding="utf-8") as f:
+                c = json.load(f)
             self.runs = list(c.get("runs") or []); self.ov_refreshed = OM.parse_iso(c.get("saved")); self.ov_cached = bool(self.runs)
         except (OSError, ValueError, TypeError):
             pass
 
     def _save_ov_cache(self):
         try:
-            json.dump({"saved": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "runs": self.runs[:300]}, open(OV_CACHE, "w", encoding="utf-8"))
+            with open(OV_CACHE, "w", encoding="utf-8") as f:
+                json.dump({"saved": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "runs": self.runs[:300]}, f)
         except OSError:
             pass
 
@@ -1348,7 +1359,8 @@ class Window(QMainWindow):
         if self.job and self.job.isRunning():
             self.stop_job(); return
         try:
-            open(ns.STOP_FLAG, "w").close()
+            with open(ns.STOP_FLAG, "w", encoding="utf-8"):
+                pass
         except OSError as e:
             self.toast(t("t.err", e), "error"); return
         self.log("Stop requested for the running job.", "WARNING"); self.toast(t("live.stopreq"), "warn")
@@ -1404,7 +1416,9 @@ class Window(QMainWindow):
         if not path:
             return
         try:
-            d = json.load(open(path, encoding="utf-8")); assert "companies" in d and "tally_url" in d
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            assert "companies" in d and "tally_url" in d
         except Exception:
             self.toast("That file is not a Nabiad Bridge configuration.", "error"); return
         if os.path.exists(ns.CONFIG):

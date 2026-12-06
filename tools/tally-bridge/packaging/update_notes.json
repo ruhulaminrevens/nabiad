@@ -1,5 +1,5 @@
 {
- "released": "2026-12-03",
- "notes_en": "Month-end closing stock is now read for every company, so the Profit & Loss page shows profit after stock for all of them (the one-company test matched Tally's own closing stock exactly). A company can be switched off with \"stock_snapshot\" in the config. setup.bat now prefers Python 3.12 when a newer Python without PySide6 is also installed. Everything else is unchanged.",
- "notes_bn": "এখন থেকে সব company-র মাস শেষের closing stock পড়া হবে, তাই Profit & Loss page-এ সবার stock-সহ লাভ দেখাবে (এক company-র test-এ Tally-র closing stock হুবহু মিলেছে)। দরকার হলে config-এ \"stock_snapshot\" দিয়ে কোনো company বন্ধ রাখা যায়। নতুন Python (PySide6 ছাড়া) পাশাপাশি থাকলেও setup.bat এখন Python 3.12 দিয়ে চালু করে। বাকি সব আগের মতো।"
+ "released": "2026-12-06",
+ "notes_en": "Reliability: when Tally is closed the posting worker now waits longer between tries (30 s up to 5 min) instead of retrying every 30 s, error messages say what Tally answered, an empty ledger reply from Tally stops the run instead of being saved, the sign-in renewal no longer mixes up tokens, and files are always closed and saved safely. Posting itself is unchanged.",
+ "notes_bn": "নির্ভরযোগ্যতা: Tally বন্ধ থাকলে posting এখন প্রতি 30 সেকেন্ডে না ঘুরে ধীরে ধীরে (30 সেকেন্ড থেকে 5 মিনিট) আবার চেষ্টা করে, error-এ Tally কী বলেছে তা দেখায়, Tally ledger না দিলে খালি তালিকা save না করে থেমে যায়, sign-in নবায়নে token গুলিয়ে যায় না, আর file সবসময় নিরাপদে বন্ধ ও save হয়। Posting-এর নিয়ম বদলায়নি।"
 }
