@@ -89,7 +89,7 @@ function pass(msg) { console.log("PASS ", msg); }
     viewAsDenied: () => new Error("viewAs"),
     window: {},
     sb: {
-      auth: { getSession: async () => ({}), refreshSession: async () => ({ data: { session: null } }) },
+      auth: { getSession: async () => ({ data: { session: { user: { id: ctx.S.me.id } } } }), refreshSession: async () => ({ data: { session: null } }) },
       from: tbl => ({
         insert: async p => {
           inserted.push({ tbl, p, user: ctx.S.me.id });
@@ -143,5 +143,33 @@ function pass(msg) { console.log("PASS ", msg); }
   assert.strictEqual(Object.keys(ctx.DCACHE).length, 0);
   pass("SEC-03 clearUserStorage purges financial caches, drafts, avatars, and sessionStorage");
 
-  console.log("security-outbox-test: 6 passed");
+  // Failed storage writes must never look like saved financial entries.
+  const originalSet = ctx.localStorage.setItem;
+  ctx.localStorage.setItem = (key, value) => { if (key === "nabiad_outbox_v1") throw new Error("QuotaExceededError"); return originalSet(key, value); };
+  assert.throws(() => ctx.Outbox.add("dcol", { id: "lost" }), /NOT saved/);
+  ctx.localStorage.setItem = originalSet;
+  assert.strictEqual(ctx.Outbox.count(), 0);
+  pass("Storage-full enqueue fails closed");
+  ctx.localStorage.setItem("nabiad_outbox_v1", "{broken");
+  assert.throws(() => ctx.Outbox.add("dcol", { id: "corrupt" }));
+  assert.strictEqual(ctx.localStorage.getItem("nabiad_outbox_v1"), "{broken");
+  pass("Corrupt queue is not overwritten");
+  ctx.localStorage.setItem("nabiad_outbox_v1", JSON.stringify([{ k: "dcol", p: { id: "legacy" }, at: 1 }]));
+  assert.strictEqual(ctx.Outbox.count(), 0);
+  await ctx.Outbox.flush();
+  assert(!inserted.some(x => x.p.id === "legacy"));
+  assert.strictEqual(ctx.Outbox.list().length, 1);
+  pass("Ownerless legacy record preserved, never submitted");
+  const rejected = { oid: "reject-a", u: "user-A", k: "dcol", p: { id: "reject-a" }, at: 2 };
+  ctx.Outbox.kill(rejected, "fixture");
+  ctx.S.me = { id: "user-B" };
+  ctx.Outbox.retry(rejected); ctx.Outbox.discard(rejected);
+  assert.strictEqual(ctx.Outbox.dead().length, 1);
+  assert.strictEqual(ctx.Outbox.currentDead(rejected), undefined);
+  ctx.S.me = { id: "user-A" };
+  ctx.Outbox.retry(rejected);
+  assert.strictEqual(ctx.Outbox.dead().length, 0);
+  assert.strictEqual(ctx.Outbox.count(), 1);
+  pass("Rejected record operations enforce owner identity");
+  console.log("security-outbox-test: 10 passed");
 })().catch(e => { console.error(e); process.exit(1); });

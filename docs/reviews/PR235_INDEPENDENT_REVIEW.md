@@ -1,0 +1,6 @@
+# Independent release review — PR #235
+Baseline: ae26adc024a2a04d71e6df066eddc56a7a4eda22 (main 65328a3906b9dacd84cf0691600b9e4b7d0ffd7c).
+Existing GitHub Checks jobs passed at the baseline. These are not evidence for this new revision.
+Read-only production preflight: Order 45 function and backup table exist; zero incompatible avatars; required posting tables exist; Order 46 strict avatar constraint and Order 47 distribution guard marker absent. No database writes.
+Confirmed release defects addressed: swallowed queue storage errors; malformed queue overwrite; implicit ownerless entry attribution; dead-letter operations using stale array indices; clearing another user's queue; flush with mismatched session; fail-open fallback lease write. Added regression assertions. Old clients and concurrent cross-tab queue mutations are NOT certified atomic; the legacy lease is best-effort. Remaining blockers: verify multi-tab write serialization, ownerless recovery with authorized human review, backup and restore, separate staging migration and rollback validation, real authenticated role and Tally test-company acceptance. Bridge updater version remains 1.7.4 and needs separate reviewed release preparation.
+No production changes, version bump or merge. Full local checkout unavailable (GitHub DNS). New CI required. Release authorization remains false pending review.

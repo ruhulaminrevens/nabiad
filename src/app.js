@@ -620,41 +620,66 @@ const isNetErr = e => !navigator.onLine || /fetch|network|load failed|timed? ?ou
 
 /* ---------- offline outbox: entries made without internet are kept here and synced automatically ---------- */
 const OB_KEY = "nabiad_outbox_v1", DEAD_KEY = "nabiad_outbox_dead_v1", OB_LEASE = "nabiad_outbox_lease_v1";
-const obMatch = (a, b) => (a.oid && b.oid) ? a.oid === b.oid : (a.at === b.at && a.k === b.k && a.u === b.u);
+const obMatch = (a, b) => !!(a && b && a.u === b.u && (a.oid && b.oid ? a.oid === b.oid : a.at === b.at && a.k === b.k && JSON.stringify(a.p) === JSON.stringify(b.p)));
 const Outbox = {
-  isMine(x) { return !!(S.me?.id && x && (!x.u || x.u === S.me.id)); },
-  list() { try { return JSON.parse(localStorage.getItem(OB_KEY) || "[]"); } catch { return []; } },
+  isMine(x) { return !!(S.me?.id && x && x.u === S.me.id); },
+  readRows(key) {
+    const raw = localStorage.getItem(key), rows = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(rows) || rows.some(x => !x || typeof x !== "object" || Array.isArray(x))) throw new Error(bi("অফলাইন রেকর্ড যাচাই প্রয়োজন", "Offline records require review"));
+    return rows;
+  },
+  list() { try { return this.readRows(OB_KEY); } catch { return []; } },
   mine() { return this.list().filter(x => this.isMine(x)); },
-  save(a) { try { localStorage.setItem(OB_KEY, JSON.stringify(a)); } catch { toast(bi("ডিভাইস স্টোরেজ পূর্ণ — কিছু ক্যাশ মুছে আবার চেষ্টা করুন", "Device storage full — clear cache and retry"), "err"); } syncBadge(); },
+  persist(key, rows) {
+    try { localStorage.setItem(key, JSON.stringify(rows)); }
+    catch { throw new Error(bi("অফলাইন এন্ট্রি সেভ হয়নি — ডিভাইস স্টোরেজ পরীক্ষা করুন", "Offline entry NOT saved — check device storage")); }
+    try { syncBadge(); } catch { /* Badge failure must not invalidate a durable write. */ }
+  },
+  save(a) { this.persist(OB_KEY, a); },
   add(kind, payload) {
     if (S.viewAs) throw viewAsDenied();
     const oid = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
-    const a = this.list(); a.push({ oid, k: kind, p: payload, at: Date.now(), u: S.me?.id }); this.save(a);
+    const owner = S.me?.id;
+    if (!owner) throw new Error(bi("সেশন নেই — এন্ট্রি সেভ হয়নি", "No session — entry not saved"));
+    const a = this.readRows(OB_KEY); a.push({ oid, k: kind, p: payload, at: Date.now(), u: owner }); this.save(a);
   },
   removeItem(target, extraDrop) {
-    const cur = this.list().filter(x => !obMatch(x, target) && !(extraDrop && extraDrop(x)));
+    const cur = this.readRows(OB_KEY).filter(x => !obMatch(x, target) && !(extraDrop && extraDrop(x)));
     this.save(cur);
   },
   has(chequeId) { return this.mine().some(x => x.k === "cheque" && x.p.id === chequeId); },
   count() { return this.mine().length; },
   /* dead-letter: entries the server refused are parked here (never silently dropped) until a person retries or discards them */
-  dead() { try { return JSON.parse(localStorage.getItem(DEAD_KEY) || "[]"); } catch { return []; } },
-  saveDead(a) { try { localStorage.setItem(DEAD_KEY, JSON.stringify(a)); } catch { toast(bi("ডিভাইস স্টোরেজ পূর্ণ", "Device storage full"), "err"); } syncBadge(); },
-  kill(it, why) { const a = this.dead(); a.push({ ...it, why: String(why || "").slice(0, 300), dead_at: Date.now() }); this.saveDead(a); },
+  dead() { try { return this.readRows(DEAD_KEY); } catch { return []; } },
+  saveDead(a) { this.persist(DEAD_KEY, a); },
+  kill(it, why) { const a = this.readRows(DEAD_KEY); if (!a.some(x => obMatch(x, it))) { a.push({ ...it, why: String(why || "").slice(0, 300), dead_at: Date.now() }); this.saveDead(a); } },
   deadCount() { return this.dead().filter(x => this.isMine(x)).length; },
-  retry(i) { const d = this.dead(), it = d[i]; if (!it) return; d.splice(i, 1); const { why, dead_at, ...orig } = it; const a = this.list(); a.push(orig); this.save(a); this.saveDead(d); },
-  discard(i) { const d = this.dead(); d.splice(i, 1); this.saveDead(d); },
+  currentDead(target) { return this.isMine(target) ? this.dead().find(x => this.isMine(x) && obMatch(x, target)) : undefined; },
+  retry(target) {
+    if (S.viewAs || !this.isMine(target)) return;
+    const d = this.readRows(DEAD_KEY), it = d.find(x => this.isMine(x) && obMatch(x, target)); if (!it) return;
+    const { why, dead_at, ...orig } = it, a = this.readRows(OB_KEY);
+    if (!a.some(x => obMatch(x, orig))) { a.push(orig); this.save(a); }
+    this.saveDead(d.filter(x => !obMatch(x, it)));
+  },
+  discard(target) {
+    if (S.viewAs || !this.isMine(target)) return;
+    this.saveDead(this.readRows(DEAD_KEY).filter(x => !obMatch(x, target)));
+  },
   busy: false,
   async flush() {
     if (DEMO || S.viewAs || this.busy || !navigator.onLine || !sb || !S.me?.id) return;
     if (!this.mine().length) return syncBadge();
+    const owner = S.me.id;
     const run = async () => {
-      if (this.busy) return;
+      if (this.busy || owner !== S.me?.id || S.viewAs) return;
       this.busy = true; syncBadge(); let done = 0, dropped = [], refreshed = false;
-      try { await sb.auth.getSession(); } catch { }
       try {
         for (let guard = 0; guard < 500; guard++) {
-          const mine = this.mine(); if (!mine.length) break;
+          if (owner !== S.me?.id || S.viewAs) break;
+          const { data, error: sessionError } = await sb.auth.getSession();
+          if (sessionError || data?.session?.user?.id !== owner || S.me?.id !== owner || S.viewAs) break;
+          const mine = this.readRows(OB_KEY).filter(x => x.u === owner); if (!mine.length) break;
           const it = mine[0], tbl = { cheque: "cheques", status: "cheque_status", bal: "balances", dcol: "dist_collections" }[it.k];
           if (!tbl) { this.kill(it, "unknown outbox kind"); this.removeItem(it); continue; }
           const { error } = await sb.from(tbl).insert(it.p);
@@ -685,8 +710,9 @@ const Outbox = {
           } else done++;
           this.removeItem(it);
         }
-      } finally { this.busy = false; syncBadge(); }
-      if (done) { toast(bi(`✔ ${done}টি অফলাইন এন্ট্রি সিঙ্ক হয়েছে`, `✔ ${done} offline ${done === 1 ? "entry" : "entries"} synced`)); balCache.clear(); try { await reload(); refreshBadges(); if (CUR === "dcol" && window.__dcolRefresh) window.__dcolRefresh(); else if (CUR !== "closing") route(); } catch { } }
+      } catch (e) { toast(bi("অফলাইন সিঙ্ক অসম্পূর্ণ: ", "Offline sync incomplete: ") + (e.message || e), "err"); }
+      finally { this.busy = false; syncBadge(); }
+      if (done && S.me?.id === owner && !S.viewAs) { toast(bi(`✔ ${done}টি অফলাইন এন্ট্রি সিঙ্ক হয়েছে`, `✔ ${done} offline ${done === 1 ? "entry" : "entries"} synced`)); balCache.clear(); try { await reload(); refreshBadges(); if (CUR === "dcol" && window.__dcolRefresh) window.__dcolRefresh(); else if (CUR !== "closing") route(); } catch { } }
       dropped.forEach(m => toast(bi("সিঙ্ক হয়নি: ", "Not synced: ") + m, "err"));
     };
     if (navigator.locks?.request) {
@@ -698,7 +724,8 @@ const Outbox = {
       const cur = JSON.parse(localStorage.getItem(OB_LEASE) || "null");
       if (cur && cur.exp > now) return;
       localStorage.setItem(OB_LEASE, JSON.stringify({ t: token, exp: now + 30000 }));
-    } catch { }
+      if (JSON.parse(localStorage.getItem(OB_LEASE) || "null")?.t !== token) return;
+    } catch { return; }
     try { await run(); }
     finally { try { const cur = JSON.parse(localStorage.getItem(OB_LEASE) || "null"); if (cur?.t === token) localStorage.removeItem(OB_LEASE); } catch { } }
   }
@@ -709,8 +736,8 @@ function deadTitle(it) {
   return it.k === "cheque" ? `${p.code || ""} · ${p.chq_no || ""}` : it.k === "bal" ? `${p[0]?.date || ""}` : it.k === "dcol" ? `${p.party || ""} · ${p.amount ?? ""}` : `${p.status || ""} · ${p.date || ""}`;
 }
 function deadModal() {
-  const html = () => {
-    const list = Outbox.dead().map((it, i) => ({ it, i })).filter(({ it }) => Outbox.isMine(it));
+  const html = snapshot => {
+    const list = snapshot.map((it, i) => ({ it, i })).filter(({ it }) => Outbox.isMine(it));
     return `<h2>${bi("সার্ভার যেসব এন্ট্রি নেয়নি", "Entries the server rejected")}</h2>
       <div class="mut xs">${bi("এগুলো হারায়নি — এই ডিভাইসে রাখা আছে। কারণ ঠিক করে আবার চেষ্টা করুন, নয়তো কপি করে রেখে বাদ দিন।", "These were not lost — they are kept on this device. Fix the cause and retry, or copy them and discard.")}</div>
       ${list.length ? list.map(({ it, i }) => `<div class="card" style="margin:8px 0"><b>${esc((DEAD_LABEL[it.k] || [it.k, it.k])[LANG === "en" ? 1 : 0])}</b> · ${esc(deadTitle(it))}
@@ -718,12 +745,25 @@ function deadModal() {
         <div class="row" style="margin-top:6px"><button class="btn fix" data-r="${i}">↻ ${bi("আবার চেষ্টা", "Retry")}</button><button class="btn fix" data-c="${i}">${bi("কপি", "Copy")}</button><button class="btn fix" data-d="${i}">${bi("বাদ দিন", "Discard")}</button></div></div>`).join("") : `<div class="mut" style="margin:12px 0">${bi("কিছু নেই ✔", "Nothing here ✔")}</div>`}
       <div class="modal-actions"><button class="btn" data-x="close">${bi("বন্ধ করুন", "Close")}</button></div>`;
   };
-  const open = () => modal(html(), (root, close) => {
-    $("[data-x=close]", root).onclick = close;
-    $$("[data-r]", root).forEach(b => b.onclick = async () => { Outbox.retry(+b.dataset.r); open(); await Outbox.flush(); open(); });
-    $$("[data-c]", root).forEach(b => b.onclick = () => copyText(JSON.stringify(Outbox.dead()[+b.dataset.c], null, 2), bi("কপি হয়েছে", "Copied")));
-    $$("[data-d]", root).forEach(b => b.onclick = () => { if (!ask(bi("এই এন্ট্রি চিরতরে বাদ যাবে। নিশ্চিত?", "This entry will be permanently discarded. Sure?"))) return; Outbox.discard(+b.dataset.d); open(); });
-  });
+  const open = () => {
+    const snapshot = Outbox.dead();
+    modal(html(snapshot), (root, close) => {
+      $("[data-x=close]", root).onclick = close;
+      $$("[data-r]", root).forEach(b => b.onclick = async () => {
+        try { Outbox.retry(snapshot[+b.dataset.r]); open(); await Outbox.flush(); open(); }
+        catch (e) { toast(e.message || String(e), "err"); }
+      });
+      $$("[data-c]", root).forEach(b => b.onclick = () => {
+        const it = Outbox.currentDead(snapshot[+b.dataset.c]);
+        if (it) copyText(JSON.stringify(it, null, 2), bi("কপি হয়েছে", "Copied"));
+      });
+      $$("[data-d]", root).forEach(b => b.onclick = () => {
+        if (!ask(bi("এই এন্ট্রি চিরতরে বাদ যাবে। নিশ্চিত?", "This entry will be permanently discarded. Sure?"))) return;
+        try { Outbox.discard(snapshot[+b.dataset.d]); open(); }
+        catch (e) { toast(e.message || String(e), "err"); }
+      });
+    });
+  };
   open();
 }
 function syncBadge() {
@@ -5164,7 +5204,7 @@ async function vSettings(v) {
     location.reload();
   };
   g("st-inst") && (g("st-inst").onclick = installModal);
-  g("st-clr").onclick = () => { if (Outbox.count() && !ask(bi(`${Outbox.count()}টি এন্ট্রি এখনো সিঙ্ক হয়নি — মুছলে হারিয়ে যাবে। তবুও মুছবেন?`, `${Outbox.count()} entries are not synced yet — they will be lost if cleared. Clear anyway?`))) return; if (!ask(bi("এই ডিভাইসের জমা কপি মুছে রিলোড করবেন?", "Clear this device's saved copy and reload?"))) return; clearUserStorage(); if (!Outbox.count()) localStorage.removeItem(OB_KEY); location.reload(); };
+  g("st-clr").onclick = () => { if (Outbox.count() && !ask(bi(`${Outbox.count()}টি এন্ট্রি এখনো সিঙ্ক হয়নি — আউটবক্স রেখে ক্যাশ মুছবেন?`, `${Outbox.count()} entries are not synced yet — clear cache while preserving the outbox?`))) return; if (!ask(bi("এই ডিভাইসের জমা কপি মুছে রিলোড করবেন?", "Clear this device's saved copy and reload?"))) return; clearUserStorage(); location.reload(); };
 }
 
 /* ---------- auto update: every open app notices a new release within minutes ---------- */
