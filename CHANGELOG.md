@@ -3,6 +3,20 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.239
+
+**Profit & Loss page redesigned**
+
+- New command bar: quick periods (this month, last month, this quarter, year to date, full year, last year; the active one is highlighted), year / months / compare / company in one row, and a summary line with the period, comparison, company count, how far Tally data has synced, and the last update.
+- Six KPI tiles: sales, gross profit, net profit or loss, net margin, purchase and total expenses, each with the change against the comparison period (green = better, red = worse), the earlier value or share of sales, and a month trend line.
+- Smart notes: why net profit moved (the biggest driver), Tally data not synced to the period end, no sales with costs, high indirect expenses, best and worst company, stock not included.
+- Statement split into "Trading account" (sales to gross profit) and "Profit & Loss account" (gross to net), with a % of sales column with bars; heads with no ledger in any period are hidden.
+- New charts: "Sales to net profit" waterfall, and "Where each ৳100 of sales goes".
+- Companies view: ranking cards (net profit, sales, margin, change; sort by net, sales or margin; tap a card to open its statement) above the side-by-side table, with profit and loss cells tinted.
+- Month view: separate sales and net profit charts, plus Average column and best / weakest month.
+- Print A4 now prints a proper sheet with the logo, KPI row, statement and company list; new Share button (image). Excel unchanged.
+- The page moved from `app.js` to the new file `src/pl.js`. No database change.
+
 ## v6.238
 
 **Parties page: Tally ledger balances by company**
