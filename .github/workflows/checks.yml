@@ -105,3 +105,5 @@ jobs:
         run: node tests/ui/pulsoicon-test.js
       - name: Engineering Command Center access & governance test (demo mode)
         run: node tests/ui/command-center-test.js
+      - name: Offline queue multi-tab Web Locks (synthetic Chromium fixture)
+        run: node tests/ui/outbox-lock-test.js

@@ -772,7 +772,7 @@ function deadModal() {
         const it = Outbox.currentDead(snapshot[+b.dataset.c]);
         if (it) copyText(JSON.stringify(it, null, 2), bi("কপি হয়েছে", "Copied"));
       });
-      $$("[data-d]", root).forEach(b => b.onclick = () => {
+      $$("[data-d]", root).forEach(b => b.onclick = async () => {
         if (!ask(bi("এই এন্ট্রি চিরতরে বাদ যাবে। নিশ্চিত?", "This entry will be permanently discarded. Sure?"))) return;
         try { await Outbox.discard(snapshot[+b.dataset.d]); open(); }
         catch (e) { toast(e.message || String(e), "err"); }
@@ -1294,6 +1294,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.234", d: "2026-12-06", items: [
+    ["নতুন অ্যানিমেটেড আইকন, অ্যাক্সেসিবিলিটি, রিডিউস মোশন এবং Admin Engineering Command Center।", "Animated icons, accessibility improvements, reduced motion and the Admin Engineering Command Center."],
+    ["অফলাইন এন্ট্রিতে মালিকানা যাচাই ও একাধিক ট্যাবের নিরাপদ সিঙ্ক; স্টোরেজ ব্যর্থ হলে এন্ট্রি সেভ হয়েছে বলা হবে না।", "Offline queue ownership and multi-tab sync guards; a failed storage write is no longer reported as saved."],
+    ["Tally posting ও নিরাপত্তা উন্নয়ন; নতুন database migration ও Bridge acceptance পৃথকভাবে যাচাই করতে হবে।", "Tally posting and security improvements; database migrations and Bridge acceptance require separate verification."]
+  ] },
   { v: "6.233", d: "2026-12-03", items: [
     ["More → ক্যাশ লেজার → 'ইন্টার-কোম্পানি ম্যাপ': Nabiad-Cash & Bank-এর সব ইন্টার-কোম্পানি লেজার এক তালিকায়: কোন unit-এর কোন লেজারের সাথে ম্যাপ, কে কখন করেছে, কতগুলো বাকি। Admin এখান থেকেই ম্যাপ করতে, বদলাতে বা মুছতে পারে; ম্যাপ প্রতি মাসে করতে হয় না।", "More → Cash Ledger → Inter-company map: every Nabiad-Cash & Bank inter-company ledger in one list: which unit ledger it maps to, who mapped it and when, how many are left. The Admin maps, changes or removes a map here; a map is not monthly."],
     ["Tally Reconcile → Bank Closing: নিচের তালিকার নাম এখন 'সব অমিল (৳১,০০০-এর কমসহ)', আর পাশে ৳১,০০০-এর বেশি অমিলের সংখ্যা, যাতে উপরের 'অমিল দিন'-এর সাথে মেলে।", "Tally Reconcile → Bank Closing: the list below is now called 'All differences (within ৳1,000 included)' with the count over ৳1,000 beside it, so it agrees with the 'Different days' tile."]
