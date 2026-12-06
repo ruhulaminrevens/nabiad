@@ -124,13 +124,13 @@ def find_hand_entries(journal: CollectionJournal, tally_url: str, claimed: set[s
     if journal.company_name != CASHBANK_COMPANY or CASHBANK_COMPANY in USE_SELECTED_COMPANY:
         raise ValueError("Hand entry lookup requires the explicit Cash & Bank company")
     day = journal.voucher_date.strftime("%d-%b-%Y")
+    from collection_journal import _daybook_error
+
     root = parse_root(tally_post(tally_url, request_xml(
         "Day Book", CASHBANK_COMPANY, {"SVCURRENTDATE": day, "SVFROMDATE": day, "SVTODATE": day})))
-    if root.tag != "ENVELOPE" or any(
-        local(node.tag) == "LINEERROR" or (local(node.tag) == "STATUS" and (node.text or "").strip() == "0")
-        for node in root.iter()
-    ):
-        raise RuntimeError("Tally did not return a usable Cash & Bank Day Book")
+    err = _daybook_error(root)
+    if err is not None:
+        raise RuntimeError(f"Tally did not return a usable Cash & Bank Day Book ({err})")
     exact, other = [], []
     for voucher in root.iter():
         if local(voucher.tag) != "VOUCHER":
