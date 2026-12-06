@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.236
+
+**App version in the sidebar**
+
+- The running app version shows under the user's name at the bottom of the sidebar (hidden when the sidebar is collapsed); it links to Settings.
+- Migration manifest: 46 (security hardening v1) and 47 (Tally posting reliability v1) recorded as applied; the owner ran both in the SQL Editor on 2026-12-06.
+
 ## v6.235
 
 **Safer offline entries, stricter browser security and database hardening** (part 2 of splitting PR #235)
