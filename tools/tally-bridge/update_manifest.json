@@ -1,14 +1,14 @@
 {
  "files": {
-  "bridge.py": "612c2234ce55254f96ef324780df91da3adf8c8571a4dd527e0dde65c3176462",
-  "cashbank_journal.py": "2bbdbcff9402217447aa6556a2a8abc51b3e7e0fecfbca23b494de2ad0e07377",
-  "collection_journal.py": "420406b51112e6b74ab335ec8391e4dd8ffb5efccd5fb3a7edec6f7f29325c6f",
-  "nabiad_bridge_app.pyw": "cd33882fcd2c40a1f7146576e04381b67710c2807ef695990c909dc9ead964f0",
-  "nightly_sync.py": "afa87ff447b2a422ea75312e6a4d64ad7ae1929cbed445d5c23ceed7b46db54d",
+  "bridge.py": "ff74f12823b9dcd8648d969e5de8d9968d8ddb3d0f63757dc97d25479964165a",
+  "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
+  "collection_journal.py": "c1424f8dcc3ecd2bb226850ee269a1f4428194727639042c8b950cfea7b9c1b5",
+  "nabiad_bridge_app.pyw": "f5404a9a68b25cdcfec7c520294b1d5eef5886005cb04ad68f2f00a1d9a5ff34",
+  "nightly_sync.py": "e807e63ab2031137e1dc9c7894afef914102e2c0a44a35e5ef207d68398f1a17",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
-  "updater.py": "4cf69984c3084f377c854a9fb45837d29bb600f1ebc7d85dec1920b8f1e21eb6"
+  "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
  "notes_bn": "এখন থেকে সব company-র মাস শেষের closing stock পড়া হবে, তাই Profit & Loss page-এ সবার stock-সহ লাভ দেখাবে (এক company-র test-এ Tally-র closing stock হুবহু মিলেছে)। দরকার হলে config-এ \"stock_snapshot\" দিয়ে কোনো company বন্ধ রাখা যায়। নতুন Python (PySide6 ছাড়া) পাশাপাশি থাকলেও setup.bat এখন Python 3.12 দিয়ে চালু করে। বাকি সব আগের মতো।",
  "notes_en": "Month-end closing stock is now read for every company, so the Profit & Loss page shows profit after stock for all of them (the one-company test matched Tally's own closing stock exactly). A company can be switched off with \"stock_snapshot\" in the config. setup.bat now prefers Python 3.12 when a newer Python without PySide6 is also installed. Everything else is unchanged.",

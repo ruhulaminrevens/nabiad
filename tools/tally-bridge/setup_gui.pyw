@@ -129,7 +129,8 @@ class App(tk.Tk):
         try:
             if ns.have_secret():
                 import json
-                self.email.set(json.load(open(ns.SECRET, encoding="utf-8")).get("email", ""))
+                with open(ns.SECRET, encoding="utf-8") as f:
+                    self.email.set(json.load(f).get("email", ""))
                 self.login_state.config(text="login saved")
         except Exception:
             pass
@@ -228,7 +229,8 @@ class App(tk.Tk):
         s = ns.query_schedule()
         self.say(s if s else "No schedule installed.")
         if os.path.exists(ns.STATUS):
-            self.say("Last run summary: " + open(ns.STATUS, encoding="utf-8").read().replace("\n", " ")[:600])
+            with open(ns.STATUS, encoding="utf-8") as f:
+                self.say("Last run summary: " + f.read().replace("\n", " ")[:600])
 
     def run_now(self):
         ok, msg = ns.run_schedule_now()
