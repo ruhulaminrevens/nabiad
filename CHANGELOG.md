@@ -3,6 +3,18 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.240
+
+**Tally Dashboard redesigned**
+
+- New status bar under the title on every tab: sync state (all syncing / stale / issue, tap for Sync Health), last successful sync, number of companies, Bridge version, and quick links to Profit & Loss, Ledger balances and Cash Ledger.
+- Section tabs as a segmented bar; the Sync Health tab shows a red / amber badge when a company has a sync issue or is stale.
+- KPI tiles in the lighter style of the P&L page (white tile, coloured icon and accent line, readable text in light and dark mode); calmer filter cards and zebra tables.
+- Overview: the old "Financial reports: not available" card is replaced by links to the reports now built on the Tally mirror (Profit & Loss, Ledger balances, Cash Ledger, Tally reconcile).
+- Companies: data range in one column, cancelled / deleted in one column, a new "Data age" pill (today / days since the latest voucher), and a "Balances" button that opens the company on the Parties ledger view.
+- Reconciliation → Setup & readiness now reflects what the Bridge actually sends (opening balances, full group tree, month-end stock, same-sync ledger refresh) and links to the live reports; still missing: bill-wise allocations, item-wise stock, cheque reference rule, cash flow rules.
+- The pre-2026 fallback summary (used only before `schema_tally_dashboard_v2.sql`) was removed. No database change.
+
 ## v6.239
 
 **Profit & Loss page redesigned**

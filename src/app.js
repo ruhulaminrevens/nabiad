@@ -1320,6 +1320,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.240", d: "2026-12-06", items: [
+    ["Tally ড্যাশবোর্ড নতুন ডিজাইনে: উপরে সিঙ্কের অবস্থা, শেষ সিঙ্ক, Bridge version আর P&L/লেজার ব্যালান্স/ক্যাশ লেজারের লিংক।", "Tally Dashboard redesigned: a status bar with sync state, last sync, Bridge version and links to P&L, Ledger balances and Cash Ledger."],
+    ["সিঙ্কে সমস্যা হলে Sync Health ট্যাবে লাল ব্যাজ; হালকা নতুন KPI টাইল।", "A red badge on the Sync Health tab when a sync has a problem; lighter new KPI tiles."],
+    ["কোম্পানি তালিকায় ডেটা কত পুরোনো আর এক চাপে লেজার ব্যালান্স; প্রস্তুতি তালিকা এখন আসল অবস্থা দেখায়।", "Companies show how old the data is and open ledger balances in one tap; the readiness list now shows the real state."]
+  ] },
   { v: "6.239", d: "2026-12-06", items: [
     ["লাভ-ক্ষতি পেজ নতুন ডিজাইনে: দ্রুত সময় বাছাই, ছয়টি KPI টাইলে আগের সময়ের সাথে পরিবর্তন আর মাসের ট্রেন্ড।", "Profit & Loss redesigned: quick periods, six KPI tiles with the change against the comparison period and a month trend."],
     ["স্মার্ট নোট: নিট লাভ কেন বাড়ল/কমল, Tally data কতদূর এসেছে, সেরা ও দুর্বল কোম্পানি।", "Smart notes: why net profit moved, how far Tally data has synced, best and weakest company."],

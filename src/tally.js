@@ -26,23 +26,6 @@ function tdDemo() {
 }
 const dmyIso = ms => new Date(ms).toISOString().slice(0, 10);
 
-function tdStatus(c) {
-  if (c.last_run_ok === false) return ["rd", bi("ব্যর্থ", "Failed")];
-  if (!c.last_ok_at) return ["am", bi("কোনো সিঙ্ক নেই", "No sync yet")];
-  if ((Date.now() - new Date(c.last_ok_at)) / 36e5 > TD_STALE_HOURS) return ["am", bi("পুরোনো", "Stale")];
-  return ["gr", bi("ঠিক আছে", "OK")];
-}
-
-async function tdLoad() {
-  if (DEMO) return { data: tdDemo(), demo: true };
-  const { data, error } = await sb.rpc("tally_dashboard_summary");
-  if (error) {
-    const missing = error.code === "PGRST202" || /could not find the function|does not exist/i.test(error.message || "");
-    return { error, missing };
-  }
-  return { data };
-}
-
 /* v6.180: visual polish only. Adds KPI icons + count-up, and data-labels so wide tables can stack as cards on phones. Never touches data or handlers. */
 const TD_KI = ["chart", "ledger", "clock", "shield", "coins", "pulse", "pie", "trend"];
 function tdFx(root) {
@@ -74,7 +57,7 @@ async function vTallyDash(v) {
   if (pend) Object.assign(TD, pend.patch || {});
   let tab = keys.includes(pend?.tab) ? pend.tab : keys.includes(fromHash) ? fromHash : keys.includes(saved.tab) ? saved.tab : "overview", cleanup = null, reload = () => {}, epoch = 0;
   v.innerHTML = head(bi("ট্যালি ড্যাশবোর্ড", "Tally Dashboard"), `<button class="btn" type="button" id="td-dense" aria-pressed="${!!tdPrefs.dense}" title="${bi("ঘন / আরামদায়ক সারি", "Compact / comfortable rows")}">${ico("list")} ${bi("ঘনত্ব", "Density")}</button><button class="btn" type="button" id="td-refresh">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`) +
-    `<div class="td-navw"><div class="tabs ntabs as-tabs td-nav" role="tablist" aria-label="${bi("ট্যালি ড্যাশবোর্ডের বিভাগ", "Tally Dashboard sections")}">${tabs.map(([k, ic, l], i) => `<button type="button" class="chip" role="tab" data-td-tab="${k}" aria-controls="td-out" aria-selected="false" title="Alt+${i + 1}">${ico(ic)} ${l}</button>`).join("")}</div></div><div id="td-out" class="${tdPrefs.dense ? "td-dense" : ""}" aria-live="polite"></div>`;
+    `<div class="td-hero" id="td-hero" aria-live="polite"><span class="td-hs"><i></i><b>${bi("অবস্থা দেখা হচ্ছে…", "Checking status…")}</b></span></div><div class="td-navw"><div class="tabs ntabs as-tabs td-nav" role="tablist" aria-label="${bi("ট্যালি ড্যাশবোর্ডের বিভাগ", "Tally Dashboard sections")}">${tabs.map(([k, ic, l], i) => `<button type="button" class="chip" role="tab" data-td-tab="${k}" aria-controls="td-out" aria-selected="false" title="Alt+${i + 1}">${ico(ic)} <span>${l}</span><em class="td-nb" data-nb="${k}" hidden></em></button>`).join("")}</div></div><div id="td-out" class="${tdPrefs.dense ? "td-dense" : ""}" aria-live="polite"></div>`;
   const out = $("#td-out", v), btns = $$("[data-td-tab]", v);
   v.classList.add("td-root"); const stopFx = tdFx(out);
   const remember = () => tdSS.set({ tab, rt: TD.rt, f: { company: TD.company, vtype: TD.vtype, from: TD.from, to: TD.to } });
@@ -96,8 +79,26 @@ async function vTallyDash(v) {
   };
   document.addEventListener("keydown", onKey);
   TD.go = (k, patch) => { Object.assign(TD, patch || {}); open(k); window.scrollTo(0, 0); };
+  tdHero(v);
   await open(tab);
   return () => { epoch++; cleanup?.(); stopFx(); v.classList.remove("td-root"); TD.go = null; tdAbortAll(); document.removeEventListener("keydown", onKey); remember(); };
+}
+/* v6.240: status bar on every tab (sync state, last sync, Bridge, report links) */
+async function tdHero(v) {
+  const el = $("#td-hero", v); if (!el) return;
+  let h, rl; try { [h, rl] = DEMO ? [{ data: tdDemoHealth() }, { data: { rows: tdDemo().recent_runs.slice(0, 1) } }] : await Promise.all([tdRpc("tally_sync_health", { p_days: 7 }), tdRpc("tally_sync_runs_list", { p_limit: 1 })]); } catch (e) { h = { error: e }; }
+  if (!el.isConnected) return;
+  if (h.error || !h.data) { el.innerHTML = `<span class="td-hs am"><i></i><b>${bi("সিঙ্কের অবস্থা আনা যায়নি", "Could not load the sync state")}</b></span>`; return; }
+  const cos = h.data.companies || [], open = +h.data.open_issues || 0, stale = cos.filter(c => !c.open_issue && c.last_ok_at && (Date.now() - new Date(c.last_ok_at)) / 36e5 > TD_STALE_HOURS).length, lastOk = cos.map(c => c.last_ok_at).filter(Boolean).sort().pop(), bv = (rl?.data?.rows || [])[0]?.bridge_version;
+  const [k, t] = open ? ["rd", bi(`${open}টি কোম্পানির সিঙ্কে সমস্যা`, `Sync issue in ${open} ${open > 1 ? "companies" : "company"}`)] : stale ? ["am", bi(`${stale}টি কোম্পানি পুরোনো`, `${stale} ${stale > 1 ? "companies" : "company"} stale`)] : cos.length ? ["gr", bi("সব কোম্পানির সিঙ্ক ঠিক আছে", "All companies syncing")] : ["am", bi("এখনো কোনো সিঙ্ক নেই", "No sync yet")];
+  const nb = $('[data-nb="sync"]', v); if (nb && (open || stale)) { nb.hidden = false; nb.textContent = open || stale; nb.className = "td-nb " + (open ? "rd" : "am"); }
+  const ln = (href, ic, l) => `<a class="td-hl" href="${href}">${ico(ic)} ${l}</a>`;
+  el.innerHTML = `<button type="button" class="td-hs ${k}" data-hgo="sync"><i></i><b>${t}</b></button>
+    <span class="td-hm">${ico("refresh")} ${bi("শেষ সফল সিঙ্ক", "Last successful sync")} <b>${lastOk ? esc(relTime(lastOk)) : "—"}</b></span>
+    <span class="td-hm">${ico("grid")} <b>${cos.length}</b> ${bi("কোম্পানি", "companies")}</span>
+    ${bv ? `<span class="td-hm">${ico("link")} Bridge <b>${esc(bv)}</b></span>` : ""}
+    <span class="td-hlinks">${ln("#/pl", "trend", bi("লাভ-ক্ষতি", "Profit & Loss"))}${ln("#/dparty", "users", bi("লেজার ব্যালান্স", "Ledger balances"))}${ln("#/register", "ledger", bi("ক্যাশ লেজার", "Cash Ledger"))}</span>`;
+  $("[data-hgo]", el).onclick = () => TD.go && TD.go("sync");
 }
 /* open a Tally tab from anywhere (command palette, other pages) */
 function tdOpenAt(tab, patch) { if (TD.go && CUR === "tallydash") return TD.go(tab, patch); TD.pending = { tab, patch }; location.hash = "#/tallydash"; }
@@ -123,40 +124,6 @@ function tdError(r) {
   const denied = r.error?.code === "42501" || /admin only/i.test(r.error?.message || "");
   return `<div class="alert rd" role="alert"><span>${denied ? bi("এই পাতা শুধু অ্যাডমিনের জন্য।", "This page is for admins only.") : bi("ডেটা আনা যায়নি", "Could not load the data") + ": " + esc(r.error?.message || r.error || "")}</span></div>`;
 }
-
-function tdView(d, demo) {
-  const cos = d.companies || [], runs = d.recent_runs || [];
-  const stale = cos.filter(c => tdStatus(c)[0] === "am"), failed = cos.filter(c => c.last_run_ok === false);
-  const lastOk = cos.map(c => c.last_ok_at).filter(Boolean).sort().pop();
-  const shared = Math.max(0, (d.total_rows || 0) - (d.unique_guids || 0));
-  const kpi = (label, value, sub, cls = "") => `<div class="card as-kpi ${cls}"><span>${label}</span><strong>${esc(value)}</strong>${sub ? `<small class="mut">${sub}</small>` : ""}</div>`;
-  const alerts = [
-    demo ? `<div class="alert am"><span>⚠ <b>${bi("DEMO মোড", "DEMO mode")}</b> — ${bi("কাল্পনিক ডেটা দেখানো হচ্ছে।", "fictional data is shown.")}</span></div>` : "",
-    failed.length ? `<div class="alert rd" role="alert"><span>✕ <b>${bi("সর্বশেষ সিঙ্ক ব্যর্থ", "Last sync failed")}</b>: ${failed.map(c => esc(c.company)).join(", ")}</span></div>` : "",
-    stale.length ? `<div class="alert am"><span>⚠ <b>${bi(`${TD_STALE_HOURS} ঘণ্টার বেশি সিঙ্ক হয়নি`, `Not synced for over ${TD_STALE_HOURS} hours`)}</b>: ${stale.map(c => esc(c.company)).join(", ")}. ${bi("অফিস PC চালু/sleep আছে কিনা এবং Tally খোলা ও কোম্পানি load করা আছে কিনা দেখুন।", "Check the office PC is on or asleep and Tally is open with the companies loaded.")}</span></div>` : "",
-    !failed.length && !stale.length && cos.length ? `<div class="alert gr"><span>✔ ${bi("সব কোম্পানির সিঙ্ক ঠিক আছে।", "All companies are syncing normally.")}</span></div>` : "",
-    !cos.length ? `<div class="alert am"><span>${bi("এখনো কোনো ডেটা সিঙ্ক হয়নি।", "No data has been synced yet.")}</span></div>` : ""
-  ].filter(Boolean).map(a => `<div style="margin-bottom:10px">${a}</div>`).join("");
-  const rows = cos.map(c => { const [k, lab] = tdStatus(c);
-    return `<tr><td><b>${esc(c.company)}</b></td><td class="r num">${money0(c.vouchers)}</td><td class="r num">${money0(c.ledgers)}</td><td class="r num">${money0(c.cancelled)}</td><td class="r num">${money0(c.deleted)}</td>
-      <td class="sm">${c.first_date ? dmy(c.first_date) + " → " + dmy(c.last_date) : "—"}</td><td class="sm">${tdTime(c.last_ok_at)}</td><td><span class="st ${k}">${lab}</span>${c.last_error ? `<div class="mut xs td-err">${esc(c.last_error)}</div>` : ""}</td></tr>`; }).join("");
-  const runRows = runs.map(x => `<tr><td class="sm">${tdTime(x.started_at)}</td><td>${esc(x.company)}</td><td class="sm">${x.from_date ? dmy(x.from_date) + " → " + dmy(x.to_date) : "—"}</td><td class="r num">${x.vouchers == null ? "—" : money0(x.vouchers)}</td>
-      <td><span class="st ${x.ok ? "gr" : x.ok === false ? "rd" : "am"}">${x.ok ? "OK" : x.ok === false ? bi("ব্যর্থ", "Failed") : "—"}</span></td><td class="mut xs td-err">${esc(x.error || "")}</td></tr>`).join("");
-  return `${alerts}
-    <div class="as-metrics">
-      ${kpi(bi("কোম্পানি", "Companies"), cos.length, bi("Tally থেকে কপি করা", "mirrored from Tally"))}
-      ${kpi(bi("ভাউচার (সারি)", "Vouchers (rows)"), money0(d.total_rows), bi(`ইউনিক ${money0(d.unique_guids)} · কোম্পানির মধ্যে একই ${money0(shared)}`, `${money0(d.unique_guids)} unique · ${money0(shared)} shared between companies`))}
-      ${kpi(bi("শেষ সফল সিঙ্ক", "Last successful sync"), lastOk ? relTime(lastOk) : "—", lastOk ? tdTime(lastOk) + " · " + bi("ঢাকা", "Dhaka") : "")}
-      ${kpi(bi("ব্যর্থ run (৭ দিন)", "Failed runs (7 days)"), money0(d.failed_7d || 0), bi("ব্যর্থ হলে উপরে দেখানো হয়", "shown above when a company fails"))}
-    </div>
-    <div class="card"><h3 style="margin:0 0 8px">${bi("কোম্পানি অনুযায়ী অবস্থা", "Status by company")}</h3>
-      <div class="tw"><table class="td-t"><thead><tr><th>${bi("কোম্পানি", "Company")}</th><th class="r">${bi("ভাউচার", "Vouchers")}</th><th class="r">${bi("লেজার", "Ledgers")}</th><th class="r">${bi("বাতিল", "Cancelled")}</th><th class="r">${bi("মুছে ফেলা", "Deleted")}</th><th>${bi("ডেটার সময়সীমা", "Data range")}</th><th>${bi("শেষ সফল সিঙ্ক", "Last successful sync")}</th><th>${bi("অবস্থা", "Status")}</th></tr></thead><tbody>${rows || `<tr><td colspan="8" class="mut">—</td></tr>`}</tbody></table></div>
-      <p class="mut sm" style="margin:10px 0 0">${bi("ChawkBazar-2026 ও Cash & Bank-এর ২০২৬ সালের কিছু ভাউচার দুই কোম্পানিতেই আছে (কোম্পানি ভাগ হওয়ার কারণে); তাই সারি যোগ করলে ডবল গোনা হবে — মোটের জন্য ‘ইউনিক’ সংখ্যা দেখুন।", "Some 2026 vouchers exist in both ChawkBazar-2026 and Cash & Bank (the company was split), so adding rows across companies double counts. Use the ‘unique’ figure for totals.")}</p></div>
-    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">${bi("সাম্প্রতিক সিঙ্ক (শেষ ৪০টি)", "Recent sync runs (last 40)")}</h3>
-      <div class="tw"><table class="td-t"><thead><tr><th>${bi("শুরু (ঢাকা)", "Started (Dhaka)")}</th><th>${bi("কোম্পানি", "Company")}</th><th>${bi("সময়কাল", "Period")}</th><th class="r">${bi("ভাউচার", "Vouchers")}</th><th>${bi("ফল", "Result")}</th><th>${bi("ত্রুটি", "Error")}</th></tr></thead><tbody>${runRows || `<tr><td colspan="6" class="mut">—</td></tr>`}</tbody></table></div></div>
-    <p class="mut xs" style="margin-top:10px">${bi("শুধু অ্যাডমিন দেখতে পারেন। এই ডেটা TallyPrime থেকে শুধু-পড়া কপি; এখান থেকে Tally বা ডেটা বদলানো যায় না।", "Visible to admins only. This is a read-only copy of TallyPrime; nothing here changes Tally or the data.")}</p>`;
-}
-
 
 /* ======================= Voucher Explorer ======================= */
 const TD_PAGE = 50, TD_EXPORT_MAX = 5000;
@@ -325,7 +292,7 @@ async function tdVouchers(out) {
 
 
 /* ======================= Ledger Explorer ======================= */
-/* The mirror has no opening balances: every figure is movement inside the chosen period (debit, credit, net), never a closing balance. */
+/* Ledger Explorer: movement inside the period only; opening/closing balances are on the Parties page. */
 const TD_STMT_MAX = 3000;
 const tdNet = (dr, cr) => { const n = (Number(dr) || 0) - (Number(cr) || 0); return (n < 0 ? "−" : "") + money0(Math.abs(n)) + (n === 0 ? "" : n > 0 ? " Dr" : " Cr"); };
 function tdDemoLedgerAgg(f) {
@@ -493,7 +460,7 @@ async function tdOverview(out) {
     let o, h;
     try { [o, h] = DEMO ? [{ data: tdDemoOverview(TD) }, { data: tdDemoHealth() }] : await Promise.all([tdRpc("tally_overview", args), tdRpc("tally_sync_health", { p_days: 7 })]); } catch (e) { o = { error: e }; }
     if (gone || my !== epoch || !body.isConnected) return;
-    if (o.missing) { const r = await tdLoad().catch(e => ({ error: e })); if (gone || my !== epoch) return; body.innerHTML = `<div class="alert am" style="margin:12px 0"><span>⚠ <b>${bi("নতুন Overview ফাংশন বসানো হয়নি", "The new Overview function is not installed yet")}</b> — <code>schema_tally_dashboard_v2.sql</code>. ${bi("আগের সারসংক্ষেপ দেখানো হচ্ছে।", "Showing the previous summary.")}</span></div>` + (r.error ? tdError(r) : tdView(r.data, r.demo)); return; }
+    if (o.missing) { body.innerHTML = `<div class="alert am" style="margin:12px 0"><span>⚠ <b>${bi("Overview ফাংশন বসানো হয়নি", "The Overview function is not installed")}</b> — <code>schema_tally_dashboard_v2.sql</code></span></div>`; return; }
     if (o.error) { body.innerHTML = tdError(o); return; }
     body.innerHTML = tdOverviewView(o.data, h?.data);
     if (o.data && !o.data.collisions) tdRpc("tally_recon_shared", { p_limit: 1, p_offset: 0, p_only_differing: false }).then(r => { const el = !gone && my === epoch && $("#to-col", body); if (el && r.data) el.innerHTML = `<b>${money0(r.data.total)}</b> ${bi("GUID একাধিক কোম্পানিতে আছে; এর মধ্যে বিষয়বস্তু হুবহু এক", "GUIDs appear in more than one company; of these the content is identical for")} <b>${money0(r.data.identical)}</b>.`; else if (el) el.textContent = "—"; });
@@ -542,7 +509,8 @@ function tdOverviewView(d, h) {
       <p class="sm" id="to-bal" style="margin:0 0 8px"><span class="mut">${bi("ডেবিট = ক্রেডিট যাচাই আনা হচ্ছে…", "Loading the debit = credit check…")}</span></p>
       <div class="td-vb" style="justify-content:flex-start"><button type="button" class="btn sm" data-go="recon" data-rt="shared">${bi("Shared GUIDs", "Shared GUIDs")}</button><button type="button" class="btn sm" data-go="recon" data-rt="balance">${bi("ডেবিট = ক্রেডিট", "Debit = credit")}</button></div></div>
     <div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">${bi("কোম্পানি ভিত্তিক সারসংক্ষেপ", "Company overview")}</h3><div class="tw td-scroll"><table class="td-t"><thead><tr><th>${bi("কোম্পানি", "Company")}</th><th class="r">${bi("ফিল্টারে", "In filter")}</th><th class="r">${bi("মোট", "All time")}</th><th class="r">${bi("লেজার", "Ledgers")}</th><th class="r">${bi("বাতিল", "Cancelled")}</th><th>${bi("ডেটার সীমা", "Data range")}</th><th></th></tr></thead><tbody>${compRows || `<tr><td colspan="7" class="mut">—</td></tr>`}</tbody></table></div></div>
-    <div class="card" style="margin-top:12px"><div class="td-vh"><h3 style="margin:0">${bi("আর্থিক রিপোর্ট", "Financial reports")}</h3><button type="button" class="btn sm" data-go="recon" data-rt="pending">${bi("প্রস্তুতি দেখুন", "See readiness")}</button></div><p class="mut sm" style="margin:0">${bi("Trial Balance, P&L, Balance Sheet, Receivable/Payable ageing", "Trial Balance, P&L, Balance Sheet, Receivable/Payable ageing")}: ${tdNA()} — ${bi("opening balance, লেজার গ্রুপ ও bill-wise তথ্য Tally থেকে আসে না। শূন্য বা আন্দাজ দেখানো হয় না।", "opening balances, ledger groups and bill-wise data are not mirrored from Tally. No zero or estimate is shown.")}</p></div>
+    <div class="card" style="margin-top:12px"><div class="td-vh"><h3 style="margin:0">${bi("Tally থেকে তৈরি রিপোর্ট", "Reports built on the Tally mirror")}</h3><button type="button" class="btn sm" data-go="recon" data-rt="pending">${bi("প্রস্তুতি দেখুন", "See readiness")}</button></div>
+      <div class="td-rl">${[["#/pl", "trend", bi("লাভ-ক্ষতি", "Profit & Loss"), bi("যেকোনো মাস, তুলনা, কোম্পানি পাশাপাশি", "Any months, comparison, companies side by side")], ["#/dparty", "users", bi("লেজার ব্যালান্স", "Ledger balances"), bi("কোম্পানির সব লেজার: opening, ডেবিট, ক্রেডিট, closing", "Every ledger of a company: opening, debit, credit, closing")], ["#/register", "ledger", bi("ক্যাশ লেজার", "Cash Ledger"), bi("দিনভিত্তিক app বনাম Tally ক্যাশ", "Day-by-day app vs Tally cash")], ["#/recon", "check", bi("Tally মিলানো", "Tally reconcile"), bi("Bank Closing ও Cash Book বনাম Tally", "Bank Closing and Cash Book vs Tally")]].map(([h, ic, t, d]) => `<a class="td-rc" href="${h}"><span>${ico(ic)}</span><b>${t}</b><small>${d}</small></a>`).join("")}</div></div>
     <p class="mut xs" style="margin-top:10px">${d.from_snapshot ? bi("সারাংশ তৈরি (প্রতি ১০ মিনিটে)", "Summary computed (every 10 min)") : bi("সর্বশেষ হালনাগাদ", "Last refreshed")}: ${tdTime(d.generated_at)} · ${bi("শুধু অ্যাডমিন; Tally-তে কিছু লেখা হয় না।", "Admins only; nothing is written to Tally.")}</p>`;
 }
 
@@ -555,17 +523,20 @@ async function tdCompanies(out) {
   if (o.error) { out.innerHTML = tdError({ error: o.error, missing: o.missing, explorer: true }); return { cleanup: () => { gone = true; } }; }
   const hm = Object.fromEntries((h?.data?.companies || []).map(c => [c.company, c]));
   rows = (o.data.by_company || []).map(c => ({ ...c, ...(hm[c.company] ? { sync: hm[c.company] } : {}) }));
-  const cols = [["company", bi("কোম্পানি", "Company")], ["life_rows", bi("ভাউচার", "Vouchers")], ["ledgers", bi("লেজার", "Ledgers")], ["cancelled", bi("বাতিল", "Cancelled")], ["deleted", bi("মুছে ফেলা", "Deleted")], ["first_date", bi("শুরু", "From")], ["last_date", bi("শেষ ভাউচার", "Latest voucher")], ["last_ok", bi("শেষ সফল সিঙ্ক", "Last successful sync")], ["status", bi("অবস্থা", "Status")]];
-  const val = (c, k) => k === "last_ok" ? c.sync?.last_ok_at || "" : k === "status" ? (c.sync?.open_issue ? 0 : c.sync?.recovered ? 1 : 2) : c[k];
+  const cols = [["company", bi("কোম্পানি", "Company")], ["life_rows", bi("ভাউচার", "Vouchers")], ["ledgers", bi("লেজার", "Ledgers")], ["cancelled", bi("বাতিল / মুছে", "Cancelled / deleted")], ["last_date", bi("ডেটার সীমা", "Data range")], ["age", bi("ডেটা কত পুরোনো", "Data age")], ["last_ok", bi("শেষ সফল সিঙ্ক", "Last successful sync")], ["status", bi("অবস্থা", "Status")]];
+  const ageD = c => c.last_date ? Math.max(0, Math.round((new Date(tdDhaka()) - new Date(c.last_date)) / 864e5)) : null;
+  const ageP = c => { const d = ageD(c); return d == null ? "—" : `<span class="td-age ${d <= 2 ? "gr" : d <= 7 ? "am" : "rd"}">${d === 0 ? bi("আজ", "today") : bi(`${d} দিন`, `${d} d`)}</span>`; };
+  const val = (c, k) => k === "age" ? ageD(c) ?? 1e9 : k === "last_ok" ? c.sync?.last_ok_at || "" : k === "status" ? (c.sync?.open_issue ? 0 : c.sync?.recovered ? 1 : 2) : c[k];
   function paint() {
     const list = rows.filter(c => !q || c.company.toLowerCase().includes(q)).sort((a, b) => { const x = val(a, sort.k), y = val(b, sort.k); return (x > y ? 1 : x < y ? -1 : 0) * sort.d; });
     out.querySelector("tbody").innerHTML = list.map(c => { const [k, l] = c.sync ? tdSyncStatus(c.sync) : ["am", "—"];
-      return `<tr><td><b>${esc(c.company)}</b></td><td class="r num">${money0(c.life_rows)}</td><td class="r num">${money0(c.ledgers)}</td><td class="r num">${money0(c.cancelled)}</td><td class="r num">${money0(c.deleted)}</td><td class="sm">${c.first_date ? dmy(c.first_date) : "—"}</td><td class="sm">${c.last_date ? dmy(c.last_date) : "—"}</td><td class="sm">${tdTime(c.sync?.last_ok_at)}</td><td><span class="st ${k}">${l}</span></td><td>${tdDrill("vouchers", c.company)} ${tdDrill("ledgers", c.company)}</td></tr>`; }).join("") || `<tr><td colspan="10" class="mut">${bi("কোনো কোম্পানি মেলেনি", "No company matches")}</td></tr>`;
+      return `<tr><td><b>${esc(c.company)}</b></td><td class="r num">${money0(c.life_rows)}</td><td class="r num">${money0(c.ledgers)}</td><td class="r num">${money0(c.cancelled)} / ${money0(c.deleted)}</td><td class="sm">${c.first_date ? `<span class="td-nw">${dmy(c.first_date)} →</span> <span class="td-nw">${dmy(c.last_date)}</span>` : "—"}</td><td>${ageP(c)}</td><td class="sm">${tdTime(c.sync?.last_ok_at)}</td><td><span class="st ${k}">${l}</span></td><td><div class="td-ab">${tdDrill("vouchers", c.company)}${tdDrill("ledgers", c.company)}<button type="button" class="btn sm" data-ptco="${esc(c.company)}">${bi("ব্যালান্স", "Balances")}</button></div></td></tr>`; }).join("") || `<tr><td colspan="9" class="mut">${bi("কোনো কোম্পানি মেলেনি", "No company matches")}</td></tr>`;
     tdWireDrill(out);
+    out.querySelectorAll("[data-ptco]").forEach(b => b.onclick = () => { try { ptSave({ mode: "tally", company: b.dataset.ptco }); } catch { } location.hash = "#/dparty"; });
     out.querySelectorAll("th[data-k]").forEach(t => t.setAttribute("aria-sort", t.dataset.k === sort.k ? (sort.d > 0 ? "ascending" : "descending") : "none"));
   }
   out.innerHTML = `<div class="card"><div class="td-vh"><div><label class="f" for="tc-q">${bi("কোম্পানি খুঁজুন", "Search company")}</label><input class="in" id="tc-q" type="search" autocomplete="off" maxlength="60"></div></div>
-    <div class="tw td-scroll"><table class="td-t"><thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" class="${["life_rows", "ledgers", "cancelled", "deleted"].includes(k) ? "r" : ""}"><button type="button" class="td-sort" data-sk="${k}">${l}</button></th>`).join("")}<th></th></tr></thead><tbody></tbody></table></div>
+    <div class="tw td-scroll"><table class="td-t td-cot"><thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" class="${["life_rows", "ledgers", "cancelled"].includes(k) ? "r" : ""}"><button type="button" class="td-sort" data-sk="${k}">${l}</button></th>`).join("")}<th></th></tr></thead><tbody></tbody></table></div>
     <p class="mut xs" style="margin:10px 0 0">${bi("কোম্পানির নাম হুবহু Tally-র মতো; একই নামের লেজার বা একই নম্বরের ভাউচার আলাদা কোম্পানিতে আলাদা ধরা হয়।", "Company names are exactly as in Tally; same-name ledgers and repeated voucher numbers in different companies stay separate.")}</p></div>`;
   $("#tc-q", out).oninput = e => { q = e.target.value.trim().toLowerCase(); paint(); };
   out.querySelectorAll("[data-sk]").forEach(b => b.onclick = () => { sort = { k: b.dataset.sk, d: sort.k === b.dataset.sk ? -sort.d : (["company"].includes(b.dataset.sk) ? 1 : -1) }; paint(); });
@@ -748,25 +719,26 @@ const tdReconPanes = {
   },
   async pending() {
     const S_ = { ok: ["gr", bi("চালু", "Available")], part: ["am", bi("আংশিক", "Partial")], no: ["", bi("প্রস্তুত নয়", "Not ready")] };
-    const have = [bi("ভাউচার (সব ধরন, ২০২৩ থেকে)", "Vouchers (all types, since 2023)"), bi("প্রতি ভাউচারের লেজার লাইন — ডেবিট = ক্রেডিট যাচাই করা", "Ledger lines per voucher — debit = credit verified"), bi("লেজারের নাম ও তাৎক্ষণিক মূল গ্রুপ", "Ledger names and immediate parent group"), bi("বাতিল/মুছে ফেলা চিহ্ন, বৈদেশিক মুদ্রার টাকা অংশ (Bridge 1.2.2)", "Cancelled/deleted flags, foreign-currency BDT amounts (Bridge 1.2.2)")];
-    const need = { ob: bi("Opening balance", "Opening balances"), grp: bi("সম্পূর্ণ গ্রুপ-কাঠামো (Primary পর্যন্ত)", "Full group hierarchy (up to Primary)"), bill: bi("Bill-wise বরাদ্দ", "Bill-wise allocations"), stock: bi("Stock মূল্যায়ন", "Stock valuation"), map: bi("app ↔ Tally লেজার mapping", "App ↔ Tally ledger mapping"), rule: bi("মেলানোর নিয়ম (মালিকের অনুমোদন)", "Match rule (owner approval)"), cls: bi("খরচ/আয় শ্রেণিবিন্যাস", "Expense/income classification") };
+    const have = [bi("ভাউচার (সব ধরন, ২০২৩ থেকে)", "Vouchers (all types, since 2023)"), bi("প্রতি ভাউচারের লেজার লাইন — ডেবিট = ক্রেডিট যাচাই করা", "Ledger lines per voucher — debit = credit verified"), bi("লেজার master: নাম, মূল গ্রুপ ও opening balance (Bridge 1.6)", "Ledger masters: name, parent group and opening balance (Bridge 1.6)"),
+      bi("সম্পূর্ণ গ্রুপ-কাঠামো, Primary পর্যন্ত (Bridge 1.6)", "Full group tree up to Primary (Bridge 1.6)"), bi("মাস-শেষের closing stock মূল্য (Bridge 1.7.4)", "Month-end closing stock value (Bridge 1.7.4)"), bi("নতুন লেজার একই সিঙ্কে master-এ আসে (Bridge 1.7.6)", "A new ledger reaches the masters in the same sync (Bridge 1.7.6)"), bi("বাতিল/মুছে ফেলা চিহ্ন, বৈদেশিক মুদ্রার টাকা অংশ", "Cancelled/deleted flags, foreign-currency BDT amounts")];
+    const need = { bill: bi("Bill-wise বরাদ্দ (বিল ধরে পাওনা/দেনা)", "Bill-wise allocations (bill-by-bill dues)"), item: bi("পণ্যভিত্তিক stock লাইন", "Item-wise stock lines"), rule: bi("চেক রেফারেন্স মেলানোর নিয়ম (মালিকের অনুমোদন)", "Cheque reference match rule (owner approval)"), cls: bi("Cash Flow শ্রেণিবিন্যাস", "Cash flow classification") };
+    const lk = h => ` <a class="td-link" href="${h}">${bi("খুলুন", "Open")} ›</a>`;
     const items = [
-      [bi("Voucher ও Ledger Explorer", "Voucher & Ledger Explorer"), "ok", [], bi("চালু — নির্বাচিত সময়ের লেনদেন (opening ছাড়া)।", "Live — movement within a period (no opening).")],
-      [bi("Tally বনাম Cash Book", "Tally vs Cash Book"), "ok", [], bi("চালু — তারিখ+ধরন+পরিমাণ+লেজার মিলিয়ে।", "Live — matched on date+type+amount+ledger.")],
-      [bi("Sales ও Purchase বিশ্লেষণ", "Sales & Purchase analysis"), "part", ["grp"], bi("Sales/Purchase লেজারের লেনদেন Ledger Explorer-এ আছে; গ্রুপ-ভিত্তিক মোট ও পণ্যভিত্তিক বিশ্লেষণের জন্য গ্রুপ-কাঠামো ও stock লাইন দরকার।", "Sales/Purchase ledger movement is in the Ledger Explorer; group totals and item-wise analysis need the hierarchy and stock lines.")],
-      [bi("খরচ বিশ্লেষণ", "Expense analysis"), "part", ["grp", "cls"], bi("খরচের লেজার আলাদা দেখা যায়; Indirect/Direct Expenses পর্যন্ত গ্রুপ না এলে মোট নির্ভরযোগ্য নয়।", "Expense ledgers are visible one by one; totals are not reliable until groups up to Direct/Indirect Expenses are mirrored.")],
-      [bi("Cash ও Bank অবস্থান", "Cash & Bank position"), "no", ["ob", "map"], bi("ক্লোজিং ব্যালেন্সের জন্য opening ও ব্যাংক হিসাবের mapping দরকার।", "Closing balances need openings and the bank account mapping.")],
-      [bi("Tally বনাম Bank Closing", "Tally vs Bank Closing"), "no", ["ob", "map"], bi("ব্যাংক হিসাব ↔ Tally লেজার mapping দরকার।", "Needs the bank account ↔ Tally ledger mapping.")],
+      [bi("Voucher ও Ledger Explorer", "Voucher & Ledger Explorer"), "ok", [], bi("চালু — নির্বাচিত সময়ের লেনদেন।", "Live — movement within any period.")],
+      [bi("লাভ-ক্ষতি (P&L)", "Profit & Loss"), "ok", [], bi("চালু — group tree ও মাস-শেষের stock দিয়ে, কোম্পানি পাশাপাশি ও তুলনা।", "Live — from the group tree and month-end stock, companies side by side, comparisons.") + lk("#/pl")],
+      [bi("লেজার ব্যালান্স (opening → closing)", "Ledger balances (opening → closing)"), "ok", [], bi("চালু — Parties পেজে কোম্পানির সব লেজার।", "Live — every ledger of a company on the Parties page.") + lk("#/dparty")],
+      [bi("Tally বনাম Cash Book", "Tally vs Cash Book"), "ok", [], bi("চালু — তারিখ+ধরন+পরিমাণ+লেজার মিলিয়ে; দিনভিত্তিক Cash Ledger-এ।", "Live — matched on date+type+amount+ledger; day by day in the Cash Ledger.") + lk("#/register")],
+      [bi("Tally বনাম Bank Closing", "Tally vs Bank Closing"), "ok", [], bi("চালু — ব্যাংক হিসাব ↔ Tally লেজার mapping, ফাঁকা দিনে draft।", "Live — bank account ↔ Tally ledger mapping, drafts for missing days.") + lk("#/recon")],
+      [bi("Sales ও Purchase বিশ্লেষণ", "Sales & Purchase analysis"), "part", ["item"], bi("গ্রুপভিত্তিক মোট P&L-এ চালু; পণ্যভিত্তিক বিশ্লেষণের জন্য stock লাইন দরকার।", "Group totals are live in P&L; item-wise analysis needs stock lines.")],
+      [bi("খরচ বিশ্লেষণ", "Expense analysis"), "ok", [], bi("Direct/Indirect Expenses গ্রুপ ধরে P&L-এ চালু; প্রতিটি লেজার Ledger Explorer-এ।", "Live in P&L by Direct/Indirect Expenses groups; each ledger in the Ledger Explorer.")],
+      [bi("Tally বনাম Collection", "Tally vs Collection"), "part", [], bi("Cash & Bank posting-এর সাথে collection যুক্ত; সব পার্টির নাম-মেলানো এখনো বাকি।", "Collections are linked through Cash & Bank posting; matching every party name is still open.")],
+      ["Trial Balance", "part", [], bi("Opening ও group tree আছে; আলাদা Trial Balance পেজ এখনো নেই।", "Openings and the group tree are in; a separate Trial Balance page is not built yet.")],
+      ["Balance Sheet", "part", [], bi("Opening, group ও stock আছে; পেজ এখনো নেই।", "Openings, groups and stock are in; the page is not built yet.")],
       [bi("Tally বনাম Cheque Register", "Tally vs Cheque Register"), "no", ["rule"], bi("চেকের রেফারেন্স Tally-র কোন ক্ষেত্রে থাকে তা নিশ্চিত নয়।", "Which Tally field carries the cheque reference is not confirmed.")],
-      [bi("Tally বনাম Collection", "Tally vs Collection"), "no", ["map"], bi("পার্টি ↔ Tally লেজার নাম-মেলানো (dist_parties) হয়নি।", "Party ↔ Tally ledger mapping (dist_parties) has not been done.")],
-      [bi("Receivable ও Payable / ageing", "Receivable & Payable / ageing"), "no", ["ob", "bill"], bi("Bill-wise বরাদ্দ ছাড়া ageing হিসাব করা যায় না।", "Ageing cannot be computed without bill-wise allocations.")],
-      ["Trial Balance", "no", ["ob", "grp"], bi("Opening ও গ্রুপ-কাঠামো দরকার।", "Needs openings and the group hierarchy.")],
-      [bi("লাভ-ক্ষতি (P&L)", "Profit & Loss"), "no", ["grp", "stock"], bi("Stock মূল্যায়ন ও গ্রুপ দরকার।", "Needs stock valuation and groups.")],
-      ["Balance Sheet", "no", ["ob", "grp", "stock"], bi("Opening, গ্রুপ ও stock দরকার।", "Needs openings, groups and stock.")],
-      ["Cash Flow", "no", ["ob", "grp", "cls"], bi("Opening ও শ্রেণিবিন্যাস দরকার।", "Needs openings and classification.")],
-      [bi("Management MIS", "Management MIS"), "part", ["grp", "cls"], bi("ভাউচার সংখ্যা, মাসওয়ারি কার্যকলাপ ও লেজার লেনদেন চালু; টাকার MIS-এর জন্য গ্রুপ ও শ্রেণিবিন্যাস দরকার।", "Voucher counts, monthly activity and ledger movement are live; money MIS needs groups and classification.")]];
+      [bi("Receivable ও Payable / ageing", "Receivable & Payable / ageing"), "no", ["bill"], bi("Bill-wise বরাদ্দ ছাড়া ageing হিসাব করা যায় না।", "Ageing cannot be computed without bill-wise allocations.")],
+      ["Cash Flow", "no", ["cls"], bi("শ্রেণিবিন্যাসের নিয়ম দরকার।", "Needs the classification rules.")]];
     const cnt = k => items.filter(i => i[1] === k).length;
-    return `<div class="as-metrics"><div class="card as-kpi gr"><span>${S_.ok[1]}</span><strong>${cnt("ok")}</strong></div><div class="card as-kpi am"><span>${S_.part[1]}</span><strong>${cnt("part")}</strong></div><div class="card as-kpi"><span>${S_.no[1]}</span><strong>${cnt("no")}</strong></div><div class="card as-kpi"><span>${bi("সবচেয়ে বেশি দরকার", "Most needed")}</span><small class="mut" style="white-space:normal">${need.ob} · ${need.grp}</small></div></div>
+    return `<div class="as-metrics"><div class="card as-kpi gr"><span>${S_.ok[1]}</span><strong>${cnt("ok")}</strong></div><div class="card as-kpi am"><span>${S_.part[1]}</span><strong>${cnt("part")}</strong></div><div class="card as-kpi"><span>${S_.no[1]}</span><strong>${cnt("no")}</strong></div><div class="card as-kpi"><span>${bi("সবচেয়ে বেশি দরকার", "Most needed")}</span><small class="mut" style="white-space:normal">${need.bill} · ${need.item}</small></div></div>
       <div class="td-grid2" style="margin-top:0"><div class="card"><h3 style="margin:0 0 8px">${bi("এখন যা আসে", "Mirrored today")}</h3><ul class="td-chk">${have.map(h => `<li class="ok">${h}</li>`).join("")}</ul></div>
         <div class="card"><h3 style="margin:0 0 8px">${bi("যা এখনো আসে না", "Not mirrored yet")}</h3><ul class="td-chk">${Object.values(need).map(h => `<li>${h}</li>`).join("")}</ul></div></div>
       <div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">${bi("রিপোর্ট ও মিলানোর প্রস্তুতি", "Report and reconciliation readiness")}</h3><div class="tw"><table class="td-t"><thead><tr><th>${bi("মডিউল", "Module")}</th><th>${bi("অবস্থা", "State")}</th><th>${bi("যা দরকার", "Needs")}</th><th>${bi("বিবরণ", "Notes")}</th></tr></thead><tbody>
