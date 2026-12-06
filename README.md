@@ -6,7 +6,7 @@
 
 **চেক রেজিস্টার · ব্যাংক ক্লোজিং · ক্যাশ খাতা · কালেকশন · ইনভেন্টরি — এক জায়গায়**
 
-A fast, mobile-first web app for NABIAD Group's accounts and distribution teams. Every cheque leaf is tracked, the daily bank and cash closing takes minutes, collections are approved against the bank statement, inventory orders are recorded in the app, and management gets live reports.
+A fast, mobile-first web app for NABIAD's accounts and distribution teams. Every cheque leaf is tracked, the daily bank and cash closing takes minutes, collections are approved against the bank statement, inventory orders are recorded in the app, and management gets live reports.
 
 [![Live](https://img.shields.io/badge/Live-app.nabiad.com-4f46e5?style=for-the-badge)](https://app.nabiad.com)
 &nbsp;
@@ -317,5 +317,5 @@ Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones 
 ---
 
 <div align="center">
-<sub>Built for <b>NABIAD Group</b> · Kaliganj, Dhaka · by Ruhul Amin</sub>
+<sub>Built for <b>NABIAD Smart Finance Suite</b> · Dhaka, Bangladesh · by Ruhul Amin</sub>
 </div>
