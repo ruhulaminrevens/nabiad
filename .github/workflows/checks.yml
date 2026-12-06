@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: JavaScript syntax
-        run: for f in src/app.js src/audit.js src/collection.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/reconcile.js src/cheque-verification.js src/i18n.js config.js sw.js; do node --check "$f"; done
+        run: for f in src/app.js src/audit.js src/collection.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/reconcile.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/command-center.js config.js sw.js; do node --check "$f"; done
       - name: Paged balance reads (fetchPaged)
         run: node tests/unit/fetch-paged-test.js
       - name: App speed samples (perf_samples)
@@ -99,3 +99,7 @@ jobs:
         run: node tests/ui/collection-tally-cancel-status-test.js
       - name: Collection Cash & Bank status test (mocked Supabase)
         run: node tests/ui/collection-cashbank-status-test.js
+      - name: PulsoIcon animated icon system test (demo mode)
+        run: node tests/ui/pulsoicon-test.js
+      - name: Engineering Command Center access & governance test (demo mode)
+        run: node tests/ui/command-center-test.js
