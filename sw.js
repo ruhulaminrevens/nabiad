@@ -1,11 +1,11 @@
 /* Cache a complete release before it takes control. Bank data stays in the app's user cache. */
-const VERSION = "6.242";
+const VERSION = "6.243";
 const CACHE = "nabiad-v" + VERSION;
 const SCOPE = self.registration.scope;
 const SHELL = new URL("index.html", SCOPE).href;
 const CORE = [
   SHELL,
-  ...["src/boot-theme.js", "src/app.js", "src/audit.js", "src/collection.js", "src/parties.js", "src/pl.js", "src/cash.js", "src/reports.js", "config.js", "src/i18n.js", "src/inv.js", "src/tally.js", "src/cashbook.js", "src/reconcile.js", "src/cheque-verification.js", "src/pulsoicon.js", "src/style.css", "src/inv.css", "src/cashbook.css", "src/tally.css", "src/pulsoicon.css", "src/admin.css"]
+  ...["src/boot-theme.js", "src/app.js", "src/audit.js", "src/collection.js", "src/parties.js", "src/pl.js", "src/cash.js", "src/reports.js", "config.js", "src/i18n.js", "src/inv.js", "src/tally.js", "src/cashbook.js", "src/reconcile.js", "src/cheque-verification.js", "src/pulsoicon.js", "src/style.css", "src/inv.css", "src/cashbook.css", "src/tally.css", "src/pulsoicon.css", "src/admin.css", "src/entry.css"]
     .map(path => new URL(path + "?v=" + VERSION, SCOPE).href),
   ...["vendor/supabase.js", "manifest.json", "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/badge-96.png"].map(path => new URL(path, SCOPE).href)
 ];

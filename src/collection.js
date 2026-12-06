@@ -263,14 +263,14 @@ async function vDcol(v) {
    <div class="card tbar dcx-bar"><div class="dcx-date">${dateNav("dc", date)}</div><div class="dcx-stats" id="dc-kpi"></div><div class="dcx-week noprint" id="dc-wk"></div></div>
    <p class="iv-desc noprint">${ico("info")}<span>${bi("পার্টি লিখে বাছুন → Account → টাকা → Enter চাপলেই যোগ হবে। নতুন এন্ট্রি Pending থাকে, Approve করলে হিসাবে ধরা হয়। <kbd>/</kbd> চাপলে সার্চ।", "Pick a party → account → amount → press Enter to add. New entries stay Pending until approved. Press <kbd>/</kbd> to search.")}</span></p>
    <div class="dcx-split">
-   <div class="card dcx-entry" ${moduleCan("collection", "entry") ? "" : "hidden"}><div class="dcx-et"><h3>${ico("plus")} নতুন এন্ট্রি</h3></div>
+   <div class="card dcx-entry ent" ${moduleCan("collection", "entry") ? "" : "hidden"}>${entHead("coins", bi("নতুন কালেকশন", "New collection"), bi("পার্টি → Account → টাকা", "Party → account → amount"), [["↵", bi("পরের ঘর / যোগ", "next / add")], ["/", bi("সার্চ", "search")]])}
     <div class="dcx-grid">
-     <div class="dcx-p"><label class="f">পার্টি *</label><div><input class="in big" id="dc-pty" autocomplete="off" placeholder="পার্টির নাম লিখুন…"></div><div class="dcx-h" id="dc-ph"></div></div>
-     <div class="dcx-a"><label class="f">ASM / Salesman</label><input class="in" id="dc-a" list="dc-dl-a" autocomplete="off" placeholder="অটো বসবে"></div>
-     <div class="dcx-c"><label class="f">Account *</label><div><input class="in" id="dc-c" autocomplete="off" placeholder="Account খুঁজুন — DBBL-17"></div></div>
-     <div class="dcx-m"><label class="f">টাকা *</label><input class="in big num" id="dc-m" inputmode="decimal" autocomplete="off" placeholder="0"><div class="dcx-h num" id="dc-mh"></div></div>
-     <div class="dcx-b entry-actions"><button class="btn big" type="button" id="dc-clear">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" id="dc-add">${ico("plus")} যোগ করুন</button></div>
-    </div><div class="hint rd" id="dc-err" style="min-height:0;margin-top:8px"></div><datalist id="dc-dl-a"></datalist></div>
+     <div class="dcx-p"><label class="f" for="dc-pty">${entN(1)}${bi("পার্টি", "Party")} *</label><div><input class="in big" id="dc-pty" autocomplete="off" placeholder="${bi("পার্টির নাম লিখুন…", "Type party name…")}"></div><div class="dcx-h" id="dc-ph"></div></div>
+     <div class="dcx-c"><label class="f" for="dc-c">${entN(2)}Account *</label><div><input class="in big" id="dc-c" autocomplete="off" placeholder="${bi("কোড বা নাম", "Code or name")}"></div></div>
+     <div class="dcx-m"><label class="f" for="dc-m">${entN(3)}${bi("টাকা", "Amount")} *</label><div class="ent-amt"><input class="in big num" id="dc-m" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="dcx-h num" id="dc-mh"></div></div>
+     <div class="hint rd" id="dc-err" role="status"></div>
+     <div class="dcx-b entry-actions ent-f"><button class="btn big" type="button" id="dc-clear">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" id="dc-add">${ico("plus")} ${bi("যোগ করুন", "Add")}</button></div>
+    </div></div>
    <div class="card flush dcx-list"><div class="ch"><h3>এই তারিখের কালেকশন</h3><span class="tag" id="dc-cnt">0</span></div>
     <div class="noprint dcx-tools"><div class="chips dcx-tabs" id="dc-sc"></div>${searchBox("dc-q", bi("খুঁজুন…", "Search…"))}<button type="button" id="dc-register" class="btn pri">${ico("table")}<span>${bi("দেখুন / Export", "View / Export")}</span></button></div>
     <div class="chips dcx-acc noprint" id="dc-ac"></div>
@@ -278,17 +278,16 @@ async function vDcol(v) {
   const list = $("#dc-list", v), err = m => $("#dc-err", v).textContent = m || "";
   let parties = [];
   try { parties = await dpLoad(); } catch (e) { $("#dc-list", v).innerHTML = `<div class="alert rd" style="margin:12px">${esc(dcErr(e))}</div>`; }
-  $("#dc-dl-a", v).innerHTML = dcAsms().map(a => `<option value="${esc(a)}">`).join("");
-  const pIn = $("#dc-pty", v), aIn = $("#dc-a", v), cIn = $("#dc-c", v), mIn = $("#dc-m", v);
+  const pIn = $("#dc-pty", v), cIn = $("#dc-c", v), mIn = $("#dc-m", v);
   const byName = n => parties.find(p => norm(p.name) === norm(n));
   const geoTxt = p => [p?.district, p?.division && p.division !== p.district ? p.division : ""].filter(Boolean).join(", ");
   const info = p => {
     if (!p) return ""; const td = rows.filter(r => r.party_id === p.id && r.status !== "cancelled");
-    return `<div class="dcx-info"><span class="tg v">${ico("users")} ${esc(p.asm || "ASM নেই")}</span>${geoTxt(p) ? `<span class="tg">${ico("map")} ${esc(geoTxt(p))}</span>` : ""}${td.length ? `<span class="tg w">এই তারিখে আগেই ${td.length}টি · ৳ ${money0(dcSum(td))}</span>` : ""}${p.note ? `<span class="mut xs">${esc(p.note)}</span>` : ""}</div>`;
+    return `<div class="dcx-info"><span class="tg v">${ico("users")} ${p.asm ? esc(p.asm) : bi("ASM নেই", "No ASM")}</span>${geoTxt(p) ? `<span class="tg">${ico("map")} ${esc(geoTxt(p))}</span>` : ""}${td.length ? `<span class="tg w">${bi(`এই তারিখে আগেই ${td.length}টি`, `${td.length} already on this date`)} · ৳ ${money0(dcSum(td))}</span>` : ""}${p.note ? `<span class="mut xs">${esc(p.note)}</span>` : ""}</div>`;
   };
   const qa = () => {};
   cIn.addEventListener("input", () => qa());
-  const fill = p => { aIn.value = p?.asm || ""; $("#dc-ph", v).innerHTML = info(p); };
+  const fill = p => { $("#dc-ph", v).innerHTML = info(p); };
   const picker = suggest(pIn, () => parties.filter(p => p.active).map(p => ({ value: p.name, label: p.asm || "", sub: "", html: `<span class="sgn"><b>${esc(p.name)}</b><em>${esc([p.asm, p.district].filter(Boolean).join(" · "))}</em></span>` })), it => { if (it) { fill(byName(it.value)); } else { $("#dc-ph", v).innerHTML = ""; } });
   pIn.addEventListener("picked", () => cIn.focus());
   const accItems = () => dcAccounts().map(c => { const a = (S.accounts || []).find(x => x.code === c); return { value: c, label: a?.holder || "", sub: a?.bank || "", html: `<span class="sgn"><b><i class="bdot" style="background:${dcBrand(c)}"></i> ${esc(c)}</b><em>${esc([a?.holder, a?.bank].filter(Boolean).join(" · "))}</em></span>` }; });
@@ -298,15 +297,14 @@ async function vDcol(v) {
   const cPick = suggest(cIn, accItems, it => { if (it) setAcc(it); qa(); });
   cIn.addEventListener("picked", () => mIn.focus());
   cIn.addEventListener("keydown", e => { if (e.key === "Enter" && !e.defaultPrevented) { e.preventDefault(); if (accCode()) mIn.focus(); else err("Account লিখুন বা বাছুন"); } });
-  aIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); cIn.focus(); } });
   const newBtn = () => { const t = pIn.value.trim(); $("#dc-ph", v).innerHTML = t && !picker.get() && !byName(t) ? `<a href="#" id="dc-new" class="rd">+ "${esc(t.slice(0, 30))}" নতুন পার্টি তৈরি করুন</a>` : ($("#dc-ph", v).innerHTML && picker.get() ? $("#dc-ph", v).innerHTML : ""); const a = $("#dc-new", v); if (a) a.onclick = e => { e.preventDefault(); createParty(t); }; };
   pIn.addEventListener("input", newBtn);
   mIn.addEventListener("input", () => { const n = evalAmt(mIn.value); $("#dc-mh", v).textContent = mIn.value && !isNaN(n) && /[+-]/.test(mIn.value.replace(/^[-+]/, "")) ? "= " + money0(n) : isNaN(n) ? "অঙ্ক ঠিক নেই" : ""; });
   mIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
   $("#dc-add", v).onclick = add;
-  const clearForm = () => { err(""); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; pIn.focus(); };
+  const clearForm = () => { err(""); picker.set(null); cPick.set(null); pIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; pIn.focus(); };
   $("#dc-clear", v).onclick = clearForm;
-  function createParty(name) { dpartyModal({ name, asm: aIn.value, account: accCode() }, saved => { if (!saved) return; parties = DPARTY; picker.set({ value: saved.name, label: saved.asm || "", sub: saved.account || "" }); fill(saved); mIn.focus(); }); }
+  function createParty(name) { dpartyModal({ name, asm: "", account: accCode() }, saved => { if (!saved) return; parties = DPARTY; picker.set({ value: saved.name, label: saved.asm || "", sub: saved.account || "" }); fill(saved); mIn.focus(); }); }
   async function add() {
     if (!moduleCan("collection", "entry")) return err(writeDenied().message);
     if (busy) return; err("");
@@ -320,8 +318,8 @@ async function vDcol(v) {
     if (rows.some(r => r.party_id === party.id && r.amount === amount && r.status !== "cancelled") && !ask("এই তারিখে একই পার্টি, একই টাকা আগেই আছে। আবার যোগ করবেন?")) return;
     busy = true;
     try {
-      const r = await API.dcolAdd({ date: d, party_id: party.id, party: party.name, asm: aIn.value.trim(), account, amount });
-      rows.push(r); toast(bi(`✔ ${party.name} — ৳ ${money0(amount)} যোগ হয়েছে`, `✔ ${party.name} — ৳ ${money0(amount)} added`)); picker.set(null); cPick.set(null); pIn.value = ""; aIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; qa();
+      const r = await API.dcolAdd({ date: d, party_id: party.id, party: party.name, asm: party.asm || "", account, amount });
+      rows.push(r); toast(bi(`✔ ${party.name} — ৳ ${money0(amount)} যোগ হয়েছে`, `✔ ${party.name} — ৳ ${money0(amount)} added`)); picker.set(null); cPick.set(null); pIn.value = ""; cIn.value = ""; mIn.value = ""; $("#dc-mh", v).textContent = ""; $("#dc-ph", v).innerHTML = ""; qa();
       dropCache("dcol"); draw(); pIn.focus();
     } catch (e) { err(dcErr(e)); } finally { busy = false; }
   }
