@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.234
+
+**Animated icons, Reduce motion, clearer contrast and named form fields** (part 1 of splitting PR #235)
+
+- PulsoIcon: the app's icons are drawn from a pinned copy of the open-source PulsoIcon set (70 icons, licence kept in `assets/pulsoicon/LICENSE`) and animate a little when their button is pointed at, focused or tapped (Web Animations API, no library). `ico()` falls back to the old icons if the script is missing.
+- Settings → Motion & animations: "Reduced motion" keeps every icon still; the system "reduce motion" setting is respected too.
+- Contrast: muted text, green and red tokens darkened to WCAG AA; inventory colours use the shared tokens (also right in dark mode).
+- Every Settings, period bar, date navigator and inventory order field has a label or `aria-label`; inventory names in labels are escaped.
+- No database change, no Bridge change.
+
 ## v6.233
 
 **Inter-company map in one list**
