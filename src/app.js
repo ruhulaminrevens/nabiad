@@ -1320,6 +1320,12 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.241", d: "2026-12-06", items: [
+    ["Admin নতুন ডিজাইনে: প্রতিটি বিভাগে উপরে শিরোনাম, বিবরণ আর লাইভ অবস্থা (ব্যবহারকারী, ব্যাকআপ, অফসাইট, অসম্পূর্ণ অ্যাকাউন্ট); বাম মেনুতে ব্যাজ।", "Admin redesigned: every section has a header with a description and live status (users, backup, offsite, incomplete accounts); badges in the side menu."],
+    ["অ্যাকাউন্ট ও ব্যবহারকারী পাতায় KPI টাইলে ক্লিক করলেই ফিল্টার; রোল বাছাই এক ক্লিকে; ব্যবহারকারী কার্ড আরও গোছানো।", "Click a KPI tile on Accounts or Users to filter; one-click role filter; tidier user cards."],
+    ["Setup-এ সিস্টেম চেকের স্কোর, Brand-এ সাইডবার ও লগইন পেজের লাইভ প্রিভিউ।", "Setup shows a system check score; Brand shows a live sidebar and sign-in preview."],
+    ["সেটিংস নতুন ডিজাইনে: উপরে অবস্থা, স্ক্রল করলে সাথে চলা বিভাগ বার, পরিষ্কার লেবেল ও কন্ট্রোল সারি, অ্যাপ ও ডাটা টাইল।", "Settings redesigned: status at the top, a section bar that follows the scroll, clear label and control rows, App & data tiles."]
+  ] },
   { v: "6.240", d: "2026-12-06", items: [
     ["Tally ড্যাশবোর্ড নতুন ডিজাইনে: উপরে সিঙ্কের অবস্থা, শেষ সিঙ্ক, Bridge version আর P&L/লেজার ব্যালান্স/ক্যাশ লেজারের লিংক।", "Tally Dashboard redesigned: a status bar with sync state, last sync, Bridge version and links to P&L, Ledger balances and Cash Ledger."],
     ["সিঙ্কে সমস্যা হলে Sync Health ট্যাবে লাল ব্যাজ; হালকা নতুন KPI টাইল।", "A red badge on the Sync Health tab when a sync has a problem; lighter new KPI tiles."],
@@ -4122,18 +4128,26 @@ function logoToDataURL(file) {
 async function vBrand(out) {
   let logo = APP_BRAND.logo || null, clear = false, changed = false;
   const prev = () => `<div class="brand">${(() => { const keep = APP_BRAND; APP_BRAND = { ...APP_BRAND, name: $("#br-n", out)?.value.trim() || keep.name, tagline: $("#br-t", out) ? $("#br-t", out).value.trim() : keep.tagline, logo: clear ? null : logo }; const h = brandHTML({ ver: true }); APP_BRAND = keep; return h; })()}</div>`;
-  out.innerHTML = `<div class="card"><div class="ch"><h3>${bi("ব্র্যান্ড: লোগো, নাম ও ট্যাগলাইন", "Brand: logo, name & tagline")}</h3></div>
+  /* v6.241: form on the left, live previews (sidebar + sign-in card) on the right */
+  out.innerHTML = `<div class="adm-brand-grid"><section class="card adm-bf"><div class="adm-setup-head"><h3>${ico("edit")} ${bi("ব্র্যান্ড তথ্য", "Brand details")}</h3></div>
     <p class="mut sm">${bi("Sidebar, লগইন পেজ আর উইন্ডোর শিরোনামে দেখায়। সবার ডিভাইসে পরের বার app খুললেই বদলে যাবে।", "Shown in the sidebar, the login page and the window title. Every device picks it up the next time the app opens.")}</p>
-    <div class="grid" style="gap:12px;max-width:520px">
+    <div class="grid" style="gap:14px">
       <div><label class="f" for="br-n">${bi("কোম্পানির নাম", "Company name")}</label><input class="in" id="br-n" maxlength="40" value="${esc(APP_BRAND.name)}"></div>
       <div><label class="f" for="br-t">${bi("ট্যাগলাইন", "Tagline")}</label><input class="in" id="br-t" maxlength="60" value="${esc(APP_BRAND.tagline || "")}"></div>
       <div><label class="f" for="br-f">${bi("লোগো (PNG, JPG বা WebP; বর্গাকার হলে ভালো)", "Logo (PNG, JPG or WebP; square works best)")}</label>
         <div class="st-btns"><button class="btn" id="br-up" type="button">${ico("img")}<span>${bi("লোগো বাছুন", "Choose logo")}</span></button><button class="btn" id="br-rm" type="button">${ico("refresh")}<span>${bi("আগের NABIAD লোগো", "Default NABIAD logo")}</span></button></div>
         <input type="file" id="br-f" accept="image/png,image/jpeg,image/webp" hidden></div>
-      <div><span class="f">${bi("প্রিভিউ", "Preview")}</span><div id="br-pv" style="background:var(--side-bg);padding:14px 12px 2px;border-radius:12px;max-width:280px"></div></div>
-      <div class="st-btns"><button class="btn pri" id="br-save" type="button">${ico("save")}<span>${bi("সেভ করুন", "Save")}</span></button></div>
-    </div></div>`;
-  const draw = () => { $("#br-pv", out).innerHTML = prev(); };
+      <div class="adm-bsave"><button class="btn pri" id="br-save" type="button">${ico("save")}<span>${bi("সেভ করুন", "Save")}</span></button><span class="mut xs" id="br-state" role="status"></span></div>
+    </div></section>
+    <section class="card adm-bp"><div class="adm-setup-head"><h3>${ico("eye")} ${bi("লাইভ প্রিভিউ", "Live preview")}</h3></div>
+      <span class="f">${bi("সাইডবার", "Sidebar")}</span><div id="br-pv" class="adm-bpv"></div>
+      <span class="f">${bi("লগইন পেজ", "Sign-in page")}</span><div class="adm-blogin" id="br-lg"></div></section></div>`;
+  const draw = () => {
+    $("#br-pv", out).innerHTML = prev();
+    const name = $("#br-n", out).value.trim() || APP_BRAND.name, tag = $("#br-t", out).value.trim(), src = clear ? null : logo;
+    $("#br-lg", out).innerHTML = `<div class="adm-blc"><img src="${esc(src || "assets/icons/icon.svg")}" alt=""><b>${esc(name)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}<i></i><i></i><em>${bi("লগইন", "Sign in")}</em></div>`;
+    const st = $("#br-state", out); if (st) st.textContent = changed ? bi("সেভ করা হয়নি এমন পরিবর্তন আছে", "Unsaved changes") : "";
+  };
   draw();
   ["br-n", "br-t"].forEach(id => $("#" + id, out).oninput = () => { changed = true; draw(); });
   $("#br-up", out).onclick = () => $("#br-f", out).click();
@@ -4142,7 +4156,7 @@ async function vBrand(out) {
   $("#br-save", out).onclick = async () => {
     const name = $("#br-n", out).value.trim(), tagline = $("#br-t", out).value.trim();
     if (!name) return toast(bi("কোম্পানির নাম দিন", "Enter the company name"), "err");
-    if (DEMO) { APP_BRAND = { ...APP_BRAND, name, tagline, logo: clear ? null : logo }; applyBrand(); return toast(bi("DEMO: শুধু এই ডিভাইসে", "DEMO: this device only")); }
+    if (DEMO) { APP_BRAND = { ...APP_BRAND, name, tagline, logo: clear ? null : logo }; applyBrand(); changed = false; draw(); return toast(bi("DEMO: শুধু এই ডিভাইসে", "DEMO: this device only")); }
     const btn = $("#br-save", out); btn.disabled = true;
     try {
       const { data, error } = await sb.rpc("app_brand_set", { p_name: name, p_tagline: tagline, p_logo: clear ? null : (logo !== APP_BRAND.logo ? logo : null), p_clear_logo: clear });
@@ -4150,7 +4164,7 @@ async function vBrand(out) {
       const r = Array.isArray(data) ? data[0] : data;
       APP_BRAND = { ...BRAND_DEF, name: r?.name || name, tagline: r?.tagline ?? tagline, logo: r?.logo || null };
       try { localStorage.setItem("nabiad_brand", JSON.stringify(APP_BRAND)); } catch { }
-      applyBrand(); changed = false; clear = false; logo = APP_BRAND.logo;
+      applyBrand(); changed = false; clear = false; logo = APP_BRAND.logo; draw();
       toast(bi("ব্র্যান্ড সেভ হয়েছে", "Brand saved"));
     } catch (e) {
       const miss = /app_brand|function .* does not exist|schema cache/i.test(e.message || "");
@@ -4172,7 +4186,27 @@ async function vAdmin(v) {
   const accountFilters = { q:"", status:"Active", bank:"", daily:"", sort:"order" };
   const userFilters = { q:"", role:"", status:"" };
   let importing = false;
-  const metrics = rows => `<div class="adm-metrics">${rows.map(([name, value]) => `<div class="card"><span class="mut sm">${name}</span><strong class="num">${value}</strong></div>`).join("")}</div>`;
+  /* v6.241: KPI tiles: [label, value, {icon, tone, hint, go, on}]; a tile with "go" is a filter button */
+  const metrics = rows => `<div class="adm-metrics">${rows.map(([name, value, o = {}]) => {
+    const inner = `<span class="adm-k-l">${name}</span><strong class="num">${value}</strong>${o.hint ? `<small>${o.hint}</small>` : ""}${o.icon ? `<i class="adm-k-i">${ico(o.icon)}</i>` : ""}`;
+    return o.go ? `<button type="button" class="card adm-kpi t-${o.tone || "bl"}${o.on ? " on" : ""}" data-kpi="${o.go}" aria-pressed="${!!o.on}">${inner}</button>` : `<div class="card adm-kpi t-${o.tone || "bl"}">${inner}</div>`;
+  }).join("")}</div>`;
+  /* v6.241: one live snapshot per Admin visit for the section header and nav badges (users, backups, offsite) */
+  const live = { users: API.users().catch(() => null), backups: API.backups().catch(() => null), offsite: API.offsiteRuns().catch(() => null) };
+  const TONE = { home: "vi", acc: "bl", usr: "vi", help: "gr", brand: "am", audit: "bl", backup: "gr", sec: "rd" };
+  const DESC = {
+    home: bi("টিম, অ্যাকাউন্ট, ব্যাকআপ ও সিস্টেমের এক নজরে অবস্থা", "Team, accounts, backups and system health at a glance"),
+    acc: bi("ব্যাংক অ্যাকাউন্ট ও দৈনিক ক্লোজিং সেটআপ", "Manage bank accounts and daily closing settings"),
+    usr: bi("ব্যবহারকারী, রোল ও মডিউল অনুমতি", "Manage users, roles and module permissions"),
+    help: bi("সিস্টেম পরীক্ষা ও পূর্বের ডাটা ইমপোর্ট", "Check system health and import historical records"),
+    brand: bi("লোগো, কোম্পানির নাম ও ট্যাগলাইন বদলান", "Change the logo, company name and tagline"),
+    audit: bi("ব্যবহারকারী ও রেকর্ডের পরিবর্তন দেখুন", "Review changes to records and users"),
+    backup: bi("Snapshot দেখুন, ডাউনলোড বা রিস্টোর করুন", "Review, export or restore database snapshots"),
+    sec: bi("সাইন-ইন, সেশন ও দুই ধাপের যাচাই", "Review sign-ins, sessions and two-factor authentication")
+  };
+  const ageDays = at => at ? Math.floor((Date.now() - new Date(at)) / 864e5) : null;
+  const ageText = d => d == null ? "—" : d === 0 ? bi("আজ", "Today") : d === 1 ? bi("গতকাল", "Yesterday") : bi(`${d} দিন আগে`, `${d}d ago`);
+  const incomplete = () => S.accounts.filter(a => a.status === "Active" && !isMFS(a) && accMissing(a).length).length;
   const all = bi("সব", "All");
   let setupEvents;
   const draw = async options => {
@@ -4183,12 +4217,32 @@ async function vAdmin(v) {
     const setupSignal = setupEvents.signal;
     const nav = sections.map(([label, entries], index) => `<div class="adm-nav-group">
       ${index ? `<span class="mut xs adm-nav-label">${esc(label)}</span>` : ""}
-      ${entries.map(([id, icon, name]) => `<a href="#/admin?tab=${id}" data-admin-tab="${id}" ${id === tab ? 'aria-current="page"' : ""}>${ico(icon)}${esc(name)}</a>`).join("")}</div>`).join("");
+      ${entries.map(([id, icon, name]) => `<a href="#/admin?tab=${id}" class="t-${TONE[id]}" data-admin-tab="${id}" ${id === tab ? 'aria-current="page"' : ""}><span class="adm-ni">${ico(icon)}</span><span class="adm-nt">${esc(name)}</span><em class="adm-nb" data-nb="${id}" hidden></em></a>`).join("")}</div>`).join("");
+    const cur = pages.get(tab), group = sections.find(([, entries]) => entries.some(([id]) => id === tab))[0];
     v.innerHTML = head("অ্যাডমিন") + `<div class="adm-layout">
       <div class="adm-nav-wrap"><button class="btn adm-nav-toggle" id="adm-nav-toggle" type="button" aria-expanded="false" aria-controls="adm-nav">${ico("list")} ${esc(pages.get(tab).label)}</button>
       <nav id="adm-nav" class="card adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${nav}</nav></div>
-      <div id="ad" class="adm-content" tabindex="-1"></div></div>`;
+      <div class="adm-main"><header class="adm-sh t-${TONE[tab]}"><span class="adm-shi">${ico(cur.icon)}</span><div class="adm-sht"><span class="adm-eb">${bi("অ্যাডমিন", "Admin")}${tab === "home" ? "" : " · " + esc(group)}</span><h2>${esc(cur.label)}</h2><p>${esc(DESC[tab] || "")}</p></div><div class="adm-pulse" id="adm-pulse"></div></header>
+      <div id="ad" class="adm-content" tabindex="-1"></div></div></div>`;
     const out = $("#ad", v), navToggle = $("#adm-nav-toggle", v);
+    /* section header status chips + nav badges, from the per-visit snapshot (never blocks the page) */
+    const pulse = $("#adm-pulse", v), badge = (id, text, tone) => { const b = $(`[data-nb="${id}"]`, v); if (b && text !== "" && text != null) { b.textContent = text; b.className = "adm-nb" + (tone ? " " + tone : ""); b.hidden = false; } };
+    const chip = (key, tone, label) => `<a class="adm-pc ${tone}" href="#/admin?tab=${key}" data-admin-tab="${key}"><i></i>${label}</a>`;
+    const miss = incomplete();
+    badge("acc", miss || "", "am");
+    Promise.all([live.users, live.backups, live.offsite]).then(([us, bl, off]) => {
+      if (!pulse.isConnected) return;
+      const act = us ? us.filter(u => u.active !== false).length : null, last = (bl || [])[0], age = ageDays(last?.at), o = (off || [])[0];
+      if (us) badge("usr", us.length);
+      if (bl) badge("backup", age == null ? "!" : age === 0 ? "✓" : age + "d", age == null || age > 2 ? "rd" : age > 1 ? "am" : "gr");
+      pulse.innerHTML = [
+        us ? chip("usr", "gr", bi(`${act}/${us.length} সক্রিয় ব্যবহারকারী`, `${act}/${us.length} users active`)) : "",
+        bl ? chip("backup", age == null || age > 2 ? "rd" : age > 1 ? "am" : "gr", bi("ব্যাকআপ", "Backup") + ": " + ageText(age)) : "",
+        o ? chip("backup", o.ok ? "gr" : "rd", bi("অফসাইট", "Offsite") + ": " + (o.ok ? "OK" : bi("ব্যর্থ", "Failed"))) : "",
+        chip("acc", miss ? "am" : "gr", miss ? bi(`${miss}টি অ্যাকাউন্টে তথ্য বাকি`, `${miss} accounts incomplete`) : bi("সব অ্যাকাউন্ট সম্পূর্ণ", "All accounts complete"))
+      ].join("");
+      $$("[data-admin-tab]", pulse).forEach(link => link.onclick = event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); if (link.dataset.adminTab !== tab) open(link.dataset.adminTab); });
+    });
     { const nv = $("#adm-nav", v), cur = $('[aria-current="page"]', nv); if (cur && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = cur.offsetLeft - 12; }
     navToggle.onclick = () => {
       const expanded = navToggle.getAttribute("aria-expanded") !== "true";
@@ -4218,41 +4272,46 @@ async function vAdmin(v) {
       return;
     }
     if (tab === "home") {
-      const destinations = [
-        ["acc", bi("ব্যাংক অ্যাকাউন্ট ও দৈনিক ক্লোজিং সেটআপ", "Manage bank accounts and daily closing settings")],
-        ["usr", bi("ব্যবহারকারী, রোল ও মডিউল অনুমতি", "Manage users, roles and module permissions")],
-        ["help", bi("সিস্টেম পরীক্ষা ও পূর্বের ডাটা ইমপোর্ট", "Check system health and import historical records")],
-        ["brand", bi("লোগো, কোম্পানির নাম ও ট্যাগলাইন বদলান", "Change the logo, company name and tagline")],
-        ["audit", bi("ব্যবহারকারী ও রেকর্ডের পরিবর্তন দেখুন", "Review changes to records and users")],
-        ["backup", bi("Snapshot দেখুন, ডাউনলোড বা রিস্টোর করুন", "Review, export or restore database snapshots")],
-        ["sec", bi("সাইন-ইন, সেশন ও দুই ধাপের যাচাই", "Review sign-ins, sessions and two-factor authentication")]
-      ];
+      const destinations = ["acc", "usr", "help", "brand", "audit", "backup", "sec"];
+      const lastBal = ageDays(S.lastBal), lastBook = ageDays(S.lastBook), miss = incomplete(), active = S.accounts.filter(row => row.status === "Active").length;
       out.innerHTML = metrics([
-        [bi("ব্যাংক অ্যাকাউন্ট", "Bank accounts"), money0(S.accounts.length)],
-        [bi("সক্রিয় অ্যাকাউন্ট", "Active accounts"), money0(S.accounts.filter(row => row.status === "Active").length)],
-        [bi("শেষ ব্যাংক ক্লোজিং", "Latest bank closing"), dmy(S.lastBal) || "—"],
-        [bi("শেষ ক্যাশ খাতা", "Latest Cash Book"), dmy(S.lastBook) || "—"]
-      ]) + `<div class="adm-overview">${destinations.map(([key, description]) => {
+        [bi("ব্যাংক অ্যাকাউন্ট", "Bank accounts"), money0(S.accounts.length), {icon: "bank", tone: "bl", hint: bi(`${money0(S.accounts.length - active)}টি বন্ধ`, `${money0(S.accounts.length - active)} closed`)}],
+        [bi("সক্রিয় অ্যাকাউন্ট", "Active accounts"), money0(active), {icon: "wallet", tone: miss ? "am" : "gr", hint: miss ? bi(`${miss}টিতে তথ্য বাকি`, `${miss} incomplete`) : bi("সব তথ্য সম্পূর্ণ", "All details complete")}],
+        [bi("শেষ ব্যাংক ক্লোজিং", "Latest bank closing"), dmy(S.lastBal) || "—", {icon: "cal", tone: "vi", hint: ageText(lastBal)}],
+        [bi("শেষ ক্যাশ খাতা", "Latest Cash Book"), dmy(S.lastBook) || "—", {icon: "book", tone: "gr", hint: ageText(lastBook)}]
+      ]) + `<div class="adm-overview">${destinations.map(key => {
         const {icon, label} = pages.get(key);
-        return `<a class="card adm-destination" href="#/admin?tab=${key}"><span class="adm-destination-icon">${ico(icon)}</span><strong>${esc(label)}</strong><span class="mut sm">${esc(description)}</span></a>`;
+        return `<a class="card adm-destination t-${TONE[key]}" href="#/admin?tab=${key}" data-admin-tab="${key}"><span class="adm-destination-icon">${ico(icon)}</span><span class="adm-dt"><strong>${esc(label)}</strong><span class="mut sm">${esc(DESC[key])}</span></span><span class="adm-dm" data-dm="${key}"></span><span class="adm-go" aria-hidden="true">${ico("chev")}</span></a>`;
       }).join("")}</div>
       <div class="pnl-grid" id="pnl-live">
         <div class="card pnl-c"><div class="ch"><h3>${ico("users")} ${bi("টিম ও অ্যাক্সেস", "Team & access")}</h3><a class="sm" href="#/admin?tab=usr">${bi("পরিচালনা →", "Manage →")}</a></div><div id="pnl-team" class="pnl-body"><div class="skel" style="height:64px"></div></div></div>
         <div class="card pnl-c"><div class="ch"><h3>${ico("save")} ${bi("ব্যাকআপ ও স্বাস্থ্য", "Backup & health")}</h3><a class="sm" href="#/admin?tab=backup">${bi("খুলুন →", "Open →")}</a></div><div id="pnl-bk" class="pnl-body"><div class="skel" style="height:64px"></div></div></div>
         <div class="card pnl-c pnl-wide"><div class="ch"><h3>${ico("list")} ${bi("সাম্প্রতিক কার্যকলাপ", "Recent activity")}</h3><a class="sm" href="#/admin?tab=audit">${bi("পুরো লগ →", "Full log →")}</a></div><div id="pnl-act" class="pnl-body"><div class="skel" style="height:96px"></div></div></div>
       </div>`;
-      const live = () => out.isConnected && $("#pnl-live", out);
-      API.users().then(us => { if (!live()) return; const by = r => us.filter(u => u.role === r).length, act = us.filter(u => u.active !== false).length;
-        $("#pnl-team", out).innerHTML = `<div class="pnl-kv"><div><b class="num">${us.length}</b><small>${bi("মোট ব্যবহারকারী", "Users")}</small></div><div><b class="num gr">${act}</b><small>${bi("সক্রিয়", "Active")}</small></div><div><b class="num">${us.length - act}</b><small>${bi("নিষ্ক্রিয়", "Inactive")}</small></div></div><div class="pnl-roles">${[["admin", "Admin"], ["staff", "Staff"], ["boss", "Boss"]].map(([k, l]) => `<span class="tag">${l} <b class="num">${by(k)}</b></span>`).join("")}</div>`; }).catch(() => { if (live()) $("#pnl-team", out).innerHTML = `<div class="mut sm">—</div>`; });
-      Promise.allSettled([API.backups(), API.offsiteRuns()]).then(([b, o]) => { if (!live()) return; const bl = b.value || [], last = bl[0], off = (o.value || [])[0], age = last ? Math.floor((Date.now() - new Date(last.at)) / 864e5) : null;
+      const isLive = () => out.isConnected && $("#pnl-live", out);
+      const meta = (key, text) => { const el = $(`[data-dm="${key}"]`, out); if (el) el.textContent = text; };
+      meta("acc", bi(`${money0(active)} সক্রিয়`, `${money0(active)} active`) + (miss ? bi(` · ${miss}টি অসম্পূর্ণ`, ` · ${miss} incomplete`) : ""));
+      meta("brand", APP_BRAND.name || "");
+      meta("help", bi("সংস্করণ ", "Version ") + appVer());
+      $$("[data-admin-tab]", out).forEach(link => link.onclick = event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); open(link.dataset.adminTab); });
+      live.users.then(us => { if (!isLive()) return; if (!us) { $("#pnl-team", out).innerHTML = `<div class="mut sm">—</div>`; return; } const by = r => us.filter(u => u.role === r).length, act = us.filter(u => u.active !== false).length;
+        meta("usr", bi(`${us.length} জন · ${act} সক্রিয়`, `${us.length} users · ${act} active`));
+        $("#pnl-team", out).innerHTML = `<div class="pnl-kv"><div><b class="num">${us.length}</b><small>${bi("মোট ব্যবহারকারী", "Users")}</small></div><div><b class="num gr">${act}</b><small>${bi("সক্রিয়", "Active")}</small></div><div><b class="num">${us.length - act}</b><small>${bi("নিষ্ক্রিয়", "Inactive")}</small></div></div><div class="pnl-roles">${[["admin", "Admin"], ["staff", "Staff"], ["boss", "Boss"]].map(([k, l]) => `<span class="tag">${l} <b class="num">${by(k)}</b></span>`).join("")}</div>`; });
+      Promise.all([live.backups, live.offsite]).then(([b, o]) => { if (!isLive()) return; const bl = b || [], last = bl[0], off = (o || [])[0], age = ageDays(last?.at);
+        meta("backup", bi("শেষ Snapshot: ", "Last snapshot: ") + ageText(age));
         $("#pnl-bk", out).innerHTML = `<div class="pnl-kv"><div><b class="num">${bl.length}</b><small>${bi("Snapshot", "Snapshots")}</small></div><div><b class="num ${age == null ? "rd" : age > 2 ? "am" : "gr"}">${age == null ? "—" : age === 0 ? bi("আজ", "Today") : age + bi(" দিন আগে", "d ago")}</b><small>${bi("শেষ Snapshot", "Last snapshot")}</small></div><div><b class="${off ? (off.ok ? "gr" : "rd") : "mut"}">${off ? (off.ok ? "OK" : bi("ব্যর্থ", "Failed")) : "—"}</b><small>${bi("অফসাইট", "Offsite")}</small></div></div><div class="mut xs">${age == null ? bi("এখনো কোনো ব্যাকআপ নেই — এখনই একটি নিন।", "No backup yet — take one now.") : age > 2 ? bi("ব্যাকআপ পুরনো হচ্ছে — নতুন Snapshot নিন।", "Backup is getting old — take a fresh snapshot.") : bi("ব্যাকআপ আপ-টু-ডেট।", "Backups are up to date.")}</div>`; });
-      API.audit({ limit: 6 }).then(rs => { if (!live()) return; rs = (rs || []).slice(0, 6);
-        $("#pnl-act", out).innerHTML = rs.length ? `<ul class="pnl-feed">${rs.map(r => `<li><span class="pnl-dot ${r.action === "delete" ? "rd" : r.action === "insert" ? "gr" : "am"}"></span><span class="pnl-tx"><b>${esc(AU_T[r.tbl] || r.tbl || "")}</b> <span class="mut">${esc(r.action || "")}</span> · ${esc(String(r.row_key || "").slice(0, 60))}</span><span class="mut xs">${esc(r.user_name || "")} · ${relTime(new Date(r.at).getTime())}</span></li>`).join("")}</ul>` : `<div class="mut sm">${bi("এখনো কোনো কার্যকলাপ নেই", "No activity yet")}</div>`; }).catch(() => { if (live()) $("#pnl-act", out).innerHTML = `<div class="mut sm">—</div>`; });
+      API.audit({ limit: 6 }).then(rs => { if (!isLive()) return; rs = (rs || []).slice(0, 6);
+        if (rs[0]) meta("audit", bi("শেষ পরিবর্তন: ", "Last change: ") + relTime(new Date(rs[0].at).getTime()));
+        $("#pnl-act", out).innerHTML = rs.length ? `<ul class="pnl-feed">${rs.map(r => `<li><span class="pnl-dot ${r.action === "delete" ? "rd" : r.action === "insert" ? "gr" : "am"}"></span><span class="pnl-tx"><b>${esc(AU_T[r.tbl] || r.tbl || "")}</b> <span class="mut">${esc(r.action || "")}</span> · ${esc(String(r.row_key || "").slice(0, 60))}</span><span class="mut xs">${esc(r.user_name || "")} · ${relTime(new Date(r.at).getTime())}</span></li>`).join("")}</ul>` : `<div class="mut sm">${bi("এখনো কোনো কার্যকলাপ নেই", "No activity yet")}</div>`; }).catch(() => { if (isLive()) $("#pnl-act", out).innerHTML = `<div class="mut sm">—</div>`; });
+      meta("sec", bi("2FA, সেশন ও সাইন-ইন", "2FA, sessions and sign-ins"));
     } else if (tab === "acc") {
       const F = accountFilters;
       const compare = new Intl.Collator(LANG === "bn" ? "bn" : "en", {numeric:true, sensitivity:"base"}).compare;
       const banks = [...new Set(S.accounts.map(a => a.bank).filter(Boolean))].sort(compare);
-      out.innerHTML = metrics([[bi("সব অ্যাকাউন্ট", "All accounts"), S.accounts.length], [bi("সক্রিয়", "Active"), S.accounts.filter(a => a.status === "Active").length], [bi("সক্রিয় দৈনিক ক্লোজিং", "Active in daily closing"), S.accounts.filter(a => a.status === "Active" && a.daily).length], [bi("সক্রিয় · তথ্য অসম্পূর্ণ", "Active · incomplete"), S.accounts.filter(a => a.status === "Active" && !isMFS(a) && accMissing(a).length).length]]) +
+      const kpiOf = () => !F.status && !F.daily ? "all" : F.status === "Active" && !F.daily ? "active" : F.status === "Active" && F.daily === "daily" ? "daily" : F.status === "Active" && F.daily === "missing" ? "missing" : "";
+      const KPI_SET = { all: ["", ""], active: ["Active", ""], daily: ["Active", "daily"], missing: ["Active", "missing"] };
+      const kpis = () => metrics([[bi("সব অ্যাকাউন্ট", "All accounts"), S.accounts.length, {icon: "bank", tone: "bl", go: "all", on: kpiOf() === "all", hint: bi("সব দেখুন", "Show all")}], [bi("সক্রিয়", "Active"), S.accounts.filter(a => a.status === "Active").length, {icon: "wallet", tone: "gr", go: "active", on: kpiOf() === "active", hint: bi("চালু অ্যাকাউন্ট", "Open accounts")}], [bi("সক্রিয় দৈনিক ক্লোজিং", "Active in daily closing"), S.accounts.filter(a => a.status === "Active" && a.daily).length, {icon: "cal", tone: "vi", go: "daily", on: kpiOf() === "daily", hint: bi("প্রতিদিনের ব্যালেন্সে", "In the daily balance")}], [bi("সক্রিয় · তথ্য অসম্পূর্ণ", "Active · incomplete"), incomplete(), {icon: "alert", tone: incomplete() ? "am" : "gr", go: "missing", on: kpiOf() === "missing", hint: incomplete() ? bi("ঠিক করতে ক্লিক করুন", "Click to fix") : bi("সব ঠিক আছে", "All good")}]]);
+      out.innerHTML = `<div id="aa-kpi">${kpis()}</div>` +
         `<div class="card adm-tools">
           <div class="adm-toolbar">${searchBox("aa-q", bi("কোড, হোল্ডার, ব্যাংক, A/C বা Routing", "Code, holder, bank, A/C or routing"))}<button class="btn pri" id="ac-add">${ico("plus")} ${bi("নতুন অ্যাকাউন্ট", "New account")}</button></div>
           <div class="adm-filters">
@@ -4274,10 +4333,12 @@ async function vAdmin(v) {
           const brand = brandOf(a), missing = accMissing(a);
           return `<div class="adm-account" style="--bank-color:${brand.c1}"><div class="adm-account-ref"><span class="adm-brand">${esc(brand.s)}</span><div><b>${esc(a.code)}</b><div>${esc(a.holder || "—")}</div></div></div>
             <div class="adm-account-detail"><b>${esc(a.bank || "—")}</b><div class="mut sm">${esc([a.branch, a.acno && fmtAcno(a.acno)].filter(Boolean).join(" · "))}</div></div>
-            <div class="adm-actions"><span class="tag">${esc(a.status || "—")}</span>${a.daily ? `<span class="tag t-chg">${bi("দৈনিক", "Daily")}</span>` : ""}${missing.length ? `<span class="tag adm-attention">${bi(`${missing.length} তথ্য বাকি`, `${missing.length} missing`)}</span>` : ""}</div>
+            <div class="adm-actions"><span class="tag ${a.status === "Active" ? "ok" : "off"}">${esc(a.status || "—")}</span>${a.daily ? `<span class="tag t-chg">${bi("দৈনিক", "Daily")}</span>` : ""}${missing.length ? `<span class="tag adm-attention">${bi(`${missing.length} তথ্য বাকি`, `${missing.length} missing`)}</span>` : ""}</div>
             <button class="btn sm" type="button" data-a="${esc(a.code)}" aria-label="${bi("এডিট", "Edit")} ${esc(a.code)}">${ico("edit")} ${bi("এডিট", "Edit")}</button></div>`;
         }).join("") || `<div class="empty">${bi("কোনো অ্যাকাউন্ট মেলেনি", "No accounts match")}</div>`;
         $$("[data-a]", out).forEach(btn => btn.onclick = () => accountModal(S.accounts.find(a => a.code === btn.dataset.a), refresh));
+        $("#aa-kpi", out).innerHTML = kpis();
+        $$("[data-kpi]", out).forEach(btn => btn.onclick = () => { [F.status, F.daily] = KPI_SET[btn.dataset.kpi]; $("#aa-s", out).value = F.status; $("#aa-d", out).value = F.daily; list(); });
       };
       for (const [id, key] of [["aa-q","q"],["aa-s","status"],["aa-bank","bank"],["aa-d","daily"],["aa-sort","sort"]]) {
         const el = $("#" + id, out); el.value = F[key]; el.oninput = () => { F[key] = el.value; list(); };
@@ -4296,22 +4357,38 @@ async function vAdmin(v) {
       const salesReady = DEMO || us.some(u => Object.hasOwn(u, "sales_person_id"));   /* v6.212: schema_sales_scope.sql applied */
       const salesOf = u => team.find(a => a.id === u.sales_person_id);
       const F = userFilters;
-      out.innerHTML = metrics([[bi("ব্যবহারকারী", "Users"), us.length], [bi("সক্রিয়", "Active"), us.filter(u => u.active).length], [bi("কাস্টম অ্যাক্সেস", "Custom access"), us.filter(u => u.role !== "admin" && u.module_access != null).length]]) +
+      /* v6.241: KPI tiles filter the list; role is a segmented control with counts; cards share one layout with the actions at the bottom */
+      const roleN = r => us.filter(u => !r || u.role === r).length, twoFa = us.filter(u => secM[u.id]?.has_2fa).length;
+      const kpis = () => metrics([
+        [bi("ব্যবহারকারী", "Users"), us.length, {icon: "users", tone: "vi", go: "all", on: !F.status, hint: bi(`${roleN("admin")} Admin · ${roleN("boss")} Boss · ${roleN("staff")} Staff`, `${roleN("admin")} Admin · ${roleN("boss")} Boss · ${roleN("staff")} Staff`)}],
+        [bi("সক্রিয়", "Active"), us.filter(u => u.active).length, {icon: "eye", tone: "gr", go: "active", on: F.status === "active", hint: bi("লগইন করতে পারেন", "Can sign in")}],
+        [bi("নিষ্ক্রিয়", "Inactive"), us.filter(u => !u.active).length, {icon: "lock", tone: "am", go: "inactive", on: F.status === "inactive", hint: bi("লগইন বন্ধ", "Sign-in blocked")}],
+        [bi("2FA চালু", "2FA on"), DEMO && !Object.keys(secM).length ? "—" : twoFa, {icon: "shield", tone: "bl", hint: bi(`কাস্টম অ্যাক্সেস: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`, `Custom access: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`)}]
+      ]);
+      const ROLES = [["", bi("সব রোল", "All roles")], ["admin", "Admin"], ["boss", "Boss"], ["staff", "Staff"]];
+      out.innerHTML = `<div id="u-kpi">${kpis()}</div>` +
         `<div class="card adm-tools"><div class="adm-toolbar">${searchBox("u-find", bi("নাম বা ইমেইল", "Name or email"))}<button class="btn pri" id="u-new">${ico("plus")}<span>${bi("নতুন ব্যবহারকারী", "New user")}</span></button></div>
-          <div class="adm-actions"><select class="in" id="u-role" aria-label="${bi("রোল", "Role")}"><option value="">${bi("সব রোল", "All roles")}</option><option value="admin">Admin</option><option value="staff">Staff</option><option value="boss">Boss</option></select><select class="in" id="u-state" aria-label="${bi("অবস্থা", "Status")}"><option value="">${all}</option><option value="active">${bi("সক্রিয়", "Active")}</option><option value="inactive">${bi("নিষ্ক্রিয়", "Inactive")}</option></select></div></div>
-          ${accessReady ? "" : `<div class="alert am adm-count">${bi("মডিউল অ্যাক্সেস চালু করতে schema_module_access.sql প্রয়োগ করুন।", "Apply schema_module_access.sql to enable module access.")}</div>`}
+          <div class="adm-ufilters"><div class="seg adm-seg" role="group" aria-label="${bi("রোল", "Role")}">${ROLES.map(([k, l]) => `<button type="button" class="chip${F.role === k ? " on" : ""}" data-role="${k}" aria-pressed="${F.role === k}">${l} <em>${roleN(k)}</em></button>`).join("")}</div>
+          <select class="in" id="u-state" aria-label="${bi("অবস্থা", "Status")}"><option value="">${bi("সব অবস্থা", "Any status")}</option><option value="active">${bi("সক্রিয়", "Active")}</option><option value="inactive">${bi("নিষ্ক্রিয়", "Inactive")}</option></select></div></div>
+          ${accessReady ? "" : `<div class="alert am adm-count">${bi("মডিউল অ্যাক্সেস চালু করতে schema_module_access.sql প্রয়োগ করুন।", "Apply schema_module_access.sql to enable module access.")}</div>`}
           <div class="mut sm adm-count" id="u-count" role="status"></div><div class="ulist" id="u-results"></div>`;
       const list = () => {
         const key = chequeSearchKey(F.q);
         const users = us.filter(u => (!F.role || u.role === F.role) && (!F.status || u.active === (F.status === "active")) &&
           (!key || chequeSearchKey([u.name,u.email].join(" ")).includes(key)));
         $("#u-count", out).textContent = bi(`${users.length} জন ব্যবহারকারী`, `${users.length} users shown`);
-        $("#u-results", out).innerHTML = users.length ? `${users.map(u => `<div class="card uc ${u.active ? "" : "off"}" data-u="${u.id}"><div class="uh">${avaEl(u.id, u.name, u.email)}<div class="ue"><b>${esc(u.name || "—")}</b><div class="mut xs">${esc(u.email)}</div></div></div>
-        <div class="row" style="gap:6px;margin-bottom:12px"><span class="pill">${esc(u.role)}</span><span class="tag ${u.active ? "ok" : "off"}">${u.active ? (LANG === "en" ? "Active" : "সক্রিয়") : (LANG === "en" ? "Inactive" : "নিষ্ক্রিয়")}</span>${secM[u.id]?.has_2fa ? `<span class="tag ok" title="2FA">${ico("lock")} 2FA</span>` : ""}${secM[u.id]?.sessions ? `<span class="tag" title="${LANG === "en" ? "Signed-in devices" : "লগইন ডিভাইস"}">${ico("phone")} ${secM[u.id].sessions}</span>` : ""}${u.role === "staff" ? `<span class="tag ${u.edit_days ? "ok" : "off"}" title="${LANG === "en" ? "Edit window for own entries" : "নিজের এন্ট্রি এডিটের সময়"}">✎ ${u.edit_days ? u.edit_days + (LANG === "en" ? " day" : " দিন") : (LANG === "en" ? "Edit off" : "এডিট বন্ধ")}</span>` : ""}${u.id === S.me.id ? `<span class="mut xs">${LANG === "en" ? "This is you" : "এটা আপনি"}</span>` : ""}</div>
-        <div class="adm-user-access mut sm">${u.role === "admin" ? bi("পূর্ণ অ্যাডমিন অ্যাক্সেস", "Full Admin access") : u.module_access == null ? bi("রোলের ডিফল্ট", "Role defaults") :
-          MODULE_ACCESS.filter(([key]) => u.module_access[key]?.entry || u.module_access[key]?.edit).map(([key,bn,en]) => esc(bi(bn,en) + " · " + [u.module_access[key].entry && bi("এন্ট্রি","Entry"),u.module_access[key].edit && bi("এডিট","Edit")].filter(Boolean).join(" + "))).join("<br>") || bi("এন্ট্রি ও এডিট বন্ধ", "Entry and edit disabled")}</div>
-        ${u.role !== "admin" && salesOf(u) ? `<div class="adm-user-sales mut sm">${ico("users")} ${bi("সেলস", "Sales")}: <b>${esc(salesOf(u).name)}</b>${salesOf(u).level ? ` · ${esc(salesOf(u).level)}` : ""}</div>` : ""}
-        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${LANG === "en" ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${LANG === "en" ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${LANG === "en" ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${salesReady && u.role !== "admin" ? `<button class="btn sm" data-sp="${esc(u.id)}">${ico("users")} ${bi("সেলস পার্সন", "Sales person")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
+        $("#u-kpi", out).innerHTML = kpis();
+        $$("[data-kpi]", out).forEach(b => b.onclick = () => { F.status = b.dataset.kpi === "all" ? "" : b.dataset.kpi; $("#u-state", out).value = F.status; list(); });
+        $$("[data-role]", out).forEach(b => { const on = b.dataset.role === F.role; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+        const en = LANG === "en";
+        $("#u-results", out).innerHTML = users.length ? `${users.map(u => { const sec = secM[u.id] || {}, sp = u.role !== "admin" && salesOf(u);
+          return `<div class="card uc r-${esc(u.role)} ${u.active ? "" : "off"}" data-u="${u.id}">
+        <div class="uh">${avaEl(u.id, u.name, u.email)}<div class="ue"><b>${esc(u.name || "—")}</b><div class="mut xs">${esc(u.email)}</div></div><span class="pill">${esc(u.role)}</span></div>
+        <div class="uc-tags"><span class="tag ${u.active ? "ok" : "off"}">${u.active ? (en ? "Active" : "সক্রিয়") : (en ? "Inactive" : "নিষ্ক্রিয়")}</span>${sec.has_2fa ? `<span class="tag ok" title="2FA">${ico("lock")} 2FA</span>` : ""}${sec.sessions ? `<span class="tag" title="${en ? "Signed-in devices" : "লগইন ডিভাইস"}">${ico("phone")} ${sec.sessions}</span>` : ""}${u.role === "staff" ? `<span class="tag ${u.edit_days ? "ok" : "off"}" title="${en ? "Edit window for own entries" : "নিজের এন্ট্রি এডিটের সময়"}">✎ ${u.edit_days ? u.edit_days + (en ? " day" : " দিন") : (en ? "Edit off" : "এডিট বন্ধ")}</span>` : ""}${u.id === S.me.id ? `<span class="tag uc-you">${en ? "This is you" : "এটা আপনি"}</span>` : ""}</div>
+        <div class="adm-user-access"><span class="uc-k">${bi("অ্যাক্সেস", "Access")}</span><div class="sm">${u.role === "admin" ? bi("পূর্ণ অ্যাডমিন অ্যাক্সেস", "Full Admin access") : u.module_access == null ? bi("রোলের ডিফল্ট", "Role defaults") :
+          MODULE_ACCESS.filter(([key]) => u.module_access[key]?.entry || u.module_access[key]?.edit).map(([key,bn,en2]) => `<span class="uc-m"><b>${esc(bi(bn,en2))}</b> ${esc([u.module_access[key].entry && bi("এন্ট্রি","Entry"),u.module_access[key].edit && bi("এডিট","Edit")].filter(Boolean).join(" + "))}</span>`).join("") || bi("এন্ট্রি ও এডিট বন্ধ", "Entry and edit disabled")}</div></div>
+        ${sp ? `<div class="adm-user-sales mut sm">${ico("users")} ${bi("সেলস", "Sales")}: <b>${esc(sp.name)}</b>${sp.level ? ` · ${esc(sp.level)}` : ""}</div>` : ""}
+        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${en ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${en ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${en ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${salesReady && u.role !== "admin" ? `<button class="btn sm" data-sp="${esc(u.id)}">${ico("users")} ${bi("সেলস পার্সন", "Sales person")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm uc-va" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`; }).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
         $$("[data-ed]", out).forEach(b => b.onclick = () => editUserModal(us.find(u => u.id === b.dataset.ed), refresh));
         $$("[data-sc]", out).forEach(b => b.onclick = () => userSecModal(us.find(u => u.id === b.dataset.sc), refresh));
         $$("[data-pw]", out).forEach(b => b.onclick = () => resetPwModal(us.find(u => u.id === b.dataset.pw)));
@@ -4319,21 +4396,28 @@ async function vAdmin(v) {
         $$("[data-va]", out).forEach(b => b.onclick = () => viewAsStart(us.find(u => u.id === b.dataset.va)));
         $$("[data-sp]", out).forEach(b => b.onclick = () => salesPersonModal(us.find(u => u.id === b.dataset.sp), team, refresh));
       };
-      for (const [id,key] of [["u-find","q"],["u-role","role"],["u-state","status"]]) {
+      for (const [id,key] of [["u-find","q"],["u-state","status"]]) {
         const el = $("#" + id, out); el.value = F[key]; el.oninput = () => { F[key] = el.value; list(); };
       }
+      $$("[data-role]", out).forEach(b => b.onclick = () => { F.role = b.dataset.role; list(); });
       $("#u-find", out).setAttribute("aria-label", bi("ব্যবহারকারী খুঁজুন","Search users"));
       $("#u-new", out).onclick = () => newUserModal(refresh);
       list();
     } else {
       out.innerHTML = `<div class="adm-setup"><section class="card" id="adm-status" aria-labelledby="adm-status-title">
-        <div class="adm-setup-head"><h3 id="adm-status-title">${ico("pulse")} ${bi("সিস্টেম অবস্থা","System status")}</h3><button type="button" class="btn sm" id="adm-recheck">${bi("আবার পরীক্ষা","Recheck status")}</button></div>
+        <div class="adm-setup-head"><h3 id="adm-status-title">${ico("pulse")} ${bi("সিস্টেম অবস্থা","System status")}</h3><span class="adm-score" id="adm-score" hidden></span><button type="button" class="btn sm" id="adm-recheck">${ico("refresh")} ${bi("আবার পরীক্ষা","Recheck status")}</button></div>
         <div id="adm-offline"></div><div class="hcl" id="adm-health"></div>
       </section>
-      <details class="card" id="adm-imports"><summary>${bi("পুরনো ডাটা ইমপোর্ট", "Historical imports")}</summary>
+      <section class="card" id="adm-imports" aria-labelledby="adm-imports-title"><div class="adm-setup-head"><h3 id="adm-imports-title">${ico("dl")} ${bi("পুরনো ডাটা ইমপোর্ট", "Historical imports")}</h3></div>
       <p class="mut sm">${bi("মূল Bank balance archive বা Tally voucher export থেকে প্রথমবার ডাটা আনতে ব্যবহার করুন।", "Use these tools to import the original bank balance archive or a raw Tally voucher export.")}</p>
-      <section id="adm-history" aria-labelledby="adm-history-title"></section></details>
-      <section class="card adm-setup-links"><h3>⚡ দ্রুত লিংক</h3><div class="qlinks"><a href="#/admin?tab=backup">${ico("shield")} ${bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore")}</a><a href="#/books">${ico("book")} চেক বই</a><a href="#/settings">${ico("gear")} সেটিংস</a><a href="https://supabase.com/dashboard/project/mtzxcwuojiajsanearsz" target="_blank" rel="noopener">${ico("bank")} Supabase ড্যাশবোর্ড ↗</a><a href="https://github.com/ruhulaminrevens/nabiad" target="_blank" rel="noopener">${ico("copyt")} GitHub কোড ↗</a><button type="button" class="btn" id="adm-go-users">${ico("users")} ${bi("ব্যবহারকারী ব্যবস্থাপনা","Manage users")}</button></div></section></div>`;
+      <section id="adm-history" aria-labelledby="adm-history-title"></section></section>
+      <section class="card adm-setup-links"><div class="adm-setup-head"><h3>${ico("link")} ${bi("দ্রুত লিংক", "Quick links")}</h3></div><div class="qlinks adm-ql">
+        <a href="#/admin?tab=backup" data-ql="backup"><span>${ico("save")}</span><b>${bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore")}</b><small>${bi("Snapshot ও রিস্টোর", "Snapshots and restore")}</small></a>
+        <a href="#/books"><span>${ico("book")}</span><b>${bi("চেক বই", "Cheque Books")}</b><small>${bi("চেক বই ও পাতা", "Books and leaves")}</small></a>
+        <a href="#/settings"><span>${ico("gear")}</span><b>${bi("সেটিংস", "Settings")}</b><small>${bi("আপনার পছন্দ", "Your preferences")}</small></a>
+        <a href="#/admin?tab=usr" data-ql="usr"><span>${ico("users")}</span><b>${bi("ব্যবহারকারী ব্যবস্থাপনা","Manage users")}</b><small>${bi("রোল ও অনুমতি", "Roles and permissions")}</small></a>
+        <a href="https://supabase.com/dashboard/project/mtzxcwuojiajsanearsz" target="_blank" rel="noopener"><span>${ico("bank")}</span><b>Supabase ↗</b><small>${bi("ডাটাবেস ড্যাশবোর্ড", "Database dashboard")}</small></a>
+        <a href="https://github.com/ruhulaminrevens/nabiad" target="_blank" rel="noopener"><span>${ico("copyt")}</span><b>GitHub ↗</b><small>${bi("সোর্স কোড ও রিলিজ", "Source code and releases")}</small></a></div></section></div>`;
       if (!DEMO) {
         $("#adm-history",out).insertAdjacentHTML("afterend", `<section class="adm-import-tally"><h3>${bi("Tally ভাউচার ইতিহাস","Tally voucher history")}</h3>
           <p class="mut sm">${bi("একবার import করলে Cash Register-এর Tally vouchers-এ সেভ করা ইতিহাস পাবেন।","Import once to view saved history under Cash Register → Tally vouchers.")}</p>
@@ -4354,7 +4438,7 @@ async function vAdmin(v) {
           } finally { button.disabled = false; }
         };
       }
-      $("#adm-go-users",out).onclick = () => open("usr");
+      $$("[data-ql]", out).forEach(link => link.onclick = event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); open(link.dataset.ql); });
       const history = $("#adm-history",out), health = $("#adm-health",out), offline = $("#adm-offline",out), recheck = $("#adm-recheck",out);
       const row = (ok, l, sub) => `<div class="hc ${ok ? "ok" : "no"}"><i>${ok ? "✓" : "✗"}</i><div><b>${l}</b>${sub ? `<div class="mut xs">${sub}</div>` : ""}</div></div>`;
       const renderOffline = () => paintOfflineStatus(offline,row);
@@ -4371,7 +4455,8 @@ async function vAdmin(v) {
           ${row(chk.inventory,bi("ইনভেন্টরি","Inventory"),chk.inventory ? bi("সক্রিয়","Active") : bi("স্ট্যাটাস পাওয়া যায়নি","Unavailable"))}
           ${row(chk.backup,"রাত ১২টার Backup",chk.backupAt ? esc(auditStamp(chk.backupAt)) : "এখনো হয়নি")}
           ${row(window.isSecureContext,"HTTPS",esc(location.host))}` : `<p class="mut sm">${bi("সার্ভারের অবস্থা দেখতে ইন্টারনেট লাগবে।","Connect to the internet to check server status.")}</p>`;
-        health.insertAdjacentHTML("beforeend", `<span class="mut xs">${bi("সংস্করণ","Version")} · ${esc(RUN_V)}</span>`);
+        health.insertAdjacentHTML("beforeend", `<span class="mut xs adm-ver">${bi("সংস্করণ","Version")} · ${esc(RUN_V)}</span>`);
+        { const score = $("#adm-score", out), all = $$(".hc", health).length, ok = $$(".hc.ok", health).length; if (score && all) { score.hidden = false; score.className = "adm-score " + (ok === all ? "gr" : ok >= all - 1 ? "am" : "rd"); score.textContent = bi(`${ok}/${all} ঠিক আছে`, `${ok}/${all} checks OK`); } }
         recheck.disabled = false;
       };
       for (const event of ["pwa-state","online","offline"]) window.addEventListener(event, renderOffline, {signal:setupSignal});
@@ -5120,41 +5205,68 @@ async function vSettings(v) {
   const perm = "Notification" in window ? Notification.permission : "na";
   let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); used += (localStorage.getItem(k) || "").length + k.length; } } catch { }
   const secs = [["sx-pf", "users", bi("প্রোফাইল", "Profile")], ["sx-ap", "sliders", bi("চেহারা", "Appearance")], ["sx-al", "bell", bi("সতর্কতা", "Alerts")], ["sx-dt", "save", bi("অ্যাপ ও ডাটা", "App & data")], ["sx-sc", "shield", bi("নিরাপত্তা", "Security")]];
+  /* v6.241: settings redesign: hero with status tiles, sticky section bar that follows the scroll, label | control rows, App & data tiles, danger zone */
+  const en = LANG === "en", online = navigator.onLine, swReady = "serviceWorker" in navigator && !!navigator.serviceWorker.controller;
+  const sh = (ic, tone, title, sub) => `<div class="st-h"><span class="st-hi t-${tone}">${ico(ic)}</span><div><h3>${title}</h3><small>${sub}</small></div></div>`;
+  const srow = (id, label, hint, control) => `<div class="st-row"><div class="st-rl"><label for="${id}">${label}</label>${hint ? `<small>${hint}</small>` : ""}</div><div class="st-rc">${control}</div></div>`;
+  const tile = (ic, label, value, cls = "", extra = "") => `<div class="st-tile ${cls}"><span class="st-ti">${ico(ic)}</span><span class="st-tl">${label}</span><b>${value}</b>${extra}</div>`;
   v.innerHTML = head("সেটিংস") + `<div class="card st-sum"><div class="st-me">${avaEl(S.me.id, S.me.name, S.me.email, "xl")}<div><b>${esc(S.me.name)}</b><small>${esc(S.me.email)}</small><span class="pill">${esc(S.me.role)}</span></div></div>
-    <div class="st-chips"><span class="stx ${navigator.onLine ? "ok" : "bad"}"><i></i>${navigator.onLine ? bi("অনলাইন", "Online") : bi("অফলাইন", "Offline")}</span><span class="stx"><i></i>${getTheme() === "dark" ? bi("ডার্ক", "Dark") : bi("লাইট", "Light")} · ${LANG === "en" ? "EN" : "বাংলা"}</span><span class="stx ${perm === "granted" ? "ok" : ""}"><i></i>${bi("নোটিফিকেশন", "Notifications")} ${perm === "granted" ? bi("চালু", "on") : bi("বন্ধ", "off")}</span><span class="stx"><i></i>${(used / 1024).toFixed(0)} KB ${bi("এই ডিভাইসে", "on device")}</span></div></div>
-   <nav class="st-nav" aria-label="${bi("সেটিংস বিভাগ", "Settings sections")}">${secs.map(([id, ic, l]) => `<button type="button" class="chip" data-jump="${id}">${ico(ic)}<span>${l}</span></button>`).join("")}</nav>
-   <div class="grid g2 setg">
-   <div class="card" id="sx-pf"><h3>${ico("users")} ${bi("প্রোফাইল", "Profile")}</h3><div class="grid" style="gap:12px">
-     <div class="pfp">${avaEl(S.me.id, S.me.name, S.me.email, "xl")}<div class="pfb"><b>${LANG === "en" ? "Profile picture" : "প্রোফাইল ছবি"}</b><div class="mut xs">${LANG === "en" ? "Shown in the sidebar and user lists. Square crop, JPG/PNG." : "সাইডবার ও ইউজার তালিকায় দেখা যাবে। মাঝখান থেকে চৌকো করে কাটা হয়।"}</div><div class="row" style="margin-top:8px"><button class="btn sm pri fix" id="pf-up" type="button">${ico("cam")} ${LANG === "en" ? "Upload photo" : "ছবি দিন"}</button><button class="btn sm fix ${avaMap()[S.me.id] ? "" : "hide"}" id="pf-rm" type="button">${ico("trash")} ${LANG === "en" ? "Remove" : "মুছুন"}</button><input type="file" id="pf-f" accept="image/*" hidden></div></div></div>
-      <div><label class="f" for="st-nm">আপনার নাম <span class="mut">(চেক/ক্লোজিং-এ "কে এন্ট্রি করেছে" হিসেবে বসে)</span></label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-nm" value="${esc(S.me.name || "")}"><button class="btn fix" id="st-nm-s">সেভ</button></div></div>
-      <div class="mut sm">${esc(S.me.email)} · <span class="pill">${esc(S.me.role)}</span></div>
-      ${DEMO ? "" : `<div><label class="f" for="st-pw">নতুন পাসওয়ার্ড</label><div class="row" style="flex-wrap:nowrap"><input class="in" type="password" id="st-pw" autocomplete="new-password" placeholder="কমপক্ষে ১০ অক্ষর"><button class="btn fix" id="st-pw-s">বদলান</button></div></div>`}</div></div>
-   <div class="card" id="sx-ap"><h3>${ico("sliders")} ${bi("দেখতে কেমন", "Appearance")}</h3><div class="grid" style="gap:12px">
-     <div class="row"><div><label class="f" for="st-th">থিম</label>${sel("st-th", [["light", "লাইট"], ["dark", "ডার্ক"]], getTheme())}</div><div><label class="f" for="st-lg">${bi("ভাষা", "Language")}</label>${sel("st-lg", [["bn", bi("বাংলা", "Bangla")], ["en", "English"]], LANG)}</div></div>
-     <div class="row"><div><label class="f" for="st-fs">লেখার আকার</label>${sel("st-fs", [["small", "ছোট"], ["normal", "স্বাভাবিক"], ["large", "বড়"]], PREFS.font)}</div><div><label class="f" for="st-cp">টেবিল</label>${sel("st-cp", [["0", "আরামদায়ক"], ["1", "ঘন (বেশি সারি)"]], PREFS.compact ? 1 : 0)}</div></div>
-     <div class="row"><div><label class="f" for="st-start">অ্যাপ খুললে কোন পাতা</label>${sel("st-start", starts, PREFS.start)}</div><div><label class="f" for="st-rm">${bi("মোশন ও অ্যানিমেশন", "Motion & animations")}</label>${sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0)}</div></div></div></div>
-   <div class="card" id="sx-al"><h3>${ico("bell")} ${bi("রিমাইন্ডার ও সতর্কতা", "Reminders & alerts")}</h3><div class="grid" style="gap:12px">
-     <div class="row"><div><label class="f" for="st-ch">ব্যাংক ক্লোজিং বাকি থাকলে সতর্কতা</label>${sel("st-ch", hours, PREFS.closingHour)}</div><div><label class="f" for="st-cs">ক্যাশ রেকর্ড বাকি থাকলে সতর্কতা</label>${sel("st-cs", hours, PREFS.cashHour)}</div></div>
-     <div class="row"><div><label class="f" for="st-pd">কত দিন Pending হলে সতর্কতা</label>${sel("st-pd", [[2, "২ দিন"], [3, "৩ দিন"], [5, "৫ দিন"], [7, "৭ দিন"]], PREFS.pendDays)}</div><div><label class="f" for="st-snd">শব্দ</label>${sel("st-snd", [["1", "চালু"], ["0", "বন্ধ"]], PREFS.sound ? 1 : 0)}</div></div>
-     <div class="row"><div><label class="f" for="st-fri">শুক্রবার</label>${sel("st-fri", [["1", "বন্ধ দিন (আগের/পরের বাটনে বাদ)"], ["0", "কর্মদিবস"]], PREFS.skipFri ? 1 : 0)}</div></div>
-     <div class="row"><button class="btn fix" id="st-np" ${perm === "granted" || perm === "na" ? "disabled" : ""}>${perm === "granted" ? "✓ নোটিফিকেশন চালু আছে" : perm === "denied" ? "নোটিফিকেশন ব্রাউজারে বন্ধ" : "নোটিফিকেশন চালু করুন"}</button><button class="btn fix" id="st-nt">পরীক্ষা করুন</button></div></div></div>
-   <div class="card" id="sx-dt"><h3>${ico("save")} ${bi("অ্যাপ ও ডাটা", "App & data")}</h3><div class="grid" style="gap:10px">
-     <div class="kv"><span>সংস্করণ</span><b>${esc(appVer())} <span class="mut xs">· ${esc(RELEASE_NOTES[0].d)}</span> <button class="btn fix" id="st-wn" type="button">${ico("bulb")} ${bi("কী নতুন", "What's new")}</button></b></div>
-     <div class="kv"><span>${bi("অফলাইন মোড", "Offline mode")}</span><b class="${"serviceWorker" in navigator && navigator.serviceWorker.controller ? "gr" : "mut"}">${"serviceWorker" in navigator && navigator.serviceWorker.controller ? bi("প্রস্তুত", "Ready") : bi("প্রথমবার লোড হচ্ছে", "Not cached yet")}</b></div>
-     <div class="kv"><span>ইন্টারনেট</span><b class="${navigator.onLine ? "gr" : "rd"}">${navigator.onLine ? "অনলাইন" : "অফলাইন"}</b></div>
-     <div class="kv"><span>সিঙ্ক বাকি</span><b>${DEMO ? "—" : Outbox.count()}</b></div>
-     ${!DEMO && Outbox.deadCount() ? `<div class="kv"><span>${bi("সিঙ্ক ব্যর্থ (আটকে আছে)", "Rejected entries")}</span><b class="rd">${Outbox.deadCount()} <button class="btn fix" id="st-dead">${bi("দেখুন", "Review")}</button></b></div>` : ""}
-     <div class="kv"><span>এই ডিভাইসে জমা ডাটা</span><b>${(used / 1024).toFixed(0)} KB</b></div>
-     <div class="row" style="margin-top:6px"><button class="btn fix" id="st-sync">${ico("clock")} এখনই সিঙ্ক</button><button class="btn fix" id="st-upd">${ico("refresh")} ${bi("আপডেট দেখুন", "Check for update")}</button>${isStandalone() ? "" : `<button class="btn pri fix" id="st-inst">${ico("dl")} ${bi("অ্যাপ ইনস্টল", "Install app")}</button>`}<button class="btn bad fix" id="st-clr">ক্যাশ মুছে রিলোড</button></div>
-     <div class="mut xs">"ক্যাশ মুছে রিলোড" শুধু এই ডিভাইসের জমা কপি মোছে — সার্ভারের ডাটা ঠিক থাকে। সিঙ্ক বাকি থাকলে আগে সিঙ্ক করুন।</div></div></div>
-   <div class="card" id="sx-sc"><h3>${ico("shield")} ${LANG === "en" ? "Security" : "নিরাপত্তা"}</h3><div class="grid" style="gap:12px">
-     <div><label class="f" for="st-lk">${LANG === "en" ? "Auto-lock when idle" : "কিছুক্ষণ ব্যবহার না করলে অটো-লক"}</label>${sel("st-lk", [[0, LANG === "en" ? "Off" : "বন্ধ"], [1, LANG === "en" ? "1 minute" : "১ মিনিট"], [5, LANG === "en" ? "5 minutes" : "৫ মিনিট"], [10, LANG === "en" ? "10 minutes" : "১০ মিনিট"], [15, LANG === "en" ? "15 minutes" : "১৫ মিনিট"], [30, LANG === "en" ? "30 minutes" : "৩০ মিনিট"], [60, LANG === "en" ? "1 hour" : "১ ঘণ্টা"]], lockMin())}<div class="mut xs">${LANG === "en" ? "This device only. Unlock with your password. Shortcut: Ctrl+Shift+L." : "শুধু এই ডিভাইসে। পাসওয়ার্ড দিয়ে আনলক। শর্টকাট: Ctrl+Shift+L।"}</div></div>
-     <div class="st-btns"><button class="btn" id="st-lock">${ico("shield")}<span>${LANG === "en" ? "Lock now" : "এখনই লক করুন"}</span></button></div>
+    <div class="st-chips">
+      <span class="stx ${online ? "ok" : "bad"}"><i></i><span><small>${bi("সংযোগ", "Connection")}</small>${online ? bi("অনলাইন", "Online") : bi("অফলাইন", "Offline")}</span></span>
+      <span class="stx"><i></i><span><small>${bi("চেহারা", "Look")}</small>${getTheme() === "dark" ? bi("ডার্ক", "Dark") : bi("লাইট", "Light")} · ${en ? "EN" : "বাংলা"}</span></span>
+      <span class="stx ${perm === "granted" ? "ok" : ""}"><i></i><span><small>${bi("নোটিফিকেশন", "Notifications")}</small>${perm === "granted" ? bi("চালু", "On") : bi("বন্ধ", "Off")}</span></span>
+      <span class="stx ${DEMO || !Outbox.count() ? "ok" : "warn"}"><i></i><span><small>${bi("সিঙ্ক", "Sync")}</small>${DEMO ? "—" : Outbox.count() ? bi(`${Outbox.count()}টি বাকি`, `${Outbox.count()} pending`) : bi("সব সিঙ্ক হয়েছে", "All synced")}</span></span>
+      <span class="stx"><i></i><span><small>${bi("এই ডিভাইসে", "On device")}</small>${(used / 1024).toFixed(0)} KB</span></span></div></div>
+   <nav class="st-nav" aria-label="${bi("সেটিংস বিভাগ", "Settings sections")}">${secs.map(([id, ic, l], i) => `<button type="button" class="chip${i ? "" : " on"}" data-jump="${id}">${ico(ic)}<span>${l}</span></button>`).join("")}</nav>
+   <div class="setg">
+   <div class="card" id="sx-pf">${sh("users", "vi", bi("প্রোফাইল", "Profile"), bi("ছবি, নাম ও পাসওয়ার্ড", "Photo, name and password"))}<div class="grid st-body">
+     <div class="pfp">${avaEl(S.me.id, S.me.name, S.me.email, "xl")}<div class="pfb"><b>${en ? "Profile picture" : "প্রোফাইল ছবি"}</b><div class="mut xs">${en ? "Shown in the sidebar and user lists. Square crop, JPG/PNG." : "সাইডবার ও ইউজার তালিকায় দেখা যাবে। মাঝখান থেকে চৌকো করে কাটা হয়।"}</div><div class="row" style="margin-top:8px"><button class="btn sm pri fix" id="pf-up" type="button">${ico("cam")} ${en ? "Upload photo" : "ছবি দিন"}</button><button class="btn sm fix ${avaMap()[S.me.id] ? "" : "hide"}" id="pf-rm" type="button">${ico("trash")} ${en ? "Remove" : "মুছুন"}</button><input type="file" id="pf-f" accept="image/*" hidden></div></div></div>
+      <div><label class="f" for="st-nm">${bi("আপনার নাম", "Your name")} <span class="mut">${bi("(চেক/ক্লোজিং-এ \"কে এন্ট্রি করেছে\" হিসেবে বসে)", "(shown as \"entered by\")")}</span></label><div class="row st-inline"><input class="in" id="st-nm" value="${esc(S.me.name || "")}"><button class="btn pri fix" id="st-nm-s">${ico("save")} ${bi("সেভ", "Save")}</button></div></div>
+      ${DEMO ? "" : `<div><label class="f" for="st-pw">${bi("নতুন পাসওয়ার্ড", "New password")}</label><div class="row st-inline"><input class="in" type="password" id="st-pw" autocomplete="new-password" placeholder="${bi("কমপক্ষে ১০ অক্ষর", "At least 10 characters")}"><button class="btn fix" id="st-pw-s">${ico("key")} ${bi("বদলান", "Change")}</button></div></div>`}</div></div>
+   <div class="card" id="sx-ap">${sh("sliders", "bl", bi("দেখতে কেমন", "Appearance"), bi("থিম, ভাষা, লেখা ও শুরুর পাতা", "Theme, language, text and start page"))}<div class="st-rows">
+     ${srow("st-th", bi("থিম", "Theme"), bi("লাইট বা ডার্ক", "Light or dark"), sel("st-th", [["light", bi("লাইট", "Light")], ["dark", bi("ডার্ক", "Dark")]], getTheme()))}
+     ${srow("st-lg", bi("ভাষা", "Language"), bi("মেনু ও লেবেলের ভাষা", "Menus and labels"), sel("st-lg", [["bn", bi("বাংলা", "Bangla")], ["en", "English"]], LANG))}
+     ${srow("st-fs", bi("লেখার আকার", "Text size"), bi("পুরো অ্যাপে", "Across the app"), sel("st-fs", [["small", bi("ছোট", "Small")], ["normal", bi("স্বাভাবিক", "Normal")], ["large", bi("বড়", "Large")]], PREFS.font))}
+     ${srow("st-cp", bi("টেবিল", "Tables"), bi("সারির ঘনত্ব", "Row density"), sel("st-cp", [["0", bi("আরামদায়ক", "Comfortable")], ["1", bi("ঘন (বেশি সারি)", "Compact (more rows)")]], PREFS.compact ? 1 : 0))}
+     ${srow("st-start", bi("শুরুর পাতা", "Start page"), bi("অ্যাপ খুললে কোন পাতা", "Page shown when the app opens"), sel("st-start", starts, PREFS.start))}
+     ${srow("st-rm", bi("মোশন ও অ্যানিমেশন", "Motion & animations"), bi("কম মোশনে সব স্থির থাকে", "Reduced motion keeps things still"), sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0))}</div></div>
+   <div class="card" id="sx-al">${sh("bell", "am", bi("রিমাইন্ডার ও সতর্কতা", "Reminders & alerts"), bi("কখন ও কীভাবে মনে করিয়ে দেবে", "When and how you are reminded"))}<div class="st-rows">
+     ${srow("st-ch", bi("ব্যাংক ক্লোজিং বাকি", "Bank closing pending"), bi("এই সময়ের পরে সতর্কতা", "Alert after this time"), sel("st-ch", hours, PREFS.closingHour))}
+     ${srow("st-cs", bi("ক্যাশ রেকর্ড বাকি", "Cash record pending"), bi("এই সময়ের পরে সতর্কতা", "Alert after this time"), sel("st-cs", hours, PREFS.cashHour))}
+     ${srow("st-pd", bi("Pending চেক", "Pending cheques"), bi("কত দিন Pending হলে সতর্কতা", "Alert after this many days"), sel("st-pd", [[2, bi("২ দিন", "2 days")], [3, bi("৩ দিন", "3 days")], [5, bi("৫ দিন", "5 days")], [7, bi("৭ দিন", "7 days")]], PREFS.pendDays))}
+     ${srow("st-snd", bi("শব্দ", "Sound"), bi("সতর্কতার সময় বিপ", "Beep with alerts"), sel("st-snd", [["1", bi("চালু", "On")], ["0", bi("বন্ধ", "Off")]], PREFS.sound ? 1 : 0))}
+     ${srow("st-fri", bi("শুক্রবার", "Friday"), bi("আগের/পরের দিনের বাটনে", "For the previous/next day buttons"), sel("st-fri", [["1", bi("বন্ধ দিন (বাদ যাবে)", "Day off (skipped)")], ["0", bi("কর্মদিবস", "Working day")]], PREFS.skipFri ? 1 : 0))}
+     <div class="st-btns st-foot"><button class="btn ${perm === "granted" || perm === "na" ? "" : "pri"} fix" id="st-np" ${perm === "granted" || perm === "na" ? "disabled" : ""}>${ico("bell")} ${perm === "granted" ? bi("✓ নোটিফিকেশন চালু আছে", "✓ Notifications on") : perm === "denied" ? bi("নোটিফিকেশন ব্রাউজারে বন্ধ", "Blocked in the browser") : bi("নোটিফিকেশন চালু করুন", "Turn on notifications")}</button><button class="btn fix" id="st-nt">${ico("pulse")} ${bi("পরীক্ষা করুন", "Send a test")}</button></div></div></div>
+   <div class="card" id="sx-dt">${sh("save", "gr", bi("অ্যাপ ও ডাটা", "App & data"), bi("সংস্করণ, অফলাইন, সিঙ্ক ও ক্যাশ", "Version, offline, sync and cache"))}<div class="st-body">
+     <div class="st-tiles">
+       ${tile("info", bi("সংস্করণ", "Version"), esc(appVer()), "", `<small>${esc(RELEASE_NOTES[0].d)}</small>`)}
+       ${tile("shield", bi("অফলাইন মোড", "Offline mode"), swReady ? bi("প্রস্তুত", "Ready") : bi("প্রথমবার লোড হচ্ছে", "Not cached yet"), swReady ? "gr" : "")}
+       ${tile("net", bi("ইন্টারনেট", "Internet"), online ? bi("অনলাইন", "Online") : bi("অফলাইন", "Offline"), online ? "gr" : "rd")}
+       ${tile("clock", bi("সিঙ্ক বাকি", "Pending sync"), DEMO ? "—" : Outbox.count(), !DEMO && Outbox.count() ? "am" : "")}
+       ${!DEMO && Outbox.deadCount() ? tile("alert", bi("সিঙ্ক ব্যর্থ (আটকে আছে)", "Rejected entries"), Outbox.deadCount(), "rd", `<button class="btn sm fix" id="st-dead">${bi("দেখুন", "Review")}</button>`) : ""}
+       ${tile("table", bi("এই ডিভাইসে জমা ডাটা", "Data on this device"), (used / 1024).toFixed(0) + " KB")}
+     </div>
+     <div class="st-btns"><button class="btn fix" id="st-wn" type="button">${ico("bulb")} ${bi("কী নতুন", "What's new")}</button><button class="btn fix" id="st-sync">${ico("clock")} ${bi("এখনই সিঙ্ক", "Sync now")}</button><button class="btn fix" id="st-upd">${ico("refresh")} ${bi("আপডেট দেখুন", "Check for update")}</button>${isStandalone() ? "" : `<button class="btn pri fix" id="st-inst">${ico("dl")} ${bi("অ্যাপ ইনস্টল", "Install app")}</button>`}</div>
+     <div class="st-danger"><div><b>${bi("ক্যাশ মুছে রিলোড", "Clear cache & reload")}</b><small>${bi("শুধু এই ডিভাইসের জমা কপি মোছে — সার্ভারের ডাটা ঠিক থাকে। সিঙ্ক বাকি থাকলে আগে সিঙ্ক করুন।", "Clears only this device's saved copy; server data is safe. Sync pending entries first.")}</small></div><button class="btn bad fix" id="st-clr">${ico("trash")} ${bi("মুছে রিলোড", "Clear & reload")}</button></div></div></div>
+   <div class="card" id="sx-sc">${sh("shield", "rd", en ? "Security" : "নিরাপত্তা", bi("অটো-লক ও দুই ধাপের যাচাই", "Auto-lock and two-step verification"))}<div class="st-rows">
+     ${srow("st-lk", en ? "Auto-lock when idle" : "অটো-লক", en ? "This device only. Unlock with your password. Shortcut: Ctrl+Shift+L." : "কিছুক্ষণ ব্যবহার না করলে, শুধু এই ডিভাইসে। শর্টকাট: Ctrl+Shift+L।", sel("st-lk", [[0, en ? "Off" : "বন্ধ"], [1, en ? "1 minute" : "১ মিনিট"], [5, en ? "5 minutes" : "৫ মিনিট"], [10, en ? "10 minutes" : "১০ মিনিট"], [15, en ? "15 minutes" : "১৫ মিনিট"], [30, en ? "30 minutes" : "৩০ মিনিট"], [60, en ? "1 hour" : "১ ঘণ্টা"]], lockMin()))}
+     <div class="st-btns st-foot"><button class="btn" id="st-lock">${ico("lock")}<span>${en ? "Lock now" : "এখনই লক করুন"}</span></button></div>
      ${DEMO ? "" : `<div id="st-mfa" class="scrow"><div class="mut sm">…</div></div>`}</div></div>
-   ${!DEMO && "serviceWorker" in navigator && "PushManager" in window ? `<div class="card"><h3>${ico("bell")} ${bi("পুশ নোটিফিকেশন", "Push notifications")}</h3><div id="st-push" class="scrow"><div class="mut sm">…</div></div><div class="mut xs" style="margin-top:6px">${bi("Boss/Admin চালু করলে প্রতিদিন রাত ৮টায় (বাংলাদেশ সময়) সারাংশ পাবেন। iPhone-এ আগে অ্যাপটি Home Screen-এ Add করতে হবে।", "Boss/Admin get a daily summary at 8 pm (Bangladesh time). On iPhone, add the app to the Home Screen first.")}</div></div>` : ""}
-   ${admin ? `<div class="card" style="grid-column:1/-1"><h3>${ico("gear")} ${bi("Admin শর্টকাট", "Admin shortcuts")}</h3><div class="st-btns st-short"><a class="btn" href="#/admin">${ico("users")}<span>${bi("ব্যবহারকারী ও অ্যাকাউন্ট", "Users & accounts")}</span></a><a class="btn" href="#/admin?tab=audit">${ico("shield")}<span>${bi("অডিট ও ব্যাকআপ", "Audit & Backup")}</span></a><a class="btn" href="#/books">${ico("book")}<span>${bi("চেক বই", "Cheque Books")}</span></a></div></div>` : ""}</div>`;
+   ${!DEMO && "serviceWorker" in navigator && "PushManager" in window ? `<div class="card">${sh("bell", "vi", bi("পুশ নোটিফিকেশন", "Push notifications"), bi("রাতের সারাংশ ও টেস্ট", "Nightly summary and test"))}<div id="st-push" class="scrow"><div class="mut sm">…</div></div><div class="mut xs" style="margin-top:6px">${bi("Boss/Admin চালু করলে প্রতিদিন রাত ৮টায় (বাংলাদেশ সময়) সারাংশ পাবেন। iPhone-এ আগে অ্যাপটি Home Screen-এ Add করতে হবে।", "Boss/Admin get a daily summary at 8 pm (Bangladesh time). On iPhone, add the app to the Home Screen first.")}</div></div>` : ""}
+   ${admin ? `<div class="card st-admin">${sh("gear", "bl", bi("Admin শর্টকাট", "Admin shortcuts"), bi("দ্রুত অ্যাডমিন কাজ", "Jump to Admin tasks"))}<div class="st-short">
+     <a href="#/admin?tab=usr"><span>${ico("users")}</span><b>${bi("ব্যবহারকারী", "Users")}</b><small>${bi("রোল ও অনুমতি", "Roles and permissions")}</small></a>
+     <a href="#/admin?tab=acc"><span>${ico("bank")}</span><b>${bi("অ্যাকাউন্ট", "Accounts")}</b><small>${bi("ব্যাংক ও দৈনিক ক্লোজিং", "Banks and daily closing")}</small></a>
+     <a href="#/admin?tab=audit"><span>${ico("list")}</span><b>${bi("অডিট লগ", "Audit log")}</b><small>${bi("কে কী বদলেছে", "Who changed what")}</small></a>
+     <a href="#/admin?tab=backup"><span>${ico("save")}</span><b>${bi("ব্যাকআপ", "Backup")}</b><small>${bi("Snapshot ও রিস্টোর", "Snapshots and restore")}</small></a>
+     <a href="#/books"><span>${ico("book")}</span><b>${bi("চেক বই", "Cheque Books")}</b><small>${bi("বই ও পাতা", "Books and leaves")}</small></a></div></div>` : ""}</div>`;
   const g = id => $("#" + id, v);
+  /* two balanced columns on desktop (left: profile, alerts, security; right: appearance, app & data, push); phone order comes from CSS */
+  { const grid = $(".setg", v), left = document.createElement("div"), right = document.createElement("div"); left.className = right.className = "st-col";
+    ["sx-pf", "sx-al", "sx-sc"].forEach(id => left.append(g(id)));
+    [...grid.children].filter(c => !c.classList.contains("st-admin")).forEach(c => right.append(c));
+    grid.prepend(left, right); }
   $$("[data-jump]", v).forEach(b => b.onclick = () => { const el = $("#" + b.dataset.jump, v); if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("st-flash"); setTimeout(() => el.classList.remove("st-flash"), 1200); } });
+  if ("IntersectionObserver" in window) { const seen = new Map(), io = new IntersectionObserver(es => { if (!v.isConnected || !$(".st-nav", v)) return io.disconnect(); es.forEach(e => seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null)); const top = [...seen].filter(([, t]) => t != null).sort((a, b) => a[1] - b[1])[0]; if (top) $$("[data-jump]", v).forEach(b => b.classList.toggle("on", b.dataset.jump === top[0])); }, { rootMargin: "-120px 0px -45% 0px" }); secs.forEach(([id]) => { const el = $("#" + id, v); if (el) io.observe(el); }); }
   { const f = g("pf-f"), rm = g("pf-rm"); g("pf-up").onclick = () => f.click();
     f.onchange = async () => { const f0 = f.files[0]; f.value = ""; if (!f0) return; const file = await pickImage(f0, { title: LANG === "en" ? "Crop profile picture" : "প্রোফাইল ছবি ক্রপ", aspect: 1, aspects: [], circle: true, face: true, allowFull: false, maxSide: 512 }, f); if (!file) return; const b = g("pf-up"); b.disabled = true; try { const img = await imgToAvatar(file); await API.setAvatar(img); avaMap()[S.me.id] = img; try { localStorage.setItem("nabiad_ava_" + S.me.id, img); } catch { } refreshAvatars(); rm.classList.remove("hide"); toast(LANG === "en" ? "✔ Photo updated" : "✔ ছবি সেভ হয়েছে"); } catch (e) { toast(/function|does not exist/i.test(e.message) ? bi("schema_v6.sql-এর v6.41 অংশ চালানো হয়নি", "The v6.41 part of schema_v6.sql has not been run") : e.message, "err"); } b.disabled = false; };
     rm.onclick = async () => { if (!ask(LANG === "en" ? "Remove your profile picture?" : "প্রোফাইল ছবি মুছে ফেলবেন?")) return; try { await API.setAvatar(null); delete avaMap()[S.me.id]; try { localStorage.removeItem("nabiad_ava_" + S.me.id); } catch { } refreshAvatars(); rm.classList.add("hide"); toast(LANG === "en" ? "✔ Photo removed" : "✔ ছবি মুছে ফেলা হয়েছে"); } catch (e) { toast(e.message, "err"); } }; }
