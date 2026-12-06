@@ -3,6 +3,29 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.235
+
+**Safer offline entries, stricter browser security and database hardening** (part 2 of splitting PR #235)
+
+- Offline queue: every saved-offline entry carries its owner and an id; only the signed-in owner's entries are sent, and sending stops if the session changes. Several open tabs take turns through a browser lock (Web Locks), so one entry is never sent twice. A failed device-storage write now shows an error instead of "saved". Rejected entries are kept for review first, then removed from the queue.
+- Log out clears this user's cached data, drafts and photos from the device (a shared PC keeps nothing of the last user).
+- Strict Content Security Policy: no inline script runs. The early theme and font code moved to `src/boot-theme.js`.
+- Profile photos are accepted only as JPEG, PNG or WebP images; anything else is ignored.
+- Names and filters shown in reports, the Collection screen and inventory are escaped; slow screens ignore an older answer that arrives after a newer one (Cash, Collection, Closing).
+- Paged reads use the shared `fetchPaged` helper (Collection, Cash Tally).
+- Database migration 46 `schema_security_hardening_v1.sql` (not applied; the owner runs it in the SQL Editor after a backup): same image rule for photos in the database, the old-import audit skip removed, deactivated users cannot list profiles or photos, audit log kept at least 90 days, tighter reminder and push-subscription rules.
+- No Bridge change. Admin Engineering Command Center from PR #235 is not included.
+
+## v6.234
+
+**Animated icons, Reduce motion, clearer contrast and named form fields** (part 1 of splitting PR #235)
+
+- PulsoIcon: the app's icons are drawn from a pinned copy of the open-source PulsoIcon set (70 icons, licence kept in `assets/pulsoicon/LICENSE`) and animate a little when their button is pointed at, focused or tapped (Web Animations API, no library). `ico()` falls back to the old icons if the script is missing.
+- Settings → Motion & animations: "Reduced motion" keeps every icon still; the system "reduce motion" setting is respected too.
+- Contrast: muted text, green and red tokens darkened to WCAG AA; inventory colours use the shared tokens (also right in dark mode).
+- Every Settings, period bar, date navigator and inventory order field has a label or `aria-label`; inventory names in labels are escaped.
+- No database change, no Bridge change.
+
 ## v6.233
 
 **Inter-company map in one list**

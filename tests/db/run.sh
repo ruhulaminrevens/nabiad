@@ -85,13 +85,20 @@ PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -
 # Bank Closing drafts kept up to date from Tally (same database)
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/bank-draft-refresh-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
-# Phase G: TallyPrime posting reliability hardening (own throw-away database, double-apply + state transitions + starvation)
-db7="nabiad_test_rel_$$"
+# Security hardening v1 (own throw-away database)
+db7="nabiad_test_sec_$$"
 createdb "$db7"
 trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"; dropdb --if-exists "$db7"' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db7" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db7" -f tests/db/security-hardening-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Phase G: TallyPrime posting reliability hardening (own throw-away database, double-apply + state transitions + starvation)
+db8="nabiad_test_rel_$$"
+createdb "$db8"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"; dropdb --if-exists "$db7"; dropdb --if-exists "$db8"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/supabase-stub.sql
 for f in schema_distribution_posting_queue schema_distribution_posting_automatic schema_distribution_posting_review schema_distribution_posting_cancel schema_distribution_posting_correction_auto schema_distribution_posted_lock schema_cashbank_collection_posting schema_tally_posting_reliability_v1 schema_tally_posting_reliability_v1; do
-  psql -q -v ON_ERROR_STOP=1 -d "$db7" -f "database/migrations/$f.sql"
+  psql -q -v ON_ERROR_STOP=1 -d "$db8" -f "database/migrations/$f.sql"
 done
-PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db7" -f tests/db/tally-posting-reliability-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/tally-posting-reliability-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 

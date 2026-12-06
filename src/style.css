@@ -3,9 +3,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* NABIAD Smart Finance Suite · design system v3 (colour) */
 :root{
   --bg:#f2f4fb; --surface:#ffffff; --surface2:#f7f8fd; --line:#e2e6f3; --line2:#edf0f8;
-  --txt:#111733; --txt2:#353d5c; --mut:#69718f;
+  --txt:#111733; --txt2:#353d5c; --mut:#565e7a;
   --pri:#4f46e5; --pri2:#4338ca; --pri-soft:#eef0ff; --pri-ink:#3730a3;
-  --gr:#059669; --gr-soft:#e8faf3; --rd:#e11d48; --rd-soft:#fff0f3; --am:#c2410c; --am-soft:#fff6ea;
+  --gr:#047857; --gr-soft:#e8faf3; --rd:#be123c; --rd-soft:#fff0f3; --am:#c2410c; --am-soft:#fff6ea;
   --vi:#7c3aed; --vi-soft:#f4efff;
   --grad:linear-gradient(135deg,#4f46e5 0%,#7c3aed 55%,#0ea5e9 120%);
   --grad-soft:linear-gradient(135deg,#eef0ff,#f5efff 60%,#eaf6ff);
