@@ -1,0 +1,32 @@
+/* v6.246 Cheque Posting look on every page: coloured header buttons, coloured Prev / Next, coloured KPI tiles.
+   Loaded last, so it wins at equal specificity. No hex colours (UI ratchet): tokens, rgb() and color-mix only. */
+.cqh{--tn:var(--pri);--tt:var(--pri-ink)}
+.cqh.am{--tn:var(--am);--tt:var(--am)} .cqh.gr{--tn:var(--gr);--tt:var(--gr)} .cqh.vi{--tn:var(--vi);--tt:var(--vi)}
+.cqh.rd{--tn:var(--rd);--tt:var(--rd)} .cqh.cy{--tn:rgb(8 145 178);--tt:rgb(14 116 144)}
+:root[data-theme="dark"] .cqh.cy{--tn:rgb(103 232 249);--tt:rgb(103 232 249)}
+
+/* ---------- page header buttons ---------- */
+.ph .acts .btn.cqh{font-weight:700;color:var(--tt);background:color-mix(in srgb,var(--tn) 11%,var(--surface));border:1px solid color-mix(in srgb,var(--tn) 34%,var(--line))}
+.ph .acts .btn.cqh svg{color:var(--tn)}
+.ph .acts .btn.cqh:hover{background:color-mix(in srgb,var(--tn) 18%,var(--surface));color:var(--tt);transform:translateY(-1px)}
+/* Collection Entry: short labels, so the icons fit on phones too (Summary / Reports pages keep the text-only buttons: "Screenshot" is long) */
+@media (max-width:420px){.top.dc-ph .acts:not(:has(#ds-png,#dr-png)) .btn svg{display:inline-block;width:15px;height:15px;flex:none}}
+
+/* ---------- date navigator: Prev / Next coloured on every page ---------- */
+.dnav{border-color:color-mix(in srgb,var(--pri) 30%,var(--line))}
+.dnav .btn{background:var(--pri-soft);color:var(--pri-ink);font-weight:700}
+.dnav .btn:hover:not(:disabled){background:var(--pri);color:var(--surface)}
+.dnav .btn:disabled{opacity:.55}
+
+/* ---------- KPI tiles: soft tint in the tile's own colour ---------- */
+.dcx-stat{background:linear-gradient(135deg,color-mix(in srgb,var(--c1,var(--pri)) 13%,var(--surface)),color-mix(in srgb,var(--c1,var(--pri)) 4%,var(--surface)));border-color:color-mix(in srgb,var(--c1,var(--pri)) 30%,var(--line))}
+.dcx-stat small{color:color-mix(in srgb,var(--c1,var(--pri)) 62%,var(--txt))}
+@media (max-width:420px){.dcx-stat .si{display:grid;width:28px;height:28px;border-radius:9px}.dcx-stat .si svg{width:15px;height:15px}}
+
+/* plain stat rows (Cash Book, Cash Review, Cheque Register, Cheque Posting): blue, green, amber, violet in turn */
+.cb-date-stats>div,.cs-metrics>.card,.ksum .kc,.cp-activity-stats>div{--tn:var(--pri)}
+.cb-date-stats>div:nth-child(4n+2),.cs-metrics>.card:nth-child(4n+2),.ksum .kc:nth-child(4n+2),.cp-activity-stats>div:nth-child(4n+2){--tn:var(--gr)}
+.cb-date-stats>div:nth-child(4n+3),.cs-metrics>.card:nth-child(4n+3),.ksum .kc:nth-child(4n+3),.cp-activity-stats>div:nth-child(4n+3){--tn:var(--am)}
+.cb-date-stats>div:nth-child(4n+4),.cs-metrics>.card:nth-child(4n+4),.ksum .kc:nth-child(4n+4),.cp-activity-stats>div:nth-child(4n+4){--tn:var(--vi)}
+.cb-date-stats>div,.cs-metrics>.card,.ksum .kc,.cp-activity-stats>div{background:linear-gradient(135deg,color-mix(in srgb,var(--tn) 12%,var(--surface)),color-mix(in srgb,var(--tn) 4%,var(--surface)));border:1px solid color-mix(in srgb,var(--tn) 28%,var(--line))}
+.cb-date-stats dt,.cs-metrics dt,.cs-metrics .card>span,.ksum .kc>span,.cp-activity-stats dt{color:color-mix(in srgb,var(--tn) 62%,var(--txt));font-weight:650}

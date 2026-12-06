@@ -31,6 +31,10 @@
   "tally.css": {
    "hex": 4,
    "important": 2
+  },
+  "tone.css": {
+   "hex": 0,
+   "important": 0
   }
  },
  "pages": {

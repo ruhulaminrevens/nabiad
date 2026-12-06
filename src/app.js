@@ -1409,6 +1409,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.246", d: "2026-12-07", items: [
+    ["চেক পোস্টিং-এর মতো সব পাতায়: উপরের বোতামগুলো রঙিন আইকনসহ (Excel সবুজ, PDF লাল, ছবি বেগুনি, শেয়ার সায়ান), তারিখের ‹ আগের / পরের › রঙিন।", "Every page now looks like Cheque Posting: header buttons in colour with coloured icons (Excel green, PDF red, Image violet, Share cyan) and coloured ‹ Prev / Next ›."],
+    ["KPI কার্ড রঙিন: কালেকশন, নিরাময়, ডিস্ট্রিবিউশন, ক্যাশ খাতা, ক্যাশ যাচাই, চেক রেজিস্টার; ফোনেও আইকন দেখা যায়।", "KPI cards in colour on Collection, Niramoy, Distribution, Cash Book, Cash Review and Cheque Register; icons show on phones too."],
+    ["কালেকশন এন্ট্রির A/C তালিকা এখন চেক পোস্টিং-এর মতো: কোড ও নাম এক লাইনে, ব্যাংকের নাম একবার নিচের chip-এ।", "The Collection Entry account list now looks like Cheque Posting: code and name on one line, bank name once in the chip below."]] },
   { v: "6.245", d: "2026-12-07", items: [
     ["ড্যাশবোর্ড নতুন করে সাজানো: উপরের অংশে শুভেচ্ছা, লাইভ ঘড়ি, আজকের চেকলিস্ট (ব্যাংক ক্লোজিং, ক্যাশ খাতা, রিমাইন্ডার, Pending চেক, Backup), আজকের কাজের স্কোর আর মোট তহবিল (ব্যাংক + ক্যাশ) এক জায়গায়।", "Dashboard redesigned: the top panel now shows the greeting, a live clock, today's checklist (bank closing, Cash Book, reminders, pending cheques, backup), the day's task score and total funds (bank + cash) in one place."],
     ["নতুন \"স্মার্ট ইনসাইট\": আপনার ডাটা থেকে সহজ বাক্যে কী বদলেছে আর কী দেখা দরকার (ব্যালেন্স বেড়েছে/কমেছে, ব্লক টাকা, পুরনো Pending চেক, Approve বাকি কালেকশন…)।", "New \"Smart insights\": plain sentences worked out from your data on what changed and what needs a look (balance up/down, blocked money, old pending cheques, collections waiting for approval…)."],
@@ -1602,8 +1606,19 @@ const entHead = (ic, title, sub, keys = [], id = "", tag = "h3") => `<div class=
 const entN = n => `<i class="ent-n" aria-hidden="true">${n}</i>`;
 const head = (title, extra = "", cls = "") => {
   const r = ROUTES[CUR] || {}, sec = r.sec || "top", sc = (PH_SEC[sec] || PH_SEC.top).map((x, i) => i ? x : x)[LANG === "en" ? 1 : 0];
-  return `<div class="top ph s-${sec}${cls ? " " + cls : ""}"><div class="ph-l"><div class="pic">${ico(r.ic || "home")}</div><div class="ph-t">${sc ? `<div class="ph-bc"><i></i>${sc}</div>` : ""}<h1>${title}</h1></div></div>${extra ? `<div class="acts">${extra}</div>` : ""}</div>`;
+  return `<div class="top ph s-${sec}${cls ? " " + cls : ""}"><div class="ph-l"><div class="pic">${ico(r.ic || "home")}</div><div class="ph-t">${sc ? `<div class="ph-bc"><i></i>${sc}</div>` : ""}<h1>${title}</h1></div></div>${extra ? `<div class="acts">${phTone(extra)}</div>` : ""}</div>`;
 };
+/* v6.246: header buttons get a colour like Cheque Posting (soft tint + coloured icon). Excel green, PDF/Print red, Image/Screenshot violet, Share cyan,
+   the rest take blue, amber, green, violet in turn. Buttons that already have a look (pri, cqh, ok, bad, ghost) are left alone. */
+function phTone(html) {
+  let n = 0; const cyc = ["pri", "am", "gr", "vi"];
+  return html.replace(/(<(?:a|button)\b[^>]*\bclass=")btn((?:\s[^"]*)?)("[^>]*>)([\s\S]*?)(<\/(?:a|button)>)/g, (m, a, c, b, body, end) => {
+    if (/\b(pri|cqh|ok|bad|ghost|hide)\b/.test(c)) return m;
+    const t = body.replace(/<[^>]+>/g, " ");
+    const tone = /excel/i.test(t) ? "gr" : /pdf|print|প্রিন্ট/i.test(t) ? "rd" : /screenshot|image|ছবি|স্ক্রিনশট/i.test(t) ? "vi" : /share|শেয়ার/i.test(t) ? "cy" : cyc[n++ % cyc.length];
+    return `${a}btn cqh ${tone}${c}${b}${body}${end}`;
+  });
+}
 const stTag = s => `<span class="st ${s}">${s}</span>`;
 const pendTag = c => c.pending || c.events?.some(e => e.pending) ? ` <span class="tag" style="background:var(--am-soft);color:var(--am)" title="সার্ভারে যাওয়া বাকি">⏳ সিঙ্ক বাকি</span>` : "";
 const chqIcons = c => `${c.photo ? ` <span class="ci" title="ছবি আছে">📷</span>` : ""}${(S.reminders || []).some(r => r.cheque_id === c.id && !r.done) ? ` <span class="ci" title="রিমাইন্ডার আছে">⏰</span>` : ""}`;

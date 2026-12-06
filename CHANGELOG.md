@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.246
+
+**Cheque Posting look on every page**
+
+- Page header buttons get a colour automatically (soft tint, coloured icon, coloured border): Excel green, PDF / Print red, Image / Screenshot violet, Share cyan, the rest blue, amber, green, violet in turn. Buttons that already had their own look are unchanged. Collection header icons now also show on phones.
+- Date navigator ‹ Prev / Next › is coloured on every page (Collection, Niramoy, Distribution, Cash Book, Bank Closing, ...).
+- KPI tiles in colour: Collection / Niramoy / Distribution stat tiles take a tint of their own colour (icons visible on phones), and the plain stat rows on Cash Book, Cash Review, Cheque Register and Cheque Posting take blue, green, amber, violet.
+- Collection Entry account list now looks like the Cheque Posting one: code and holder on one line, bank name once in the chip under it (it was shown twice).
+- New stylesheet `src/tone.css`. No database change.
+
 ## v6.245
 
 **Dashboard / Home redesigned (Finance Command Center)**
