@@ -43,6 +43,13 @@ createdb "$db3"
 trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db3" -f tests/db/supabase-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3" -f tests/db/sales-scope-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Sales login role: row guard + API gate (own throw-away database)
+db3b="nabiad_test_salesrole_$$"
+createdb "$db3b"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db3b"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db3b" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3b" -f tests/db/sales-role-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping'
+dropdb --if-exists "$db3b"
 # Speed samples recorded by the app (perf_samples)
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_perf_samples.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_perf_samples.sql  # applying twice must also work

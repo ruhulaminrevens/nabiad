@@ -297,7 +297,7 @@ async function pickImage(file, o, again) { if (!file) return null; const r = awa
 
 function userErr(e) {
   const m = String(e?.message || e), en = LANG === "en";
-  const T = { admin_only: ["শুধু Admin এই কাজ করতে পারেন", "Only an admin can do this"], bad_email: ["ইমেইল ঠিক নয়", "Invalid email address"], weak_password: ["পাসওয়ার্ড কমপক্ষে ১০ অক্ষর হতে হবে", "Password must be at least 10 characters"], bad_role: ["Role ঠিক নয়", "Invalid role"], email_exists: ["এই ইমেইলে আগেই ব্যবহারকারী আছে", "A user with this email already exists"], no_user: ["ব্যবহারকারী পাওয়া যায়নি", "User not found"], edit_window_closed: ["এডিটের সময় শেষ বা বন্ধ — ছবি বদলানো যায়নি", "Your edit window is closed or off — photo not changed"], purpose_exists: ["এই খাত আগেই আছে", "This purpose already exists"], no_purpose: ["খাত পাওয়া যায়নি", "Purpose not found"], bad_name: ["নাম লিখুন", "Enter a name"], cannot_delete_self: ["নিজেকে মোছা যাবে না", "You cannot delete yourself"], deactivate_first: ["আগে ব্যবহারকারীকে নিষ্ক্রিয় করুন, তারপর মুছুন", "Deactivate the user first, then delete"], too_many_attempts: ["অনেকবার ভুল হয়েছে — ১০ মিনিট পরে চেষ্টা করুন", "Too many wrong attempts — try again in 10 minutes"] };
+  const T = { admin_only: ["শুধু Admin এই কাজ করতে পারেন", "Only an admin can do this"], bad_email: ["ইমেইল ঠিক নয়", "Invalid email address"], weak_password: ["পাসওয়ার্ড কমপক্ষে ১০ অক্ষর হতে হবে", "Password must be at least 10 characters"], profiles_role_check: ["Sales role এর জন্য আগে schema_sales_role.sql চালাতে হবে", "The Sales role needs schema_sales_role.sql first"], bad_role: ["Role ঠিক নয় (Sales role এর জন্য আগে schema_sales_role.sql চালাতে হবে)", "Invalid role (the Sales role needs schema_sales_role.sql first)"], email_exists: ["এই ইমেইলে আগেই ব্যবহারকারী আছে", "A user with this email already exists"], no_user: ["ব্যবহারকারী পাওয়া যায়নি", "User not found"], edit_window_closed: ["এডিটের সময় শেষ বা বন্ধ — ছবি বদলানো যায়নি", "Your edit window is closed or off — photo not changed"], purpose_exists: ["এই খাত আগেই আছে", "This purpose already exists"], no_purpose: ["খাত পাওয়া যায়নি", "Purpose not found"], bad_name: ["নাম লিখুন", "Enter a name"], cannot_delete_self: ["নিজেকে মোছা যাবে না", "You cannot delete yourself"], deactivate_first: ["আগে ব্যবহারকারীকে নিষ্ক্রিয় করুন, তারপর মুছুন", "Deactivate the user first, then delete"], too_many_attempts: ["অনেকবার ভুল হয়েছে — ১০ মিনিট পরে চেষ্টা করুন", "Too many wrong attempts — try again in 10 minutes"] };
   for (const k in T) if (m.includes(k)) return new Error(T[k][en ? 1 : 0]);
   return e instanceof Error ? e : new Error(m);
 }
@@ -309,8 +309,8 @@ function newUserModal(after) {
   modal(`<h2>➕ ${en ? "New user" : "নতুন ব্যবহারকারী"}</h2>
     <div class="ug2"><div><label class="f">${en ? "Name" : "নাম"}</label><input class="in" id="nu-n" autocomplete="off" placeholder="${en ? "Full name" : "পুরো নাম"}"></div>
     <div><label class="f">${en ? "Email (used to sign in)" : "ইমেইল (লগইনে ব্যবহার হবে)"}</label><input class="in" id="nu-e" type="email" autocomplete="off" inputmode="email" placeholder="name@company.com"></div>
-    <div><label class="f">Role</label><div class="seg rl" id="nu-r" style="display:flex;width:100%">${[["staff", "Staff"], ["boss", "Boss"], ["admin", "Admin"]].map(([r, l], i) => `<span class="chip ${i === 0 ? "on" : ""}" data-r="${r}" style="flex:1;text-align:center">${l}</span>`).join("")}</div>
-    <div class="mut xs" style="margin-top:6px">${en ? "Staff: daily entry · Boss: view & reports · Admin: everything incl. this page" : "Staff: দৈনিক এন্ট্রি · Boss: দেখা ও রিপোর্ট · Admin: সব কিছু, এই পাতাসহ"}</div></div>
+    <div><label class="f">Role</label><div class="seg rl" id="nu-r" style="display:flex;width:100%">${[["staff", "Staff"], ["boss", "Boss"], ["sales", "Sales"], ["admin", "Admin"]].map(([r, l], i) => `<span class="chip ${i === 0 ? "on" : ""}" data-r="${r}" style="flex:1;text-align:center">${l}</span>`).join("")}</div>
+    <div class="mut xs" style="margin-top:6px">${en ? "Staff: daily entry · Boss: view & reports · Sales: only the parties of their Tally groups (give Party groups after creating) · Admin: everything incl. this page" : "Staff: দৈনিক এন্ট্রি · Boss: দেখা ও রিপোর্ট · Sales: শুধু দেওয়া Tally group এর পার্টি (তৈরির পর পার্টি গ্রুপ দিন) · Admin: সব কিছু, এই পাতাসহ"}</div></div>
     <div><label class="f">${en ? "Password" : "পাসওয়ার্ড"}</label>${pwField("nu-p", genPassword())}</div></div>
     <div class="alert" style="margin-top:12px">${en ? "Copy the password and give it to the user. It is not shown again — you can always reset it from the user's card." : "পাসওয়ার্ড কপি করে ব্যবহারকারীকে দিন। এটা আর দেখানো হবে না — দরকার হলে ব্যবহারকারীর কার্ড থেকে নতুন বানাতে পারবেন।"}</div>
     <div class="modal-actions"><button class="btn" id="nu-x">${en ? "Cancel" : "বাতিল"}</button><button class="btn pri" id="nu-ok">${ico("save")} ${en ? "Create user" : "তৈরি করুন"}</button></div>`, (root, close) => {
@@ -340,7 +340,7 @@ function editUserModal(u, after) {
   modal(`<h2>✏️ ${en ? "Edit user" : "ব্যবহারকারী এডিট"}</h2>
     <div class="pfp"><div class="ava xl" id="eu-av"></div><div class="pfb"><b style="word-break:break-all">${esc(u.email)}</b>${me ? `<div class="mut xs">${en ? "This is you" : "এটা আপনি"}</div>` : ""}<div class="row" style="margin-top:8px"><button class="btn sm pri fix" id="eu-up" type="button">${ico("cam")} ${en ? "Photo" : "ছবি"}</button><button class="btn sm fix" id="eu-rm" type="button">${ico("trash")} ${en ? "Remove" : "মুছুন"}</button><input type="file" id="eu-f" accept="image/*" hidden></div></div></div>
     <div class="ug2" style="margin-top:14px"><div><label class="f">${en ? "Name" : "নাম"}</label><input class="in" id="eu-n" value="${esc(u.name || "")}" autocomplete="off"></div>
-    <div><label class="f">Role</label><div class="seg rl" id="eu-r" style="display:flex;width:100%">${[["admin", "Admin"], ["staff", "Staff"], ["boss", "Boss"]].map(([r, l]) => `<span class="chip ${r === u.role ? "on" : ""}" data-r="${r}" style="flex:1;text-align:center">${l}</span>`).join("")}</div></div>
+    <div><label class="f">Role</label><div class="seg rl" id="eu-r" style="display:flex;width:100%">${[["admin", "Admin"], ["staff", "Staff"], ["boss", "Boss"], ["sales", "Sales"]].map(([r, l]) => `<span class="chip ${r === u.role ? "on" : ""}" data-r="${r}" style="flex:1;text-align:center">${l}</span>`).join("")}</div></div>
     <div class="euac" id="eu-edw" style="display:${u.role === "staff" ? "" : "none"}"><div style="flex:1"><b>${en ? "Edit window (own entries)" : "নিজের এন্ট্রি এডিটের সময়"}</b><div class="mut xs">${en ? "Lets this staff edit their own cheque and Cash Book entries, for up to N days after posting. Staff can never delete anything." : "এই staff নিজের চেক ও ক্যাশ খাতার এন্ট্রি পোস্টের পর সর্বোচ্চ N দিন এডিট করতে পারবেন। কোনো staff কখনোই কিছু মুছতে পারেন না।"}</div></div><select class="in" id="eu-ed" style="width:auto">${[0, 1, 2, 3, 4, 5, 6, 7].map(d => `<option value="${d}" ${(u.edit_days || 0) === d ? "selected" : ""}>${d === 0 ? (en ? "OFF" : "বন্ধ") : d + (en ? " day" : " দিন")}</option>`).join("")}</select></div>
     <div class="euac"><div><b>${en ? "Active" : "সক্রিয়"}</b><div class="mut xs">${en ? "Inactive users cannot sign in or see any data." : "নিষ্ক্রিয় ইউজার লগইন করতে বা কোনো ডাটা দেখতে পারেন না।"}</div></div><label class="sw"><input type="checkbox" id="eu-ac" ${u.active ? "checked" : ""}><i></i></label></div></div>
     <div class="modal-actions"><button class="btn" id="eu-x" type="button">${en ? "Cancel" : "বাতিল"}</button><button class="btn pri" id="eu-ok" type="button">${ico("save")} ${en ? "Save changes" : "সেভ করুন"}</button></div>`, (root, close) => {
@@ -503,7 +503,7 @@ const SbAPI = {
     if (!u) return null;
     const { data: p, error } = await sb.from("profiles").select("*").eq("id", u.id).maybeSingle();
     if (error && isNetErr(error)) { const c = readCache(); if (c?.me?.id === u.id) return c.me; }
-    if (error || !p || !p.active) return null; return { id: u.id, email: p.email, name: p.name, role: p.role, edit_days: p.edit_days || 0, module_access: p.module_access ?? null };
+    if (error || !p || !p.active) return null; return { id: u.id, email: p.email, name: p.name, role: p.role, edit_days: p.edit_days || 0, module_access: p.module_access ?? null, sales_person_id: p.sales_person_id ?? null };
   },
   async login(email, pw) { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; return this.session(); },
   async logout() {
@@ -598,7 +598,7 @@ const SbAPI = {
   async dataKey() { const { data, error } = await sb.from("app_secrets").select("v").eq("k", "data_key").maybeSingle(); if (error || !data) throw new Error("ডাটা কী পাওয়া যায়নি"); return data.v; },
   async setModuleAccess(id, config) { const { error } = await sb.rpc("admin_set_module_access", {target_id:id, config}); if (error) throw error; },
   async users() { const { data, error } = await sb.from("profiles").select("*").order("role"); if (error) throw error; return data; },
-  async updateProfile(id, p) { const { error } = await sb.from("profiles").update(p).eq("id", id); if (error) throw error; },
+  async updateProfile(id, p) { const { error } = await sb.from("profiles").update(p).eq("id", id); if (error) throw userErr(error); },
   async createUser(email, password, name, role) { const { data, error } = await sb.rpc("admin_create_user", { p_email: email, p_password: password, p_name: name, p_role: role }); if (error) throw userErr(error); return data; },
   async setUserPassword(id, password) { const { error } = await sb.rpc("admin_set_password", { p_user: id, p_password: password }); if (error) throw userErr(error); },
   async avatars() { const { data, error } = await sb.from("user_avatars").select("user_id,img"); if (error) throw error; return Object.fromEntries((data || []).map(r => [r.user_id, r.img])); },
@@ -1128,8 +1128,9 @@ const ROUTES = {
   audit: { t: "অডিট ও সিকিউরিটি", ic: "shield", roles: "b", sec: "more", f: () => vSecurity },
   admin: { t: "অ্যাডমিন", ic: "sliders", roles: "a", sec: "more", f: () => vAdmin }
 };
-const SECS = { top: "", main: "চেক", bank: "ব্যাংক", cash: "ক্যাশ", dist: "ডিস্ট্রিবিউশন কালেকশন", more: "অন্যান্য" };
-const roleKey = () => ({ admin: "a", staff: "s", boss: "b" }[S.me.role]);
+const SECS = { top: "", main: "চেক", bank: "ব্যাংক", cash: "ক্যাশ", dist: "ডিস্ট্রিবিউশন কালেকশন", sales: "সেলস টিম", more: "অন্যান্য" };
+const roleKey = () => ({ admin: "a", staff: "s", boss: "b", sales: "r" }[S.me.role]);
+const isSales = () => S.me?.role === "sales";
 const WRITE_ROUTES = {
   entry: () => moduleCan("cheque", "entry"),
   status: () => moduleCan("cheque", "edit"),
@@ -1147,7 +1148,7 @@ function shell() {
   const keys = allowed(), bd = badges();
   const link = k => { const r = ROUTES[k]; const n = bd[k]; return `<a href="#/${k}" data-k="${k}" title="${esc(r.t)}">${ico(r.ic)}<span>${r.t}</span>${n ? `<span class="badge">${n}</span>` : ""}</a>`; };
   /* v6.49: accordion sidebar — Dashboard · 5 collapsible groups · pinned utilities */
-  const UTIL = ["rem", "settings", "audit", "admin"], GR = [["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
+  const UTIL = ["rem", "settings", "audit", "admin"], GR = [["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
   const inGroup = g => keys.filter(k => ROUTES[k].sec === g && !UTIL.includes(k));
   let nav = keys.includes("dash") ? link("dash") : "";
   GR.forEach(([g, lab, ic, col]) => { const ks = inGroup(g); if (!ks.length) return; const n = ks.reduce((a, k) => a + (bd[k] || 0), 0);
@@ -1157,7 +1158,9 @@ function shell() {
     [["entry", "status", "cheques"], "main", "চেক"],
     [["closing", "crep"], "bank", "ব্যাংক"],
     [["cash", "cashsum"], "cash", "ক্যাশ"],
-    [["dcol", "dsum"], "dist", "কালেকশন"]
+    [["dcol", "dsum"], "dist", "কালেকশন"],
+    [["shome"], "sales", "সেলস"],
+    [["sparty"], "sales", "পার্টি"]
   ].map(([pages, sec, label]) => [pages.find(k => keys.includes(k)), sec, label]).filter(([k]) => k);
   const mob = TABS.map(t => t[0]);
   $("#app").innerHTML = `<button type="button" class="skip-link" id="skip">${bi("মূল অংশে যান", "Skip to content")}</button><div id="route-live" class="sr-only" role="status" aria-live="polite"></div><div class="shell">
@@ -1167,7 +1170,7 @@ function shell() {
       <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
     <div class="mainwrap">${S.viewAs ? viewAsBar() : ""}
       <header class="topbar"><div class="tb-brand"><div class="logo" style="width:30px;height:30px"><img src="assets/icons/icon.svg" alt="Nabiad"></div>NABIAD</div><div class="crumb" id="crumb"></div><div class="sp"></div>
-        <button class="searchbtn" id="qs">${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
+        <button class="searchbtn" id="qs"${isSales() ? ' style="display:none"' : ""}>${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
         <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
         <span class="pill" style="align-self:center">${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
       <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
@@ -1260,7 +1263,7 @@ async function route() {
     history.replaceState(null, "", "#/admin?tab=" + target);
     k = "admin";
   }
-  if (!allowed().includes(k)) k = "dash";
+  if (!allowed().includes(k)) k = allowed().includes("dash") ? "dash" : allowed()[0];
   CUR = k; document.body.classList.remove("print-rep");
   if (cleanup) { cleanup(); cleanup = null; }
   $$("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k)); setTabActive(k); sideGroup(k, true);
@@ -1409,6 +1412,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.247", d: "2026-12-07", items: [
+    ["নতুন Sales role: Distribution এর SM / ASM / RSM নিজের login এ শুধু সেলস হোম আর আমার পার্টি দেখবেন — Admin যে Tally group দেবেন শুধু সেই পার্টি, এই মাসের কালেকশন।", "New Sales role: Distribution SM / ASM / RSM sign in and see only Sales home and My parties: the parties of the Tally groups the Admin gives them, and this month's collection."],
+    ["Admin → Users এ Sales role বাছুন, তারপর \"পার্টি গ্রুপ\" দিন। চেক, ব্যাংক, ক্যাশ Sales login এ কখনো দেখা যায় না।", "In Admin → Users pick the Sales role, then give its Party groups. Cheques, bank and cash are never shown to a Sales login."]] },
   { v: "6.246", d: "2026-12-07", items: [
     ["চেক পোস্টিং-এর মতো সব পাতায়: উপরের বোতামগুলো রঙিন আইকনসহ (Excel সবুজ, PDF লাল, ছবি বেগুনি, শেয়ার সায়ান), তারিখের ‹ আগের / পরের › রঙিন।", "Every page now looks like Cheque Posting: header buttons in colour with coloured icons (Excel green, PDF red, Image violet, Share cyan) and coloured ‹ Prev / Next ›."],
     ["KPI কার্ড রঙিন: কালেকশন, নিরাময়, ডিস্ট্রিবিউশন, ক্যাশ খাতা, ক্যাশ যাচাই, চেক রেজিস্টার; ফোনেও আইকন দেখা যায়।", "KPI cards in colour on Collection, Niramoy, Distribution, Cash Book, Cash Review and Cheque Register; icons show on phones too."],
@@ -1600,7 +1606,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#skip")) { const m = $("#main"); if (m) m.focus({ preventScroll: false }); } });
 let CUR = "dash";
 /* v6.66 — one page header for every page: section-coloured icon, breadcrumb, title, one-line purpose, actions */
-const PH_SEC = { top: ["", ""], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], more: ["আরও", "More"] };
+const PH_SEC = { top: ["", ""], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], sales: ["সেলস টিম", "Sales team"], more: ["আরও", "More"] };
 /* v6.243 entry-card header shared by Cheque Posting, Collection Entry and Inventory entry: icon, title, one-line guide, key hints */
 const entHead = (ic, title, sub, keys = [], id = "", tag = "h3") => `<div class="ent-h"><span class="ent-ic">${ico(ic)}</span><div class="ent-ht"><${tag}${id ? ` id="${id}"` : ""}>${title}</${tag}><p>${sub}</p></div>${keys.length ? `<div class="ent-keys" aria-hidden="true">${keys.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("")}</div>` : ""}</div>`;
 const entN = n => `<i class="ent-n" aria-hidden="true">${n}</i>`;
@@ -1664,7 +1670,7 @@ function loginView(language = "en") {
   LANG = language;
   document.documentElement.lang = language;
   const demoBox = DEMO ? `<div class="alert am" style="margin-top:14px"><span>⚠ <b>${bi("DEMO মোড", "DEMO mode")}</b> — ${bi("Supabase সেট করা হয়নি, ডাটা শুধু এই ব্রাউজারে থাকবে।", "Supabase is not configured; data stays in this browser only.")}</span></div>
-    <div class="chips" style="margin-top:12px">${[["admin", "Ruhul"], ["staff", "Foysal"], ["boss", "Boss"]].map(([r, n]) => `<span class="chip" data-demo="${r}|${n}">${r} (${n})</span>`).join("")}</div>` : "";
+    <div class="chips" style="margin-top:12px">${[["admin", "Ruhul"], ["staff", "Foysal"], ["boss", "Boss"], ["sales", "Selim"]].map(([r, n]) => `<span class="chip" data-demo="${r}|${n}">${r} (${n})</span>`).join("")}</div>` : "";
   $("#app").innerHTML = `<div class="login"><div class="tl-l"><button class="iconbtn th-ic" id="theme" title="Theme">${ico(getTheme() === "dark" ? "sun" : "moon")}</button></div><div class="tl">${langToggle()}</div>
     <div class="art"><div class="brand" style="padding:0">${brandHTML()}</div>
       <div><h1>চেক রেজিস্টার, দৈনিক ব্যাংক ক্লোজিং আর রিপোর্ট — এক জায়গায়</h1><p>প্রতিটি চেক পাতার হিসাব, মিসিং পাতা ধরা, আর Boss-এর জন্য তাৎক্ষণিক এনকোয়ারি।</p>
@@ -4554,7 +4560,7 @@ async function vAdmin(v) {
         [bi("নিষ্ক্রিয়", "Inactive"), us.filter(u => !u.active).length, {icon: "lock", tone: "am", go: "inactive", on: F.status === "inactive", hint: bi("লগইন বন্ধ", "Sign-in blocked")}],
         [bi("2FA চালু", "2FA on"), DEMO && !Object.keys(secM).length ? "—" : twoFa, {icon: "shield", tone: "bl", hint: bi(`কাস্টম অ্যাক্সেস: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`, `Custom access: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`)}]
       ]);
-      const ROLES = [["", bi("সব রোল", "All roles")], ["admin", "Admin"], ["boss", "Boss"], ["staff", "Staff"]];
+      const ROLES = [["", bi("সব রোল", "All roles")], ["admin", "Admin"], ["boss", "Boss"], ["staff", "Staff"], ["sales", "Sales"]];
       out.innerHTML = `<div id="u-kpi">${kpis()}</div>` +
         `<div class="card adm-tools"><div class="adm-toolbar">${searchBox("u-find", bi("নাম বা ইমেইল", "Name or email"))}<button class="btn pri" id="u-new">${ico("plus")}<span>${bi("নতুন ব্যবহারকারী", "New user")}</span></button></div>
           <div class="adm-ufilters"><div class="seg adm-seg" role="group" aria-label="${bi("রোল", "Role")}">${ROLES.map(([k, l]) => `<button type="button" class="chip${F.role === k ? " on" : ""}" data-role="${k}" aria-pressed="${F.role === k}">${l} <em>${roleN(k)}</em></button>`).join("")}</div>
@@ -4577,13 +4583,14 @@ async function vAdmin(v) {
         <div class="adm-user-access"><span class="uc-k">${bi("অ্যাক্সেস", "Access")}</span><div class="sm">${u.role === "admin" ? bi("পূর্ণ অ্যাডমিন অ্যাক্সেস", "Full Admin access") : u.module_access == null ? bi("রোলের ডিফল্ট", "Role defaults") :
           MODULE_ACCESS.filter(([key]) => u.module_access[key]?.entry || u.module_access[key]?.edit).map(([key,bn,en2]) => `<span class="uc-m"><b>${esc(bi(bn,en2))}</b> ${esc([u.module_access[key].entry && bi("এন্ট্রি","Entry"),u.module_access[key].edit && bi("এডিট","Edit")].filter(Boolean).join(" + "))}</span>`).join("") || bi("এন্ট্রি ও এডিট বন্ধ", "Entry and edit disabled")}</div></div>
         ${sp ? `<div class="adm-user-sales mut sm">${ico("users")} ${bi("সেলস", "Sales")}: <b>${esc(sp.name)}</b>${sp.level ? ` · ${esc(sp.level)}` : ""}</div>` : ""}
-        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${en ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${en ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${en ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${salesReady && u.role !== "admin" ? `<button class="btn sm" data-sp="${esc(u.id)}">${ico("users")} ${bi("সেলস পার্সন", "Sales person")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm uc-va" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`; }).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
+        <div class="adm-user-actions"><button class="btn pri sm fix" data-ed="${u.id}">${ico("edit")} ${en ? "Edit" : "এডিট"}</button><button class="btn sm fix" data-pw="${u.id}">${ico("key")} ${en ? "Reset password" : "পাসওয়ার্ড রিসেট"}</button><button class="btn sm fix" data-sc="${u.id}">${ico("shield")} ${en ? "Security" : "সিকিউরিটি"}</button>${accessReady && u.role !== "admin" ? `<button class="btn sm" data-ma="${esc(u.id)}">${ico("sliders")} ${bi("মডিউল অ্যাক্সেস", "Module access")}</button>` : ""}${salesReady && u.role !== "admin" ? `<button class="btn sm" data-sp="${esc(u.id)}">${ico("users")} ${bi("সেলস পার্সন", "Sales person")}</button>` : ""}${u.role === "sales" ? `<button class="btn sm" data-sg="${esc(u.id)}">${ico("net")} ${bi("পার্টি গ্রুপ", "Party groups")}</button>` : ""}${u.role !== "admin" && u.id !== S.me.id ? `<button class="btn sm uc-va" data-va="${esc(u.id)}" title="${bi("এই ইউজার অ্যাপ যেমন দেখেন তেমন দেখুন (শুধু দেখা)", "See the app as this user sees it (read-only)")}">${ico("eye")} ${bi("ইউজার হিসেবে দেখুন", "View as user")}</button>` : ""}</div></div>`; }).join("")}` : `<div class="card empty">${bi("কোনো ব্যবহারকারী মেলেনি", "No users match")}</div>`;
         $$("[data-ed]", out).forEach(b => b.onclick = () => editUserModal(us.find(u => u.id === b.dataset.ed), refresh));
         $$("[data-sc]", out).forEach(b => b.onclick = () => userSecModal(us.find(u => u.id === b.dataset.sc), refresh));
         $$("[data-pw]", out).forEach(b => b.onclick = () => resetPwModal(us.find(u => u.id === b.dataset.pw)));
         $$("[data-ma]", out).forEach(b => b.onclick = () => moduleAccessModal(us.find(u => u.id === b.dataset.ma), refresh));
         $$("[data-va]", out).forEach(b => b.onclick = () => viewAsStart(us.find(u => u.id === b.dataset.va)));
         $$("[data-sp]", out).forEach(b => b.onclick = () => salesPersonModal(us.find(u => u.id === b.dataset.sp), team, refresh));
+        $$("[data-sg]", out).forEach(b => b.onclick = () => salesGroupsModal(us.find(u => u.id === b.dataset.sg)));
       };
       for (const [id,key] of [["u-find","q"],["u-state","status"]]) {
         const el = $("#" + id, out); el.value = F[key]; el.oninput = () => { F[key] = el.value; list(); };
@@ -5888,7 +5895,7 @@ async function boot() {
     if (!S.me) return loginView();
     if (!DEMO) await mfaCheck();
     lockInit();
-    loadAvatars();
+    if (!isSales()) loadAvatars();
     const start = () => {
       if (!location.hash && PREFS.start && PREFS.start !== "dash" && allowed().includes(PREFS.start)) location.replace("#/" + PREFS.start);
       shell(); route(); setTimeout(remTick, 1500); setTimeout(maybeWhatsNew, 2500);
@@ -5902,6 +5909,7 @@ async function boot() {
         labelTables(document);
       }
     };
+    if (isSales()) { S.accounts = []; S.books = []; S.cheques = []; S.marks = []; S.reminders = []; S.loaded = true; start(); return; }   /* v6.247: a sales login reads only its own Sales pages */
     if (loadCache()) { start(); if (!navigator.onLine) return; reload().then(() => { refreshBadges(); const k = (location.hash.match(/^#\/(\w+)/) || [])[1] || "dash"; if (["dash", "cheques", "books", "accounts"].includes(k) && !document.querySelector(".mback,.pal") && !document.activeElement?.matches("input,select,textarea")) route(); }).catch(e => { if (!isNetErr(e)) toast(bi("রিফ্রেশ ব্যর্থ: ", "Refresh failed: ") + (e.message || e), "err"); }); Outbox.flush(); }
     else { $("#app").innerHTML = `<div class="boot"><div><div class="logo"><img src="assets/icons/icon.svg" alt="Nabiad"></div><div class="mut">ডাটা লোড হচ্ছে…</div></div></div>`; await reload(); start(); Outbox.flush(); }
   } catch (e) { console.error(e); $("#app").innerHTML = `<div class="login"><div class="card"><div class="alert rd">${bi("শুরু করা যায়নি: ", "Could not start: ")}${esc(e.message || e)}</div><p class="mut sm">${bi("config.js এ Supabase URL ও key ঠিক আছে কি না এবং schema.sql চালানো হয়েছে কি না দেখুন।", "Check that the Supabase URL and key in config.js are correct and that schema.sql has been run.")}</p></div></div>`; }
