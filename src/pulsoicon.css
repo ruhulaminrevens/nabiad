@@ -1,0 +1,339 @@
+/* NABIAD Smart Finance Suite · PulsoIcon & Engineering Command Center styles
+ * Token-only stylesheet (zero hardcoded hex colors, zero important overrides).
+ */
+
+svg.pulsoicon {
+  overflow: visible;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* Reduced-motion user toggle (mirrors @media (prefers-reduced-motion: reduce)) */
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms;
+  animation-iteration-count: 1;
+  transition-duration: 0.001ms;
+  scroll-behavior: auto;
+}
+
+/* High-contrast focus ring enhancement (WCAG 2.4.7 / 1.4.11) */
+:where(.eng-cc button, .eng-cc a, .eng-cc input, .eng-cc select):focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 2px;
+}
+
+/* ---------- Admin-only Engineering Command Center ---------- */
+.eng-cc {
+  display: grid;
+  gap: 14px;
+}
+
+.eng-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--grad-soft);
+}
+
+.eng-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eng-banner-title svg {
+  width: 22px;
+  height: 22px;
+  color: var(--pri);
+}
+
+.eng-banner-title h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+}
+
+.eng-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eng-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--txt2);
+}
+
+.eng-badge svg {
+  width: 13px;
+  height: 13px;
+}
+
+.eng-badge.live {
+  background: var(--gr-soft);
+  color: var(--gr);
+  border-color: color-mix(in srgb, var(--gr) 30%, transparent);
+}
+
+.eng-badge.snap {
+  background: var(--pri-soft);
+  color: var(--pri-ink);
+  border-color: color-mix(in srgb, var(--pri) 28%, transparent);
+}
+
+.eng-badge.warn {
+  background: var(--am-soft);
+  color: var(--am);
+  border-color: color-mix(in srgb, var(--am) 30%, transparent);
+}
+
+.eng-badge.bad {
+  background: var(--rd-soft);
+  color: var(--rd);
+  border-color: color-mix(in srgb, var(--rd) 30%, transparent);
+}
+
+.eng-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.eng-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+
+.eng-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mut);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.eng-kpi-top svg {
+  width: 16px;
+  height: 16px;
+  color: var(--pri);
+}
+
+.eng-kpi strong {
+  font-size: var(--fs-2xl);
+  line-height: 1.2;
+}
+
+.eng-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eng-tabs .btn {
+  gap: 7px;
+}
+
+.eng-tabs .btn[aria-pressed="true"] {
+  background: var(--pri-soft);
+  color: var(--pri-ink);
+  border-color: color-mix(in srgb, var(--pri) 40%, var(--line));
+}
+
+.eng-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.eng-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eng-search {
+  min-width: 200px;
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.eng-phase-list {
+  display: grid;
+  gap: 10px;
+}
+
+.eng-phase {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+  background: var(--surface2);
+}
+
+.eng-phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eng-phase-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+.eng-phase-head h3 svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--pri);
+}
+
+.eng-phase-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.eng-phase-title svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  color: var(--pri);
+}
+
+.eng-grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 12px;
+}
+
+.eng-grid2 > .card {
+  min-width: 0;
+}
+
+.eng-kv-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.eng-kv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line2);
+  font-size: var(--fs-sm);
+}
+
+.eng-kv:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.eng-icon-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.eng-icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+  background: var(--surface2);
+  color: var(--txt);
+  cursor: pointer;
+  min-height: 68px;
+}
+
+.eng-icon-tile:hover {
+  border-color: var(--pri);
+  background: var(--pri-soft);
+}
+
+.eng-icon-tile svg {
+  width: 22px;
+  height: 22px;
+  color: var(--pri);
+}
+
+.eng-icon-tile span {
+  font-size: var(--fs-xs);
+  color: var(--txt2);
+}
+
+.eng-check-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.eng-check-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+  background: var(--surface2);
+}
+
+.eng-check-item > div {
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .eng-badge,
+  .eng-kpi,
+  .eng-phase,
+  .eng-icon-tile,
+  .eng-check-item {
+    border: 1px solid CanvasText;
+  }
+}
