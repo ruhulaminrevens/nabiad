@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.237
+
+**Admin → Brand, new version style, round sidebar button**
+
+- Admin → Brand: the Admin changes the company name, tagline and logo (PNG/JPG/WebP, shrunk to 256 px on the device) with a live preview. Shown in the sidebar, the login page and the window title; cached on each device so it shows at once. Saved through `app_brand_set()` (Admin only, audit-logged).
+- Version shown as `v6.2.37` (internal `6.237`): under the name next to the logo, in the window title, Settings and What's new. Numbering rule: the last two digits run 01-99, then the middle digit goes up (6.299 is followed by 6.301).
+- Sidebar collapse button: round and vertically centred; a pill under the logo when the sidebar is collapsed. The version badge moved out of the user card.
+- Database migration 48 `schema_app_brand.sql` (not applied; the owner runs it after a backup). Until then the app keeps the built-in NABIAD brand.
+
 ## v6.236
 
 **App version in the sidebar**

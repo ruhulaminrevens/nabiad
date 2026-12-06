@@ -249,6 +249,7 @@
 
   function play(svg, opts) {
     if (!svg || !svg.isConnected || reducedMotion() || svg.getAttribute("data-pulso-animated") === "false") return Promise.resolve();
+    sweepDetached();
     const st = getState(svg);
     st.anims.forEach(a => { try { a.cancel(); } catch { } });
     const anims = [];
@@ -295,6 +296,11 @@
       }
     });
     return done;
+  }
+
+  /* an icon removed from the page while playing (route change under a hovered button) never gets pointerout: stop it */
+  function sweepDetached() {
+    for (const svg of [...activePlayers]) if (!svg.isConnected) cancelAll(svg);
   }
 
   function stopAllActive() {
@@ -406,6 +412,6 @@
     stopAllActive,
     setStatus,
     reducedMotion,
-    activeCount: () => activePlayers.size
+    activeCount: () => { sweepDetached(); return activePlayers.size; }
   };
 })();
