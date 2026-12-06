@@ -3,6 +3,21 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.241
+
+**Settings and Admin redesigned**
+
+- Admin: every section opens with a header (icon, section name, one-line description) and live status chips: active users, last backup age, offsite backup result, accounts with missing details. Chips link to the section.
+- Admin side menu: coloured icon tiles and badges (incomplete accounts, number of users, backup age).
+- KPI tiles with icon, hint and accent line on Overview, Accounts and Users. On Accounts and Users a tile is a filter: click "Active · incomplete" to see the accounts that need details, "Inactive" to see blocked users.
+- Overview: destination cards with a live line each (active / incomplete accounts, users, last snapshot, last change, version).
+- Users: one-click role filter with counts, a 2FA-on tile, user cards with a role-coloured accent, tidy tags, an Access box and the actions in a two-column grid at the bottom of every card.
+- Setup: system check score ("8/8 checks OK"), checks in a grid, Historical imports always visible, Quick links as tiles.
+- Brand: form on the left, live preview of the sidebar and the sign-in card on the right, "Unsaved changes" hint.
+- Audit log, Backup and Security: their toolbar now sits as a plain action row under the section header.
+- Settings: status tiles in the profile card (connection, look, notifications, sync, storage), a section bar that highlights the section you are reading, label | control rows with a short hint for every option, App & data tiles, a separate danger zone for "Clear cache & reload", Admin shortcuts as tiles.
+- New stylesheet `src/admin.css` (style.css is at its size budget). No database change.
+
 ## v6.240
 
 **Tally Dashboard redesigned**
