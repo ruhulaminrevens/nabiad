@@ -45,6 +45,8 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   });
 
   // Level + manager in Party list → ASM list
+  // v6.238: Admin opens the Tally ledger view first; the ASM list is in the "App parties" tab
+  await page.waitForSelector("[data-ptm='app']"); await page.click("[data-ptm='app']");
   await page.waitForSelector("#dp-asm"); await page.click("#dp-asm");
   await page.waitForSelector("[data-lv]");
   ok(await page.locator("[data-lv]").count() === 4, "Admin sees a Level and manager button for each sales person");

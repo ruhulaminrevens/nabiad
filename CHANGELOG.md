@@ -3,6 +3,18 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.238
+
+**Parties page: Tally ledger balances by company**
+
+- Parties (Admin and Boss): a "Tally ledgers" view. Pick a connected Tally company and every ledger of it is listed with SL, Ledger, Group / Under, Opening, Debit, Credit, Closing and Status (Dr / Cr / Nil, entries in the period), by default for the current month up to today. Presets: this month, last month, this year, today, or any dates.
+- Six live tiles for the filtered list: ledgers, opening, debit, credit, closing and the Dr / Cr balance totals. Filters: search, group or sub-group (Under), balance side, moved / idle; zero ledgers hidden unless asked; grouped by primary group with subtotals, or sorted by any column. Excel, Print A4 and Share (image).
+- Ledger window: opening, every entry with the other ledgers, narration and a running balance, closing; Excel, Print A4 and Share. A ledger that matches an app party also opens the app collection ledger.
+- App party list (the "App parties" tab, and the only view for other roles): division and district removed from the cards, filters and columns (still in the edit form and Excel). New "No phone" card.
+- Party collection window: Share button; tiles fit large amounts; printed sheets wait for the logo, so the header no longer prints an empty box.
+- Database migration 49 `schema_tally_ledger_balances.sql`: two read-only functions `tally_ledger_balances` and `tally_ledger_book` (Admin and Boss). Not applied; the owner runs it after a backup. Opening = Tally master opening + every mirrored entry before the start date.
+- New file `src/parties.js` (the Parties page moved out of `collection.js`).
+
 ## v6.237
 
 **Admin → Brand, new version style, round sidebar button**

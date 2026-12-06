@@ -181,8 +181,8 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 7,
-    "btnKinds": 1,
+    "fonts": 9,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "rem": {
@@ -444,8 +444,8 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 7,
-    "btnKinds": 1,
+    "fonts": 8,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "rem": {
