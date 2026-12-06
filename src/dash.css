@@ -1,4 +1,4 @@
-/* v6.244 Dashboard / Home redesign ("Finance Command Center"). Loaded after style.css, tally.css and admin.css, so rules here win
+/* v6.245 Dashboard / Home redesign ("Finance Command Center"). Loaded after style.css, tally.css and admin.css, so rules here win
    at equal specificity. Everything is scoped under .dsh (the Dashboard page). No hex colours (UI ratchet): tokens, rgb() and color-mix only. */
 .dsh{--dsh-glass:rgb(255 255 255 / .14);--dsh-glass2:rgb(255 255 255 / .24);--dsh-edge:rgb(255 255 255 / .28);display:grid;grid-template-columns:minmax(0,1fr);gap:0}
 

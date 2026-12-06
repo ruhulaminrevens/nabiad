@@ -90,7 +90,7 @@ function loadScript(src) { return new Promise((res, rej) => { if (document.query
 /* ---------- v6.41: profile pictures ---------- */
 const AVA_RX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 /* v6.237: brand (logo, name, tagline) set by the Admin; cached on the device so it shows at once */
-const BRAND_DEF = { name: "NABIAD", tagline: "Smart Finance Suite", logo: null };
+const BRAND_DEF = { name: "NABIAD", tagline: "Smart Finance Suite", logo: null, theme: null };
 let APP_BRAND = (() => { try { const b = JSON.parse(localStorage.getItem("nabiad_brand") || "null"); if (b && typeof b.name === "string") return { ...BRAND_DEF, ...b }; } catch { } return { ...BRAND_DEF }; })();
 /* 6.236 -> 6.2.36 (internal versions keep one dot; the last two digits run 01-99, then the middle digit goes up: 6.299 -> 6.301) */
 const vFmt = v => { const m = String(v || "").match(/^(\d+)\.(\d)(\d{2})$/); return m ? `${m[1]}.${m[2]}.${m[3]}` : String(v || ""); };
@@ -108,12 +108,101 @@ function applyBrand() {
 async function loadBrand() {
   if (DEMO || !sb) return;
   try {
-    const { data, error } = await sb.from("app_brand").select("name,tagline,logo").eq("id", 1).maybeSingle();
+    /* "*" so the app works before and after migration 50 (theme column) */
+    const { data, error } = await sb.from("app_brand").select("*").eq("id", 1).maybeSingle();
     if (error || !data) return;
-    APP_BRAND = { ...BRAND_DEF, ...data, logo: data.logo || null };
+    APP_BRAND = { ...BRAND_DEF, name: data.name || BRAND_DEF.name, tagline: data.tagline ?? BRAND_DEF.tagline, logo: data.logo || null, theme: btClean(data.theme) };
     try { localStorage.setItem("nabiad_brand", JSON.stringify(APP_BRAND)); } catch { }
     applyBrand();
+    btApply(APP_BRAND.theme, true);
   } catch { }
+}
+/* v6.244: brand theme (colour templates + custom palette). The Admin picks it on Admin -> Brand; it is saved in app_brand.theme
+   and cached on the device (nabiad_bt) so boot-theme.js paints it before the first frame. Only #rrggbb values are accepted. */
+const BT_PRESETS = [
+  { k: "nabiad", n: "NABIAD Indigo", p: "#4f46e5", s: "#7c3aed", a: "#0ea5e9" },
+  { k: "ocean", n: "Ocean Blue", p: "#2563eb", s: "#0891b2", a: "#22d3ee" },
+  { k: "sky", n: "Sky Cyan", p: "#0284c7", s: "#0ea5e9", a: "#67e8f9" },
+  { k: "midnight", n: "Midnight Navy", p: "#1e3a8a", s: "#3730a3", a: "#38bdf8" },
+  { k: "teal", n: "Teal Mint", p: "#0f766e", s: "#0891b2", a: "#5eead4" },
+  { k: "emerald", n: "Emerald", p: "#059669", s: "#0d9488", a: "#a3e635" },
+  { k: "forest", n: "Forest Green", p: "#15803d", s: "#166534", a: "#eab308" },
+  { k: "royal", n: "Royal Purple", p: "#7c3aed", s: "#a21caf", a: "#f472b6" },
+  { k: "rose", n: "Rose Pink", p: "#e11d48", s: "#db2777", a: "#fb923c" },
+  { k: "crimson", n: "Crimson Red", p: "#b91c1c", s: "#9f1239", a: "#f97316" },
+  { k: "sunset", n: "Sunset Orange", p: "#ea580c", s: "#dc2626", a: "#facc15" },
+  { k: "gold", n: "Amber Gold", p: "#b45309", s: "#d97706", a: "#fde047" },
+  { k: "graphite", n: "Graphite", p: "#334155", s: "#475569", a: "#38bdf8", side: "dark" }
+];
+const BT_SWATCH = ["#4f46e5", "#2563eb", "#0284c7", "#0891b2", "#0d9488", "#059669", "#16a34a", "#65a30d", "#ca8a04", "#d97706", "#ea580c", "#dc2626", "#e11d48", "#db2777", "#c026d3", "#9333ea", "#7c3aed", "#475569"];
+const btHex = v => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : null;
+const btRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const btTo = c => "#" + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
+const btMix = (a, b, t) => { const x = btRgb(a), y = btRgb(b); return btTo(x.map((v, i) => v + (y[i] - v) * t)); };
+const btA = (h, a) => `rgba(${btRgb(h).join(",")},${a})`;
+const btLum = h => { const [r, g, b] = btRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const btCon = (a, b) => { const x = btLum(a), y = btLum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+/* move c toward `to` until it reaches the contrast `min` against bg (keeps text readable whatever colour is picked) */
+const btFit = (c, bg, to, min) => { let t = 0, o = c; while (btCon(o, bg) < min && t < 1) { t = Math.min(1, t + .03); o = btMix(c, to, t); } return o; };
+function btClean(t) {
+  if (!t || typeof t !== "object") return null;
+  const p = btHex(t.p); if (!p) return null;
+  const k = BT_PRESETS.some(x => x.k === t.k) ? t.k : "custom";
+  return { k, p, s: btHex(t.s) || p, a: btHex(t.a) || btHex(t.s) || p, side: t.side === "dark" ? "dark" : "brand" };
+}
+const BT_KEYS = ["--pri", "--pri2", "--pri-soft", "--pri-ink", "--grad", "--grad-soft", "--side-bg", "--sh-pri"];
+function btVars(t) {
+  t = btClean(t); if (!t) return null;
+  const { p, s, a } = t, W = "#ffffff", K = "#000000", DS = "#121a31", soft = btMix(p, W, .92), dark = t.side === "dark";
+  const lp = btFit(p, W, K, 5), ls = btFit(s, W, K, 3.2), dp = btFit(p, DS, W, 5.2);
+  const grad = `linear-gradient(135deg,${lp} 0%,${ls} 55%,${a} 120%)`;
+  const l = {
+    "--pri": lp, "--pri2": btMix(lp, K, .14), "--pri-soft": soft, "--pri-ink": btFit(btMix(lp, K, .3), soft, K, 7), "--grad": grad,
+    "--grad-soft": `linear-gradient(135deg,${soft},${btMix(s, W, .93)} 60%,${btMix(a, W, .92)})`,
+    "--side-bg": dark ? `linear-gradient(185deg,#0f172a 0%,#1e293b 60%,${btMix(p, "#1e293b", .78)} 100%)` : `linear-gradient(185deg,${btMix(p, K, .74)} 0%,${btMix(p, K, .56)} 55%,${btMix(s, K, .5)} 100%)`,
+    "--sh-pri": `0 6px 18px ${btA(lp, .32)}`
+  };
+  const d = {
+    "--pri": dp, "--pri2": btMix(dp, W, .25), "--pri-soft": btA(dp, .14), "--pri-ink": btFit(btMix(p, W, .72), DS, W, 9), "--grad": grad,
+    "--grad-soft": `linear-gradient(135deg,${btA(p, .18)},${btA(s, .13)} 60%,${btA(a, .12)})`,
+    "--side-bg": dark ? `linear-gradient(185deg,#070b16 0%,#0f172a 60%,${btMix(p, "#0f172a", .82)} 100%)` : `linear-gradient(185deg,${btMix(p, K, .86)} 0%,${btMix(p, K, .72)} 55%,${btMix(s, K, .68)} 100%)`,
+    "--sh-pri": `0 6px 18px ${btA(dp, .35)}`
+  };
+  return { l, d, m: lp };
+}
+let BT_ON = btClean(APP_BRAND.theme); /* theme painted right now (saved theme, or the Admin's unsaved preview) */
+function btApply(theme, save) {
+  const r = document.documentElement, v = btVars(theme), set = v ? v[r.dataset.theme === "dark" ? "d" : "l"] : null;
+  BT_ON = v ? btClean(theme) : null;
+  BT_KEYS.forEach(k => set ? r.style.setProperty(k, set[k]) : r.style.removeProperty(k));
+  v ? r.setAttribute("data-brand", BT_ON.k) : r.removeAttribute("data-brand");
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = v ? v.m : "#4f46e5";
+  if (save) try { v ? localStorage.setItem("nabiad_bt", JSON.stringify(v)) : localStorage.removeItem("nabiad_bt"); } catch { }
+}
+/* suggest a palette from the logo: the two most common clear colours (grey, white and black pixels are ignored) */
+function btFromLogo(src) {
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const N = 48, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"); x.drawImage(im, 0, 0, N, N);
+        const d = x.getImageData(0, 0, N, N).data, bins = new Map();
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 200) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx - mn < 50 || mx < 50 || mn > 225) continue;
+          const key = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5), e = bins.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+          e.n++; e.r += r; e.g += g; e.b += b; bins.set(key, e);
+        }
+        const top = [...bins.values()].sort((p, q) => q.n - p.n).map(e => btTo([e.r / e.n, e.g / e.n, e.b / e.n]));
+        if (!top.length) return res(null);
+        const p = top[0], s = top.find(h => btCon(h, p) > 1.25 && Math.abs(btLum(h) - btLum(p)) < .35) || btMix(p, "#000000", .2);
+        res({ k: "custom", p, s, a: btMix(s, "#ffffff", .35), side: "brand" });
+      } catch { res(null); }
+    };
+    im.onerror = () => res(null);
+    im.src = src;
+  });
 }
 const safeAvatarSrc = v => (typeof v === "string" && v.length <= 262144 && AVA_RX.test(v)) ? v : "";
 const avaMap = () => (S.ava ||= {});
@@ -1051,7 +1140,7 @@ const WRITE_ROUTES = {
 const allowed = () => Object.keys(ROUTES).filter(k => WRITE_ROUTES[k] ? WRITE_ROUTES[k]() : ROUTES[k].roles.includes(roleKey()));
 let cleanup = null;
 const getTheme = () => document.documentElement.dataset.theme || "light";
-function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("nabiad_theme", t); } catch { } $$(".th-ic").forEach(e => e.innerHTML = ico(t === "dark" ? "sun" : "moon")); }
+function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("nabiad_theme", t); } catch { } btApply(BT_ON); $$(".th-ic").forEach(e => e.innerHTML = ico(t === "dark" ? "sun" : "moon")); }
 function badges() { return { status: pendingOld().length, books: allMissing().reduce((a, x) => a + x.st.missingCount, 0) + openMarks().length, rem: typeof dueList === "function" ? dueList().length : 0 }; }
 function sideMin(on, save = true) { sideFlyClose(); document.documentElement.dataset.side = on ? "min" : ""; if (save) try { localStorage.setItem("nabiad_side", on ? "min" : "full"); } catch { } const b = $("#sbtog"); if (b) { const t = LANG === "en" ? (on ? "Expand sidebar" : "Minimize sidebar") : (on ? "সাইডবার বড় করুন" : "সাইডবার ছোট করুন"); b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", on ? "false" : "true"); } }
 function shell() {
@@ -1320,10 +1409,14 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
-  { v: "6.244", d: "2026-12-07", items: [
+  { v: "6.245", d: "2026-12-07", items: [
     ["ড্যাশবোর্ড নতুন করে সাজানো: উপরের অংশে শুভেচ্ছা, লাইভ ঘড়ি, আজকের চেকলিস্ট (ব্যাংক ক্লোজিং, ক্যাশ খাতা, রিমাইন্ডার, Pending চেক, Backup), আজকের কাজের স্কোর আর মোট তহবিল (ব্যাংক + ক্যাশ) এক জায়গায়।", "Dashboard redesigned: the top panel now shows the greeting, a live clock, today's checklist (bank closing, Cash Book, reminders, pending cheques, backup), the day's task score and total funds (bank + cash) in one place."],
     ["নতুন \"স্মার্ট ইনসাইট\": আপনার ডাটা থেকে সহজ বাক্যে কী বদলেছে আর কী দেখা দরকার (ব্যালেন্স বেড়েছে/কমেছে, ব্লক টাকা, পুরনো Pending চেক, Approve বাকি কালেকশন…)।", "New \"Smart insights\": plain sentences worked out from your data on what changed and what needs a look (balance up/down, blocked money, old pending cheques, collections waiting for approval…)."],
     ["প্রতিটি অংশ নম্বরসহ আলাদা করা; যে অংশ দরকার নেই সেটা \"লুকান\" চাপলে ভাঁজ হয়ে থাকে, এই ডিভাইসে মনে রাখে।", "Every section is numbered; press \"Hide\" to fold a section you do not need, remembered on this device."]] },
+  { v: "6.244", d: "2026-12-07", items: [
+    ["অ্যাডমিন → ব্র্যান্ড: ১৩টি তৈরি থিম (Ocean Blue, Emerald, Royal Purple, Graphite ইত্যাদি) আর নিজের রং (প্রধান, দ্বিতীয়, হাইলাইট); বাছাই করলেই পুরো app-এ সাথে সাথে দেখায়, সেভ করলে সবার জন্য।", "Admin → Brand: 13 ready-made themes (Ocean Blue, Emerald, Royal Purple, Graphite and more) and a custom palette (primary, secondary, accent); the whole app shows it at once, Save applies it for everyone."],
+    ["লোগো থেকে রং নিন, সাইডবার ব্র্যান্ড রং বা গাঢ় নিউট্রাল, আর লেখা পড়া যায় কিনা তার light/dark contrast চেক; দরকার হলে রং নিজেই একটু গাঢ় হয়।", "Colours from logo, sidebar in brand colour or dark neutral, and a light/dark contrast check; a colour is darkened a little when text would be hard to read."]
+  ] },
   { v: "6.243", d: "2026-12-07", items: [
     ["PulsoIcon এখন সব জায়গায় নড়ে: পাতা খুললে প্রতিটি icon একবার নড়ে ওঠে; কার্ড বা শিরোনামের উপর মাউস রাখলে বা ট্যাপ করলে তার icon নড়ে।", "PulsoIcon now moves everywhere: each icon plays once when a page opens, and icons in cards and headings play when you hover or tap them."],
     ["চেক পোস্টিং: Recent A/C আর মন্তব্যের সাজেশন চিপ আর নিচে কাটা দেখায় না; ফর্মে নতুন হেডার, ৳ টাকার ঘর, গোছানো ফুটার।", "Cheque Posting: Recent A/C and remark suggestion chips are no longer cut off at the bottom; the form gets a new header, a ৳ amount box and a tidy footer."],
@@ -4145,10 +4238,16 @@ function logoToDataURL(file) {
   });
 }
 async function vBrand(out) {
-  let logo = APP_BRAND.logo || null, clear = false, changed = false;
+  let logo = APP_BRAND.logo || null, clear = false, changed = false, theme = btClean(APP_BRAND.theme);
+  const P0 = BT_PRESETS[0], shown = () => theme || { ...P0, side: "brand" };
+  const tKey = t => JSON.stringify(btClean(t));
+  const themeDirty = () => tKey(theme) !== tKey(APP_BRAND.theme);
   const prev = () => `<div class="brand">${(() => { const keep = APP_BRAND; APP_BRAND = { ...APP_BRAND, name: $("#br-n", out)?.value.trim() || keep.name, tagline: $("#br-t", out) ? $("#br-t", out).value.trim() : keep.tagline, logo: clear ? null : logo }; const h = brandHTML({ ver: true }); APP_BRAND = keep; return h; })()}</div>`;
-  /* v6.241: form on the left, live previews (sidebar + sign-in card) on the right */
-  out.innerHTML = `<div class="adm-brand-grid"><section class="card adm-bf"><div class="adm-setup-head"><h3>${ico("edit")} ${bi("ব্র্যান্ড তথ্য", "Brand details")}</h3></div>
+  const mini = t => { const v = btVars(t); return `<span class="bt-mini" aria-hidden="true" style="--m1:${v.l["--side-bg"]};--m2:${v.l["--grad"]};--m3:${v.l["--pri-soft"]};--m4:${v.l["--pri"]}"><i></i><b></b><u></u><s></s></span>`; };
+  const card = t => `<button type="button" class="bt-card" data-bt="${t.k}" aria-pressed="false">${mini(t)}<span class="bt-n">${esc(t.n)}</span><span class="bt-dots" aria-hidden="true"><i style="background:${t.p}"></i><i style="background:${t.s}"></i><i style="background:${t.a}"></i></span><em aria-hidden="true">${ico("check")}</em></button>`;
+  const colorRow = (id, label) => `<div class="bt-cr"><label class="f" for="bt-${id}h">${label}</label><div class="bt-ci"><input type="color" id="bt-${id}" aria-label="${label}"><input class="in" id="bt-${id}h" maxlength="7" spellcheck="false" autocomplete="off"></div></div>`;
+  /* v6.241 layout kept: form on the left, live previews on the right. v6.244 adds Theme & colours and one Save for both cards */
+  out.innerHTML = `<div class="adm-brand-grid"><div class="adm-bcol"><section class="card adm-bf"><div class="adm-setup-head"><h3>${ico("edit")} ${bi("ব্র্যান্ড তথ্য", "Brand details")}</h3></div>
     <p class="mut sm">${bi("Sidebar, লগইন পেজ আর উইন্ডোর শিরোনামে দেখায়। সবার ডিভাইসে পরের বার app খুললেই বদলে যাবে।", "Shown in the sidebar, the login page and the window title. Every device picks it up the next time the app opens.")}</p>
     <div class="grid" style="gap:14px">
       <div><label class="f" for="br-n">${bi("কোম্পানির নাম", "Company name")}</label><input class="in" id="br-n" maxlength="40" value="${esc(APP_BRAND.name)}"></div>
@@ -4156,41 +4255,93 @@ async function vBrand(out) {
       <div><label class="f" for="br-f">${bi("লোগো (PNG, JPG বা WebP; বর্গাকার হলে ভালো)", "Logo (PNG, JPG or WebP; square works best)")}</label>
         <div class="st-btns"><button class="btn" id="br-up" type="button">${ico("img")}<span>${bi("লোগো বাছুন", "Choose logo")}</span></button><button class="btn" id="br-rm" type="button">${ico("refresh")}<span>${bi("আগের NABIAD লোগো", "Default NABIAD logo")}</span></button></div>
         <input type="file" id="br-f" accept="image/png,image/jpeg,image/webp" hidden></div>
-      <div class="adm-bsave"><button class="btn pri" id="br-save" type="button">${ico("save")}<span>${bi("সেভ করুন", "Save")}</span></button><span class="mut xs" id="br-state" role="status"></span></div>
     </div></section>
+    <section class="card adm-bt"><div class="adm-setup-head"><h3>${ico("layers")} ${bi("থিম ও রং", "Theme & colours")}</h3></div>
+      <p class="mut sm">${bi("একটা থিম বাছুন বা নিজের রং দিন। বাছাই করলেই পুরো app-এ সাথে সাথে দেখাবে; সেভ করলে সবার জন্য, light ও dark দুই mode-এই।", "Pick a template or set your own colours. The whole app shows it at once; Save applies it for everyone, in light and dark mode.")}</p>
+      <span class="f">${bi("থিম টেমপ্লেট", "Theme templates")}</span>
+      <div class="bt-grid" id="bt-grid">${BT_PRESETS.map(card).join("")}<button type="button" class="bt-card bt-cus" data-bt="custom" aria-pressed="false"><span class="bt-mini" id="bt-cmini" aria-hidden="true"><i></i><b></b><u></u><s></s></span><span class="bt-n">${bi("নিজের রং", "Custom")}</span><span class="bt-dots" id="bt-cdots" aria-hidden="true"></span><em aria-hidden="true">${ico("check")}</em></button></div>
+      <div class="bt-sec"><span class="f">${bi("কাস্টম প্যালেট", "Custom palette")}</span>
+        <div class="bt-cols">${colorRow("p", bi("প্রধান রং", "Primary"))}${colorRow("s", bi("দ্বিতীয় রং", "Secondary"))}${colorRow("a", bi("হাইলাইট", "Accent"))}</div>
+        <div class="bt-sw" id="bt-sw" role="group" aria-label="${bi("দ্রুত প্রধান রং", "Quick primary colours")}">${BT_SWATCH.map(h => `<button type="button" data-sw="${h}" style="--sw:${h}" title="${h}" aria-label="${h}"></button>`).join("")}</div>
+      </div>
+      <div class="bt-opts"><div><span class="f">${bi("সাইডবার", "Sidebar")}</span><div class="seg" id="bt-side" role="group"><button type="button" class="chip" data-side="brand">${bi("ব্র্যান্ড রং", "Brand colour")}</button><button type="button" class="chip" data-side="dark">${bi("গাঢ় নিউট্রাল", "Dark neutral")}</button></div></div>
+        <button class="btn" id="bt-logo" type="button">${ico("bulb")}<span>${bi("লোগো থেকে রং নিন", "Colours from logo")}</span></button></div>
+      <div class="bt-chk" id="bt-chk" role="status"></div>
+    </section>
+    <div class="card adm-bsave"><button class="btn pri" id="br-save" type="button">${ico("save")}<span>${bi("সেভ করুন", "Save")}</span></button><button class="btn" id="br-undo" type="button" hidden>${ico("x")}<span>${bi("বাতিল", "Discard")}</span></button><span class="mut xs" id="br-state" role="status"></span></div></div>
     <section class="card adm-bp"><div class="adm-setup-head"><h3>${ico("eye")} ${bi("লাইভ প্রিভিউ", "Live preview")}</h3></div>
       <span class="f">${bi("সাইডবার", "Sidebar")}</span><div id="br-pv" class="adm-bpv"></div>
-      <span class="f">${bi("লগইন পেজ", "Sign-in page")}</span><div class="adm-blogin" id="br-lg"></div></section></div>`;
+      <span class="f">${bi("লগইন পেজ", "Sign-in page")}</span><div class="adm-blogin" id="br-lg"></div>
+      <span class="f">${bi("বাটন, ট্যাগ ও টেবিল", "Buttons, tags and tables")}</span>
+      <div class="bt-demo" aria-hidden="true"><div class="bt-hero"><small>${bi("আজকের মোট", "Today's total")}</small><b>৳ 12,45,000</b></div>
+        <div class="bt-row"><span class="btn pri">${ico("save")}<span>${bi("সেভ", "Save")}</span></span><span class="btn">${bi("বাতিল", "Cancel")}</span><span class="chip on">${bi("চালু", "Active")}</span><span class="tag">${bi("নতুন", "New")}</span><span class="bt-lnk">${bi("বিস্তারিত", "Details")}</span></div>
+        <table class="bt-tb"><thead><tr><th>${bi("অ্যাকাউন্ট", "Account")}</th><th class="num">${bi("ব্যালেন্স", "Balance")}</th></tr></thead><tbody><tr><td>Main A/C</td><td class="num">1,20,000</td></tr><tr><td>Cash</td><td class="num">45,500</td></tr></tbody></table></div></section></div>`;
   const draw = () => {
     $("#br-pv", out).innerHTML = prev();
     const name = $("#br-n", out).value.trim() || APP_BRAND.name, tag = $("#br-t", out).value.trim(), src = clear ? null : logo;
     $("#br-lg", out).innerHTML = `<div class="adm-blc"><img src="${esc(src || "assets/icons/icon.svg")}" alt=""><b>${esc(name)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}<i></i><i></i><em>${bi("লগইন", "Sign in")}</em></div>`;
-    const st = $("#br-state", out); if (st) st.textContent = changed ? bi("সেভ করা হয়নি এমন পরিবর্তন আছে", "Unsaved changes") : "";
+    const dirty = changed || themeDirty(), st = $("#br-state", out);
+    if (st) st.textContent = dirty ? (themeDirty() ? bi("থিম প্রিভিউ চলছে: সেভ না করলে বাতিল হবে", "Previewing: not saved yet") : bi("সেভ করা হয়নি এমন পরিবর্তন আছে", "Unsaved changes")) : "";
+    $("#br-undo", out).hidden = !dirty;
   };
-  draw();
+  const drawTheme = () => {
+    const t = shown(), k = theme ? theme.k : "nabiad", v = btVars(t);
+    $$("#bt-grid .bt-card", out).forEach(b => { const on = b.dataset.bt === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const cm = $("#bt-cmini", out); cm.style.cssText = `--m1:${v.l["--side-bg"]};--m2:${v.l["--grad"]};--m3:${v.l["--pri-soft"]};--m4:${v.l["--pri"]}`;
+    $("#bt-cdots", out).innerHTML = [t.p, t.s, t.a].map(h => `<i style="background:${h}"></i>`).join("");
+    ["p", "s", "a"].forEach(x => { const c = $("#bt-" + x, out), h = $("#bt-" + x + "h", out); c.value = t[x]; if (document.activeElement !== h) { h.value = t[x]; h.classList.remove("bad"); } });
+    $$("#bt-sw button", out).forEach(b => b.classList.toggle("on", b.dataset.sw === t.p));
+    $$("#bt-side .chip", out).forEach(b => { const on = b.dataset.side === t.side; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const lc = btCon(v.l["--pri"], "#ffffff"), dc = btCon(v.d["--pri"], "#121a31"), fixed = v.l["--pri"] !== t.p;
+    $("#bt-chk", out).innerHTML = `<span class="bt-ok">${ico("check")}${bi("লেখা পড়া যাবে", "Readable text")} · Light ${lc.toFixed(1)}:1 · Dark ${dc.toFixed(1)}:1 (AA)</span>${fixed ? `<span class="mut xs">${bi("লেখা স্পষ্ট রাখতে প্রধান রং একটু গাঢ় করা হয়েছে।", "The primary colour was darkened a little so text stays readable.")}</span>` : ""}`;
+  };
+  const setT = t => { theme = t && !(t.k === "nabiad" && t.side !== "dark") ? btClean(t) : null; btApply(theme); drawTheme(); draw(); };
+  const custom = () => { const t = shown(), g = x => btHex($("#bt-" + x + "h", out).value.trim().replace(/^([0-9a-f]{6})$/i, "#$1")) || t[x]; return { k: "custom", p: g("p"), s: g("s"), a: g("a"), side: t.side }; };
+  draw(); drawTheme();
   ["br-n", "br-t"].forEach(id => $("#" + id, out).oninput = () => { changed = true; draw(); });
   $("#br-up", out).onclick = () => $("#br-f", out).click();
   $("#br-f", out).onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { logo = await logoToDataURL(f); clear = false; changed = true; draw(); } catch (err) { toast(err.message, "err"); } };
   $("#br-rm", out).onclick = () => { logo = null; clear = true; changed = true; draw(); };
+  $("#bt-grid", out).onclick = e => { const b = e.target.closest(".bt-card"); if (!b) return; if (b.dataset.bt === "custom") return setT({ ...shown(), k: "custom" }); const p = BT_PRESETS.find(x => x.k === b.dataset.bt); setT({ ...p, side: p.side || "brand" }); };
+  ["p", "s", "a"].forEach(x => {
+    $("#bt-" + x, out).oninput = e => { $("#bt-" + x + "h", out).value = e.target.value; setT(custom()); };
+    $("#bt-" + x + "h", out).oninput = e => { const ok = /^#?[0-9a-f]{6}$/i.test(e.target.value.trim()); e.target.classList.toggle("bad", !ok); if (ok) setT(custom()); };
+  });
+  $("#bt-sw", out).onclick = e => { const b = e.target.closest("[data-sw]"); if (b) { const c = b.dataset.sw; setT({ ...shown(), k: "custom", p: c, s: btMix(c, "#000000", .28), a: btMix(c, "#ffffff", .45) }); } };
+  $("#bt-side", out).onclick = e => { const b = e.target.closest("[data-side]"); if (b) setT({ ...shown(), side: b.dataset.side }); };
+  $("#bt-logo", out).onclick = async () => { const t = await btFromLogo(clear ? "assets/icons/icon.svg" : (logo || brandLogo())); if (!t) return toast(bi("লোগোতে স্পষ্ট কোনো রং পাওয়া যায়নি", "No clear colour found in the logo"), "err"); setT({ ...t, side: shown().side }); toast(bi("লোগো থেকে রং নেওয়া হয়েছে", "Colours taken from the logo")); };
+  $("#br-undo", out).onclick = () => { logo = APP_BRAND.logo || null; clear = false; changed = false; $("#br-n", out).value = APP_BRAND.name; $("#br-t", out).value = APP_BRAND.tagline || ""; setT(btClean(APP_BRAND.theme)); };
   $("#br-save", out).onclick = async () => {
-    const name = $("#br-n", out).value.trim(), tagline = $("#br-t", out).value.trim();
+    const name = $("#br-n", out).value.trim(), tagline = $("#br-t", out).value.trim(), tDirty = themeDirty();
     if (!name) return toast(bi("কোম্পানির নাম দিন", "Enter the company name"), "err");
-    if (DEMO) { APP_BRAND = { ...APP_BRAND, name, tagline, logo: clear ? null : logo }; applyBrand(); changed = false; draw(); return toast(bi("DEMO: শুধু এই ডিভাইসে", "DEMO: this device only")); }
+    if (!changed && !tDirty) return toast(bi("নতুন কোনো পরিবর্তন নেই", "Nothing new to save"));
+    const done = () => { try { localStorage.setItem("nabiad_brand", JSON.stringify(APP_BRAND)); } catch { } applyBrand(); btApply(APP_BRAND.theme, true); changed = false; clear = false; logo = APP_BRAND.logo; theme = btClean(APP_BRAND.theme); drawTheme(); draw(); };
+    if (DEMO) { APP_BRAND = { ...APP_BRAND, name, tagline, logo: clear ? null : logo, theme }; done(); return toast(bi("DEMO: শুধু এই ডিভাইসে", "DEMO: this device only")); }
     const btn = $("#br-save", out); btn.disabled = true;
     try {
-      const { data, error } = await sb.rpc("app_brand_set", { p_name: name, p_tagline: tagline, p_logo: clear ? null : (logo !== APP_BRAND.logo ? logo : null), p_clear_logo: clear });
-      if (error) throw error;
-      const r = Array.isArray(data) ? data[0] : data;
-      APP_BRAND = { ...BRAND_DEF, name: r?.name || name, tagline: r?.tagline ?? tagline, logo: r?.logo || null };
-      try { localStorage.setItem("nabiad_brand", JSON.stringify(APP_BRAND)); } catch { }
-      applyBrand(); changed = false; clear = false; logo = APP_BRAND.logo; draw();
+      if (changed) {
+        const { data, error } = await sb.rpc("app_brand_set", { p_name: name, p_tagline: tagline, p_logo: clear ? null : (logo !== APP_BRAND.logo ? logo : null), p_clear_logo: clear });
+        if (error) throw error;
+        const r = Array.isArray(data) ? data[0] : data;
+        APP_BRAND = { ...APP_BRAND, name: r?.name || name, tagline: r?.tagline ?? tagline, logo: r?.logo || null };
+        changed = false; clear = false;
+      }
+      if (tDirty) {
+        const { data, error } = await sb.rpc("app_brand_set_theme", { p_theme: theme });
+        if (error) throw Object.assign(error, { theme: true });
+        const r = Array.isArray(data) ? data[0] : data;
+        APP_BRAND = { ...APP_BRAND, theme: btClean(r ? r.theme : theme) };
+      }
+      done();
       toast(bi("ব্র্যান্ড সেভ হয়েছে", "Brand saved"));
     } catch (e) {
-      const miss = /app_brand|function .* does not exist|schema cache/i.test(e.message || "");
-      toast(miss ? bi("ডাটাবেসে ব্র্যান্ড টেবিল নেই: migration schema_app_brand.sql চালাতে হবে", "Brand table missing: run migration schema_app_brand.sql") : (e.message || String(e)), "err");
+      const miss = /app_brand|function .* does not exist|schema cache|column .*theme/i.test(e.message || "");
+      toast(miss ? (e.theme ? bi("থিম সেভ করতে migration schema_app_brand_theme.sql চালাতে হবে", "Saving a theme needs migration schema_app_brand_theme.sql") : bi("ডাটাবেসে ব্র্যান্ড টেবিল নেই: migration schema_app_brand.sql চালাতে হবে", "Brand table missing: run migration schema_app_brand.sql")) : (e.message || String(e)), "err");
+      draw();
     } finally { btn.disabled = false; }
   };
-  return () => { void changed; };
+  /* leaving the page without saving drops the preview */
+  return () => { btApply(APP_BRAND.theme); };
 }
 async function vAdmin(v) {
   /* v6.242: Users + Security on one page, Backup & Restore inside Setup (old ?tab=sec / ?tab=backup links still open them) */
@@ -4952,7 +5103,7 @@ async function vDash(v) {
   /* section dividers: numbered, foldable; folded sections are remembered on this device */
   let fold = {}; try { fold = JSON.parse(localStorage.getItem("nabiad_dfold") || "{}") || {}; } catch { }
   let secN = 1; const sh = (id, l) => `<div class="dsh-sh${fold[id] ? " fold" : ""}" data-fold="${id}"><span class="dsh-n num">${String(++secN).padStart(2, "0")}</span><b>${l}</b><i aria-hidden="true"></i><button type="button" class="dsh-fb" aria-expanded="${!fold[id]}" aria-controls="${id}" title="${bi("লুকান / দেখান", "Hide / show")}">${ico("chev")}<span>${fold[id] ? bi("দেখান", "Show") : bi("লুকান", "Hide")}</span></button></div>`;
-  /* v6.244 Dashboard redesign: one hero holds greeting, live clock, today's checklist, the day score and total funds; the old status strip under it is gone (it repeated the Today tiles) */
+  /* v6.245 Dashboard redesign: one hero holds greeting, live clock, today's checklist, the day score and total funds; the old status strip under it is gone (it repeated the Today tiles) */
   const lastCb = [S.lastBook, S.lastCash].filter(Boolean).sort().pop();
   const ck = (ok, l, go, sub, id) => `<a class="dsh-ck ${ok ? "ok" : "no"}" href="${go}"${id ? ` id="${id}"` : ""}><i aria-hidden="true">${ok ? "✓" : "!"}</i><span><b>${l}</b><small>${sub}</small></span></a>`;
   const checks = [...(boss ? [] : [ck(bankDone || !workday, bi("ব্যাংক ক্লোজিং", "Bank closing"), "#/closing", bankDone ? bi("আজ সেভ হয়েছে", "Saved today") : S.lastBal ? bi("শেষ: ", "Last: ") + dmy(S.lastBal) : bi("এখনো নেই", "None yet")),
