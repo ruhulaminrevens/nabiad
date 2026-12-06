@@ -9,6 +9,8 @@
 
   const UPSTREAM_COMMIT = "b13f966ab49104e7be6d4392ec8f9c55cc6bc32d";
   const TRIGGER_SELECTOR = 'button, a, label, summary, [role="button"], [role="menuitem"], [role="tab"], [role="link"], [data-icon-trigger]';
+  /* v6.243: icons outside a button (page header tile, KPI tiles, card headings, empty states) play when their block is hovered or tapped */
+  const HOST_SELECTOR = '.card, header, h1, h2, h3, h4, .pic, .si, .ent-h, .ent-g, .iv-desc, .empty, .dcx-empty, li, tr';
   const SAFE_TAGS = new Set(["path", "circle", "rect", "line", "polyline", "polygon", "ellipse"]);
   const SAFE_ATTRS = new Set([
     "d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2",
@@ -345,12 +347,63 @@
     }
   }
 
+  /* icons of a host block that are not inside a button of their own */
+  function hostIcons(host) {
+    if (!host || !host.querySelectorAll) return [];
+    return [...host.querySelectorAll("svg[data-pulso]")].filter(s => !s.closest(TRIGGER_SELECTOR) && s.closest(HOST_SELECTOR) === host).slice(0, 6);
+  }
+
+  /* v6.243 entrance: right after a page opens (route change or first load), every icon plays once as it comes into view,
+     a few at a time. Icons added later by list re-renders (typing in a search box) do not replay. */
+  const seen = new WeakSet();
+  let routeAt = 0, queue = [], qTimer = 0, routeCount = 0;
+  const ENTRANCE_WINDOW = 2500, ENTRANCE_MAX = 60, STAGGER = 40;
+  function flush() {
+    qTimer = 0;
+    const batch = queue.splice(0, 12);
+    batch.forEach((svg, i) => setTimeout(() => { if (svg.isConnected) play(svg, { autoReset: true }); }, i * STAGGER));
+    if (queue.length) qTimer = setTimeout(flush, batch.length * STAGGER);
+  }
+  function entrance(svg) {
+    if (reducedMotion() || document.hidden || routeCount >= ENTRANCE_MAX || svg.closest(".modal, .toast")) return;
+    routeCount++;
+    queue.push(svg);
+    if (!qTimer) qTimer = setTimeout(flush, 80);
+  }
+  const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); entrance(en.target); } });
+  }, { rootMargin: "0px 0px -6% 0px" }) : null;
+  function watch(svg) {
+    if (seen.has(svg)) return;
+    seen.add(svg);
+    if (io && Date.now() - routeAt < ENTRANCE_WINDOW) io.observe(svg);
+  }
+  function scan(node) {
+    if (node.nodeType !== 1) return;
+    if (node.matches("svg[data-pulso]")) watch(node);
+    else if (node.firstElementChild) node.querySelectorAll("svg[data-pulso]").forEach(watch);
+  }
+  function newRoute() { routeAt = Date.now(); routeCount = 0; queue = []; }
+
   if (typeof document !== "undefined") {
-    let hoveredTrigger = null;
+    let hoveredTrigger = null, hoveredHost = null;
+    if (io && typeof MutationObserver !== "undefined") {
+      newRoute();
+      window.addEventListener("hashchange", newRoute);
+      new MutationObserver(ms => { if (Date.now() - routeAt >= ENTRANCE_WINDOW) return; for (const m of ms) m.addedNodes.forEach(scan); })
+        .observe(document.documentElement, { childList: true, subtree: true });
+      const first = () => document.querySelectorAll("svg[data-pulso]").forEach(watch);
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", first); else first();
+    }
     document.addEventListener("pointerover", e => {
       if (e.pointerType === "touch") return;
       const tr = e.target && e.target.closest ? e.target.closest(TRIGGER_SELECTOR) : null;
-      if (!tr || tr === hoveredTrigger) return;
+      if (!tr) {
+        const host = e.target && e.target.closest ? e.target.closest(HOST_SELECTOR) : null;
+        if (host !== hoveredHost) { hoveredHost = host; hostIcons(host).forEach(s => play(s, { autoReset: true })); }
+        return;
+      }
+      if (tr === hoveredTrigger) return;
       if (hoveredTrigger && !hoveredTrigger.contains(tr)) {
         findIcons(hoveredTrigger).forEach(reset);
       }
@@ -382,6 +435,7 @@
       if (e.pointerType !== "touch") return;
       const tr = e.target && e.target.closest ? e.target.closest(TRIGGER_SELECTOR) : null;
       if (tr) findIcons(tr).forEach(s => play(s, { autoReset: true }));
+      else hostIcons(e.target && e.target.closest ? e.target.closest(HOST_SELECTOR) : null).forEach(s => play(s, { autoReset: true }));
     }, { passive: true });
 
     if (mq) {

@@ -1321,6 +1321,7 @@ function shortcutsHelp() {
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
   { v: "6.243", d: "2026-12-07", items: [
+    ["PulsoIcon এখন সব জায়গায় নড়ে: পাতা খুললে প্রতিটি icon একবার নড়ে ওঠে; কার্ড বা শিরোনামের উপর মাউস রাখলে বা ট্যাপ করলে তার icon নড়ে।", "PulsoIcon now moves everywhere: each icon plays once when a page opens, and icons in cards and headings play when you hover or tap them."],
     ["চেক পোস্টিং: Recent A/C আর মন্তব্যের সাজেশন চিপ আর নিচে কাটা দেখায় না; ফর্মে নতুন হেডার, ৳ টাকার ঘর, গোছানো ফুটার।", "Cheque Posting: Recent A/C and remark suggestion chips are no longer cut off at the bottom; the form gets a new header, a ৳ amount box and a tidy footer."],
     ["কালেকশন এন্ট্রি: ASM / Salesman ঘর সরানো হয়েছে (পার্টি থেকে নিজেই বসে), Account এখন বড় ঘরে; ধাপ ১-২-৩ পূরণ হলে সবুজ হয়।", "Collection Entry: the ASM / Salesman box is gone (it comes from the party), Account gets a full-size box; steps 1-2-3 turn green as you fill them."],
     ["নিরাময় ডেলিভারি ও ডিস্ট্রিবিউশন অর্ডার: ফর্ম তিন ভাগে (তথ্য, আইটেম, স্ট্যাটাস ও মন্তব্য), আইটেমের মোট উপরে দেখায়, মন্তব্যের ঘর পুরো চওড়া।", "Niramoy Delivery and Distribution Orders: the form has three sections (details, items, status & remarks), the item total shows on top, the remarks box is full width."],

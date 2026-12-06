@@ -51,6 +51,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
     ok(safety.alertOk && safety.dashOk, "F-10 fixed: ico('alert') and ico('dash') render valid PulsoIcons");
 
     // 3. Dual-track draw timing [100ms opacity, 550ms strokeDasharray] + fill:'both' + stagger + 250ms reset + 0ms spin reset
+    await page.waitForTimeout(3500);   // v6.243: let the page-open entrance run (finite, auto-reset) end first
     const motion = await page.evaluate(async () => {
       const host = document.createElement("div");
       host.innerHTML = [
@@ -85,7 +86,8 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
       window.PulsoIcon.reset(refreshSvg);
       const spinAfterReset = refreshSvg.querySelector('[data-pi-n="0"]').getAnimations().length;
 
-      // Touch playback auto-resets cleanly
+      // Touch playback auto-resets cleanly (stop the page-open entrance players first: this check is about one touch play)
+      window.PulsoIcon.stopAllActive();
       const touchDone = window.PulsoIcon.play(shieldSvg, { autoReset: true });
       await touchDone;
       await new Promise(r => setTimeout(r, 320));
@@ -142,6 +144,9 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
       const hit = await page.evaluate(() => [...document.querySelectorAll("svg")].filter(s => s.innerHTML.includes("undefined")).length);
       undefCount += hit;
     }
+    // v6.243: a newly opened page plays each visible icon once (entrance, auto-reset). Give that finite run time to end:
+    // a player still active after it would be a leak.
+    await page.waitForTimeout(3500);
     const postChurnActive = await page.evaluate(() => window.PulsoIcon.activeCount());
     ok(undefCount === 0, `Zero <svg>undefined</svg> across ${routes.length} routes`);
     ok(postChurnActive === 0, `Zero leaked active PulsoIcon players after ${routes.length} SPA route transitions (active=${postChurnActive})`);
