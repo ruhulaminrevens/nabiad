@@ -16,7 +16,7 @@
 /* body + footer padding (the card itself has none so the header and footer bars run edge to edge) */
 .ent>.dcx-grid,.ent>.fgrid,.ent>.ent-g,.ent>.cp-flow,.ent>.entry-error{margin-left:18px;margin-right:18px}
 .ent>.cp-flow{margin-top:16px}
-.ent>.ent-g:first-of-type,.ent>.dcx-grid{margin-top:16px}
+.ent>.ent-h+.ent-g,.ent>.dcx-grid{margin-top:16px}
 .ent>.entry-error{margin-bottom:10px;min-height:0}
 .ent>.entry-error:empty{display:none}
 /* numbered step badge in a label: grey, then green once its field has a value */
@@ -63,24 +63,19 @@
 /* cheque: one-line recent / suggestion chips — tall enough for the chip (was a fixed 27px that cut the chip border) */
 .cp-recent{max-height:calc(var(--chip-h) + 6px);overflow:hidden;padding:3px 0}
 .cp-recent.cp-remchips{margin-top:6px}
-/* RM Factory: daily stock entry (both products) and per-product stock entry */
-.ent>.ent-body{margin:16px 18px 12px}
+/* RM Factory: entry card on the left (like Niramoy / Distribution), stock cards + daily list on the right */
+.rm-side{min-width:0}
+.rm-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.rm-g2>div{min-width:0}
+.ent .rm-g2 .in,.ent-g>.in{width:100%}
+.ent .iv-rqp{display:block;padding:10px 12px 12px;border-radius:14px}
+.ent .iv-rqp:has(.rqi:not(:placeholder-shown)) .ent-n,.ent-g:has(#rq-d) .ent-n,.ent-g:has(#rf-d) .ent-n,.rm-qty:has(.in:not(:placeholder-shown)) .ent-n{background:var(--gr);color:var(--surface)}
+.ent .ent-gm[data-sk],.ent #rf-h{font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ent .iv-rqn{margin:8px 0 0;min-height:0}
+.ent .iv-rqn:empty{display:none}
+.ent .iv-rqf,.ent .iv-stock-save{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto}
+.ent .iv-rqf .btn,.ent .iv-stock-save .btn{min-width:130px;justify-content:center}
 .card.iv-rmq.ent,.card.iv-stock-entry.ent{padding:0;margin-bottom:14px}
-.ent .iv-rq{grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:12px 14px}
-.ent .iv-rq>.iv-rqtop{grid-column:1/-1;display:grid;flex-direction:row;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:12px 14px}
-.ent .iv-rqp{padding:12px 14px;border-color:var(--line);border-radius:14px;gap:8px}
-.iv-rqh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-width:0}
-.iv-rqh b{white-space:nowrap}
-.iv-rqh b{font-size:var(--fs-md);color:var(--pri-ink)}
-.ent .iv-rqp small[data-sk]{margin:0 0 0 auto;padding:2px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ent .iv-rqp .in{background:var(--surface)}
-.ent .iv-rqn{margin:0;min-height:20px}
-.ent .iv-rqp:has(.rqi:not(:placeholder-shown)) .ent-n,.ent .iv-rqtop>div:first-child .ent-n{background:var(--gr);color:var(--surface)}
-.ent .iv-rqf,.ent .iv-stock-save{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.ent .iv-rqf .btn,.ent .iv-stock-save .btn{min-width:140px;justify-content:center}
-.ent .iv-stock-fields{margin-top:16px}
-.iv-sv-l{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px}
-.ent .iv-stock-save .iv-rqn{font-size:var(--fs-md)}
-@media (min-width:800px){.ent .iv-stock-fields{grid-template-columns:minmax(150px,200px) repeat(2,minmax(0,1fr)) minmax(0,1.6fr)}.ent .iv-stock-note{grid-column:auto}}
-@media (max-width:700px){.ent .iv-rq{grid-template-columns:minmax(0,1fr)}.ent .iv-rq>.iv-rqtop{grid-template-columns:minmax(0,1fr)}.ent .iv-rqf .btn,.ent .iv-stock-save .btn{flex:1 1 100%}}
-.ent .iv-rqp .iv-rqn:empty{display:none}
+@media (min-width:1480px){.rm-split .iv-rm2{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1800px){.rm-split .iv-rm2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.rm-g2{grid-template-columns:minmax(0,1fr)}}
