@@ -108,6 +108,8 @@ Keep `Nabiad-Cash & Bank` loaded in TallyPrime. Rollback: set `cashbank_enabled 
 Per company, the engine upserts by `(company, guid)`, so running anything twice never creates duplicates, and an interrupted
 full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for a re-read day are flagged `deleted=true`
 (never hard-deleted), unless a large share would vanish at once (probably a company that is not loaded): then nothing is flagged.
+Ledger masters (group, opening) and the group tree are re-read every `ledgers_every_days` (default 7), and since 1.7.6 also in
+the same sync whenever a voucher names a ledger the database does not have yet (a ledger created in Tally since the last read).
 
 ## Files the app creates next to itself
 `config.json` (settings, no password) · `bridge_secret.json` (encrypted login) · `bridge_state.json` (progress) ·
