@@ -231,10 +231,11 @@ const cashErr = e => /relation|does not exist|schema cache|not find/i.test(e.mes
 async function vCashSum(v) {
   const F = pbInit("month");
   v.innerHTML = head("ক্যাশ সামারি", `${repBtns("cm")}<button class="btn" id="cm-x">${ico("dl")} Excel</button>${S.me.role !== "boss" ? `<a class="btn pri" href="#/cash">${ico("plus")} আজকের রেকর্ড</a>` : ""}`) + `<div class="card tbar noprint">${pbBar("cm", F)}</div><div class="card rep-wrap"><div class="rep-scroll"><div id="cm-out"></div></div></div>`;
-  let rows = [];
+  let rows = [], drawSeq = 0;
   async function draw() {
-    const [f, t] = cashPeriod(F), out = $("#cm-out", v); out.innerHTML = `<div class="card"><div class="skel" style="height:120px"></div></div>`;
-    try { rows = await cashGroupedRange(f, t); } catch (e) { out.innerHTML = `<div class="alert rd">${esc(cashErr(e))}</div>`; return; }
+    const seq = ++drawSeq, [f, t] = cashPeriod(F), out = $("#cm-out", v); out.innerHTML = `<div class="card"><div class="skel" style="height:120px"></div></div>`;
+    try { rows = await cashGroupedRange(f, t); } catch (e) { if (seq !== drawSeq || !out.isConnected) return; out.innerHTML = `<div class="alert rd">${esc(cashErr(e))}</div>`; return; }
+    if (seq !== drawSeq || !out.isConnected) return;
     const fin = rows.filter(r => r.status === "final"), R = fin.reduce((s, r) => s + (+r.total_receipt || 0), 0), P = fin.reduce((s, r) => s + (+r.total_payment || 0), 0), last = fin[fin.length - 1], first = fin[0];
     let miss = 0; for (let d = f; d <= (t > today() ? today() : t); d = addDays(d, 1)) if (!isFri(d) && !rows.some(r => r.date === d)) miss++;
     const drafts = rows.filter(r => r.status !== "final");
@@ -258,10 +259,11 @@ async function vCashRep(v) {
   if (routeToken !== ROUTE_TOK) return;
   const F = pbInit("month");
   v.innerHTML = head("ক্যাশ রিপোর্ট", `${repBtns("cr")}<button class="btn" id="cr-x">${ico("dl")} Excel</button>`) + `<div class="card tbar noprint">${pbBar("cr", F)}</div><div class="card rep-wrap"><div class="rep-scroll"><div id="cr-out"></div></div></div>`;
-  let cur = null;
+  let cur = null, drawSeq = 0;
   async function draw() {
-    const [f, t] = cashPeriod(F), out = $("#cr-out", v); out.innerHTML = `<div class="card"><div class="skel" style="height:120px"></div></div>`;
-    let rows; try { rows = (await cashGroupedRange(f, t)).filter(r => r.status === "final").map(r => ({ ...r, items: cashItems(r.items) })); } catch (e) { out.innerHTML = `<div class="alert rd">${esc(cashErr(e))}</div>`; return; }
+    const seq = ++drawSeq, [f, t] = cashPeriod(F), out = $("#cr-out", v); out.innerHTML = `<div class="card"><div class="skel" style="height:120px"></div></div>`;
+    let rows; try { rows = (await cashGroupedRange(f, t)).filter(r => r.status === "final").map(r => ({ ...r, items: cashItems(r.items) })); } catch (e) { if (seq !== drawSeq || !out.isConnected) return; out.innerHTML = `<div class="alert rd">${esc(cashErr(e))}</div>`; return; }
+    if (seq !== drawSeq || !out.isConnected) return;
     if (!rows.length) { out.innerHTML = `<div class="card empty">এই সময়ে কোনো ফাইনাল ক্যাশ রেকর্ড নেই</div>`; cur = null; return; }
     const cat = k => rows.reduce((s, r) => s + (+r.items?.[k]?.a || 0), 0), days = k => rows.filter(r => +r.items?.[k]?.a).length;
     const R = rows.reduce((s, r) => s + +r.total_receipt, 0), P = rows.reduce((s, r) => s + +r.total_payment, 0);
@@ -283,14 +285,9 @@ async function vCashRep(v) {
 /* =================== Cash Register and Tally vouchers =================== */
 Object.assign(SbAPI, {
   async cashTallyRange(from, to) {
-    const records = [];
-    for (let offset = 0; ; offset += 1000) {
-      const { data, error } = await sb.from("cash_tally_vouchers").select("date,type,ref,ledger,amount")
-        .gte("date", from).lte("date", to).order("date", {ascending:false}).order("type").order("ref").range(offset, offset + 999);
-      if (error) throw error;
-      records.push(...data.map(({date,type,ref,ledger,amount}) => ({date,type,ref,led:ledger,a:Number(amount),source:"tally"})));
-      if (data.length < 1000) return records;
-    }
+    const data = await fetchPaged(count => sb.from("cash_tally_vouchers").select("date,type,ref,ledger,amount", count ? { count: "exact" } : undefined)
+      .gte("date", from).lte("date", to).order("date", { ascending: false }).order("type").order("ref"));
+    return data.map(({ date, type, ref, ledger, amount }) => ({ date, type, ref, led: ledger, a: Number(amount), source: "tally" }));
   },
   async importCashTally(records) {
     const vouchers = records.map(({date,type,ref,led,a}) => ({date,type,ref,led,a}));

@@ -88,14 +88,16 @@ function modal(html, onMount) {
 }
 function loadScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[data-s="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.dataset.s = src; s.onload = res; s.onerror = () => rej(new Error("Load failed: " + src)); document.head.appendChild(s); }); }
 /* ---------- v6.41: profile pictures ---------- */
+const AVA_RX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const safeAvatarSrc = v => (typeof v === "string" && v.length <= 262144 && AVA_RX.test(v)) ? v : "";
 const avaMap = () => (S.ava ||= {});
 const avaInit = (n, e) => esc((n || e || "?").trim().slice(0, 1).toUpperCase());
-const avaIn = (id, n, e) => { const im = avaMap()[id]; return im ? `<img src="${im}" alt="">` : avaInit(n, e); };
+const avaIn = (id, n, e) => { const im = safeAvatarSrc(avaMap()[id]); return im ? `<img src="${esc(im)}" alt="">` : avaInit(n, e); };
 const avaEl = (id, n, e, cls = "") => `<div class="ava ${cls}" data-uid="${esc(id)}" data-n="${esc(n || "")}" data-e="${esc(e || "")}">${avaIn(id, n, e)}</div>`;
-function refreshAvatars() { $$(".ava[data-uid]").forEach(a => { a.innerHTML = avaIn(a.dataset.uid, a.dataset.n, a.dataset.e); a.classList.toggle("has", !!avaMap()[a.dataset.uid]); }); }
+function refreshAvatars() { $$(".ava[data-uid]").forEach(a => { a.innerHTML = avaIn(a.dataset.uid, a.dataset.n, a.dataset.e); a.classList.toggle("has", !!safeAvatarSrc(avaMap()[a.dataset.uid])); }); }
 async function loadAvatars() {
-  try { if (S.me) { const c = localStorage.getItem("nabiad_ava_" + S.me.id); if (c) avaMap()[S.me.id] = c; } } catch { }
-  try { S.ava = await API.avatars(); try { const m = S.ava[S.me.id]; m ? localStorage.setItem("nabiad_ava_" + S.me.id, m) : localStorage.removeItem("nabiad_ava_" + S.me.id); } catch { } refreshAvatars(); } catch { }
+  try { if (S.me) { const c = safeAvatarSrc(localStorage.getItem("nabiad_ava_" + S.me.id)); if (c) avaMap()[S.me.id] = c; } } catch { }
+  try { const raw = await API.avatars(); S.ava = Object.fromEntries(Object.entries(raw || {}).filter(([, v]) => safeAvatarSrc(v))); try { const m = safeAvatarSrc(S.ava[S.me.id]); m ? localStorage.setItem("nabiad_ava_" + S.me.id, m) : localStorage.removeItem("nabiad_ava_" + S.me.id); } catch { } refreshAvatars(); } catch { }
 }
 function imgToAvatar(file, size = 256) {
   return new Promise((res, rej) => {
@@ -227,7 +229,7 @@ function editUserModal(u, after) {
     <div class="euac" id="eu-edw" style="display:${u.role === "staff" ? "" : "none"}"><div style="flex:1"><b>${en ? "Edit window (own entries)" : "নিজের এন্ট্রি এডিটের সময়"}</b><div class="mut xs">${en ? "Lets this staff edit their own cheque and Cash Book entries, for up to N days after posting. Staff can never delete anything." : "এই staff নিজের চেক ও ক্যাশ খাতার এন্ট্রি পোস্টের পর সর্বোচ্চ N দিন এডিট করতে পারবেন। কোনো staff কখনোই কিছু মুছতে পারেন না।"}</div></div><select class="in" id="eu-ed" style="width:auto">${[0, 1, 2, 3, 4, 5, 6, 7].map(d => `<option value="${d}" ${(u.edit_days || 0) === d ? "selected" : ""}>${d === 0 ? (en ? "OFF" : "বন্ধ") : d + (en ? " day" : " দিন")}</option>`).join("")}</select></div>
     <div class="euac"><div><b>${en ? "Active" : "সক্রিয়"}</b><div class="mut xs">${en ? "Inactive users cannot sign in or see any data." : "নিষ্ক্রিয় ইউজার লগইন করতে বা কোনো ডাটা দেখতে পারেন না।"}</div></div><label class="sw"><input type="checkbox" id="eu-ac" ${u.active ? "checked" : ""}><i></i></label></div></div>
     <div class="modal-actions"><button class="btn" id="eu-x" type="button">${en ? "Cancel" : "বাতিল"}</button><button class="btn pri" id="eu-ok" type="button">${ico("save")} ${en ? "Save changes" : "সেভ করুন"}</button></div>`, (root, close) => {
-    const g = id => $("#" + id, root), paint = () => { const im = cur(); g("eu-av").innerHTML = im ? `<img src="${im}" alt="">` : avaInit(g("eu-n").value || u.name, u.email); g("eu-av").classList.toggle("has", !!im); g("eu-rm").classList.toggle("hide", !im); };
+    const g = id => $("#" + id, root), paint = () => { const im = safeAvatarSrc(cur()); g("eu-av").innerHTML = im ? `<img src="${esc(im)}" alt="">` : avaInit(g("eu-n").value || u.name, u.email); g("eu-av").classList.toggle("has", !!im); g("eu-rm").classList.toggle("hide", !im); };
     paint(); g("eu-n").oninput = paint; $$("#eu-r .chip", root).forEach(c => c.onclick = () => { $$("#eu-r .chip", root).forEach(x => x.classList.toggle("on", x === c)); g("eu-edw").style.display = c.dataset.r === "staff" ? "" : "none"; });
     g("eu-up").onclick = () => g("eu-f").click(); g("eu-x").onclick = close;
     g("eu-f").onchange = async () => { const f0 = g("eu-f").files[0]; g("eu-f").value = ""; if (!f0) return; const f = await pickImage(f0, { title: en ? "Crop profile picture" : "প্রোফাইল ছবি ক্রপ", aspect: 1, aspects: [], circle: true, face: true, allowFull: false, maxSide: 512 }, g("eu-f")); if (!f) return; try { st.av = await imgToAvatar(f); paint(); } catch (e) { toast(e.message, "err"); } };
@@ -390,7 +392,7 @@ const SbAPI = {
   },
   async login(email, pw) { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; return this.session(); },
   async logout() {
-    clearTimeout(saveT); saveT = 0; try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem("nabiad_locked"); } catch { }
+    clearTimeout(saveT); saveT = 0; clearUserStorage();
     await sb.auth.signOut();
   },
   async loadAll() {
@@ -403,21 +405,23 @@ const SbAPI = {
     };
   },
   async addCheque(c) {
+    const owner = S.me?.id;
     const row = { id: c.id || crypto.randomUUID(), chq_date: c.date, code: c.code, chq_no: c.no, amount: c.amount, purpose: c.purpose, cash_taker: c.taker || null, party: c.party || null, to_ac: c.toac || null, remarks: c.remarks || null, entered_by: S.me.name };
     if (c.photo) row.photo = c.photo;
     const local = () => ({ id: row.id, date: c.date, code: c.code, no: c.no, amount: c.amount, purpose: c.purpose, taker: row.cash_taker, party: row.party, toac: row.to_ac, remarks: row.remarks, by: S.me.name, uid: S.me.id, at: new Date().toISOString(), events: [], pending: true });
-    if (!navigator.onLine) { Outbox.add("cheque", row); return local(); }
+    if (!navigator.onLine) { await Outbox.add("cheque", row, owner); return local(); }
     const { data, error } = await sb.from("cheques").insert(row).select().single();
-    if (error && isNetErr(error)) { Outbox.add("cheque", row); return local(); }
+    if (error && isNetErr(error)) { await Outbox.add("cheque", row, owner); return local(); }
     if (error) { if (error.code === "23505") throw new Error("এই চেক নম্বর এই অ্যাকাউন্টে আগেই এন্ট্রি আছে"); throw error; }
     return { id: data.id, date: data.chq_date, code: data.code, no: Number(data.chq_no), amount: Number(data.amount), purpose: data.purpose, taker: data.cash_taker, party: data.party, toac: data.to_ac, remarks: data.remarks, photo: data.photo || null, by: data.entered_by, uid: data.user_id || null, at: data.created_at, events: [] };
   },
   async addStatus(chequeId, status, date, remarks) {
+    const owner = S.me?.id;
     const row = { id: crypto.randomUUID(), cheque_id: chequeId, new_status: status, status_date: date, remarks: remarks || null, entered_by: S.me.name };
     const local = () => ({ id: row.id, status, date, remarks: row.remarks, by: S.me.name, at: new Date().toISOString(), pending: true });
-    if (!navigator.onLine || Outbox.has(chequeId)) { Outbox.add("status", row); return local(); }
+    if (!navigator.onLine || Outbox.has(chequeId)) { await Outbox.add("status", row, owner); return local(); }
     const { data, error } = await sb.from("cheque_status").insert(row).select().single();
-    if (error && isNetErr(error)) { Outbox.add("status", row); return local(); }
+    if (error && isNetErr(error)) { await Outbox.add("status", row, owner); return local(); }
     if (error) throw error; return { id: data.id, status: data.new_status, date: data.status_date, remarks: data.remarks, by: data.entered_by, at: data.created_at };
   },
   async updateCheque(id, p) {
@@ -439,15 +443,19 @@ const SbAPI = {
     if (!data?.length) return { date: null, map: {} }; return { date: data[0].date, map: await this.balancesOn(data[0].date) };
   },
   async saveBalances(d, rows, overwrite) {
+    const owner = S.me?.id;
     const payload = rows.map(r => ({ date: d, code: r.code, total: r.total, block: r.block, remark: r.remark || null, other_debit: r.od || null, other_deposit: r.odp || null, entered_by: S.me.name }));
-    balCache.delete(d);
-    if (!navigator.onLine && !overwrite) { Outbox.add("bal", payload); return; }
+    balCache.delete(d); dropCache("bal"); dropCache("br:");
+    if (!navigator.onLine && !overwrite) { await Outbox.add("bal", payload, owner); return; }
     const q = overwrite ? sb.from("balances").upsert(payload, { onConflict: "date,code" }) : sb.from("balances").insert(payload);
-    const { error } = await q; if (error && isNetErr(error) && !overwrite) { Outbox.add("bal", payload); return; }
+    const { error } = await q; if (error && isNetErr(error) && !overwrite) { await Outbox.add("bal", payload, owner); return; }
     if (error) { if (error.code === "23505") throw new Error("এই তারিখের ব্যালেন্স আগেই সেভ করা আছে — শুধু Admin বদলাতে পারবে"); throw error; }
   },
   async historyAll(from, to) { return (await fetchPaged(balRangeQ(from, to))).map(r => ({ date: r.date, code: r.code, total: r.total == null ? null : Number(r.total), block: r.block == null ? null : Number(r.block) })); },
-  async history(code, from, to) { const { data, error } = await sb.from("balances").select("date,total,block,remark").eq("code", code).gte("date", from).lte("date", to).order("date"); if (error) throw error; return data.map(r => ({ date: r.date, total: Number(r.total), block: r.block == null ? null : Number(r.block), remark: r.remark })); },
+  async history(code, from, to) {
+    const rows = await fetchPaged(count => sb.from("balances").select("date,total,block,remark", count ? { count: "exact" } : undefined).eq("code", code).gte("date", from).lte("date", to).order("date"));
+    return rows.map(r => ({ date: r.date, total: Number(r.total), block: r.block == null ? null : Number(r.block), remark: r.remark }));
+  },
   async balanceCount() { const { count } = await sb.from("balances").select("date", { count: "exact", head: true }); return count || 0; },
   async balanceStats() {
     const one = async asc => (await sb.from("balances").select("date").order("date", { ascending: asc }).limit(1)).data?.[0]?.date || null;
@@ -588,46 +596,153 @@ function saveCacheNow() { saveT = 0; if (DEMO || !S.me || S.viewAs) return;   /*
   window.dispatchEvent(new Event("pwa-state"));
 } catch { } }
 function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch { return null; } }
+function clearUserStorage() {
+  try {
+    const rmKeys = [CACHE_KEY, "nabiad_locked", "nabiad_dparty_v1", "nabiad_rem_seen", "nb_purp_v2", "nabiad_recon", "nabiad_td_prefs"];
+    rmKeys.forEach(k => localStorage.removeItem(k));
+    const prefixes = ["nabiad_ava_", "nabiad_draft_", "nabiad_cb_draft_", "nabiad_cb_rec_", "nabiad_cb_entry_"];
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && prefixes.some(p => k.startsWith(p))) drop.push(k);
+    }
+    drop.forEach(k => localStorage.removeItem(k));
+  } catch { }
+  try {
+    const sdrop = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith("nabiad_")) sdrop.push(k);
+    }
+    sdrop.forEach(k => sessionStorage.removeItem(k));
+  } catch { }
+  try { balCache.clear(); } catch { }
+  try { Object.keys(DCACHE).forEach(k => delete DCACHE[k]); } catch { }
+}
 const isNetErr = e => !navigator.onLine || /fetch|network|load failed|timed? ?out|ERR_/i.test(String(e?.message || e || ""));
 
 /* ---------- offline outbox: entries made without internet are kept here and synced automatically ---------- */
 const OB_KEY = "nabiad_outbox_v1", DEAD_KEY = "nabiad_outbox_dead_v1";
+const obMatch = (a, b) => !!(a && b && a.u === b.u && (a.oid && b.oid ? a.oid === b.oid : a.at === b.at && a.k === b.k && JSON.stringify(a.p) === JSON.stringify(b.p)));
 const Outbox = {
-  list() { try { return JSON.parse(localStorage.getItem(OB_KEY) || "[]"); } catch { return []; } },
-  save(a) { localStorage.setItem(OB_KEY, JSON.stringify(a)); syncBadge(); },
-  add(kind, payload) { if (S.viewAs) throw viewAsDenied(); const a = this.list(); a.push({ k: kind, p: payload, at: Date.now(), u: S.me?.id }); this.save(a); },
-  has(chequeId) { return this.list().some(x => x.k === "cheque" && x.p.id === chequeId); },
-  count() { return this.list().length; },
+  isMine(x) { return !!(S.me?.id && x && x.u === S.me.id); },
+  readRows(key) {
+    const raw = localStorage.getItem(key), rows = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(rows) || rows.some(x => !x || typeof x !== "object" || Array.isArray(x))) throw new Error(bi("অফলাইন রেকর্ড যাচাই প্রয়োজন", "Offline records require review"));
+    return rows;
+  },
+  list() { try { return this.readRows(OB_KEY); } catch { return []; } },
+  mine() { return this.list().filter(x => this.isMine(x)); },
+  persist(key, rows) {
+    try { localStorage.setItem(key, JSON.stringify(rows)); }
+    catch { throw new Error(bi("অফলাইন এন্ট্রি সেভ হয়নি — ডিভাইস স্টোরেজ পরীক্ষা করুন", "Offline entry NOT saved — check device storage")); }
+    try { syncBadge(); } catch { /* Badge failure must not invalidate a durable write. */ }
+  },
+  save(a) { this.persist(OB_KEY, a); },
+  async withWrite(fn) {
+    if (!navigator.locks?.request) throw new Error(bi("নিরাপদ অফলাইন সেভের জন্য আপডেটেড ব্রাউজার ব্যবহার করুন", "Use an updated browser for safe offline saving"));
+    return navigator.locks.request("nabiad-outbox-write", fn);
+  },
+  async add(kind, payload, owner = S.me?.id) {
+    if (S.viewAs) throw viewAsDenied();
+    const oid = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+    if (!owner || owner !== S.me?.id) throw new Error(bi("সেশন বদলেছে — এন্ট্রি সেভ হয়নি", "Session changed — entry not saved"));
+    await this.withWrite(() => {
+      if (S.viewAs || owner !== S.me?.id) throw new Error(bi("সেশন বদলেছে — এন্ট্রি সেভ হয়নি", "Session changed — entry not saved"));
+      const a = this.readRows(OB_KEY); a.push({ oid, k: kind, p: payload, at: Date.now(), u: owner }); this.save(a);
+    });
+  },
+  async removeItem(target) {
+    await this.withWrite(() => this.save(this.readRows(OB_KEY).filter(x => !obMatch(x, target))));
+  },
+  has(chequeId) { return this.mine().some(x => x.k === "cheque" && x.p.id === chequeId); },
+  count() { return this.mine().length; },
   /* dead-letter: entries the server refused are parked here (never silently dropped) until a person retries or discards them */
-  dead() { try { return JSON.parse(localStorage.getItem(DEAD_KEY) || "[]"); } catch { return []; } },
-  saveDead(a) { localStorage.setItem(DEAD_KEY, JSON.stringify(a)); syncBadge(); },
-  kill(it, why) { const a = this.dead(); a.push({ ...it, why: String(why || "").slice(0, 300), dead_at: Date.now() }); this.saveDead(a); },
-  deadCount() { return this.dead().filter(x => !x.u || x.u === S.me?.id).length; },
-  retry(i) { const d = this.dead(), it = d[i]; if (!it) return; d.splice(i, 1); const { why, dead_at, ...orig } = it; const a = this.list(); a.push(orig); this.save(a); this.saveDead(d); },
-  discard(i) { const d = this.dead(); d.splice(i, 1); this.saveDead(d); },
+  dead() { try { return this.readRows(DEAD_KEY); } catch { return []; } },
+  saveDead(a) { this.persist(DEAD_KEY, a); },
+  async park(it, why, dependentWhy = "") {
+    await this.withWrite(() => {
+      const pending = this.readRows(OB_KEY), dead = this.readRows(DEAD_KEY);
+      const selected = pending.filter(x => obMatch(x, it) || (dependentWhy && x.u === it.u && x.k === "status" && x.p.cheque_id === it.p.id));
+      for (const x of selected) {
+        if (!dead.some(d => obMatch(d, x))) dead.push({ ...x, why: String(obMatch(x, it) ? why : dependentWhy).slice(0, 300), dead_at: Date.now() });
+      }
+      // Persist rejected records before removing them from pending. If the second write fails,
+      // the next flush detects the overlap and stops for explicit review.
+      if (selected.length) { this.saveDead(dead); this.save(pending.filter(x => !selected.some(d => obMatch(d, x)))); }
+    });
+  },
+  deadCount() { return this.dead().filter(x => this.isMine(x)).length; },
+  currentDead(target) { return this.isMine(target) ? this.dead().find(x => this.isMine(x) && obMatch(x, target)) : undefined; },
+  async retry(target) {
+    await this.withWrite(() => {
+      if (S.viewAs || !this.isMine(target)) return;
+      const d = this.readRows(DEAD_KEY), it = d.find(x => this.isMine(x) && obMatch(x, target)); if (!it) return;
+      const { why, dead_at, ...orig } = it, a = this.readRows(OB_KEY);
+      if (!a.some(x => obMatch(x, orig))) { a.push(orig); this.save(a); }
+      this.saveDead(d.filter(x => !obMatch(x, it)));
+    });
+  },
+  async discard(target) {
+    await this.withWrite(() => {
+      if (S.viewAs || !this.isMine(target)) return;
+      // Remove an interrupted-transfer pending copy before discarding the rejected copy.
+      this.save(this.readRows(OB_KEY).filter(x => !obMatch(x, target)));
+      this.saveDead(this.readRows(DEAD_KEY).filter(x => !obMatch(x, target)));
+    });
+  },
   busy: false,
   async flush() {
-    if (DEMO || S.viewAs || this.busy || !navigator.onLine || !sb) return;
-    let a = this.list(); if (!a.length) return syncBadge();
-    this.busy = true; syncBadge(); let done = 0, dropped = [];
-    try { await sb.auth.getSession(); } catch { }
-    try {
-      while (a.length) {
-        const it = a[0], tbl = { cheque: "cheques", status: "cheque_status", bal: "balances", dcol: "dist_collections" }[it.k];
-        const { error } = await sb.from(tbl).insert(it.p);
-        if (error && isNetErr(error)) break;
-        if (error && error.code !== "23505" && !/foreign key/i.test(error.message)) { if (/JWT|auth|permission|policy/i.test(error.message)) break; dropped.push(`${it.k}: ${error.message}`); this.kill(it, error.message); }
-        else if (error && error.code !== "23505") { dropped.push(`${it.k}: ${error.message}`); this.kill(it, error.message); }   // foreign-key etc.: a real rejection, never mislabel as "already saved"
-        else if (error) {
-          if (it.k === "cheque") { dropped.push(`${it.p.code} · ${it.p.chq_no} — আগেই অন্য কেউ এন্ট্রি করেছে`); this.kill(it, "duplicate cheque (already entered by someone else)"); a.filter((x, i) => i > 0 && x.k === "status" && x.p.cheque_id === it.p.id).forEach(x => this.kill(x, "its cheque was a duplicate")); a = a.filter((x, i) => i === 0 || !(x.k === "status" && x.p.cheque_id === it.p.id)); }
-          else if (it.k === "bal") dropped.push(`${it.p[0]?.date} ব্যালেন্স — আগেই সেভ করা আছে`);
-          else if (it.k === "dcol") dropped.push(`${it.p.party} ${bi("কালেকশন — আগেই সেভ হয়েছে", "collection — already saved")}`);
-        } else done++;
-        a.shift(); this.save(a);
-      }
-    } finally { this.busy = false; syncBadge(); }
-    if (done) { toast(bi(`✔ ${done}টি অফলাইন এন্ট্রি সিঙ্ক হয়েছে`, `✔ ${done} offline ${done === 1 ? "entry" : "entries"} synced`)); balCache.clear(); try { await reload(); refreshBadges(); if (CUR === "dcol" && window.__dcolRefresh) window.__dcolRefresh(); else if (CUR !== "closing") route(); } catch { } }
-    dropped.forEach(m => toast(bi("সিঙ্ক হয়নি: ", "Not synced: ") + m, "err"));
+    if (DEMO || S.viewAs || this.busy || !navigator.onLine || !sb || !S.me?.id) return;
+    if (!this.mine().length) return syncBadge();
+    const owner = S.me.id;
+    const run = async () => {
+      if (this.busy || owner !== S.me?.id || S.viewAs) return;
+      this.busy = true; syncBadge(); let done = 0, dropped = [], refreshed = false;
+      try {
+        for (let guard = 0; guard < 500; guard++) {
+          if (owner !== S.me?.id || S.viewAs) break;
+          const { data, error: sessionError } = await sb.auth.getSession();
+          if (sessionError || data?.session?.user?.id !== owner || S.me?.id !== owner || S.viewAs) break;
+          const mine = this.readRows(OB_KEY).filter(x => x.u === owner); if (!mine.length) break;
+          const it = mine[0];
+          if (this.readRows(DEAD_KEY).some(x => obMatch(x, it))) throw new Error(bi("অফলাইন এন্ট্রি যাচাই করুন", "Review interrupted offline queue transfer before syncing"));
+          const tbl = { cheque: "cheques", status: "cheque_status", bal: "balances", dcol: "dist_collections" }[it.k];
+          if (!tbl) { await this.park(it, "unknown outbox kind"); continue; }
+          const { error } = await sb.from(tbl).insert(it.p);
+          if (error && isNetErr(error)) break;
+          if (error && error.code !== "23505" && !/foreign key/i.test(error.message)) {
+            if (/JWT|token|expired|auth/i.test(error.message || "")) {
+              if (!refreshed) { refreshed = true; try { const r = await sb.auth.refreshSession(); if (r?.data?.session) continue; } catch { } }
+              break;
+            }
+            if (/permission|policy|row-level security/i.test(error.message || "")) {
+              if (!refreshed) { refreshed = true; try { const r = await sb.auth.refreshSession(); if (r?.data?.session) continue; } catch { } }
+              dropped.push(`${it.k}: ${error.message}`); await this.park(it, error.message); continue;
+            }
+            dropped.push(`${it.k}: ${error.message}`); await this.park(it, error.message); continue;
+          } else if (error && error.code !== "23505") {
+            dropped.push(`${it.k}: ${error.message}`); await this.park(it, error.message); continue;
+          } else if (error) {
+            if (it.k === "cheque") {
+              dropped.push(`${it.p.code} · ${it.p.chq_no} — আগেই অন্য কেউ এন্ট্রি করেছে`);
+              await this.park(it, "duplicate cheque (already entered by someone else)", "its cheque was a duplicate");
+              continue;
+            }
+            else { await this.park(it, "Duplicate key — verify the existing server record before discarding"); continue; }
+          } else done++;
+          await this.removeItem(it);
+        }
+      } catch (e) { toast(bi("অফলাইন সিঙ্ক অসম্পূর্ণ: ", "Offline sync incomplete: ") + (e.message || e), "err"); }
+      finally { this.busy = false; syncBadge(); }
+      if (done && S.me?.id === owner && !S.viewAs) { toast(bi(`✔ ${done}টি অফলাইন এন্ট্রি সিঙ্ক হয়েছে`, `✔ ${done} offline ${done === 1 ? "entry" : "entries"} synced`)); balCache.clear(); try { await reload(); refreshBadges(); if (CUR === "dcol" && window.__dcolRefresh) window.__dcolRefresh(); else if (CUR !== "closing") route(); } catch { } }
+      dropped.forEach(m => toast(bi("সিঙ্ক হয়নি: ", "Not synced: ") + m, "err"));
+    };
+    if (navigator.locks?.request) {
+      await navigator.locks.request("nabiad-outbox-flush", { ifAvailable: true }, async lock => { if (lock) await run(); });
+      return;
+    }
+    toast(bi("অফলাইন সিঙ্কের জন্য আপডেটেড ব্রাউজার ব্যবহার করুন", "Use an updated browser for safe offline sync"), "err");
   }
 };
 const DEAD_LABEL = { cheque: ["চেক", "Cheque"], status: ["স্ট্যাটাস", "Status"], bal: ["ব্যালেন্স", "Balance"], dcol: ["কালেকশন", "Collection"] };
@@ -636,8 +751,8 @@ function deadTitle(it) {
   return it.k === "cheque" ? `${p.code || ""} · ${p.chq_no || ""}` : it.k === "bal" ? `${p[0]?.date || ""}` : it.k === "dcol" ? `${p.party || ""} · ${p.amount ?? ""}` : `${p.status || ""} · ${p.date || ""}`;
 }
 function deadModal() {
-  const html = () => {
-    const list = Outbox.dead().map((it, i) => ({ it, i })).filter(({ it }) => !it.u || it.u === S.me?.id);
+  const html = snapshot => {
+    const list = snapshot.map((it, i) => ({ it, i })).filter(({ it }) => Outbox.isMine(it));
     return `<h2>${bi("সার্ভার যেসব এন্ট্রি নেয়নি", "Entries the server rejected")}</h2>
       <div class="mut xs">${bi("এগুলো হারায়নি — এই ডিভাইসে রাখা আছে। কারণ ঠিক করে আবার চেষ্টা করুন, নয়তো কপি করে রেখে বাদ দিন।", "These were not lost — they are kept on this device. Fix the cause and retry, or copy them and discard.")}</div>
       ${list.length ? list.map(({ it, i }) => `<div class="card" style="margin:8px 0"><b>${esc((DEAD_LABEL[it.k] || [it.k, it.k])[LANG === "en" ? 1 : 0])}</b> · ${esc(deadTitle(it))}
@@ -645,12 +760,25 @@ function deadModal() {
         <div class="row" style="margin-top:6px"><button class="btn fix" data-r="${i}">↻ ${bi("আবার চেষ্টা", "Retry")}</button><button class="btn fix" data-c="${i}">${bi("কপি", "Copy")}</button><button class="btn fix" data-d="${i}">${bi("বাদ দিন", "Discard")}</button></div></div>`).join("") : `<div class="mut" style="margin:12px 0">${bi("কিছু নেই ✔", "Nothing here ✔")}</div>`}
       <div class="modal-actions"><button class="btn" data-x="close">${bi("বন্ধ করুন", "Close")}</button></div>`;
   };
-  const open = () => modal(html(), (root, close) => {
-    $("[data-x=close]", root).onclick = close;
-    $$("[data-r]", root).forEach(b => b.onclick = async () => { Outbox.retry(+b.dataset.r); open(); await Outbox.flush(); open(); });
-    $$("[data-c]", root).forEach(b => b.onclick = () => copyText(JSON.stringify(Outbox.dead()[+b.dataset.c], null, 2), bi("কপি হয়েছে", "Copied")));
-    $$("[data-d]", root).forEach(b => b.onclick = () => { if (!ask(bi("এই এন্ট্রি চিরতরে বাদ যাবে। নিশ্চিত?", "This entry will be permanently discarded. Sure?"))) return; Outbox.discard(+b.dataset.d); open(); });
-  });
+  const open = () => {
+    const snapshot = Outbox.dead();
+    modal(html(snapshot), (root, close) => {
+      $("[data-x=close]", root).onclick = close;
+      $$("[data-r]", root).forEach(b => b.onclick = async () => {
+        try { await Outbox.retry(snapshot[+b.dataset.r]); open(); await Outbox.flush(); open(); }
+        catch (e) { toast(e.message || String(e), "err"); }
+      });
+      $$("[data-c]", root).forEach(b => b.onclick = () => {
+        const it = Outbox.currentDead(snapshot[+b.dataset.c]);
+        if (it) copyText(JSON.stringify(it, null, 2), bi("কপি হয়েছে", "Copied"));
+      });
+      $$("[data-d]", root).forEach(b => b.onclick = async () => {
+        if (!ask(bi("এই এন্ট্রি চিরতরে বাদ যাবে। নিশ্চিত?", "This entry will be permanently discarded. Sure?"))) return;
+        try { await Outbox.discard(snapshot[+b.dataset.d]); open(); }
+        catch (e) { toast(e.message || String(e), "err"); }
+      });
+    });
+  };
   open();
 }
 function syncBadge() {
@@ -663,12 +791,12 @@ window.addEventListener("online", () => { syncBadge(); toast("ইন্টার
 window.addEventListener("offline", () => { syncBadge(); toast("ইন্টারনেট নেই — অফলাইনে এন্ট্রি চালিয়ে যান, পরে নিজে সিঙ্ক হবে", "err"); });
 setInterval(() => { if (Outbox.count()) Outbox.flush(); }, 20000);
 function mergeOutbox() {
-  const ob = Outbox.list().filter(x => x.u === S.me?.id); const ids = new Set(S.cheques.map(c => c.id));
+  const ob = Outbox.mine(); const ids = new Set(S.cheques.map(c => c.id));
   ob.filter(x => x.k === "cheque" && !ids.has(x.p.id)).forEach(x => { const r = x.p; S.cheques.push(derive({ id: r.id, date: r.chq_date, code: r.code, no: Number(r.chq_no), amount: Number(r.amount), purpose: r.purpose, taker: r.cash_taker, party: r.party, toac: r.to_ac, remarks: r.remarks, by: r.entered_by, at: new Date(x.at).toISOString(), events: [], pending: true })); });
   ob.filter(x => x.k === "status").forEach(x => { const c = S.cheques.find(c => c.id === x.p.cheque_id); if (c && !c.events.some(e => e.id === x.p.id)) { c.events.push({ id: x.p.id, status: x.p.new_status, date: x.p.status_date, remarks: x.p.remarks, by: x.p.entered_by, at: new Date(x.at).toISOString(), pending: true }); derive(c); } });
 }
-function pendingBal(d) { const m = {}; Outbox.list().filter(x => x.k === "bal" && x.p[0]?.date === d).forEach(x => x.p.forEach(r => m[r.code] = { total: r.total, block: r.block, remark: r.remark, od: r.other_debit, odp: r.other_deposit, by: r.entered_by, pending: true })); return m; }
-function pendingBalDates() { return Outbox.list().filter(x => x.k === "bal").map(x => x.p[0]?.date).filter(Boolean); }
+function pendingBal(d) { const m = {}; Outbox.mine().filter(x => x.k === "bal" && x.p[0]?.date === d).forEach(x => x.p.forEach(r => m[r.code] = { total: r.total, block: r.block, remark: r.remark, od: r.other_debit, odp: r.other_deposit, by: r.entered_by, pending: true })); return m; }
+function pendingBalDates() { return Outbox.mine().filter(x => x.k === "bal").map(x => x.p[0]?.date).filter(Boolean); }
 function loadCache() { if (DEMO) return false; try { const c = readCache(); if (!c || c.u !== S.me?.id) return false; S.accounts = c.accounts; S.books = c.books; S.marks = c.marks || []; S.cheques = c.cheques.map(derive); S.reminders = c.reminders || []; S.lastBal = c.lastBal; S.lastCash = c.lastCash || null; S.snap = c.snap; S.loaded = true; mergeOutbox(); const pd = pendingBalDates().sort().pop(); if (pd && (!S.lastBal || pd > S.lastBal)) S.lastBal = pd; return true; } catch { return false; } }
 const balCache = new Map();
 async function balancesOn(d) {
@@ -929,18 +1057,27 @@ function shell() {
         <span class="pill" style="align-self:center">${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
       <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
-  // Magic UI Magic Card, adapted for the static app: share one pointer listener per view.
+  // Magic UI Magic Card, adapted for the static app: share one rAF-throttled pointer listener per view.
   if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
+    let mpRaf = 0, mpCard = null, mpX = 0, mpY = 0;
     $("#view").addEventListener("pointermove", event => {
       if (event.pointerType !== "mouse") return;
       const card = event.target.closest(".magic-card");
       if (!card) return;
-      const { left, top } = card.getBoundingClientRect();
-      card.style.setProperty("--magic-x", `${event.clientX - left}px`);
-      card.style.setProperty("--magic-y", `${event.clientY - top}px`);
-    });
+      mpCard = card; mpX = event.clientX; mpY = event.clientY;
+      if (!mpRaf) mpRaf = requestAnimationFrame(() => {
+        mpRaf = 0;
+        if (!mpCard?.isConnected) return;
+        const { left, top } = mpCard.getBoundingClientRect();
+        mpCard.style.setProperty("--magic-x", `${mpX - left}px`);
+        mpCard.style.setProperty("--magic-y", `${mpY - top}px`);
+      });
+    }, { passive: true });
   }
-  const lo = S.viewAs ? () => viewAsEnd() : async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };   /* v6.210: in a preview, "log out" ends the preview */
+  const lo = S.viewAs ? () => viewAsEnd() : async () => {
+    if (!DEMO && Outbox.count() && !ask(bi(`${Outbox.count()}টি অফলাইন এন্ট্রি এখনো সিঙ্ক হয়নি। লগআউট করলে এই ডিভাইসে অন্য কেউ সেগুলো দেখতে পাবে না, তবে আবার লগইন করে সিঙ্ক করতে হবে। লগআউট করবেন?`, `${Outbox.count()} offline ${Outbox.count() === 1 ? "entry is" : "entries are"} not synced yet. They remain isolated to your account until you sign back in. Sign out now?`))) return;
+    await API.logout(); location.hash = ""; location.reload();
+  };   /* v6.210: in a preview, "log out" ends the preview */
   $("#logout").onclick = lo; $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
@@ -987,7 +1124,14 @@ function refreshBadges() {
 }
 /* label table cells so they can become cards on phones */
 function labelTables(root) {
-  $$("table", root).forEach(t => { const hs = $$("thead th", t).map(th => th.textContent.trim()); if (!hs.length) return; $$("tbody tr", t).forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute("data-l")) td.setAttribute("data-l", hs[i] || ""); })); });
+  if (!root || (root.nodeType !== 1 && root.nodeType !== 9)) return;
+  const tables = new Set();
+  if (root.nodeType === 1) {
+    if (root.tagName === "TABLE") tables.add(root);
+    else { const p = root.closest("table"); if (p) tables.add(p); }
+  }
+  $$("table", root).forEach(t => tables.add(t));
+  tables.forEach(t => { const hs = $$("thead th", t).map(th => th.textContent.trim()); if (!hs.length) return; $$("tbody tr", t).forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute("data-l")) td.setAttribute("data-l", hs[i] || ""); })); });
 }
 async function route() {
   const v = $("#view");
@@ -1150,6 +1294,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.235", d: "2026-12-06", items: [
+    ["অফলাইন এন্ট্রি আরও নিরাপদ: শুধু যিনি এন্ট্রি করেছেন তাঁর সেশন থেকেই পাঠানো হয়, একাধিক ট্যাব খোলা থাকলেও একটি এন্ট্রি দুবার যায় না, আর ডিভাইসে সেভ না হলে 'সেভ হয়েছে' দেখায় না।", "Safer offline entries: only the person who made an entry sends it, several open tabs never send one entry twice, and a failed device save is no longer shown as saved."],
+    ["লগ আউট করলে এই ডিভাইস থেকে আপনার ক্যাশ ডাটা, ড্রাফট ও ছবি মুছে যায়।", "Logging out clears your cached data, drafts and photos from this device."],
+    ["প্রোফাইল ছবি শুধু JPEG, PNG বা WebP; ব্রাউজার নিরাপত্তা আরও কড়া।", "Profile photos are JPEG, PNG or WebP only; stricter browser security."]
+  ] },
   { v: "6.234", d: "2026-12-06", items: [
     ["নতুন অ্যানিমেটেড আইকন: বাটনে মাউস রাখলে বা ট্যাপ করলে আইকন হালকা নড়ে।", "New animated icons: an icon moves a little when you point at or tap its button."],
     ["সেটিংস → 'মোশন ও অ্যানিমেশন': 'কম মোশন' বেছে নিলে আইকন আর নড়বে না।", "Settings → 'Motion & animations': choose 'Reduced motion' to keep icons still."],
@@ -2518,13 +2667,14 @@ async function vCheques(v) {
   if ($("#k-verify", v)) $("#k-verify", v).onclick = () => S.statementReady
     ? statementModal(draw)
     : toast(bi("স্টেটমেন্ট যাচাই চালু নেই। ডাটাবেস সেটআপ ও সংযোগ দেখুন।", "Statement verification is unavailable. Check the database setup and connection."), "err");
+  let chipMo = null;
   { const flt = $(".cflt", v), more = $("#k-more", v), cnt = () => { const n = ["k-c", "k-s", "k-u", "k-vf"].filter(id => { const el = $("#" + id, v); return el && el.value; }).length; $("#k-moren", v).textContent = n || ""; };
     more.onclick = () => { const on = !flt.classList.contains("k-open"); flt.classList.toggle("k-open", on); more.setAttribute("aria-expanded", String(on)); };
-    flt.addEventListener("change", cnt); new MutationObserver(cnt).observe($("#k-chips", v), { childList: true }); cnt(); }
+    flt.addEventListener("change", cnt); chipMo = new MutationObserver(cnt); chipMo.observe($("#k-chips", v), { childList: true }); cnt(); }
   $("#k-x", v).onclick = () => exportChequesXlsx(sorted(withStatus(filt())), `Cheques_${PF.m === "all" ? today() : pbRange(PF).join("_to_")}.xlsx`, $("#k-x", v));
   $("#k-p", v).onclick = () => {
     const arr = withStatus(filt()).sort((x, y) => x.date.localeCompare(y.date) || x.code.localeCompare(y.code)), live = arr.filter(isLive), am = accMap(); if (!arr.length) return toast("ডাটা নেই", "err");
-    const [pa, pb] = pbRange(PF), f = PF.m === "all" ? arr[0].date : pa, t = PF.m === "all" ? arr[arr.length - 1].date : pb, flt = [F.code, F.status, F.purpose && F.purpose.split(" (")[0], F.verification === "yes" ? "Verified" : F.verification === "no" ? "Unverified" : "", F.q && `"${esc(F.q)}"`].filter(Boolean).join(" · ");
+    const [pa, pb] = pbRange(PF), f = PF.m === "all" ? arr[0].date : pa, t = PF.m === "all" ? arr[arr.length - 1].date : pb, flt = [F.code && esc(F.code), F.status && esc(F.status), F.purpose && esc(F.purpose.split(" (")[0]), F.verification === "yes" ? "Verified" : F.verification === "no" ? "Unverified" : "", F.q && `"${esc(F.q)}"`].filter(Boolean).join(" · ");
     printSheet(repSheet("k-sheet", "Cheque List · চেক তালিকা" + (flt ? " · " + flt : ""), f, t,
       repKpi([[`Cheques · live`, `${live.length} <small>/ ${arr.length}</small>`, "k1"], ["Live Amount", "৳ " + money(sumAmt(live)), "k3"], ["Pending", `${arr.filter(c => c.status === "Pending").length} · ৳ ${money(sumAmt(arr.filter(c => c.status === "Pending")))}`, ""], ["Cleared", `${arr.filter(c => c.status === "Cleared").length} · ৳ ${money(sumAmt(arr.filter(c => c.status === "Cleared")))}`, ""]]),
       repOne(repBox(`Cheques (${arr.length})`, ["~Date", "~A/C · Cheque", "~Holder", "Amount", "~Purpose / Detail", "Status", "~Statement"], arr.map(c => `<tr><td class="cd">${dmy(c.date)}</td><td><b>${esc(c.code)}</b> #${esc(c.no)}</td><td>${esc((am[c.code] || {}).holder || "")}</td><td class="r num b">${money(c.amount)}</td><td>${esc(c.purpose.split(" (")[0])}${c.party || c.taker || c.remarks ? `<div class="mut" style="font-size:10px">${esc([c.party, c.taker, c.remarks].filter(Boolean).join(" · "))}</div>` : ""}</td><td class="r">${esc(c.status)}</td><td>${statementLabel(c)}</td></tr>`).join(""), `<tr class="tot"><td colspan="3">TOTAL (live)</td><td class="r num">${money(sumAmt(live))}</td><td colspan="3"></td></tr>`)) + statementReportBlock(arr)), `Cheque_List_${f}_${t}`);
@@ -2546,7 +2696,7 @@ async function vCheques(v) {
     if (document.hidden || refreshing || document.querySelector(".mback") || document.activeElement === $("#k-q", v)) return;
     refreshing = true; try { await quietReload(draw); } catch { } finally { refreshing = false; }
   }, 30000);
-  return () => { clearInterval(poll); document.removeEventListener("keydown", onKey); };
+  return () => { clearInterval(poll); chipMo?.disconnect(); document.removeEventListener("keydown", onKey); };
 }
 
 /* ---------- daily closing ---------- */
@@ -2854,14 +3004,16 @@ async function vClosing(v) {
       });
       inp.addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); let tr = inp.closest("tr").nextElementSibling; while (tr && tr.style.display === "none") tr = tr.nextElementSibling; const cls = [...inp.classList].find(c => ["od", "odp", "tot", "blk"].includes(c)); const nx = tr && $("." + cls, tr); if (nx) nx.focus(); });
     });
+    body._tipAc?.abort();
     const tipB = $("#c-tip", body), tipP = $("#c-extra-help", body);
     if (tipB && tipP) {
+      const tipAc = new AbortController(); body._tipAc = tipAc;
       const show = on => { tipP.hidden = !on; tipB.setAttribute("aria-expanded", String(on)); };
       const hov = matchMedia("(hover:hover)").matches;
       tipB.onclick = e => { e.stopPropagation(); show(hov ? true : tipP.hidden); };
       if (hov) { tipB.onmouseenter = () => show(true); tipB.onmouseleave = () => show(false); }
-      body.addEventListener("click", e => { if (!tipP.hidden && !tipP.contains(e.target)) show(false); });
-      body.addEventListener("keydown", e => { if (e.key === "Escape" && !tipP.hidden) { show(false); tipB.focus(); } });
+      body.addEventListener("click", e => { if (!tipP.hidden && !tipP.contains(e.target)) show(false); }, { signal: tipAc.signal });
+      body.addEventListener("keydown", e => { if (e.key === "Escape" && !tipP.hidden) { show(false); tipB.focus(); } }, { signal: tipAc.signal });
     }
     const bq = $("#c-bq", body);
     query.oninput = () => { if (bq) bq.value = query.value; filter(); };
@@ -2882,7 +3034,8 @@ async function vClosing(v) {
         const rep = () => $("#pv-rep", root), T = list.reduce((q, r) => ({ t: q.t + r.total, b: q.b + r.block }), { t: 0, b: 0 });
         $$('[data-role="close"]', root).forEach(b => b.onclick = close);
         const fit = () => dcFit(root, "pv-rep"); fit(); window.addEventListener("resize", fit);
-        new MutationObserver(() => { if (!root.isConnected || !rep()) window.removeEventListener("resize", fit); }).observe(root, { childList: true });
+        const pvMo = new MutationObserver(() => { if (!root.isConnected || !rep()) { window.removeEventListener("resize", fit); pvMo.disconnect(); } });
+        pvMo.observe(root, { childList: true });
         $("#pv-png", root).onclick = () => dcPng(rep(), name);
         $("#pv-pdf", root).onclick = () => dcPdf(rep(), name);
         const sh = $("#pv-sh", root); if (sh) sh.onclick = () => dcShare(rep(), name, `${dmy(date)} Bank Closing — Total ৳ ${money0(T.t)} · Block ${money0(T.b)} · Usable ${money0(T.t - T.b)}`);
@@ -2954,7 +3107,7 @@ async function vClosing(v) {
   }
   bindDateNav(v, "c", () => { review = "all"; return draw(); });
   await draw();
-  return () => { ++revision; statusToast?.remove(); flushDraft(); };
+  return () => { ++revision; body._tipAc?.abort(); statusToast?.remove(); flushDraft(); };
 }
 
 /* ---------- closing report + account history ---------- */
@@ -3040,8 +3193,13 @@ async function vCrep(v) {
     <div class="sn-hrow"><div class="sn-hp"><label class="f" for="h-m">${bi("সময়কাল", "Period")}</label><select class="in" id="h-m">${H_MODES.map(([k, b, e]) => `<option value="${k}">${bi(b, e)}</option>`).join("")}</select></div><div><label class="f" for="h-f">${bi("থেকে", "From")}</label><input class="in" type="date" id="h-f" value="${hRange("daily").from}"></div><div><label class="f" for="h-t">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="h-t" value="${today()}"></div></div>
     <div id="h-out" class="sn-hout"></div></div>
    <div class="card rep-wrap"><div class="sn-pc noprint"><div class="sn-ph">${bi("অ্যাকাউন্ট প্রিভিউ", "Account Preview")}</div><div class="sn-ctl">${dateNav("r", date)}${searchBox("r-q", bi("খুঁজুন — কোড, হোল্ডার, ব্যাংক…", "Search code, holder, bank"))}</div></div><div class="rep-scroll"><div id="crep"></div></div></div></div>`;
-  let data = null, bm = {};
-  async function load() { date = $("#r-d", v).value; bm = await balancesOn(date); draw(); }
+  let data = null, bm = {}, loadSeq = 0;
+  async function load() {
+    const seq = ++loadSeq, reqDate = $("#r-d", v).value;
+    const next = await balancesOn(reqDate);
+    if (seq !== loadSeq || !$("#crep", v)) return;
+    date = reqDate; bm = next; draw();
+  }
   function draw() {
     if (!$("#crep", v)) return;   // page already replaced (user navigated away)
     const q = norm($("#r-q", v).value);
@@ -4335,7 +4493,7 @@ function updateBell() {
   const bb = $(".bb", b); bb.textContent = n || ""; bb.className = "bb" + (n ? " on" : sys.length ? " dot" : "");
   b.title = bi(`${n}টি রিমাইন্ডার সময় হয়েছে · ${sys.length}টি সতর্কতা`, `${n} reminder(s) due · ${sys.length} alert(s)`);
 }
-function beep() { try { const C = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.22].forEach(t0 => { const o = C.createOscillator(), g = C.createGain(); o.frequency.value = 880; o.connect(g); g.connect(C.destination); g.gain.setValueAtTime(0.0001, C.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.25, C.currentTime + t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, C.currentTime + t0 + 0.18); o.start(C.currentTime + t0); o.stop(C.currentTime + t0 + 0.2); }); } catch { } }
+function beep() { try { const C = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.22].forEach(t0 => { const o = C.createOscillator(), g = C.createGain(); o.frequency.value = 880; o.connect(g); g.connect(C.destination); g.gain.setValueAtTime(0.0001, C.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.25, C.currentTime + t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, C.currentTime + t0 + 0.18); o.start(C.currentTime + t0); o.stop(C.currentTime + t0 + 0.2); }); setTimeout(() => { try { C.close(); } catch { } }, 600); } catch { } }
 async function sysNotify(title, body, tag) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const opt = { body: body || "", icon: "assets/icons/icon-192.png", badge: "assets/icons/badge-96.png", tag, data: { url: "#/rem" } };
@@ -4467,9 +4625,14 @@ function savePrefs(p) { PREFS = { ...PREFS, ...p }; try { localStorage.setItem(P
 applyPrefs();
 
 /* =================== v6: small chart helpers =================== */
-const DCACHE = {};
-async function cached(key, ttl, fn) { const c = DCACHE[key]; if (c && Date.now() - c.t < ttl) return c.v; const v = await fn(); DCACHE[key] = { t: Date.now(), v }; return v; }
-const dropCache = p => Object.keys(DCACHE).forEach(k => k.startsWith(p) && delete DCACHE[k]);
+const DCACHE = {}, DFLY = new Map();
+async function cached(key, ttl, fn) {
+  const c = DCACHE[key]; if (c && Date.now() - c.t < ttl) return c.v;
+  if (DFLY.has(key)) return DFLY.get(key);
+  const p = Promise.resolve().then(fn).then(v => { DCACHE[key] = { t: Date.now(), v }; return v; }).finally(() => DFLY.delete(key));
+  DFLY.set(key, p); return p;
+}
+const dropCache = p => { Object.keys(DCACHE).forEach(k => k.startsWith(p) && delete DCACHE[k]); for (const k of DFLY.keys()) if (k.startsWith(p)) DFLY.delete(k); };
 function spark(vals, color = "#6366f1", h = 64) {
   if (vals.length < 2) return `<div class="mut sm" style="padding:18px 0">ট্রেন্ড দেখাতে আরও ডাটা লাগবে</div>`;
   const w = 300, mx = Math.max(...vals), mn = Math.min(...vals), rg = mx - mn || 1;
@@ -4811,10 +4974,12 @@ async function vDash(v) {
        <div class="card flush"><div class="ch"><h3>পুরনো Pending চেক</h3><span class="tag">${old.length}</span></div>${old.length ? `<div class="mini">${old.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6).map(c => `<div class="mi" data-id="${c.id}"><div><b>${esc(c.code)} · ${c.no}</b><div class="mut sm">${esc(c.remarks || c.party || c.purpose.split(" (")[0])}</div></div><div class="r"><b class="num">৳ ${money0(c.amount)}</b><div class="rd sm b">${daysBetween(c.date, t)} দিন</div></div></div>`).join("")}</div>` : `<div class="empty">কোনো পুরনো Pending নেই 🎉</div>`}</div>
      </div>`;
   $$(".mi[data-id]", v).forEach(r => r.onclick = () => chequeModal(S.cheques.find(c => c.id === r.dataset.id), () => route()));
-  { const rm = matchMedia("(prefers-reduced-motion: reduce)").matches, jb = $("#dg-jump", v);
-    v.addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (!b) return; e.preventDefault(); const el = $("#" + b.dataset.jump, v); if (!el) return; el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); el.classList.remove("dg-flash"); void el.offsetWidth; el.classList.add("dg-flash"); });
-    $("#dg-find", v).onclick = () => palette();
-    if ("IntersectionObserver" in window && jb) { const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-att", "d-grp", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) io.observe(el); }); } }
+  let dashIo = null;
+  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches, jb = $("#dg-jump", v);
+  const onJump = e => { const b = e.target.closest("[data-jump]"); if (!b) return; e.preventDefault(); const el = $("#" + b.dataset.jump, v); if (!el) return; el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); el.classList.remove("dg-flash"); void el.offsetWidth; el.classList.add("dg-flash"); };
+  v.addEventListener("click", onJump);
+  $("#dg-find", v).onclick = () => palette();
+  if ("IntersectionObserver" in window && jb) { dashIo = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-att", "d-grp", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) dashIo.observe(el); }); }
   (async () => {
     try {
       const rows = (await API.dcolRange(t, t)).filter(r => r.status !== "cancelled"); if (!$("#dg-col", v)) return;
@@ -4877,11 +5042,12 @@ async function vDash(v) {
         : `<div class="empty" style="padding:18px 0">গত ৭ দিনে কোনো কালেকশন এন্ট্রি নেই${boss ? "" : `<div style="margin-top:10px"><a class="btn sm" href="#/dcol">${ico("plus")} কালেকশন এন্ট্রি</a></div>`}</div>`;
     } catch (e) { if (el) el.innerHTML = `<div class="mut sm" style="padding:14px 0">${isNetErr(e) ? "ইন্টারনেট নেই" : "কালেকশন ডাটা পাওয়া যায়নি"}</div>`; }
   })();
+  const backupsP = admin ? cached("backups_dash", 30000, () => API.backups()) : null;
   /* v6.220 System Health (admin): last backup and, per Tally company, how old its last good sync is (green < 26 h, amber < 3 days, red older or failed) */
   if (admin) (async () => {
     const el = $("#d-sys-b", v); if (!el) return;
     let b = null, h = null;
-    try { b = (await API.backups())[0] || null; } catch { }
+    try { b = (await backupsP)[0] || null; } catch { }
     try { const r = DEMO ? { data: tdDemoHealth() } : await tdRpc("tally_sync_health", { p_days: 7 }); h = r && !r.error ? r.data : null; } catch { }
     if (!el.isConnected) return;
     const hrs = at => at ? (Date.now() - new Date(at)) / 36e5 : Infinity, lvl = (x, fail) => fail || x >= 72 ? "bad" : x >= 26 ? "warn" : "ok";
@@ -4893,7 +5059,8 @@ async function vDash(v) {
       ${cos.map(c => row(lvl(c.x, c.fail), c.n, c.fail ? bi("শেষ sync ব্যর্থ", "Last sync failed") : c.at ? relTime(c.at) : bi("কখনো না", "Never"), c.fail ? c.err : "")).join("")}</div>`;
   })();
   if (admin || boss) grpDash(v);
-  if (admin) (async () => { const el = $("#d-bk", v); try { const b = (await API.backups())[0]; if (!el) return; const ok = b && Date.now() - new Date(b.at) < 36 * 36e5; el.className = "stchip " + (ok ? "ok" : "no"); el.innerHTML = `<i>${ok ? "✓" : "!"}</i><span><b>Backup</b><small>${b ? relTime(b.at) : "এখনো হয়নি"}</small></span>`; el.onclick = () => location.hash = "#/admin?tab=backup"; } catch { if (el) { el.className = "stchip no"; el.innerHTML = `<i>!</i><span><b>Backup</b><small>সেটআপ বাকি</small></span>`; } } })();
+  if (admin) (async () => { const el = $("#d-bk", v); try { const b = (await backupsP)[0]; if (!el?.isConnected) return; const ok = b && Date.now() - new Date(b.at) < 36 * 36e5; el.className = "stchip " + (ok ? "ok" : "no"); el.innerHTML = `<i>${ok ? "✓" : "!"}</i><span><b>Backup</b><small>${b ? relTime(b.at) : "এখনো হয়নি"}</small></span>`; el.onclick = () => location.hash = "#/admin?tab=backup"; } catch { if (el?.isConnected) { el.className = "stchip no"; el.innerHTML = `<i>!</i><span><b>Backup</b><small>সেটআপ বাকি</small></span>`; } } })();
+  return () => { v.removeEventListener("click", onJump); dashIo?.disconnect(); };
 }
 
 /* =================== v6: reminders (photo + pick days + cheque link) =================== */
@@ -5048,9 +5215,20 @@ async function vSettings(v) {
   g("st-dead") && (g("st-dead").onclick = deadModal);
   g("st-wn").onclick = whatsNew;
   g("st-sync").onclick = async () => { if (DEMO) return toast(bi("DEMO মোড", "DEMO mode")); await Outbox.flush(); await reload(); toast("✔ সিঙ্ক ও রিফ্রেশ হয়েছে"); };
-  g("st-upd").onclick = async () => { try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch { } toast("নতুন সংস্করণ থাকলে রিলোড হচ্ছে…"); setTimeout(() => location.reload(), 900); };
+  g("st-upd").onclick = async () => {
+    toast(bi("নতুন সংস্করণ খোঁজা হচ্ছে…", "Checking for update…"));
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.update();
+      const sw = reg?.installing || reg?.waiting;
+      if (sw && sw.state !== "activated") {
+        await Promise.race([new Promise(r => sw.addEventListener("statechange", () => { if (["activated", "redundant"].includes(sw.state)) r(); })), new Promise(r => setTimeout(r, 4000))]);
+      }
+    } catch { }
+    location.reload();
+  };
   g("st-inst") && (g("st-inst").onclick = installModal);
-  g("st-clr").onclick = () => { if (Outbox.count() && !ask(bi(`${Outbox.count()}টি এন্ট্রি এখনো সিঙ্ক হয়নি — মুছলে হারিয়ে যাবে। তবুও মুছবেন?`, `${Outbox.count()} entries are not synced yet — they will be lost if cleared. Clear anyway?`))) return; if (!ask(bi("এই ডিভাইসের জমা কপি মুছে রিলোড করবেন?", "Clear this device's saved copy and reload?"))) return; [CACHE_KEY, "nabiad_rem_seen"].forEach(k => localStorage.removeItem(k)); if (!Outbox.count()) localStorage.removeItem(OB_KEY); location.reload(); };
+  g("st-clr").onclick = () => { if (Outbox.count() && !ask(bi(`${Outbox.count()}টি এন্ট্রি এখনো সিঙ্ক হয়নি — আউটবক্স রেখে ক্যাশ মুছবেন?`, `${Outbox.count()} entries are not synced yet — clear cache while preserving the outbox?`))) return; if (!ask(bi("এই ডিভাইসের জমা কপি মুছে রিলোড করবেন?", "Clear this device's saved copy and reload?"))) return; clearUserStorage(); location.reload(); };
 }
 
 /* ---------- auto update: every open app notices a new release within minutes ---------- */
@@ -5259,8 +5437,13 @@ function lockInit() {
   const chk = () => { const m = lockMin(); if (m > 0 && S.me && !lockOn && Date.now() - lastAct > m * 6e4) lockNow(); };
   lockT = setInterval(chk, 15000);
   /* a force-logout from the admin ends the session on the server at once; notice it here and go to the login screen */
-  const alive = async () => { if (DEMO || !S.me || !navigator.onLine || document.hidden) return; try { const { error } = await sb.auth.getUser(); if (error && (error.status === 401 || error.status === 403 || /session|jwt/i.test(error.message || ""))) { try { await sb.auth.signOut({ scope: "local" }); } catch { } try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(LOCKED_KEY); } catch { } location.hash = ""; location.reload(); } } catch { } };
+  const alive = async () => { if (DEMO || !S.me || !navigator.onLine || document.hidden) return; try { const { error } = await sb.auth.getUser(); if (error && (error.status === 401 || error.status === 403 || /session|jwt/i.test(error.message || ""))) { try { await sb.auth.signOut({ scope: "local" }); } catch { } clearUserStorage(); location.hash = ""; location.reload(); } } catch { } };
   setInterval(alive, 60000);
+  window.addEventListener("storage", e => {
+    if (!S.me) return;
+    if (e.key === LOCKED_KEY) { if (e.newValue === "1" && !lockOn) lockNow(); else if (!e.newValue && lockOn) lockOff(); }
+    else if (!DEMO && e.key && /^sb-.+-auth-token$/.test(e.key) && !e.newValue) { clearUserStorage(); location.hash = ""; location.reload(); }
+  });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) chk(); });
   document.addEventListener("keydown", e => { if (e.ctrlKey && e.shiftKey && (e.key === "L" || e.key === "l")) { e.preventDefault(); lockNow(); } });
   try { if (localStorage.getItem(LOCKED_KEY) === "1") lockNow(); } catch { }
@@ -5279,7 +5462,7 @@ function lockNow() {
   const p = $("#lk-p", el); setTimeout(() => p.focus(), 50);
   const go = async () => { const b = $("#lk-ok", el); b.disabled = true; $("#lk-e", el).textContent = ""; try { if (await API.verifyPassword(p.value)) return lockOff(); $("#lk-e", el).textContent = en ? "Wrong password" : "পাসওয়ার্ড ভুল"; p.select(); } catch (e) { $("#lk-e", el).textContent = /too_many/.test(e.message || "") ? userErr(e).message : (!navigator.onLine ? (en ? "No internet — needed to unlock" : "ইন্টারনেট নেই — আনলক করতে নেট লাগবে") : (e.message || "Error")); } b.disabled = false; };
   $("#lk-ok", el).onclick = go; p.onkeydown = e => { if (e.key === "Enter") go(); };
-  $("#lk-out", el).onclick = async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };
+  $("#lk-out", el).onclick = async () => { await API.logout(); location.hash = ""; location.reload(); };
 }
 /* 2FA login gate — shown before any data loads when the account has 2FA and this session is not yet verified */
 /* 2FA assurance level of the session saved on this device (Supabase auth storage), read without a network call or token refresh.
@@ -5342,7 +5525,7 @@ async function mfaEnrollModal(done) {
   const d = r.data; let fin = false;
   modal(`<h2>🔐 ${en ? "Turn on 2FA" : "2FA চালু করুন"}</h2>
     <ol class="mut sm" style="margin:0 0 10px 18px;line-height:1.7"><li>${en ? "Install Google Authenticator / Microsoft Authenticator on your phone." : "ফোনে Google Authenticator বা Microsoft Authenticator ইনস্টল করুন।"}</li><li>${en ? "Scan this QR code (or type the key)." : "এই QR কোড স্ক্যান করুন (বা নিচের কী টাইপ করুন)।"}</li><li>${en ? "Enter the 6-digit code it shows." : "অ্যাপে যে ৬ অঙ্কের কোড দেখায় তা নিচে দিন।"}</li></ol>
-    <div style="display:grid;place-items:center;margin:8px 0"><img src="${d.totp.qr_code}" alt="QR" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:6px"></div>
+    <div style="display:grid;place-items:center;margin:8px 0"><img src="${esc(d.totp.qr_code)}" alt="QR" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:6px"></div>
     <div class="mono xs" style="text-align:center;word-break:break-all;margin-bottom:10px">${esc(d.totp.secret)}</div>
     <input class="in big" id="mf-c" inputmode="numeric" maxlength="6" placeholder="${en ? "6-digit code" : "৬ অঙ্কের কোড"}" style="text-align:center;letter-spacing:.3em"><div class="hint rd" id="mf-e"></div>
     <div class="modal-actions"><button class="btn pri" id="mf-ok">${ico("save")} ${en ? "Verify & turn on" : "ভেরিফাই করে চালু"}</button><button class="btn" id="mf-x">${en ? "Cancel" : "বাতিল"}</button></div>`, (root, close) => {
@@ -5384,7 +5567,7 @@ async function userSecModal(u, after) {
     <h3 class="sch">${ico("lock")} 2FA</h3>
     <div class="scrow"><div style="flex:1"><b>${sec?.has_2fa ? (en ? "On" : "চালু") : (en ? "Off" : "বন্ধ")}</b><div class="mut xs">${en ? "Each user turns 2FA on from their own Settings. If they lose their phone, reset it here." : "প্রত্যেক ইউজার নিজের সেটিংস থেকে 2FA চালু করেন। ফোন হারালে এখান থেকে রিসেট করুন।"}</div></div>${sec?.has_2fa ? `<button class="btn sm bad" id="r2fa">${en ? "Reset 2FA" : "2FA রিসেট"}</button>` : ""}</div>
     <h3 class="sch">🕘 ${en ? "Recent activity" : "সাম্প্রতিক কাজ"}</h3>
-    ${act.length ? `<div class="sc-act">${act.map(r => `<div class="scrow" style="padding:6px 0"><span class="tag au-${r.action}">${esc((AU_A[r.action] || [r.action])[0])}</span><div style="flex:1;min-width:0"><b class="xs">${esc(AU_T[r.tbl] || r.tbl)} · ${esc(r.row_key || "")}</b></div><span class="mut xs">${relTime(r.at)}</span></div>`).join("")}</div>` : `<div class="mut sm">${en ? "No recorded activity" : "কোনো কাজের রেকর্ড নেই"}</div>`}
+    ${act.length ? `<div class="sc-act">${act.map(r => `<div class="scrow" style="padding:6px 0"><span class="tag au-${esc(r.action)}">${esc((AU_A[r.action] || [r.action])[0])}</span><div style="flex:1;min-width:0"><b class="xs">${esc(AU_T[r.tbl] || r.tbl)} · ${esc(r.row_key || "")}</b></div><span class="mut xs">${relTime(r.at)}</span></div>`).join("")}</div>` : `<div class="mut sm">${en ? "No recorded activity" : "কোনো কাজের রেকর্ড নেই"}</div>`}
     <div class="mut xs" style="margin-top:4px">${en ? "Last sign-in" : "শেষ লগইন"}: ${sec?.last_sign_in_at ? new Date(sec.last_sign_in_at).toLocaleString("en-GB") : "—"}</div>
     <h3 class="sch">✉️ ${en ? "Account" : "অ্যাকাউন্ট"}</h3>
     <label class="f">${en ? "Change email (login id)" : "ইমেইল বদল (লগইন আইডি)"}</label><div class="row" style="flex-wrap:nowrap"><input class="in" id="se-e" value="${esc(u.email)}" autocomplete="off"><button class="btn fix" id="se-ok">${en ? "Change" : "বদলান"}</button></div>
@@ -5401,7 +5584,7 @@ async function userSecModal(u, after) {
 }
 
 /* admin/boss must have 2FA: a full-page gate that cannot be dismissed (sign out is the only other way out).
-   Fails open if the enrolment API itself is unavailable, so a Supabase hiccup never locks the owner out of the app. */
+   Fails closed via mfaBlocked() if the enrolment API itself is unavailable. */
 function mfaForceEnroll() {
   return new Promise(async res => {
     const en = LANG === "en";
@@ -5421,11 +5604,11 @@ function mfaForceEnroll() {
     const go = async () => { const code = c.value.replace(/\D/g, ""); if (code.length !== 6) return $("#mf-e").textContent = en ? "Enter the 6-digit code" : "৬ অঙ্কের কোড দিন"; const b = $("#mf-ok"); b.disabled = true;
       try { const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: d.id, code }); if (error) throw error; toast(en ? "✔ 2FA is on" : "✔ 2FA চালু হয়েছে"); res(); } catch (e) { $("#mf-e").textContent = en ? "Wrong code — check your phone's clock and try again" : "কোড ভুল — ফোনের সময় ঠিক আছে কি না দেখুন"; c.select(); b.disabled = false; } };
     $("#mf-ok").onclick = go; c.oninput = () => { if (c.value.replace(/\D/g, "").length === 6) go(); }; c.onkeydown = e => { if (e.key === "Enter") go(); };
-    $("#mf-out").onclick = async () => { await API.logout(); try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); };
+    $("#mf-out").onclick = async () => { await API.logout(); location.hash = ""; location.reload(); };
   });
 }
 /* ---------- boot ---------- */
-let inited = false;
+let inited = false, tableMo = null;
 function onLangChange() { if (S.me && $("#view")) { shell(); route(); } else if (!S.me) loginView(LANG); }
 async function boot() {
   try {
@@ -5435,8 +5618,19 @@ async function boot() {
     if (!DEMO) await mfaCheck();
     lockInit();
     loadAvatars();
-    let mo = null;
-    const start = () => { if (!location.hash && PREFS.start && PREFS.start !== "dash" && allowed().includes(PREFS.start)) location.replace("#/" + PREFS.start); shell(); route(); setTimeout(remTick, 1500); setTimeout(maybeWhatsNew, 2500); if (!mo) { let q = 0; mo = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; labelTables(document); }); }); mo.observe(document.body, { childList: true, subtree: true }); } };
+    const start = () => {
+      if (!location.hash && PREFS.start && PREFS.start !== "dash" && allowed().includes(PREFS.start)) location.replace("#/" + PREFS.start);
+      shell(); route(); setTimeout(remTick, 1500); setTimeout(maybeWhatsNew, 2500);
+      if (!tableMo) {
+        const pending = new Set(); let q = 0;
+        tableMo = new MutationObserver(ms => {
+          for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) pending.add(n);
+          if (!q && pending.size) q = requestAnimationFrame(() => { q = 0; const batch = [...pending]; pending.clear(); batch.forEach(n => { if (n.isConnected) labelTables(n); }); });
+        });
+        tableMo.observe(document.body, { childList: true, subtree: true });
+        labelTables(document);
+      }
+    };
     if (loadCache()) { start(); if (!navigator.onLine) return; reload().then(() => { refreshBadges(); const k = (location.hash.match(/^#\/(\w+)/) || [])[1] || "dash"; if (["dash", "cheques", "books", "accounts"].includes(k) && !document.querySelector(".mback,.pal") && !document.activeElement?.matches("input,select,textarea")) route(); }).catch(e => { if (!isNetErr(e)) toast(bi("রিফ্রেশ ব্যর্থ: ", "Refresh failed: ") + (e.message || e), "err"); }); Outbox.flush(); }
     else { $("#app").innerHTML = `<div class="boot"><div><div class="logo"><img src="assets/icons/icon.svg" alt="Nabiad"></div><div class="mut">ডাটা লোড হচ্ছে…</div></div></div>`; await reload(); start(); Outbox.flush(); }
   } catch (e) { console.error(e); $("#app").innerHTML = `<div class="login"><div class="card"><div class="alert rd">${bi("শুরু করা যায়নি: ", "Could not start: ")}${esc(e.message || e)}</div><p class="mut sm">${bi("config.js এ Supabase URL ও key ঠিক আছে কি না এবং schema.sql চালানো হয়েছে কি না দেখুন।", "Check that the Supabase URL and key in config.js are correct and that schema.sql has been run.")}</p></div></div>`; }
