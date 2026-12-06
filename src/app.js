@@ -405,21 +405,23 @@ const SbAPI = {
     };
   },
   async addCheque(c) {
+    const owner = S.me?.id;
     const row = { id: c.id || crypto.randomUUID(), chq_date: c.date, code: c.code, chq_no: c.no, amount: c.amount, purpose: c.purpose, cash_taker: c.taker || null, party: c.party || null, to_ac: c.toac || null, remarks: c.remarks || null, entered_by: S.me.name };
     if (c.photo) row.photo = c.photo;
     const local = () => ({ id: row.id, date: c.date, code: c.code, no: c.no, amount: c.amount, purpose: c.purpose, taker: row.cash_taker, party: row.party, toac: row.to_ac, remarks: row.remarks, by: S.me.name, uid: S.me.id, at: new Date().toISOString(), events: [], pending: true });
-    if (!navigator.onLine) { Outbox.add("cheque", row); return local(); }
+    if (!navigator.onLine) { await Outbox.add("cheque", row, owner); return local(); }
     const { data, error } = await sb.from("cheques").insert(row).select().single();
-    if (error && isNetErr(error)) { Outbox.add("cheque", row); return local(); }
+    if (error && isNetErr(error)) { await Outbox.add("cheque", row, owner); return local(); }
     if (error) { if (error.code === "23505") throw new Error("এই চেক নম্বর এই অ্যাকাউন্টে আগেই এন্ট্রি আছে"); throw error; }
     return { id: data.id, date: data.chq_date, code: data.code, no: Number(data.chq_no), amount: Number(data.amount), purpose: data.purpose, taker: data.cash_taker, party: data.party, toac: data.to_ac, remarks: data.remarks, photo: data.photo || null, by: data.entered_by, uid: data.user_id || null, at: data.created_at, events: [] };
   },
   async addStatus(chequeId, status, date, remarks) {
+    const owner = S.me?.id;
     const row = { id: crypto.randomUUID(), cheque_id: chequeId, new_status: status, status_date: date, remarks: remarks || null, entered_by: S.me.name };
     const local = () => ({ id: row.id, status, date, remarks: row.remarks, by: S.me.name, at: new Date().toISOString(), pending: true });
-    if (!navigator.onLine || Outbox.has(chequeId)) { Outbox.add("status", row); return local(); }
+    if (!navigator.onLine || Outbox.has(chequeId)) { await Outbox.add("status", row, owner); return local(); }
     const { data, error } = await sb.from("cheque_status").insert(row).select().single();
-    if (error && isNetErr(error)) { Outbox.add("status", row); return local(); }
+    if (error && isNetErr(error)) { await Outbox.add("status", row, owner); return local(); }
     if (error) throw error; return { id: data.id, status: data.new_status, date: data.status_date, remarks: data.remarks, by: data.entered_by, at: data.created_at };
   },
   async updateCheque(id, p) {
@@ -441,11 +443,12 @@ const SbAPI = {
     if (!data?.length) return { date: null, map: {} }; return { date: data[0].date, map: await this.balancesOn(data[0].date) };
   },
   async saveBalances(d, rows, overwrite) {
+    const owner = S.me?.id;
     const payload = rows.map(r => ({ date: d, code: r.code, total: r.total, block: r.block, remark: r.remark || null, other_debit: r.od || null, other_deposit: r.odp || null, entered_by: S.me.name }));
     balCache.delete(d); dropCache("bal"); dropCache("br:");
-    if (!navigator.onLine && !overwrite) { Outbox.add("bal", payload); return; }
+    if (!navigator.onLine && !overwrite) { await Outbox.add("bal", payload, owner); return; }
     const q = overwrite ? sb.from("balances").upsert(payload, { onConflict: "date,code" }) : sb.from("balances").insert(payload);
-    const { error } = await q; if (error && isNetErr(error) && !overwrite) { Outbox.add("bal", payload); return; }
+    const { error } = await q; if (error && isNetErr(error) && !overwrite) { await Outbox.add("bal", payload, owner); return; }
     if (error) { if (error.code === "23505") throw new Error("এই তারিখের ব্যালেন্স আগেই সেভ করা আছে — শুধু Admin বদলাতে পারবে"); throw error; }
   },
   async historyAll(from, to) { return (await fetchPaged(balRangeQ(from, to))).map(r => ({ date: r.date, code: r.code, total: r.total == null ? null : Number(r.total), block: r.block == null ? null : Number(r.block) })); },
@@ -619,7 +622,7 @@ function clearUserStorage() {
 const isNetErr = e => !navigator.onLine || /fetch|network|load failed|timed? ?out|ERR_/i.test(String(e?.message || e || ""));
 
 /* ---------- offline outbox: entries made without internet are kept here and synced automatically ---------- */
-const OB_KEY = "nabiad_outbox_v1", DEAD_KEY = "nabiad_outbox_dead_v1", OB_LEASE = "nabiad_outbox_lease_v1";
+const OB_KEY = "nabiad_outbox_v1", DEAD_KEY = "nabiad_outbox_dead_v1";
 const obMatch = (a, b) => !!(a && b && a.u === b.u && (a.oid && b.oid ? a.oid === b.oid : a.at === b.at && a.k === b.k && JSON.stringify(a.p) === JSON.stringify(b.p)));
 const Outbox = {
   isMine(x) { return !!(S.me?.id && x && x.u === S.me.id); },
@@ -636,35 +639,57 @@ const Outbox = {
     try { syncBadge(); } catch { /* Badge failure must not invalidate a durable write. */ }
   },
   save(a) { this.persist(OB_KEY, a); },
-  add(kind, payload) {
+  async withWrite(fn) {
+    if (!navigator.locks?.request) throw new Error(bi("নিরাপদ অফলাইন সেভের জন্য আপডেটেড ব্রাউজার ব্যবহার করুন", "Use an updated browser for safe offline saving"));
+    return navigator.locks.request("nabiad-outbox-write", fn);
+  },
+  async add(kind, payload, owner = S.me?.id) {
     if (S.viewAs) throw viewAsDenied();
     const oid = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
-    const owner = S.me?.id;
-    if (!owner) throw new Error(bi("সেশন নেই — এন্ট্রি সেভ হয়নি", "No session — entry not saved"));
-    const a = this.readRows(OB_KEY); a.push({ oid, k: kind, p: payload, at: Date.now(), u: owner }); this.save(a);
+    if (!owner || owner !== S.me?.id) throw new Error(bi("সেশন বদলেছে — এন্ট্রি সেভ হয়নি", "Session changed — entry not saved"));
+    await this.withWrite(() => {
+      if (S.viewAs || owner !== S.me?.id) throw new Error(bi("সেশন বদলেছে — এন্ট্রি সেভ হয়নি", "Session changed — entry not saved"));
+      const a = this.readRows(OB_KEY); a.push({ oid, k: kind, p: payload, at: Date.now(), u: owner }); this.save(a);
+    });
   },
-  removeItem(target, extraDrop) {
-    const cur = this.readRows(OB_KEY).filter(x => !obMatch(x, target) && !(extraDrop && extraDrop(x)));
-    this.save(cur);
+  async removeItem(target) {
+    await this.withWrite(() => this.save(this.readRows(OB_KEY).filter(x => !obMatch(x, target))));
   },
   has(chequeId) { return this.mine().some(x => x.k === "cheque" && x.p.id === chequeId); },
   count() { return this.mine().length; },
   /* dead-letter: entries the server refused are parked here (never silently dropped) until a person retries or discards them */
   dead() { try { return this.readRows(DEAD_KEY); } catch { return []; } },
   saveDead(a) { this.persist(DEAD_KEY, a); },
-  kill(it, why) { const a = this.readRows(DEAD_KEY); if (!a.some(x => obMatch(x, it))) { a.push({ ...it, why: String(why || "").slice(0, 300), dead_at: Date.now() }); this.saveDead(a); } },
+  async park(it, why, dependentWhy = "") {
+    await this.withWrite(() => {
+      const pending = this.readRows(OB_KEY), dead = this.readRows(DEAD_KEY);
+      const selected = pending.filter(x => obMatch(x, it) || (dependentWhy && x.u === it.u && x.k === "status" && x.p.cheque_id === it.p.id));
+      for (const x of selected) {
+        if (!dead.some(d => obMatch(d, x))) dead.push({ ...x, why: String(obMatch(x, it) ? why : dependentWhy).slice(0, 300), dead_at: Date.now() });
+      }
+      // Persist rejected records before removing them from pending. If the second write fails,
+      // the next flush detects the overlap and stops for explicit review.
+      if (selected.length) { this.saveDead(dead); this.save(pending.filter(x => !selected.some(d => obMatch(d, x)))); }
+    });
+  },
   deadCount() { return this.dead().filter(x => this.isMine(x)).length; },
   currentDead(target) { return this.isMine(target) ? this.dead().find(x => this.isMine(x) && obMatch(x, target)) : undefined; },
-  retry(target) {
-    if (S.viewAs || !this.isMine(target)) return;
-    const d = this.readRows(DEAD_KEY), it = d.find(x => this.isMine(x) && obMatch(x, target)); if (!it) return;
-    const { why, dead_at, ...orig } = it, a = this.readRows(OB_KEY);
-    if (!a.some(x => obMatch(x, orig))) { a.push(orig); this.save(a); }
-    this.saveDead(d.filter(x => !obMatch(x, it)));
+  async retry(target) {
+    await this.withWrite(() => {
+      if (S.viewAs || !this.isMine(target)) return;
+      const d = this.readRows(DEAD_KEY), it = d.find(x => this.isMine(x) && obMatch(x, target)); if (!it) return;
+      const { why, dead_at, ...orig } = it, a = this.readRows(OB_KEY);
+      if (!a.some(x => obMatch(x, orig))) { a.push(orig); this.save(a); }
+      this.saveDead(d.filter(x => !obMatch(x, it)));
+    });
   },
-  discard(target) {
-    if (S.viewAs || !this.isMine(target)) return;
-    this.saveDead(this.readRows(DEAD_KEY).filter(x => !obMatch(x, target)));
+  async discard(target) {
+    await this.withWrite(() => {
+      if (S.viewAs || !this.isMine(target)) return;
+      // Remove an interrupted-transfer pending copy before discarding the rejected copy.
+      this.save(this.readRows(OB_KEY).filter(x => !obMatch(x, target)));
+      this.saveDead(this.readRows(DEAD_KEY).filter(x => !obMatch(x, target)));
+    });
   },
   busy: false,
   async flush() {
@@ -680,8 +705,10 @@ const Outbox = {
           const { data, error: sessionError } = await sb.auth.getSession();
           if (sessionError || data?.session?.user?.id !== owner || S.me?.id !== owner || S.viewAs) break;
           const mine = this.readRows(OB_KEY).filter(x => x.u === owner); if (!mine.length) break;
-          const it = mine[0], tbl = { cheque: "cheques", status: "cheque_status", bal: "balances", dcol: "dist_collections" }[it.k];
-          if (!tbl) { this.kill(it, "unknown outbox kind"); this.removeItem(it); continue; }
+          const it = mine[0];
+          if (this.readRows(DEAD_KEY).some(x => obMatch(x, it))) throw new Error(bi("অফলাইন এন্ট্রি যাচাই করুন", "Review interrupted offline queue transfer before syncing"));
+          const tbl = { cheque: "cheques", status: "cheque_status", bal: "balances", dcol: "dist_collections" }[it.k];
+          if (!tbl) { await this.park(it, "unknown outbox kind"); continue; }
           const { error } = await sb.from(tbl).insert(it.p);
           if (error && isNetErr(error)) break;
           if (error && error.code !== "23505" && !/foreign key/i.test(error.message)) {
@@ -691,24 +718,20 @@ const Outbox = {
             }
             if (/permission|policy|row-level security/i.test(error.message || "")) {
               if (!refreshed) { refreshed = true; try { const r = await sb.auth.refreshSession(); if (r?.data?.session) continue; } catch { } }
-              dropped.push(`${it.k}: ${error.message}`); this.kill(it, error.message); this.removeItem(it); continue;
+              dropped.push(`${it.k}: ${error.message}`); await this.park(it, error.message); continue;
             }
-            dropped.push(`${it.k}: ${error.message}`); this.kill(it, error.message);
+            dropped.push(`${it.k}: ${error.message}`); await this.park(it, error.message); continue;
           } else if (error && error.code !== "23505") {
-            dropped.push(`${it.k}: ${error.message}`); this.kill(it, error.message);
+            dropped.push(`${it.k}: ${error.message}`); await this.park(it, error.message); continue;
           } else if (error) {
             if (it.k === "cheque") {
               dropped.push(`${it.p.code} · ${it.p.chq_no} — আগেই অন্য কেউ এন্ট্রি করেছে`);
-              this.kill(it, "duplicate cheque (already entered by someone else)");
-              const dep = x => this.isMine(x) && x.k === "status" && x.p.cheque_id === it.p.id;
-              this.list().filter(dep).forEach(x => this.kill(x, "its cheque was a duplicate"));
-              this.removeItem(it, dep);
+              await this.park(it, "duplicate cheque (already entered by someone else)", "its cheque was a duplicate");
               continue;
             }
-            else if (it.k === "bal") dropped.push(`${it.p[0]?.date} ব্যালেন্স — আগেই সেভ করা আছে`);
-            else if (it.k === "dcol") dropped.push(`${it.p.party} ${bi("কালেকশন — আগেই সেভ হয়েছে", "collection — already saved")}`);
+            else { await this.park(it, "Duplicate key — verify the existing server record before discarding"); continue; }
           } else done++;
-          this.removeItem(it);
+          await this.removeItem(it);
         }
       } catch (e) { toast(bi("অফলাইন সিঙ্ক অসম্পূর্ণ: ", "Offline sync incomplete: ") + (e.message || e), "err"); }
       finally { this.busy = false; syncBadge(); }
@@ -719,15 +742,7 @@ const Outbox = {
       await navigator.locks.request("nabiad-outbox-flush", { ifAvailable: true }, async lock => { if (lock) await run(); });
       return;
     }
-    const now = Date.now(), token = String(now) + ":" + Math.random().toString(36).slice(2);
-    try {
-      const cur = JSON.parse(localStorage.getItem(OB_LEASE) || "null");
-      if (cur && cur.exp > now) return;
-      localStorage.setItem(OB_LEASE, JSON.stringify({ t: token, exp: now + 30000 }));
-      if (JSON.parse(localStorage.getItem(OB_LEASE) || "null")?.t !== token) return;
-    } catch { return; }
-    try { await run(); }
-    finally { try { const cur = JSON.parse(localStorage.getItem(OB_LEASE) || "null"); if (cur?.t === token) localStorage.removeItem(OB_LEASE); } catch { } }
+    toast(bi("অফলাইন সিঙ্কের জন্য আপডেটেড ব্রাউজার ব্যবহার করুন", "Use an updated browser for safe offline sync"), "err");
   }
 };
 const DEAD_LABEL = { cheque: ["চেক", "Cheque"], status: ["স্ট্যাটাস", "Status"], bal: ["ব্যালেন্স", "Balance"], dcol: ["কালেকশন", "Collection"] };
@@ -750,7 +765,7 @@ function deadModal() {
     modal(html(snapshot), (root, close) => {
       $("[data-x=close]", root).onclick = close;
       $$("[data-r]", root).forEach(b => b.onclick = async () => {
-        try { Outbox.retry(snapshot[+b.dataset.r]); open(); await Outbox.flush(); open(); }
+        try { await Outbox.retry(snapshot[+b.dataset.r]); open(); await Outbox.flush(); open(); }
         catch (e) { toast(e.message || String(e), "err"); }
       });
       $$("[data-c]", root).forEach(b => b.onclick = () => {
@@ -759,7 +774,7 @@ function deadModal() {
       });
       $$("[data-d]", root).forEach(b => b.onclick = () => {
         if (!ask(bi("এই এন্ট্রি চিরতরে বাদ যাবে। নিশ্চিত?", "This entry will be permanently discarded. Sure?"))) return;
-        try { Outbox.discard(snapshot[+b.dataset.d]); open(); }
+        try { await Outbox.discard(snapshot[+b.dataset.d]); open(); }
         catch (e) { toast(e.message || String(e), "err"); }
       });
     });

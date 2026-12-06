@@ -56,11 +56,12 @@ Object.assign(SbAPI, {
   async dcolParty(id, from, to) { return (await fetchPaged(count => sb.from("dist_collections").select("*", count ? { count: "exact" } : undefined).eq("party_id", id).gte("date", from).lte("date", to).order("date").order("created_at").order("id"))).map(dcRow); },
   async dcolRange(from, to) { return (await fetchPaged(count => sb.from("dist_collections").select("*", count ? { count: "exact" } : undefined).gte("date", from).lte("date", to).order("date").order("created_at").order("id"))).map(dcRow); },
   async dcolAdd(c) {
+    const owner = S.me?.id;
     const row = { id: c.id || crypto.randomUUID(), date: c.date, party_id: c.party_id || null, party: c.party, asm: c.asm || null, account: c.account || null, amount: c.amount, remarks: c.remarks || null, status: "pending", entered_by: S.me.name };
     const local = () => ({ ...dcRow({ ...row, created_at: new Date().toISOString() }), pending_sync: true });
-    if (!navigator.onLine) { Outbox.add("dcol", row); return local(); }
+    if (!navigator.onLine) { await Outbox.add("dcol", row, owner); return local(); }
     const { data, error } = await sb.from("dist_collections").insert(row).select().single();
-    if (error && isNetErr(error)) { Outbox.add("dcol", row); return local(); }
+    if (error && isNetErr(error)) { await Outbox.add("dcol", row, owner); return local(); }
     if (error) throw error; return dcRow(data);
   },
   async dcolUpdate(id, p) {

@@ -1,5 +1,5 @@
 /* Cache a complete release before it takes control. Bank data stays in the app's user cache. */
-const VERSION = "6.233";
+const VERSION = "6.234";
 const CACHE = "nabiad-v" + VERSION;
 const VENDOR_CACHE = "nabiad-vendor-v1";
 const SCOPE = self.registration.scope;

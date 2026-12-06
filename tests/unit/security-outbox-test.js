@@ -67,6 +67,15 @@ function pass(msg) { console.log("PASS ", msg); }
     removeItem: k => m.delete(k),
     clear: () => m.clear()
   });
+  // Shared FIFO lock fixture for both independent Outbox contexts.
+  const locks = { tails: new Map(), request(name, opts, fn) {
+    if (typeof opts === "function") { fn = opts; opts = {}; }
+    if (opts.ifAvailable && this.tails.has(name)) return Promise.resolve().then(() => fn(null));
+    const prev = this.tails.get(name) || Promise.resolve();
+    const next = prev.catch(() => {}).then(() => fn({ name }));
+    this.tails.set(name, next);
+    return next.finally(() => { if (this.tails.get(name) === next) this.tails.delete(name); });
+  } };
   const inserted = [];
   let onInsert = null;
   const ctx = {
@@ -78,7 +87,7 @@ function pass(msg) { console.log("PASS ", msg); }
     balCache: new Map([["2026-11-20", {}]]),
     localStorage: makeStorage(lsMap),
     sessionStorage: makeStorage(ssMap),
-    navigator: { onLine: true, locks: null },
+    navigator: { onLine: true, locks },
     crypto: require("crypto"),
     bi: (bn, en) => en,
     toast: () => {},
@@ -102,7 +111,7 @@ function pass(msg) { console.log("PASS ", msg); }
   vm.runInNewContext(`${snippet}\nthis.Outbox = Outbox; this.clearUserStorage = clearUserStorage;`, ctx);
 
   // User A adds item 1 offline
-  ctx.Outbox.add("dcol", { id: "c1", party: "Party A", amount: 500 });
+  await ctx.Outbox.add("dcol", { id: "c1", party: "Party A", amount: 500 });
   assert.strictEqual(ctx.Outbox.count(), 1);
 
   // Switch to User B on shared device: User B must see 0 pending and NOT flush User A's item!
@@ -119,7 +128,7 @@ function pass(msg) { console.log("PASS ", msg); }
   onInsert = async (tbl, p) => {
     if (!addedMidFlight && p.id === "c1") {
       addedMidFlight = true;
-      ctx.Outbox.add("dcol", { id: "c2", party: "Party A2", amount: 900 });
+      await ctx.Outbox.add("dcol", { id: "c2", party: "Party A2", amount: 900 });
     }
   };
   await ctx.Outbox.flush();
@@ -146,12 +155,12 @@ function pass(msg) { console.log("PASS ", msg); }
   // Failed storage writes must never look like saved financial entries.
   const originalSet = ctx.localStorage.setItem;
   ctx.localStorage.setItem = (key, value) => { if (key === "nabiad_outbox_v1") throw new Error("QuotaExceededError"); return originalSet(key, value); };
-  assert.throws(() => ctx.Outbox.add("dcol", { id: "lost" }), /NOT saved/);
+  await assert.rejects(ctx.Outbox.add("dcol", { id: "lost" }), /NOT saved/);
   ctx.localStorage.setItem = originalSet;
   assert.strictEqual(ctx.Outbox.count(), 0);
   pass("Storage-full enqueue fails closed");
   ctx.localStorage.setItem("nabiad_outbox_v1", "{broken");
-  assert.throws(() => ctx.Outbox.add("dcol", { id: "corrupt" }));
+  await assert.rejects(ctx.Outbox.add("dcol", { id: "corrupt" }));
   assert.strictEqual(ctx.localStorage.getItem("nabiad_outbox_v1"), "{broken");
   pass("Corrupt queue is not overwritten");
   ctx.localStorage.setItem("nabiad_outbox_v1", JSON.stringify([{ k: "dcol", p: { id: "legacy" }, at: 1 }]));
@@ -161,15 +170,41 @@ function pass(msg) { console.log("PASS ", msg); }
   assert.strictEqual(ctx.Outbox.list().length, 1);
   pass("Ownerless legacy record preserved, never submitted");
   const rejected = { oid: "reject-a", u: "user-A", k: "dcol", p: { id: "reject-a" }, at: 2 };
-  ctx.Outbox.kill(rejected, "fixture");
+  ctx.localStorage.setItem("nabiad_outbox_v1", JSON.stringify([...ctx.Outbox.list(), rejected]));
+  await ctx.Outbox.park(rejected, "fixture");
   ctx.S.me = { id: "user-B" };
-  ctx.Outbox.retry(rejected); ctx.Outbox.discard(rejected);
+  await ctx.Outbox.retry(rejected); await ctx.Outbox.discard(rejected);
   assert.strictEqual(ctx.Outbox.dead().length, 1);
   assert.strictEqual(ctx.Outbox.currentDead(rejected), undefined);
   ctx.S.me = { id: "user-A" };
-  ctx.Outbox.retry(rejected);
+  await ctx.Outbox.retry(rejected);
   assert.strictEqual(ctx.Outbox.dead().length, 0);
   assert.strictEqual(ctx.Outbox.count(), 1);
   pass("Rejected record operations enforce owner identity");
-  console.log("security-outbox-test: 10 passed");
+  const second = { ...ctx, S: { me: { id: "user-A" }, viewAs: null } };
+  vm.runInNewContext(`${snippet}\nthis.Outbox = Outbox;`, second);
+  await Promise.all(Array.from({ length: 30 }, (_, i) => (i % 2 ? ctx : second).Outbox.add("dcol", { id: "parallel-" + i })));
+  assert.strictEqual(ctx.Outbox.count(), 31);
+  assert.strictEqual(new Set(ctx.Outbox.mine().map(x => x.oid)).size, 31);
+  pass("Shared write lock serializes independent tab queues");
+  const transfer = ctx.Outbox.mine()[0];
+  ctx.localStorage.setItem = (key, value) => { if (key === "nabiad_outbox_v1") throw new Error("QuotaExceededError"); return originalSet(key, value); };
+  await assert.rejects(ctx.Outbox.park(transfer, "fixture"), /NOT saved/);
+  ctx.localStorage.setItem = originalSet;
+  assert(ctx.Outbox.currentDead(transfer));
+  const before = inserted.length;
+  await ctx.Outbox.flush();
+  assert.strictEqual(inserted.length, before, "Interrupted transfer must not post");
+  await ctx.Outbox.discard(transfer);
+  assert(!ctx.Outbox.mine().some(x => x.oid === transfer.oid));
+  assert(!ctx.Outbox.currentDead(transfer));
+  pass("Interrupted dead-letter transfer stops sync and is recoverable");
+  ctx.navigator.locks = null;
+  await assert.rejects(ctx.Outbox.add("dcol", { id: "no-lock" }), /updated browser/);
+  await ctx.Outbox.flush();
+  assert.strictEqual(inserted.length, before);
+  ctx.navigator.locks = locks;
+  await assert.rejects(ctx.Outbox.add("dcol", { id: "wrong-owner" }, "user-B"), /Session changed/);
+  pass("Unsupported locking and stale session fail closed");
+  console.log("security-outbox-test: 13 passed");
 })().catch(e => { console.error(e); process.exit(1); });
