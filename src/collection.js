@@ -290,7 +290,7 @@ async function vDcol(v) {
   const fill = p => { $("#dc-ph", v).innerHTML = info(p); };
   const picker = suggest(pIn, () => parties.filter(p => p.active).map(p => ({ value: p.name, label: p.asm || "", sub: "", html: `<span class="sgn"><b>${esc(p.name)}</b><em>${esc([p.asm, p.district].filter(Boolean).join(" · "))}</em></span>` })), it => { if (it) { fill(byName(it.value)); } else { $("#dc-ph", v).innerHTML = ""; } });
   pIn.addEventListener("picked", () => cIn.focus());
-  const accItems = () => dcAccounts().map(c => { const a = (S.accounts || []).find(x => x.code === c); return { value: c, label: a?.holder || "", sub: a?.bank || "", html: `<span class="sgn"><b><i class="bdot" style="background:${dcBrand(c)}"></i> ${esc(c)}</b><em>${esc(a?.holder || "")}</em></span>` }; });
+  const accItems = () => dcAccounts().map(c => { const a = (S.accounts || []).find(x => x.code === c); return { value: c, label: a?.holder || "", sub: a?.bank || "", html: `<span><b><i class="bdot" style="background:${dcBrand(c)}"></i> ${esc(c)}</b> ${esc(a?.holder || "")}</span>` }; });
   /* the box shows "CODE (HOLDER)" after a pick; the saved account is always the plain code */
   const accCode = () => { const t = cIn.value.trim(); return cIn.dataset.label && t === cIn.dataset.label ? cIn.dataset.code : t; };
   const setAcc = it => { const code = it?.value || "", full = code && it.label ? `${code} (${it.label})` : code; cIn.value = full; cIn.dataset.code = code; cIn.dataset.label = full; };

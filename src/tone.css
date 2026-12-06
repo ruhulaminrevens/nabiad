@@ -9,7 +9,8 @@
 .ph .acts .btn.cqh{font-weight:700;color:var(--tt);background:color-mix(in srgb,var(--tn) 11%,var(--surface));border:1px solid color-mix(in srgb,var(--tn) 34%,var(--line))}
 .ph .acts .btn.cqh svg{color:var(--tn)}
 .ph .acts .btn.cqh:hover{background:color-mix(in srgb,var(--tn) 18%,var(--surface));color:var(--tt);transform:translateY(-1px)}
-@media (max-width:420px){.top.dc-ph .acts .btn svg{display:inline-block;width:15px;height:15px;flex:none}}
+/* Collection Entry: short labels, so the icons fit on phones too (Summary / Reports pages keep the text-only buttons: "Screenshot" is long) */
+@media (max-width:420px){.top.dc-ph .acts:not(:has(#ds-png,#dr-png)) .btn svg{display:inline-block;width:15px;height:15px;flex:none}}
 
 /* ---------- date navigator: Prev / Next coloured on every page ---------- */
 .dnav{border-color:color-mix(in srgb,var(--pri) 30%,var(--line))}
