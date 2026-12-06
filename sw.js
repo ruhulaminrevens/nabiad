@@ -1,11 +1,12 @@
 /* Cache a complete release before it takes control. Bank data stays in the app's user cache. */
-const VERSION = "6.233";
+const VERSION = "6.234";
 const CACHE = "nabiad-v" + VERSION;
+const VENDOR_CACHE = "nabiad-vendor-v1";
 const SCOPE = self.registration.scope;
 const SHELL = new URL("index.html", SCOPE).href;
 const CORE = [
   SHELL,
-  ...["src/app.js", "src/audit.js", "src/collection.js", "src/cash.js", "src/reports.js", "config.js", "src/i18n.js", "src/inv.js", "src/tally.js", "src/cashbook.js", "src/reconcile.js", "src/cheque-verification.js", "src/style.css", "src/inv.css", "src/cashbook.css", "src/tally.css"]
+  ...["src/boot-theme.js", "src/app.js", "src/audit.js", "src/collection.js", "src/cash.js", "src/reports.js", "config.js", "src/i18n.js", "src/inv.js", "src/tally.js", "src/cashbook.js", "src/reconcile.js", "src/cheque-verification.js", "src/pulsoicon.js", "src/command-center.js", "src/style.css", "src/inv.css", "src/cashbook.css", "src/tally.css", "src/pulsoicon.css"]
     .map(path => new URL(path + "?v=" + VERSION, SCOPE).href),
   ...["vendor/supabase.js", "manifest.json", "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/badge-96.png"].map(path => new URL(path, SCOPE).href)
 ];
@@ -29,7 +30,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) {
-      if (name.startsWith("nabiad-v") && name !== CACHE) await caches.delete(name);
+      if (name.startsWith("nabiad-v") && name !== CACHE && name !== VENDOR_CACHE) await caches.delete(name);
     }
     await self.clients.claim();
   })());
@@ -68,8 +69,8 @@ async function shellFallback(fallback) {
   const cache = await caches.open(CACHE);
   return (await cache.match(SHELL)) || fallback;
 }
-async function staticAsset(request, store) {
-  const cache = await caches.open(CACHE);
+async function staticAsset(request, store, cacheName = CACHE) {
+  const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
@@ -84,9 +85,9 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate" && ENTRY_PATHS.has(url.pathname)) {
     event.respondWith(navigation(request));
   } else if (CORE.includes(url.href) && url.href !== SHELL) {
-    event.respondWith(staticAsset(request, true));
+    event.respondWith(staticAsset(request, true, CACHE));
   } else if (url.pathname.startsWith(VENDOR_PATH)) {
-    event.respondWith(staticAsset(request, true));
+    event.respondWith(staticAsset(request, true, VENDOR_CACHE));
   }
 });
 self.addEventListener("notificationclick", e => {

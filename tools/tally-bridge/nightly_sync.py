@@ -12,7 +12,7 @@ What it does, in this order, for every company in config.json:
 The bridge password is stored encrypted for THIS Windows user only (Windows DPAPI) in bridge_secret.json.
 Opt-in Distribution posting uses a separate queue and a verified Journal write.
 """
-import argparse, base64, datetime as dt, json, os, subprocess, sys, time, urllib.parse
+import argparse, base64, datetime as dt, json, os, random, subprocess, sys, time, urllib.parse
 import xml.etree.ElementTree as ET
 from uuid import UUID
 
@@ -78,6 +78,16 @@ def acquire_lock():
     global _lock_handle
     _lock_handle = try_lock(LOCK)
     return _lock_handle is not None
+
+
+def release_lock():
+    """Release the mirror job lock if this process owns it."""
+    global _lock_handle
+    if _lock_handle is not None:
+        try:
+            _lock_handle.close()
+        finally:
+            _lock_handle = None
 
 
 def lock_is_free():
@@ -152,7 +162,8 @@ def load_secret():
     """(email, password) or (None, None). Fails if the file belongs to another Windows user or PC."""
     if not os.path.exists(SECRET):
         return None, None
-    d = json.load(open(SECRET, encoding="utf-8"))
+    with open(SECRET, encoding="utf-8") as f:
+        d = json.load(f)
     return d["email"], dpapi_decrypt(d["password_enc"])
 
 
@@ -281,10 +292,19 @@ def write_run_bat(until):
     return path
 
 
+def _atomic_write_json(path, data, indent=None):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=indent)
+    os.replace(tmp, path)
+
+
 def _write_schedule_state(start, until):
     try:
-        with open(SCHEDULE_STATE, "w", encoding="utf-8") as f:
-            json.dump({"revision": SCHEDULE_REVISION, "start": start, "until": until, "installed": dt.datetime.now().isoformat(timespec="seconds")}, f)
+        _atomic_write_json(SCHEDULE_STATE, {
+            "revision": SCHEDULE_REVISION, "start": start, "until": until,
+            "installed": dt.datetime.now().isoformat(timespec="seconds"),
+        })
     except OSError:
         pass
 
@@ -292,7 +312,8 @@ def _write_schedule_state(start, until):
 def schedule_start():
     """Start time (HH:MM) of the installed task as recorded by this app, or ''."""
     try:
-        v = str(json.load(open(SCHEDULE_STATE, encoding="utf-8")).get("start", ""))
+        with open(SCHEDULE_STATE, encoding="utf-8") as f:
+            v = str(json.load(f).get("start", ""))
         _hhmm(v)
         return v
     except (OSError, ValueError, TypeError):
@@ -302,7 +323,8 @@ def schedule_start():
 def schedule_revision_installed():
     """Revision of the app that created the installed task (0 = unknown / created before revisions existed)."""
     try:
-        return int(json.load(open(SCHEDULE_STATE, encoding="utf-8")).get("revision", 0))
+        with open(SCHEDULE_STATE, encoding="utf-8") as f:
+            return int(json.load(f).get("revision", 0))
     except (OSError, ValueError, TypeError):
         return 0
 
@@ -392,15 +414,19 @@ def run_bridge(company, env, minutes, backfill, pause, dry_run):
     p = subprocess.Popen(cmd, cwd=HERE, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          encoding="utf-8", errors="replace", creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0)
     last = ""
-    for line in p.stdout:
-        if stop_requested():
-            p.terminate()  # progress is saved after every batch; uploads are idempotent
-        line = line.rstrip()
-        if line and ("days read" in line or "STOP" in line or "warning" in line or "Error" in line or "error" in line):
-            log("   " + line)
-        if line:
-            last = line
-    return p.wait(), last
+    try:
+        for line in p.stdout:
+            if stop_requested():
+                p.terminate()  # progress is saved after every batch; uploads are idempotent
+            line = line.rstrip()
+            if line and ("days read" in line or "STOP" in line or "warning" in line or "Error" in line or "error" in line):
+                log("   " + line)
+            if line:
+                last = line
+        return p.wait(), last
+    finally:
+        if getattr(p, "stdout", None) is not None and hasattr(p.stdout, "close"):
+            p.stdout.close()
 
 
 def record_failure(cfg, env, company, message):
@@ -441,14 +467,27 @@ def posting_mappings(cfg):
 class DistributionPostingPoller:
     """One queue check at a time. Network calls run on the desktop's background thread."""
 
-    def __init__(self):
+    BASE_BACKOFF = 30
+    MAX_BACKOFF = 300
+    CIRCUIT_THRESHOLD = 5
+
+    def __init__(self, jitter=None):
         self.session = None
         self.retry_after = 0
         self.last_error = None
         self.review_after = {}
+        self.consecutive_failures = 0
+        self.circuit_open = False
+        self._jitter = jitter if jitter is not None else (lambda base: random.uniform(0.0, min(15.0, base * 0.1)))
+
+    def _compute_backoff(self):
+        base = min(self.MAX_BACKOFF, self.BASE_BACKOFF * (2 ** max(0, self.consecutive_failures - 1)))
+        if self.consecutive_failures <= 1:
+            return base
+        return min(self.MAX_BACKOFF, base + max(0.0, float(self._jitter(base))))
 
     def poll(self, report, can_continue):
-        from bridge import sb_login
+        from bridge import TallyDown, sb_login
         from collection_journal import run_distribution_worker
 
         now = time.monotonic()
@@ -493,12 +532,23 @@ class DistributionPostingPoller:
                     should_try=lambda collection_id: collection_id not in self.review_after,
                     on_verified=lambda message: report(message, "SUCCESS"), on_review=review,
                 )
+            self.consecutive_failures = 0
+            self.circuit_open = False
             self.last_error = None
         except (OSError, ValueError, RuntimeError, KeyError) as exc:
             self.session = None
-            self.retry_after = time.monotonic() + 30
-            reason = "TallyPrime is offline" if isinstance(exc, ConnectionError) else type(exc).__name__
-            message = f"Distribution posting will retry: {reason}."
+            self.consecutive_failures += 1
+            if self.consecutive_failures >= self.CIRCUIT_THRESHOLD:
+                self.circuit_open = True
+                delay = self.MAX_BACKOFF
+            else:
+                delay = self._compute_backoff()
+            self.retry_after = time.monotonic() + delay
+            reason = "TallyPrime is offline" if isinstance(exc, (ConnectionError, TallyDown)) else type(exc).__name__
+            if self.circuit_open:
+                message = f"Distribution posting paused ({reason}); will retry in {int(delay)}s."
+            else:
+                message = f"Distribution posting will retry: {reason}."
             if message != self.last_error:
                 report(message, "WARNING")
                 self.last_error = message
@@ -545,85 +595,87 @@ def main(argv=None):
         log("Another sync is already running (manual, scheduled or from the app). This run does nothing.")
         return 4
     try:
-        os.remove(STOP_FLAG)
-    except OSError:
-        pass
-    cfg = load_cfg()
-    import bridge  # noqa: F401  (makes sure bridge.py is next to this file)
-    email, password = load_secret()
-    if not email and not a.dry_run:
-        log("STOP: no bridge login saved. Open the Bridge app, Connections page, and save the login first.")
-        return 5
-    env = dict(os.environ, TALLY_BRIDGE_EMAIL=email or "", TALLY_BRIDGE_PASSWORD=password or "")
-    now = dt.datetime.now()
-    if a.backfill:
-        deadline = now + dt.timedelta(days=3)
-    else:
-        h, m = _hhmm(a.until)
-        deadline = now.replace(hour=h, minute=m, second=0, microsecond=0)
-        if deadline <= now:
-            deadline = now + dt.timedelta(minutes=330)
-    todo = [c for c in cfg["companies"] if not a.company or c in a.company]
-    log(f"=== nightly run start. companies={len(todo)} until={deadline:%H:%M} backfill={a.backfill} dry_run={a.dry_run}")
-    attempts, status = {c: 0 for c in todo}, {c: "pending" for c in todo}
-    while todo and dt.datetime.now() < deadline and not stop_requested():
-        if not port_open(cfg["tally_url"]):
-            log("Tally is not answering. Waiting...")
-            nap(min(a.retry_wait, max(1, (deadline - dt.datetime.now()).total_seconds())))
-            continue
-        progressed = False
-        for company in list(todo):
-            if stop_requested():
-                break
-            left = (deadline - dt.datetime.now()).total_seconds() / 60
-            if left < 2:
-                break
-            try:
-                loaded = company_loaded(cfg, company)
-            except Exception as e:  # Tally went away
-                log(f"{company}: Tally did not answer ({e})")
-                break
-            if not loaded:
-                status[company] = "not loaded in Tally"
-                log(f"{company}: NOT LOADED in Tally, skipped for now")
+        try:
+            os.remove(STOP_FLAG)
+        except OSError:
+            pass
+        cfg = load_cfg()
+        import bridge  # noqa: F401  (makes sure bridge.py is next to this file)
+        email, password = load_secret()
+        if not email and not a.dry_run:
+            log("STOP: no bridge login saved. Open the Bridge app, Connections page, and save the login first.")
+            return 5
+        env = dict(os.environ, TALLY_BRIDGE_EMAIL=email or "", TALLY_BRIDGE_PASSWORD=password or "")
+        now = dt.datetime.now()
+        if a.backfill:
+            deadline = now + dt.timedelta(days=3)
+        else:
+            h, m = _hhmm(a.until)
+            deadline = now.replace(hour=h, minute=m, second=0, microsecond=0)
+            if deadline <= now:
+                deadline = now + dt.timedelta(minutes=330)
+        todo = [c for c in cfg["companies"] if not a.company or c in a.company]
+        log(f"=== nightly run start. companies={len(todo)} until={deadline:%H:%M} backfill={a.backfill} dry_run={a.dry_run}")
+        attempts, status = {c: 0 for c in todo}, {c: "pending" for c in todo}
+        while todo and dt.datetime.now() < deadline and not stop_requested():
+            if not port_open(cfg["tally_url"]):
+                log("Tally is not answering. Waiting...")
+                nap(min(a.retry_wait, max(1, (deadline - dt.datetime.now()).total_seconds())))
                 continue
-            log(f"{company}: start")
-            rc, last = run_bridge(company, env, None if a.backfill else left, a.backfill, a.pause, a.dry_run)
-            progressed = True
-            if rc == 0:
-                status[company] = "ok"
-                todo.remove(company)
-            elif rc == 3:
-                status[company] = "data check failed (wrong company data); nothing uploaded"
-                log(f"{company}: {status[company]}")
-                todo.remove(company)
-                if not a.dry_run:
-                    record_failure(cfg, env, company, status[company] + " " + last)
-            else:
-                attempts[company] += 1
-                status[company] = f"failed (code {rc}), try {attempts[company]}/3: {last[:120]}"
-                log(f"{company}: {status[company]}")
-                if attempts[company] >= 3 or rc == 5:
+            progressed = False
+            for company in list(todo):
+                if stop_requested():
+                    break
+                left = (deadline - dt.datetime.now()).total_seconds() / 60
+                if left < 2:
+                    break
+                try:
+                    loaded = company_loaded(cfg, company)
+                except Exception as e:  # Tally went away
+                    log(f"{company}: Tally did not answer ({e})")
+                    break
+                if not loaded:
+                    status[company] = "not loaded in Tally"
+                    log(f"{company}: NOT LOADED in Tally, skipped for now")
+                    continue
+                log(f"{company}: start")
+                rc, last = run_bridge(company, env, None if a.backfill else left, a.backfill, a.pause, a.dry_run)
+                progressed = True
+                if rc == 0:
+                    status[company] = "ok"
+                    todo.remove(company)
+                elif rc == 3:
+                    status[company] = "data check failed (wrong company data); nothing uploaded"
+                    log(f"{company}: {status[company]}")
                     todo.remove(company)
                     if not a.dry_run:
-                        record_failure(cfg, env, company, status[company])
-                elif rc == 2:
-                    break  # Tally down: go back to the port check
-        if todo:
-            nap(min(a.retry_wait if not progressed else 20, max(1, (deadline - dt.datetime.now()).total_seconds())))
-    for c in todo:
-        if status[c] == "pending" or status[c].startswith("not loaded"):
-            if status[c] == "pending":
-                status[c] = "stopped by user" if stop_requested() else "not reached before the end time"
-            if not a.dry_run and not stop_requested():
-                record_failure(cfg, env, c, status[c])
-    summary = {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "companies": status}
-    with open(STATUS, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=1)
-    bad = [c for c, s in status.items() if s != "ok"]
-    log(f"=== nightly run end. ok={len(status) - len(bad)} problems={len(bad)} " + (", ".join(f"{c}: {status[c]}" for c in bad)))
-    posting_status = run_posting_after_sync(cfg, status, email, password, dry_run=a.dry_run, deadline=deadline)
-    return 1 if bad or posting_status else 0
+                        record_failure(cfg, env, company, status[company] + " " + last)
+                else:
+                    attempts[company] += 1
+                    status[company] = f"failed (code {rc}), try {attempts[company]}/3: {last[:120]}"
+                    log(f"{company}: {status[company]}")
+                    if attempts[company] >= 3 or rc == 5:
+                        todo.remove(company)
+                        if not a.dry_run:
+                            record_failure(cfg, env, company, status[company])
+                    elif rc == 2:
+                        break  # Tally down: go back to the port check
+            if todo:
+                nap(min(a.retry_wait if not progressed else 20, max(1, (deadline - dt.datetime.now()).total_seconds())))
+        for c in todo:
+            if status[c] == "pending" or status[c].startswith("not loaded"):
+                if status[c] == "pending":
+                    status[c] = "stopped by user" if stop_requested() else "not reached before the end time"
+                if not a.dry_run and not stop_requested():
+                    record_failure(cfg, env, c, status[c])
+        summary = {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "companies": status}
+        _atomic_write_json(STATUS, summary, indent=1)
+        bad = [c for c, s in status.items() if s != "ok"]
+        log(f"=== nightly run end. ok={len(status) - len(bad)} problems={len(bad)} " + (", ".join(f"{c}: {status[c]}" for c in bad)))
+        posting_status = run_posting_after_sync(cfg, status, email, password, dry_run=a.dry_run, deadline=deadline)
+        return 1 if bad or posting_status else 0
+    finally:
+        release_lock()
 
 
 if __name__ == "__main__":

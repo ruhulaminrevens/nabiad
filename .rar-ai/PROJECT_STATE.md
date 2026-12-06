@@ -1,5 +1,21 @@
 # Project checkpoint
 
+- Status: **Final Integration & Acceptance complete** on consolidated branch `ai/final-integration-acceptance` integrating Draft PRs #232, #233, and #234 off verified `main` baseline `65328a3`. **Production release authorization: FALSE** (awaiting independent review and owner approval). Zero production DB mutations, zero real Tally postings, zero deployments/merges to `main`, version `6.233` preserved.
+- Updated UTC: 2026-12-06 08:10
+- Repository / default branch: `ruhulaminrevens/nabiad` / `main` (public repository; ruleset `protect-main`: PR + checks required, no force-push).
+- Verified baseline: `main` at `65328a3906b9dacd84cf0691600b9e4b7d0ffd7c` (`sw.js` VERSION `6.233`, 45 migrations in `database/migration-manifest.json`).
+- Consolidated Integration Branch (`ai/final-integration-acceptance`) integrating all 3 Draft PRs (see `.rar-ai/tasks/mission-2026-12-full-engineering.md`):
+  - **PR #232 (`ai/sec-perf-pwa-hardening`, `e8800e4`)** — Phases E, F, H: Strict CSP (`src/boot-theme.js` + early reduced-motion hydration, no `'unsafe-inline'`), avatar allowlist, XSS print/table escaping, logout & cross-tab storage wipe, Web Locks per-user Outbox atomicity, single-flight cache dedup, `fetchPaged` pagination, stale-render & listener/observer leak fixes, immutable vendor SW cache, staged **Order 46** `schema_security_hardening_v1.sql` (`not-recorded`).
+  - **PR #233 (`ai/tally-sync-reliability`, `3048934`)** — Phase G: `TallyDown(OSError)`, `fetch_ledgers` XML validation, `DistributionPostingPoller` exponential backoff + jitter + 5-failure circuit breaker, import/Day Book diagnostics, context-managed file handles, scoped `_RELOGIN`, CLI `POSTING_LOCK`, `<3`-voucher company guard, staged **Order 47** `schema_tally_posting_reliability_v1.sql` (`not-recorded`, G-02/G-04/G-05/G-06).
+  - **PR #234 (`ai/ui-ux-pulsoicon-command-center`, `c3f2419`)** — Phases B, C, D, I, J: Original PulsoIcon WAAPI system (70 pinned upstream icons @ `b13f966`, verbatim `assets/pulsoicon/LICENSE` SHA `19c35a748caeda0ab5092ae08501e9ec008612a0`, 10.9 KB gz, F-10 fixed), WCAG AA token contrast & dark-mode fixes (`desk.lowContrast` 118→20, `noName` 23→0), Settings Reduce Motion toggle, Admin-only Engineering Command Center (`#/admin?tab=eng`, `LIVE TELEMETRY` vs `VERIFIED SNAPSHOT`, Security-tab SVG sizing & badge wrapping fixed).
+- Integration Verification (all PASS on `ai/final-integration-acceptance`): 16 JS syntax + shell syntax + 24 unit tests (`fetch-paged` 9/9, `perf-samples` 9/9, `security-outbox` 6/6) + `check-version` (`6.233`) + `check-backup-tables` + `check-migrations` (47/47 SHA-256) + `check-perf-budget` (all 16 assets under budget) + `build-pages.sh` (45 files, 18M) + 151 Tally Bridge tests + `tests/db/run.sh` (`db1`–`db8`) + combined Order 46+47 co-application & 2-session `FOR UPDATE` reservation lock (`session1=t`, `session2=f`) + live SW offline precache (`nabiad-v6.233`, 26 assets, `ready=true`, 0 CSP violations, 0 page errors) + `ui-audit-test.js` (0 regressions) + 10/10 Playwright flow suites + full 24-combo `ui-smoke-test.js --jobs 4` (**608 page views, 0 problems**).
+- Five legacy open PRs (#13, #14, #17, #94, #95) remain untouched.
+- Previous checkpoint (2026-12-02 04:30, `c0c9dcc`, v6.209) preserved below for history.
+
+---
+
+## Previous checkpoint (2026-12-02 04:30, baseline `c0c9dcc`, v6.209)
+
 - Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
 - Updated UTC: 2026-12-02 04:30
 - Milestone 2 (UI/UX + BI): U1–U3 merged (v6.214–v6.218). Finance Command Center in PR #214 (v6.219–v6.221, not merged); see `tasks/cc-finance-command-center.md`, decisions D-M2-01 and D-CC-01.

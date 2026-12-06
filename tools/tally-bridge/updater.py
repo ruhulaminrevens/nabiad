@@ -107,7 +107,8 @@ def http_download(url, path, max_bytes=MAX_INSTALLER, progress=None, timeout=60)
 def installed_version(here):
     """Version written in the app file on disk (what will run after a restart), or None."""
     try:
-        m = VERSION_LINE.search(open(os.path.join(here, APP_FILE), "rb").read())
+        with open(os.path.join(here, APP_FILE), "rb") as f:
+            m = VERSION_LINE.search(f.read())
         return m.group(1).decode() if m else None
     except OSError:
         return None
@@ -236,7 +237,8 @@ def apply_source_update(manifest, here, base=None, progress=None):
         app = got.get(APP_FILE)
         if app is None:
             try:
-                app = open(os.path.join(here, APP_FILE), "rb").read()
+                with open(os.path.join(here, APP_FILE), "rb") as f:
+                    app = f.read()
             except OSError:
                 raise UpdateError("The app file is missing on this PC")
         m = VERSION_LINE.search(app)
@@ -297,7 +299,8 @@ def last_backup_version(here):
     if not names:
         return None
     try:
-        return json.load(open(os.path.join(here, BACKUP_DIR, names[-1], "_files.json"), encoding="utf-8")).get("from")
+        with open(os.path.join(here, BACKUP_DIR, names[-1], "_files.json"), encoding="utf-8") as f:
+            return json.load(f).get("from")
     except (OSError, ValueError):
         return None
 
@@ -309,7 +312,8 @@ def rollback(here):
         raise UpdateError("There is no backup to restore")
     name = names[-1]
     d = os.path.join(here, BACKUP_DIR, name)
-    info = json.load(open(os.path.join(d, "_files.json"), encoding="utf-8"))
+    with open(os.path.join(d, "_files.json"), encoding="utf-8") as f:
+        info = json.load(f)
     for n in info.get("restore", []):
         if not NAME_RE.match(n) or not os.path.exists(os.path.join(d, n)):
             raise UpdateError(f"The backup is incomplete ({n})")
