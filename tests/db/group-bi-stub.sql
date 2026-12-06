@@ -1,5 +1,5 @@
 -- Minimal Tally tables plus the change signature from schema_tally_snapshot_skip_unchanged.sql, for the group BI checks. Test databases only.
-create table public.tally_vouchers (company text, guid text, vdate date, vtype text, amount numeric, entries jsonb,
+create table public.tally_vouchers (company text, guid text, vdate date, vtype text, vno text, narration text, amount numeric, entries jsonb,
   cancelled boolean not null default false, deleted boolean not null default false, synced_at timestamptz not null default now(), primary key (company, guid));
 create table public.tally_sync_runs (id bigserial primary key, company text, kind text, started_at timestamptz, finished_at timestamptz, ok boolean, error text);
 create table public.tally_ledgers (company text, name text, parent text, primary key (company, name));

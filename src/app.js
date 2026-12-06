@@ -1320,6 +1320,12 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.238", d: "2026-12-06", items: [
+    ["পার্টি পেজ (Admin ও Boss): যেকোনো Tally কোম্পানি বেছে নিলে তার সব লেজার — SL, লেজার, গ্রুপ/Under, ওপেনিং, ডেবিট, ক্রেডিট, ক্লোজিং আর অবস্থা — চলতি মাসের আজকের তারিখ পর্যন্ত।", "Parties page (Admin and Boss): pick any Tally company to see all its ledgers — SL, ledger, group/under, opening, debit, credit, closing and status — for the current month up to today."],
+    ["লেজারে চাপলে ছোট উইন্ডোতে ওপেনিং থেকে চলতি ব্যালান্সসহ সব এন্ট্রি; Excel, প্রিন্ট A4 আর শেয়ার।", "Tap a ledger for a window with every entry and a running balance from the opening; Excel, Print A4 and Share."],
+    ["পার্টি খাতার উইন্ডোতে শেয়ার বাটন, বড় অঙ্কও এখন টাইলে পুরো দেখা যায়; প্রিন্টে লোগো আর ফাঁকা থাকে না।", "Party ledger window: a Share button, large amounts now fit in the tiles, and the printed header no longer shows an empty logo box."],
+    ["বিভাগ ও জেলা পার্টি তালিকার কার্ড, ফিল্টার আর কলাম থেকে সরানো হয়েছে।", "Division and district were removed from the party list cards, filters and columns."]
+  ] },
   { v: "6.237", d: "2026-12-06", items: [
     ["Admin → ব্র্যান্ড: লোগো, কোম্পানির নাম আর ট্যাগলাইন বদলানো যায়; sidebar, লগইন পেজ আর উইন্ডোর শিরোনামে দেখায়।", "Admin → Brand: change the logo, company name and tagline; shown in the sidebar, the login page and the window title."],
     ["Version নম্বর এখন লোগোর পাশে নামের নিচে, নতুন ধরনে: v6.2.37।", "The version now shows under the name next to the logo, in the new style: v6.2.37."],
@@ -5503,21 +5509,25 @@ function partyLedgerModal(p) {
   const draw = root => {
     let run = 0; const live = data.filter(r => r.status !== "cancelled");
     const tot = live.reduce((a, r) => a + r.amount, 0), ap = data.filter(r => r.status === "approved").reduce((a, r) => a + r.amount, 0), pe = data.filter(r => r.status === "pending").reduce((a, r) => a + r.amount, 0);
-    $("#pl-k", root).innerHTML = `<div class="grid g4" style="gap:8px"><div class="kpi card k-vi"><div class="l">${bi("মোট (বাতিল বাদে)", "Total (excl. cancelled)")}</div><div class="v num">${money(tot)}</div></div><div class="kpi card k-gr"><div class="l">Approved</div><div class="v num">${money(ap)}</div></div><div class="kpi card k-am"><div class="l">Pending</div><div class="v num">${money(pe)}</div></div><div class="kpi card"><div class="l">${bi("এন্ট্রি", "Entries")}</div><div class="v num">${data.length}</div></div></div>`;
+    const cn = data.filter(r => r.status === "cancelled").length, last = live.length ? live[live.length - 1].date : "";   /* v6.238: tiles that fit any amount */
+    $("#pl-k", root).innerHTML = `<div class="pt-mk pl-mk"><div class="o"><span>${bi("মোট", "Total")}</span><b class="num">৳ ${money(tot)}</b><i>${bi("বাতিল বাদে", "excl. cancelled")}</i></div><div class="d"><span>Approved</span><b class="num">৳ ${money(ap)}</b><i>${tot ? Math.round(ap / tot * 100) : 0}%</i></div><div class="c"><span>Pending</span><b class="num">৳ ${money(pe)}</b><i>${data.filter(r => r.status === "pending").length} ${bi("টি", "entries")}</i></div><div class="l"><span>${bi("এন্ট্রি", "Entries")}</span><b class="num">${data.length}</b><i>${cn ? bi(`${cn}টি বাতিল`, `${cn} cancelled`) : last ? bi("শেষ ", "Last ") + dmy(last) : "—"}</i></div></div>`;
     $("#pl-t", root).innerHTML = data.length ? `<div class="tw" style="max-height:48vh;overflow:auto"><table><thead><tr><th>${bi("তারিখ", "Date")}</th><th>Account</th><th>${bi("মন্তব্য", "Remarks")}</th><th>${bi("অবস্থা", "Status")}</th><th class="r">${bi("টাকা", "Amount")}</th><th class="r">${bi("জমা যোগফল", "Running")}</th></tr></thead><tbody>${data.map(r => { if (r.status !== "cancelled") run += r.amount; return `<tr class="${r.status === "cancelled" ? "dim" : ""}"><td>${dmy(r.date)}</td><td>${esc(r.account || "—")}</td><td class="mut">${esc(r.remarks || "")}</td><td><span class="dst ${r.status}">${esc(r.status)}</span></td><td class="r num">${money(r.amount)}</td><td class="r num">${r.status === "cancelled" ? "—" : money(run)}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="empty">${bi("এই সময়ে কোনো কালেকশন নেই", "No collections in this period")}</div>`;
   };
   modal(`<h2>📒 ${bi("পার্টি খাতা", "Party ledger")} — ${esc(p.name)}</h2>
     <div class="mut xs" style="margin-bottom:8px">${esc([p.asm, p.district, p.contact_person, p.phone].filter(Boolean).join(" · "))}</div>
     <div class="row" style="align-items:end"><div><label class="f">${bi("থেকে", "From")}</label><input class="in" type="date" id="pl-f"></div><div><label class="f">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="pl-t2"></div><button class="btn" id="pl-all" type="button">${bi("সব সময়", "All time")}</button></div>
     <div id="pl-k" style="margin:12px 0"></div><div id="pl-t"><div class="mut">…</div></div>
-    <div class="modal-actions"><button class="btn" id="pl-xl">${ico("dl")} Excel</button><button class="btn" id="pl-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn pri" id="pl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => {
+    <div class="modal-actions pt-ma"><button class="btn" id="pl-xl">${ico("dl")} Excel</button><button class="btn" id="pl-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn" id="pl-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button><button class="btn pri" id="pl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => {
+    $(".modal", root).classList.add("pt-modal");
     const load = async () => { $("#pl-f", root).value = f; $("#pl-t2", root).value = t; try { data = await API.dcolParty(p.id, f, t); } catch (e) { data = []; $("#pl-t", root).innerHTML = `<div class="alert rd">${esc(dcErr(e))}</div>`; return; } draw(root); };
     $("#pl-x", root).onclick = close; $("#pl-f", root).onchange = e => { f = e.target.value || f; load(); }; $("#pl-t2", root).onchange = e => { t = e.target.value || t; load(); };
     $("#pl-all", root).onclick = () => { f = "2000-01-01"; t = today(); load(); };
     $("#pl-xl", root).onclick = () => { let run = 0; exportXlsx({ Ledger: [["Date", "Account", "Remarks", "Status", "Amount", "Running (excl. cancelled)"], ...data.map(r => { if (r.status !== "cancelled") run += r.amount; return [dmy(r.date), r.account, r.remarks, r.status, r.amount, r.status === "cancelled" ? "" : run]; })] }, `Party_Ledger_${norm(p.name).slice(0, 24)}_${today()}.xlsx`); };
-    $("#pl-pr", root).onclick = () => { let run = 0; const live = data.filter(r => r.status !== "cancelled"), tot = live.reduce((a, r) => a + r.amount, 0);
+    const sheet = () => { let run = 0; const live = data.filter(r => r.status !== "cancelled"), tot = live.reduce((a, r) => a + r.amount, 0);
       const body = repBox(esc(p.name) + (p.asm ? " · " + esc(p.asm) : ""), ["~" + bi("তারিখ", "Date"), "~Account", "~" + bi("মন্তব্য", "Remarks"), "~" + bi("অবস্থা", "Status"), bi("টাকা", "Amount"), bi("জমা যোগফল", "Running")], data.map(r => { if (r.status !== "cancelled") run += r.amount; return `<tr><td>${dmy(r.date)}</td><td>${esc(r.account || "")}</td><td>${esc(r.remarks || "")}</td><td>${esc(r.status)}</td><td class="r">${money(r.amount)}</td><td class="r">${r.status === "cancelled" ? "—" : money(run)}</td></tr>`; }).join(""), "");
-      printSheet(repSheet("pl-sheet", bi("পার্টি খাতা", "Party Ledger"), f, t, repKpi([[bi("মোট", "Total"), money(tot)], ["Approved", money(data.filter(r => r.status === "approved").reduce((a, r) => a + r.amount, 0))], ["Pending", money(data.filter(r => r.status === "pending").reduce((a, r) => a + r.amount, 0))], [bi("এন্ট্রি", "Entries"), data.length]]), body), `Ledger_${p.name}`); };
+      return repSheet("pl-sheet", bi("পার্টি খাতা", "Party Ledger"), f, t, repKpi([[bi("মোট", "Total"), money(tot)], ["Approved", money(data.filter(r => r.status === "approved").reduce((a, r) => a + r.amount, 0))], ["Pending", money(data.filter(r => r.status === "pending").reduce((a, r) => a + r.amount, 0))], [bi("এন্ট্রি", "Entries"), data.length]]), body); };
+    $("#pl-pr", root).onclick = () => printSheet(sheet(), `Ledger_${p.name}`);
+    $("#pl-sh", root).onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await ptShareSheet(sheet(), `Party_Ledger_${norm(p.name).slice(0, 24)}_${f}_${t}`, `${p.name} — ${dmy(f)} → ${dmy(t)} · ${data.length} ${LANG === "en" ? "entries" : "এন্ট্রি"}`); } finally { b.disabled = false; } };
     load();
   });
 }
