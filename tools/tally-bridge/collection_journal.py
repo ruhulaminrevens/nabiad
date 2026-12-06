@@ -189,7 +189,7 @@ def validate_journal_import(response: str, *, alteration: bool = False) -> None:
         or result.findtext("CANCELLED", "0") != "0"
     ):
         expected = "voucher alteration" if alteration else "new voucher"
-        raise RuntimeError(f"Tally did not confirm exactly one {expected}")
+        raise RuntimeError(f"Tally did not confirm exactly one {expected} ({describe_import_result(root)})")
 
 
 def send_collection_journal(journal: CollectionJournal, tally_url: str) -> None:
@@ -198,6 +198,19 @@ def send_collection_journal(journal: CollectionJournal, tally_url: str) -> None:
 
     payload = build_journal_import(journal).decode("utf-8")
     validate_journal_import(tally_post(tally_url, payload))
+
+
+def _daybook_error(root) -> str | None:
+    from bridge import local
+
+    if root.tag != "ENVELOPE":
+        return f"reply={root.tag}"
+    errors = [" ".join((node.text or "").split()) for node in root.iter() if local(node.tag) == "LINEERROR"]
+    if errors:
+        return "; ".join(e for e in errors if e)[:160] or "LINEERROR"
+    if any(local(node.tag) == "STATUS" and (node.text or "").strip() == "0" for node in root.iter()):
+        return "status=0"
+    return None
 
 
 def lookup_collection_journal(journal: CollectionJournal, tally_url: str) -> list[VerifiedJournal]:
@@ -212,12 +225,9 @@ def lookup_collection_journal(journal: CollectionJournal, tally_url: str) -> lis
         {"SVCURRENTDATE": day, "SVFROMDATE": day, "SVTODATE": day},
     )
     root = parse_root(tally_post(tally_url, request))
-    if root.tag != "ENVELOPE" or any(
-        local(node.tag) == "LINEERROR"
-        or (local(node.tag) == "STATUS" and (node.text or "").strip() == "0")
-        for node in root.iter()
-    ):
-        raise RuntimeError("Tally did not return a usable Day Book")
+    err = _daybook_error(root)
+    if err is not None:
+        raise RuntimeError(f"Tally did not return a usable Day Book ({err})")
 
     matches = []
     for voucher in root.iter():
@@ -290,7 +300,7 @@ def run_distribution_pilot(
     """Run one explicitly configured pilot using the existing Bridge login."""
     from bridge import USE_SELECTED_COMPANY, fetch_ledgers, http_json
 
-    if DISTRIBUTION_COMPANY in USE_SELECTED_COMPANY:
+    if DISTRIBUTION_COMPANY in USE_SELECTED_COMPANY or DISTRIBUTION_COMPANY in (cfg.get("use_selected_company") or []):
         raise ValueError("The pilot requires an explicitly selected Distribution company")
 
     rpc_url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/"
@@ -423,7 +433,7 @@ def run_distribution_correction(
     """Load one scoped approval and save the verified revision."""
     from bridge import USE_SELECTED_COMPANY, fetch_ledgers, http_json
 
-    if DISTRIBUTION_COMPANY in USE_SELECTED_COMPANY:
+    if DISTRIBUTION_COMPANY in USE_SELECTED_COMPANY or DISTRIBUTION_COMPANY in (cfg.get("use_selected_company") or []):
         raise ValueError("The pilot requires an explicitly selected Distribution company")
     rpc_url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/"
     identity = {"p_collection_id": str(collection_id), "p_approval_id": str(approval_id)}
@@ -492,12 +502,9 @@ def read_voucher_states(company: str, voucher_date: date, guid: str, tally_url: 
     day = voucher_date.strftime("%d-%b-%Y")
     request = request_xml("Day Book", company, {"SVCURRENTDATE": day, "SVFROMDATE": day, "SVTODATE": day})
     root = parse_root(tally_post(tally_url, request))
-    if root.tag != "ENVELOPE" or any(
-        local(node.tag) == "LINEERROR"
-        or (local(node.tag) == "STATUS" and (node.text or "").strip() == "0")
-        for node in root.iter()
-    ):
-        raise RuntimeError("Tally did not return a usable Day Book")
+    err = _daybook_error(root)
+    if err is not None:
+        raise RuntimeError(f"Tally did not return a usable Day Book ({err})")
     states = []
     for voucher in root.iter():
         if local(voucher.tag) != "VOUCHER":
@@ -839,7 +846,14 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("Configure distribution_party_ledgers before enabling the worker")
         if any(not isinstance(name, str) or not name.strip() for name in mappings.values()):
             parser.error("Every Distribution party mapping must have a ledger name")
-        return run_distribution_worker(cfg, sb_login(cfg), {UUID(key): name for key, name in mappings.items()})
+        from nightly_sync import POSTING_LOCK, try_lock
+
+        lock = try_lock(POSTING_LOCK)
+        if lock is None:
+            print("Another posting worker is already running.")
+            return 4
+        with lock:
+            return run_distribution_worker(cfg, sb_login(cfg), {UUID(key): name for key, name in mappings.items()})
 
     if not args.collection_id or not args.party_id or not args.party_ledger:
         parser.error("Single-collection mode requires collection ID, party ID and party ledger")
