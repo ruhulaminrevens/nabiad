@@ -90,7 +90,7 @@ async function ptTallyView(v, seg) {
         <div class="pt-co"><label class="f" for="pt-co">${bi("Tally কোম্পানি", "Tally company")}</label><select class="in" id="pt-co"><option>…</option></select></div>
         <div><label class="f" for="pt-fr">${bi("থেকে", "From")}</label><input class="in" type="date" id="pt-fr" value="${F.from}"></div>
         <div><label class="f" for="pt-to">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="pt-to" value="${F.to}"></div>
-        <div class="pt-pre chips" id="pt-pre">${[["tm", bi("চলতি মাস", "This month")], ["lm", bi("গত মাস", "Last month")], ["ty", bi("চলতি বছর", "This year")], ["td", bi("আজ", "Today")]].map(([k, l]) => `<button type="button" class="chip sm${k === "tm" ? " on" : ""}" data-pp="${k}">${l}</button>`).join("")}</div>
+        <div class="pt-pre chips" id="pt-pre">${[["tm", bi("চলতি মাস", "This month")], ["lm", bi("গত মাস", "Last month")], ["ty", bi("চলতি বছর", "This year")], ["td", bi("আজ", "Today")]].map(([k, l]) => `<button type="button" class="chip${k === "tm" ? " on" : ""}" data-pp="${k}">${l}</button>`).join("")}</div>
       </div>
       <div class="pt-kpi" id="pt-kpi" aria-live="polite"></div>
       <div class="pt-flt pt-flt2">
@@ -160,7 +160,7 @@ async function ptTallyView(v, seg) {
       if (grouped && g !== lastG) { const gr = rows.filter(x => (x.grp || "—") === g); lastG = g;
         html += `<tr class="pt-gh"><td colspan="9"><span class="pt-gn">${ico("table")} ${esc(g)}</span><span class="pt-gm">${gr.length} ${bi("লেজার", "ledgers")} · ${bi("ক্লোজিং", "Closing")} <b class="num">${ptBal(sum(gr, "closing"))}</b></span></td></tr>`; }
       const ap = apps.get(norm(r.ledger)), st = ptSide(r.closing);
-      html += `<tr data-i="${i}"><td class="r mut">${++i}</td><td class="pt-ln"><button type="button" class="pt-lk" data-op="1">${typeof ivHl === "function" ? ivHl(r.ledger, F.q) : esc(r.ledger)}</button>${r.unknown ? ` <span class="tag" title="${bi("ভাউচারে আছে, Tally মাস্টারে নেই", "In vouchers, not in the Tally master")}">?</span>` : ""}</td>
+      html += `<tr data-i="${i}"><td class="r mut">${++i}</td><td class="pt-ln"><b class="pt-lk" data-op="1">${typeof ivHl === "function" ? ivHl(r.ledger, F.q) : esc(r.ledger)}</b>${r.unknown ? ` <span class="tag" title="${bi("ভাউচারে আছে, Tally মাস্টারে নেই", "In vouchers, not in the Tally master")}">?</span>` : ""}</td>
         <td class="pt-gc"><b>${esc(r.parent || "—")}</b>${r.grp && r.grp !== r.parent ? `<small>${esc(r.grp)}</small>` : ""}</td>
         <td class="r num">${ptBalH(r.opening)}</td><td class="r num">${r.dr ? ptAmt(r.dr) : '<span class="mut">—</span>'}</td><td class="r num">${r.cr ? ptAmt(r.cr) : '<span class="mut">—</span>'}</td><td class="r num pt-cl">${ptBalH(r.closing)}</td>
         <td class="pt-stc"><span class="pt-st ${st ? st.toLowerCase() : "nil"}">${st || "Nil"}</span>${r.n ? `<span class="pt-n" title="${bi("এই সময়ের এন্ট্রি", "Entries in period")}">${r.n}</span>` : `<span class="pt-idle">${bi("লেনদেন নেই", "Idle")}</span>`}</td>
@@ -256,7 +256,7 @@ function ptLedgerModal(company, row, from, to) {
   const fname = () => `Ledger_${norm(row.ledger).slice(0, 28)}_${f}_${t}`;
   modal(`<h2 class="pt-mh"><span class="pt-mi">${ico("ledger")}</span><span><b>${esc(row.ledger)}</b><small>${esc(company)}${row.parent ? " · " + esc(row.parent) : ""}${row.grp && row.grp !== row.parent ? " · " + esc(row.grp) : ""}</small></span></h2>
     <div class="row pt-mf"><div><label class="f" for="pl-f">${bi("থেকে", "From")}</label><input class="in" type="date" id="pl-f" value="${f}"></div><div><label class="f" for="pl-t2">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="pl-t2" value="${t}"></div>
-      <div class="chips"><button class="chip sm" type="button" data-mp="m">${bi("চলতি মাস", "This month")}</button><button class="chip sm" type="button" data-mp="y">${bi("চলতি বছর", "This year")}</button></div></div>
+      <div class="chips"><button class="chip" type="button" data-mp="m">${bi("চলতি মাস", "This month")}</button><button class="chip" type="button" data-mp="y">${bi("চলতি বছর", "This year")}</button></div></div>
     <div id="pl-k" style="margin:12px 0"><div class="skel"></div></div><div id="pl-t"><div class="skel"></div><div class="skel" style="width:60%"></div></div>
     <div class="modal-actions pt-ma"><button class="btn" id="pl-xl">${ico("dl")} Excel</button><button class="btn" id="pl-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn" id="pl-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button><button class="btn pri" id="pl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => {
     $(".modal", root).classList.add("pt-modal");
