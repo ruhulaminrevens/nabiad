@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.242
+
+**Admin reorganized**
+
+- Users and Security are one page, "Users & Security", with two tabs: Users and Sign-ins & security.
+- Backup & Restore moved into Setup, now "Setup & Backup", with two tabs: System status and Backup & Restore.
+- Old links (`#/admin?tab=sec`, `#/admin?tab=backup`, Dashboard backup chip, Audit route memory) still open the right tab.
+- Historical imports (old bank balance archive, 2026 restore, full history, Tally voucher history import) removed from Setup: one-time tools that are no longer needed. The saved data is not touched.
+- Overview: five compact section tiles in one row with a live line each; the Team & access / Backup & health panels get a proper header strip and spacing.
+- No database change.
+
 ## v6.241
 
 **Settings and Admin redesigned**

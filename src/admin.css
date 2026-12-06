@@ -207,3 +207,30 @@ button.adm-kpi.on{border-color:var(--tn);box-shadow:0 0 0 3px color-mix(in srgb,
   .adm-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
   .adm-seg .chip{flex:none;padding-inline:10px}
 }
+/* ---------- v6.242: sub-pages (Users | Sign-ins & security, System status | Backup & Restore) ---------- */
+.adm-sub{width:max-content;max-width:100%;gap:4px;padding:4px;border-radius:14px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;background:var(--surface);box-shadow:var(--sh)}
+.adm-sub::-webkit-scrollbar{display:none}
+.adm-sub .chip{display:inline-flex;align-items:center;gap:7px;flex:none;font-weight:700;color:var(--txt2);text-decoration:none}
+.adm-sub .chip svg{width:16px;height:16px}
+.adm-sub .chip.on{color:var(--surface);box-shadow:var(--sh-pri)}
+.adm-sub .chip:hover{text-decoration:none}
+.adm-content .top.ph{background:none;border:0;box-shadow:none;padding:0;margin:0 0 12px;min-height:0}
+.adm-content .top.ph::before,.adm-content .top.ph::after{display:none}
+.adm-content .adm-setup1{grid-template-columns:minmax(0,1fr)}
+.adm-setup1 .hcl{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+/* Overview: 5 compact destination tiles in one row */
+.adm-overview{grid-template-columns:repeat(5,minmax(0,1fr))}
+.adm-overview .adm-destination{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 14px;gap:10px}
+.adm-overview .adm-destination .adm-destination-icon{grid-row:auto;width:38px;height:38px}
+.adm-overview .adm-dt strong{font-size:var(--fs-base)}
+.adm-overview .adm-dm{grid-column:auto;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-overview .adm-go{grid-row:auto;grid-column:auto}
+/* Overview panels: header strip with its own padding, body below it */
+.pnl-c.card{padding:0;overflow:hidden;border-radius:16px}
+.pnl-c .ch{padding:12px 16px;margin:0}
+.pnl-c .pnl-body{padding:14px 16px 16px}
+.pnl-kv>div{border-radius:12px;background:var(--surface2)}
+@media (max-width:1280px){.adm-overview{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.adm-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.adm-overview{grid-template-columns:minmax(0,1fr)}}
+.adm-overview .adm-go{display:none} .adm-overview .adm-destination{grid-template-columns:auto minmax(0,1fr)}
