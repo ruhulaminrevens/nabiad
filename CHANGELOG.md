@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.244
+
+**Admin → Brand: colour themes and custom palette**
+
+- 13 ready-made theme templates (NABIAD Indigo, Ocean Blue, Sky Cyan, Midnight Navy, Teal Mint, Emerald, Forest Green, Royal Purple, Rose Pink, Crimson Red, Sunset Orange, Amber Gold, Graphite), each shown as a small app preview.
+- Custom palette: primary, secondary and accent colour pickers with hex boxes, 18 quick swatches, "Colours from logo" (reads the main colours of the uploaded logo), and sidebar in the brand colour or dark neutral.
+- Picking a theme previews it on the whole app at once (sidebar, buttons, chips, links, table headers, hero cards) in light and dark mode; leaving without saving drops the preview. One Save stores the brand details and the theme for every device; Discard goes back.
+- Readable-text check: the primary colour is darkened (light mode) or lightened (dark mode) until text on it meets WCAG AA, and the card shows the contrast ratios.
+- The saved theme is cached on the device and painted before the first frame (no colour flash on start).
+- Database: migration 50 `schema_app_brand_theme.sql` adds `app_brand.theme` and `app_brand_set_theme()` (Admin only, audit-logged). Until it runs, brand name/logo save as before and saving a theme says the migration is needed.
+
 ## v6.243
 
 **Entry forms redesigned: Cheque Posting, Collection Entry, Niramoy Delivery, Distribution Orders, RM Factory**
