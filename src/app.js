@@ -89,6 +89,32 @@ function modal(html, onMount) {
 function loadScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[data-s="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.dataset.s = src; s.onload = res; s.onerror = () => rej(new Error("Load failed: " + src)); document.head.appendChild(s); }); }
 /* ---------- v6.41: profile pictures ---------- */
 const AVA_RX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+/* v6.237: brand (logo, name, tagline) set by the Admin; cached on the device so it shows at once */
+const BRAND_DEF = { name: "NABIAD", tagline: "Smart Finance Suite", logo: null };
+let APP_BRAND = (() => { try { const b = JSON.parse(localStorage.getItem("nabiad_brand") || "null"); if (b && typeof b.name === "string") return { ...BRAND_DEF, ...b }; } catch { } return { ...BRAND_DEF }; })();
+/* 6.236 -> 6.2.36 (internal versions keep one dot; the last two digits run 01-99, then the middle digit goes up: 6.299 -> 6.301) */
+const vFmt = v => { const m = String(v || "").match(/^(\d+)\.(\d)(\d{2})$/); return m ? `${m[1]}.${m[2]}.${m[3]}` : String(v || ""); };
+const brandLogo = () => (typeof APP_BRAND.logo === "string" && APP_BRAND.logo.length <= 262144 && AVA_RX.test(APP_BRAND.logo)) ? APP_BRAND.logo : "assets/icons/icon.svg";
+const brandFull = () => [APP_BRAND.name, APP_BRAND.tagline].filter(Boolean).join(" ");
+const appVer = () => "v" + vFmt(RUN_V || RELEASE_NOTES[0].v);
+const brandHTML = (opts = {}) => `<div class="logo"><img src="${esc(brandLogo())}" alt="${esc(APP_BRAND.name)}"></div><div class="brand-t"><b${opts.dark ? ' style="color:var(--txt)"' : ""}>${esc(APP_BRAND.name)}</b>${APP_BRAND.tagline ? `<span${opts.dark ? ' class="mut"' : ""}>${esc(APP_BRAND.tagline)}</span>` : ""}${opts.ver ? `<a class="brand-v" href="#/settings" title="${bi("অ্যাপ সংস্করণ", "App version")}">${esc(appVer())}</a>` : ""}</div>`;
+function applyBrand() {
+  $$(".side .brand").forEach(el => { const t = el.querySelector(".sbtog"); el.innerHTML = brandHTML({ ver: true }); if (t) el.appendChild(t); });
+  $$(".login .art .brand").forEach(el => { el.innerHTML = brandHTML(); });
+  $$(".login .pane .brand").forEach(el => { el.innerHTML = brandHTML({ dark: true }); });
+  const parts = document.title.split(" · ");
+  document.title = (parts.length > 1 ? parts[0] + " · " : "") + brandFull() + " " + appVer();
+}
+async function loadBrand() {
+  if (DEMO || !sb) return;
+  try {
+    const { data, error } = await sb.from("app_brand").select("name,tagline,logo").eq("id", 1).maybeSingle();
+    if (error || !data) return;
+    APP_BRAND = { ...BRAND_DEF, ...data, logo: data.logo || null };
+    try { localStorage.setItem("nabiad_brand", JSON.stringify(APP_BRAND)); } catch { }
+    applyBrand();
+  } catch { }
+}
 const safeAvatarSrc = v => (typeof v === "string" && v.length <= 262144 && AVA_RX.test(v)) ? v : "";
 const avaMap = () => (S.ava ||= {});
 const avaInit = (n, e) => esc((n || e || "?").trim().slice(0, 1).toUpperCase());
@@ -1046,10 +1072,10 @@ function shell() {
   ].map(([pages, sec, label]) => [pages.find(k => keys.includes(k)), sec, label]).filter(([k]) => k);
   const mob = TABS.map(t => t[0]);
   $("#app").innerHTML = `<button type="button" class="skip-link" id="skip">${bi("মূল অংশে যান", "Skip to content")}</button><div id="route-live" class="sr-only" role="status" aria-live="polite"></div><div class="shell">
-    <aside class="side"><div class="brand"><div class="logo"><img src="assets/icons/icon.svg" alt="Nabiad"></div><div><b>NABIAD</b><span>Smart Finance Suite</span></div><button class="sbtog" id="sbtog" type="button">${ico("chev")}</button></div>
+    <aside class="side"><div class="brand">${brandHTML({ ver: true })}<button class="sbtog" id="sbtog" type="button">${ico("chev")}</button></div>
       <nav class="nav">${nav}</nav>
       ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}
-      <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span><a class="sb-ver" href="#/settings" title="${bi("অ্যাপ সংস্করণ", "App version")}">v${esc(RUN_V || RELEASE_NOTES[0].v)}</a></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
+      <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
     <div class="mainwrap">${S.viewAs ? viewAsBar() : ""}
       <header class="topbar"><div class="tb-brand"><div class="logo" style="width:30px;height:30px"><img src="assets/icons/icon.svg" alt="Nabiad"></div>NABIAD</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs">${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
@@ -1151,7 +1177,7 @@ async function route() {
   $$("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k)); setTabActive(k); sideGroup(k, true);
   try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { }
   const cr = $("#crumb"); if (cr) cr.textContent = ROUTES[k].t;
-  document.title = tr(ROUTES[k].t) + " · NABIAD Smart Finance Suite"; { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
+  document.title = tr(ROUTES[k].t) + " · " + brandFull() + " " + appVer(); { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
   perfWatch(k, v, tok);
@@ -1294,6 +1320,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.237", d: "2026-12-06", items: [
+    ["Admin → ব্র্যান্ড: লোগো, কোম্পানির নাম আর ট্যাগলাইন বদলানো যায়; sidebar, লগইন পেজ আর উইন্ডোর শিরোনামে দেখায়।", "Admin → Brand: change the logo, company name and tagline; shown in the sidebar, the login page and the window title."],
+    ["Version নম্বর এখন লোগোর পাশে নামের নিচে, নতুন ধরনে: v6.2.37।", "The version now shows under the name next to the logo, in the new style: v6.2.37."],
+    ["Sidebar ছোট/বড় করার বাটন গোল আর মাঝ বরাবর।", "The sidebar collapse button is round and centred."]
+  ] },
   { v: "6.236", d: "2026-12-06", items: [
     ["Sidebar-এর নিচে, আপনার নামের নিচে এখন অ্যাপের version নম্বর দেখা যায়; চাপলে Settings খোলে।", "The app version now shows under your name at the bottom of the sidebar; tap it to open Settings."]
   ] },
@@ -1412,7 +1443,7 @@ const WN_KEY = "nabiad_seen_release";
 function whatsNew() {
   if ($(".mback") || $(".pal")) return;
   try { localStorage.setItem(WN_KEY, RELEASE_NOTES[0].v); } catch { }
-  const sec = (r, i) => `<section class="wn-rel${i ? "" : " now"}"><div class="wn-h"><b>v${esc(r.v)}</b><span class="mut xs">${esc(r.d)}</span>${i ? "" : `<span class="pill">${bi("বর্তমান", "Current")}</span>`}</div><ul>${r.items.map(([bn, en]) => `<li>${esc(bi(bn, en))}</li>`).join("")}</ul></section>`;
+  const sec = (r, i) => `<section class="wn-rel${i ? "" : " now"}"><div class="wn-h"><b>v${esc(vFmt(r.v))}</b><span class="mut xs">${esc(r.d)}</span>${i ? "" : `<span class="pill">${bi("বর্তমান", "Current")}</span>`}</div><ul>${r.items.map(([bn, en]) => `<li>${esc(bi(bn, en))}</li>`).join("")}</ul></section>`;
   modal(`<h2>${bi("কী নতুন", "What's new")}</h2><div class="modal-body wn">${RELEASE_NOTES.map(sec).join("")}<p class="mut xs">${bi("পুরো তালিকা: README ও CHANGELOG", "Full list: README and CHANGELOG")}</p></div><div class="modal-actions"><button class="btn" id="wn-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#wn-x", root).onclick = close; });
 }
 function maybeWhatsNew() {
@@ -1485,11 +1516,11 @@ function loginView(language = "en") {
   const demoBox = DEMO ? `<div class="alert am" style="margin-top:14px"><span>⚠ <b>${bi("DEMO মোড", "DEMO mode")}</b> — ${bi("Supabase সেট করা হয়নি, ডাটা শুধু এই ব্রাউজারে থাকবে।", "Supabase is not configured; data stays in this browser only.")}</span></div>
     <div class="chips" style="margin-top:12px">${[["admin", "Ruhul"], ["staff", "Foysal"], ["boss", "Boss"]].map(([r, n]) => `<span class="chip" data-demo="${r}|${n}">${r} (${n})</span>`).join("")}</div>` : "";
   $("#app").innerHTML = `<div class="login"><div class="tl-l"><button class="iconbtn th-ic" id="theme" title="Theme">${ico(getTheme() === "dark" ? "sun" : "moon")}</button></div><div class="tl">${langToggle()}</div>
-    <div class="art"><div class="brand" style="padding:0"><div class="logo"><img src="assets/icons/icon.svg" alt="Nabiad"></div><div><b>NABIAD</b><span>Smart Finance Suite</span></div></div>
+    <div class="art"><div class="brand" style="padding:0">${brandHTML()}</div>
       <div><h1>চেক রেজিস্টার, দৈনিক ব্যাংক ক্লোজিং আর রিপোর্ট — এক জায়গায়</h1><p>প্রতিটি চেক পাতার হিসাব, মিসিং পাতা ধরা, আর Boss-এর জন্য তাৎক্ষণিক এনকোয়ারি।</p>
       <ul><li>Staff শুধু যোগ করতে পারে, বদলাতে পারে শুধু Admin</li><li>দৈনিক ক্লোজিং রিপোর্ট — ছবি, PDF, Excel, WhatsApp</li><li>মোবাইল ও কম্পিউটার দুটোতেই চলে</li></ul></div>
       <div class="sm" style="opacity:.6">© ${new Date().getFullYear()} NABIAD Group</div></div>
-    <div class="pane"><div class="card"><div class="brand" style="padding:0 0 22px"><div class="logo"><img src="assets/icons/icon.svg" alt="Nabiad"></div><div><b style="color:var(--txt)">NABIAD</b><span class="mut">Smart Finance Suite</span></div></div>
+    <div class="pane"><div class="card"><div class="brand" style="padding:0 0 22px">${brandHTML({ dark: true })}</div>
     <h2>লগইন করুন</h2><p class="mut">আপনার অফিস ইমেইল ও পাসওয়ার্ড দিন</p>
     ${DEMO ? "" : `<form id="lf"><label class="f">ইমেইল</label><input class="in" id="em" type="email" autocomplete="username" required>
     <label class="f" style="margin-top:14px">পাসওয়ার্ড</label><input class="in" id="pw" type="password" autocomplete="current-password" required>
@@ -4050,10 +4081,71 @@ function moduleAccessModal(user, after) {
   });
 }
 
+/* v6.237: Admin → Brand: logo, company name and tagline (table app_brand, migration 48) */
+function logoToDataURL(file) {
+  return new Promise((res, rej) => {
+    if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type || "")) return rej(new Error(bi("PNG, JPG বা WebP ছবি দিন", "Choose a PNG, JPG or WebP image")));
+    if (file.size > 8 * 1024 * 1024) return rej(new Error(bi("ছবি অনেক বড় (সর্বোচ্চ ৮ MB)", "Image is too large (max 8 MB)")));
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      try {
+        const S2 = 256, c = document.createElement("canvas"); c.width = c.height = S2;
+        const k = Math.min(S2 / im.naturalWidth, S2 / im.naturalHeight), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+        c.getContext("2d").drawImage(im, (S2 - w) / 2, (S2 - h) / 2, w, h);
+        let d = c.toDataURL("image/png"); if (d.length > 190000) d = c.toDataURL("image/webp", 0.9);
+        if (d.length > 190000 || !AVA_RX.test(d)) throw new Error(bi("লোগো ছোট করা যায়নি", "Could not shrink the logo"));
+        res(d);
+      } catch (e) { rej(e); }
+      URL.revokeObjectURL(url);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error(bi("এই ছবি পড়া যায়নি", "Could not read this image"))); };
+    im.src = url;
+  });
+}
+async function vBrand(out) {
+  let logo = APP_BRAND.logo || null, clear = false, changed = false;
+  const prev = () => `<div class="brand">${(() => { const keep = APP_BRAND; APP_BRAND = { ...APP_BRAND, name: $("#br-n", out)?.value.trim() || keep.name, tagline: $("#br-t", out) ? $("#br-t", out).value.trim() : keep.tagline, logo: clear ? null : logo }; const h = brandHTML({ ver: true }); APP_BRAND = keep; return h; })()}</div>`;
+  out.innerHTML = `<div class="card"><div class="ch"><h3>${bi("ব্র্যান্ড: লোগো, নাম ও ট্যাগলাইন", "Brand: logo, name & tagline")}</h3></div>
+    <p class="mut sm">${bi("Sidebar, লগইন পেজ আর উইন্ডোর শিরোনামে দেখায়। সবার ডিভাইসে পরের বার app খুললেই বদলে যাবে।", "Shown in the sidebar, the login page and the window title. Every device picks it up the next time the app opens.")}</p>
+    <div class="grid" style="gap:12px;max-width:520px">
+      <div><label class="f" for="br-n">${bi("কোম্পানির নাম", "Company name")}</label><input class="in" id="br-n" maxlength="40" value="${esc(APP_BRAND.name)}"></div>
+      <div><label class="f" for="br-t">${bi("ট্যাগলাইন", "Tagline")}</label><input class="in" id="br-t" maxlength="60" value="${esc(APP_BRAND.tagline || "")}"></div>
+      <div><label class="f" for="br-f">${bi("লোগো (PNG, JPG বা WebP; বর্গাকার হলে ভালো)", "Logo (PNG, JPG or WebP; square works best)")}</label>
+        <div class="st-btns"><button class="btn" id="br-up" type="button">${ico("img")}<span>${bi("লোগো বাছুন", "Choose logo")}</span></button><button class="btn" id="br-rm" type="button">${ico("refresh")}<span>${bi("আগের NABIAD লোগো", "Default NABIAD logo")}</span></button></div>
+        <input type="file" id="br-f" accept="image/png,image/jpeg,image/webp" hidden></div>
+      <div><span class="f">${bi("প্রিভিউ", "Preview")}</span><div id="br-pv" style="background:var(--side-bg);padding:14px 12px 2px;border-radius:12px;max-width:280px"></div></div>
+      <div class="st-btns"><button class="btn pri" id="br-save" type="button">${ico("save")}<span>${bi("সেভ করুন", "Save")}</span></button></div>
+    </div></div>`;
+  const draw = () => { $("#br-pv", out).innerHTML = prev(); };
+  draw();
+  ["br-n", "br-t"].forEach(id => $("#" + id, out).oninput = () => { changed = true; draw(); });
+  $("#br-up", out).onclick = () => $("#br-f", out).click();
+  $("#br-f", out).onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { logo = await logoToDataURL(f); clear = false; changed = true; draw(); } catch (err) { toast(err.message, "err"); } };
+  $("#br-rm", out).onclick = () => { logo = null; clear = true; changed = true; draw(); };
+  $("#br-save", out).onclick = async () => {
+    const name = $("#br-n", out).value.trim(), tagline = $("#br-t", out).value.trim();
+    if (!name) return toast(bi("কোম্পানির নাম দিন", "Enter the company name"), "err");
+    if (DEMO) { APP_BRAND = { ...APP_BRAND, name, tagline, logo: clear ? null : logo }; applyBrand(); return toast(bi("DEMO: শুধু এই ডিভাইসে", "DEMO: this device only")); }
+    const btn = $("#br-save", out); btn.disabled = true;
+    try {
+      const { data, error } = await sb.rpc("app_brand_set", { p_name: name, p_tagline: tagline, p_logo: clear ? null : (logo !== APP_BRAND.logo ? logo : null), p_clear_logo: clear });
+      if (error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      APP_BRAND = { ...BRAND_DEF, name: r?.name || name, tagline: r?.tagline ?? tagline, logo: r?.logo || null };
+      try { localStorage.setItem("nabiad_brand", JSON.stringify(APP_BRAND)); } catch { }
+      applyBrand(); changed = false; clear = false; logo = APP_BRAND.logo;
+      toast(bi("ব্র্যান্ড সেভ হয়েছে", "Brand saved"));
+    } catch (e) {
+      const miss = /app_brand|function .* does not exist|schema cache/i.test(e.message || "");
+      toast(miss ? bi("ডাটাবেসে ব্র্যান্ড টেবিল নেই: migration schema_app_brand.sql চালাতে হবে", "Brand table missing: run migration schema_app_brand.sql") : (e.message || String(e)), "err");
+    } finally { btn.disabled = false; }
+  };
+  return () => { void changed; };
+}
 async function vAdmin(v) {
   const sections = [
     ["Overview", [["home", "grid", bi("সারসংক্ষেপ", "Overview")]]],
-    [bi("ব্যবস্থাপনা", "Management"), [["acc", "bank", bi("অ্যাকাউন্ট", "Accounts")], ["usr", "users", bi("ব্যবহারকারী", "Users")], ["help", "sliders", bi("সেটআপ", "Setup")]]],
+    [bi("ব্যবস্থাপনা", "Management"), [["acc", "bank", bi("অ্যাকাউন্ট", "Accounts")], ["usr", "users", bi("ব্যবহারকারী", "Users")], ["help", "sliders", bi("সেটআপ", "Setup")], ["brand", "img", bi("ব্র্যান্ড", "Brand"), vBrand]]],
     [bi("অডিট ও সিকিউরিটি", "Audit & Security"), [["audit", "list", bi("অডিট লগ", "Audit log"), vAudit], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore"), vBackup], ["sec", "shield", bi("সিকিউরিটি", "Security"), vSec]]]
   ];
   const pages = new Map(sections.flatMap(([, entries]) => entries.map(([key, icon, label, view]) => [key, {icon, label, view}])));
@@ -4113,6 +4205,7 @@ async function vAdmin(v) {
         ["acc", bi("ব্যাংক অ্যাকাউন্ট ও দৈনিক ক্লোজিং সেটআপ", "Manage bank accounts and daily closing settings")],
         ["usr", bi("ব্যবহারকারী, রোল ও মডিউল অনুমতি", "Manage users, roles and module permissions")],
         ["help", bi("সিস্টেম পরীক্ষা ও পূর্বের ডাটা ইমপোর্ট", "Check system health and import historical records")],
+        ["brand", bi("লোগো, কোম্পানির নাম ও ট্যাগলাইন বদলান", "Change the logo, company name and tagline")],
         ["audit", bi("ব্যবহারকারী ও রেকর্ডের পরিবর্তন দেখুন", "Review changes to records and users")],
         ["backup", bi("Snapshot দেখুন, ডাউনলোড বা রিস্টোর করুন", "Review, export or restore database snapshots")],
         ["sec", bi("সাইন-ইন, সেশন ও দুই ধাপের যাচাই", "Review sign-ins, sessions and two-factor authentication")]
@@ -5178,7 +5271,7 @@ async function vSettings(v) {
      <div class="row"><div><label class="f" for="st-fri">শুক্রবার</label>${sel("st-fri", [["1", "বন্ধ দিন (আগের/পরের বাটনে বাদ)"], ["0", "কর্মদিবস"]], PREFS.skipFri ? 1 : 0)}</div></div>
      <div class="row"><button class="btn fix" id="st-np" ${perm === "granted" || perm === "na" ? "disabled" : ""}>${perm === "granted" ? "✓ নোটিফিকেশন চালু আছে" : perm === "denied" ? "নোটিফিকেশন ব্রাউজারে বন্ধ" : "নোটিফিকেশন চালু করুন"}</button><button class="btn fix" id="st-nt">পরীক্ষা করুন</button></div></div></div>
    <div class="card" id="sx-dt"><h3>${ico("save")} ${bi("অ্যাপ ও ডাটা", "App & data")}</h3><div class="grid" style="gap:10px">
-     <div class="kv"><span>সংস্করণ</span><b>v${esc(RUN_V || RELEASE_NOTES[0].v)} <span class="mut xs">· ${esc(RELEASE_NOTES[0].d)}</span> <button class="btn fix" id="st-wn" type="button">${ico("bulb")} ${bi("কী নতুন", "What's new")}</button></b></div>
+     <div class="kv"><span>সংস্করণ</span><b>${esc(appVer())} <span class="mut xs">· ${esc(RELEASE_NOTES[0].d)}</span> <button class="btn fix" id="st-wn" type="button">${ico("bulb")} ${bi("কী নতুন", "What's new")}</button></b></div>
      <div class="kv"><span>${bi("অফলাইন মোড", "Offline mode")}</span><b class="${"serviceWorker" in navigator && navigator.serviceWorker.controller ? "gr" : "mut"}">${"serviceWorker" in navigator && navigator.serviceWorker.controller ? bi("প্রস্তুত", "Ready") : bi("প্রথমবার লোড হচ্ছে", "Not cached yet")}</b></div>
      <div class="kv"><span>ইন্টারনেট</span><b class="${navigator.onLine ? "gr" : "rd"}">${navigator.onLine ? "অনলাইন" : "অফলাইন"}</b></div>
      <div class="kv"><span>সিঙ্ক বাকি</span><b>${DEMO ? "—" : Outbox.count()}</b></div>
@@ -5615,7 +5708,7 @@ let inited = false, tableMo = null;
 function onLangChange() { if (S.me && $("#view")) { shell(); route(); } else if (!S.me) loginView(LANG); }
 async function boot() {
   try {
-    if (!inited) { startI18n(); await API.init(); inited = true; }
+    if (!inited) { startI18n(); await API.init(); inited = true; loadBrand(); }
     if (!S.me) S.me = await API.session();
     if (!S.me) return loginView();
     if (!DEMO) await mfaCheck();

@@ -102,3 +102,10 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
 done
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/tally-posting-reliability-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
+
+# App brand (own throw-away database)
+db9="nabiad_test_brand_$$"
+createdb "$db9"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"; dropdb --if-exists "$db7"; dropdb --if-exists "$db8"; dropdb --if-exists "$db9"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db9" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db9" -f tests/db/app-brand-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
