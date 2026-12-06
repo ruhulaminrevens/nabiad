@@ -13,7 +13,7 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4.4"
+VERSION = "0.4.5"
 STOCK_DEFAULT = True  # month-end closing stock is read for every company unless "stock_snapshot" in the config says otherwise
 # (owner-approved 2026-12-02 after the one-company test matched Tally's own closing stock exactly)
 TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
@@ -412,6 +412,24 @@ def sb_upsert(cfg, hdr, table, rows, conflict, batch=200):
                   {**hdr, "Prefer": "resolution=merge-duplicates,return=minimal"}, rows[i:i + batch])
 
 
+def sb_ledger_names(cfg, hdr, company):
+    """Names of the ledgers the database already holds for a company (the last ledger master read)."""
+    names, off = set(), 0
+    while True:
+        qs = urllib.parse.urlencode({"company": "eq." + company, "select": "name", "limit": 1000, "offset": off})
+        page = http_json("GET", f"{cfg['supabase_url']}/rest/v1/tally_ledgers?{qs}", hdr) or []
+        names |= {r["name"] for r in page if r.get("name")}
+        if len(page) < 1000:
+            return names
+        off += 1000
+
+
+def new_ledger_names(rows, known):
+    """Ledger names used in these vouchers that the ledger master list does not have yet (a ledger created in Tally
+    since the last master read)."""
+    return sorted({e.get("ledger") for v in rows for e in (v.get("entries") or []) if e.get("ledger")} - known)
+
+
 def missing_guids(db_rows, fetched):
     """GUIDs the database holds as live for the re-read days that Tally no longer returned."""
     return sorted({r["guid"] for r in db_rows} - set(fetched))
@@ -531,6 +549,7 @@ def main(argv=None):
         started = dt.datetime.now(dt.timezone.utc).isoformat()
         ledgers, groups, stock, all_vouchers, n_v, n_del, done_days = [], [], [], [], 0, 0, 0
         guard_done, pending_ledgers, pending_groups = False, None, None
+        known, new_names = None, set()   # 1.7.6: ledger names already in the database, and names first seen in this run's vouchers
         try:
             stale = (not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
                      or st.get("tree_v") != TREE_VERSION)  # group tree + opening balances not read yet: read once now
@@ -566,6 +585,14 @@ def main(argv=None):
                                 sb_upsert_soft(cfg, hdr, "tally_groups", pending_groups, "company,name", log)
                             st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
                             pending_ledgers = pending_groups = None
+                        if rows and not a.skip_ledgers and not ledgers:   # no master read this run: watch for new ledgers
+                            if known is None:
+                                try:
+                                    known = sb_ledger_names(cfg, hdr, company) | set(st.get("ledgers_unknown", []))
+                                except Exception as e:
+                                    known = set(); log(f"note: ledger list not checked ({e})")
+                            if known:
+                                new_names |= set(new_ledger_names(rows, known))
                         now = dt.datetime.now(dt.timezone.utc).isoformat()
                         for v in rows:
                             v["synced_at"] = now
@@ -579,6 +606,19 @@ def main(argv=None):
                     if deadline and time.time() > deadline and not (si == len(segments) - 1 and i + bsize >= len(seg)):
                         log(f"{company}: time budget reached, stopping cleanly (progress saved)")
                         raise StopIteration
+            # 1.7.6: a ledger made in Tally after the last master read shows up in vouchers first. Read the ledger masters
+            # and group tree again now, so its group and opening reach the app in the same sync instead of up to 7 days later.
+            if new_names and a.upload and not ledgers and (company not in USE_SELECTED_COMPANY or guard_done):
+                log(f"{company}: {len(new_names)} new ledger(s) in vouchers ({', '.join(sorted(new_names)[:3])}{'…' if len(new_names) > 3 else ''}); reading the ledger list again")
+                ledgers = fetch_ledgers(cfg, company, log, raw_dir)
+                groups = fetch_groups(cfg, company, log, raw_dir)
+                upload_ledgers(cfg, hdr, ledgers, log)
+                if groups:
+                    sb_upsert_soft(cfg, hdr, "tally_groups", groups, "company,name", log)
+                st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
+                # names still missing from the master (e.g. a ledger deleted in Tally that old vouchers name) never trigger again
+                st["ledgers_unknown"] = sorted(set(st.get("ledgers_unknown", [])) | (new_names - {r["name"] for r in ledgers}))[-500:]
+                save_state(a.state, state)
             # Month-end closing stock for the Profit & Loss page. "stock_snapshot": true (all companies), false (none) or a
             # list of company names; without the key every company (STOCK_DEFAULT).
             # Selected-company reads need the guard first.

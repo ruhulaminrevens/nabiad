@@ -1,5 +1,5 @@
 {
  "released": "2026-12-06",
- "notes_en": "Reliability: when Tally is closed the posting worker now waits longer between tries (30 s up to 5 min) instead of retrying every 30 s, error messages say what Tally answered, an empty ledger reply from Tally stops the run instead of being saved, the sign-in renewal no longer mixes up tokens, and files are always closed and saved safely. Posting itself is unchanged.",
- "notes_bn": "নির্ভরযোগ্যতা: Tally বন্ধ থাকলে posting এখন প্রতি 30 সেকেন্ডে না ঘুরে ধীরে ধীরে (30 সেকেন্ড থেকে 5 মিনিট) আবার চেষ্টা করে, error-এ Tally কী বলেছে তা দেখায়, Tally ledger না দিলে খালি তালিকা save না করে থেমে যায়, sign-in নবায়নে token গুলিয়ে যায় না, আর file সবসময় নিরাপদে বন্ধ ও save হয়। Posting-এর নিয়ম বদলায়নি।"
+ "notes_en": "New Tally ledgers reach the app in the same sync: when a voucher names a ledger the app does not know yet (for example a party created in Tally today), the Bridge reads the ledger list and group tree again right away instead of waiting for the weekly refresh. Posting is unchanged.",
+ "notes_bn": "নতুন Tally ledger এখন একই sync-এ app-এ আসে: voucher-এ এমন কোনো ledger থাকলে যা app এখনো জানে না (যেমন আজ Tally-তে খোলা নতুন party), Bridge সাপ্তাহিক refresh-এর অপেক্ষা না করে সাথে সাথে ledger তালিকা আর group আবার পড়ে। Posting-এর নিয়ম বদলায়নি।"
 }

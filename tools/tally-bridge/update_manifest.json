@@ -1,17 +1,17 @@
 {
  "files": {
-  "bridge.py": "3242dbc09047b72300dbd2e01b8f91cb5993fbdc735a64b79f26261c87b61e87",
+  "bridge.py": "8121f11b2a40373e80309153dc0d7d98c1803e05b4c7b6d5c477b34d7c41d081",
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
   "collection_journal.py": "c1424f8dcc3ecd2bb226850ee269a1f4428194727639042c8b950cfea7b9c1b5",
-  "nabiad_bridge_app.pyw": "b9f55d46f0204416b17e38a09007a8f16339cbf781db9abf7a366f289e7d09c3",
+  "nabiad_bridge_app.pyw": "cd22868a0464c6f769dbc16d034eb220f5ea8afa0a5fa82c84fe4c5dc1c03ea7",
   "nightly_sync.py": "e807e63ab2031137e1dc9c7894afef914102e2c0a44a35e5ef207d68398f1a17",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
   "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
- "notes_bn": "নির্ভরযোগ্যতা: Tally বন্ধ থাকলে posting এখন প্রতি 30 সেকেন্ডে না ঘুরে ধীরে ধীরে (30 সেকেন্ড থেকে 5 মিনিট) আবার চেষ্টা করে, error-এ Tally কী বলেছে তা দেখায়, Tally ledger না দিলে খালি তালিকা save না করে থেমে যায়, sign-in নবায়নে token গুলিয়ে যায় না, আর file সবসময় নিরাপদে বন্ধ ও save হয়। Posting-এর নিয়ম বদলায়নি।",
- "notes_en": "Reliability: when Tally is closed the posting worker now waits longer between tries (30 s up to 5 min) instead of retrying every 30 s, error messages say what Tally answered, an empty ledger reply from Tally stops the run instead of being saved, the sign-in renewal no longer mixes up tokens, and files are always closed and saved safely. Posting itself is unchanged.",
+ "notes_bn": "নতুন Tally ledger এখন একই sync-এ app-এ আসে: voucher-এ এমন কোনো ledger থাকলে যা app এখনো জানে না (যেমন আজ Tally-তে খোলা নতুন party), Bridge সাপ্তাহিক refresh-এর অপেক্ষা না করে সাথে সাথে ledger তালিকা আর group আবার পড়ে। Posting-এর নিয়ম বদলায়নি।",
+ "notes_en": "New Tally ledgers reach the app in the same sync: when a voucher names a ledger the app does not know yet (for example a party created in Tally today), the Bridge reads the ledger list and group tree again right away instead of waiting for the weekly refresh. Posting is unchanged.",
  "released": "2026-12-06",
- "version": "1.7.5"
+ "version": "1.7.6"
 }

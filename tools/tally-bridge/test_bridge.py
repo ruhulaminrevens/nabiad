@@ -59,6 +59,8 @@ class FakeSupabase(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query)
+        if u.path.endswith("/tally_ledgers"):
+            return self._json([{"name": r["name"]} for r in FakeSupabase.tables.get("tally_ledgers", {}).values() if r["company"] == q["company"][0][3:]])
         rows = list(FakeSupabase.tables.get("tally_vouchers", {}).values())
         rows = [r for r in rows if r["company"] == q["company"][0][3:] and not (q.get("deleted") and q["deleted"][0] == "eq.false" and r.get("deleted"))]
         for f in q.get("vdate", []):
@@ -260,6 +262,34 @@ class T(unittest.TestCase):
             self.assertNotIn("tally_groups", FakeSupabase.tables)   # not re-read until the weekly refresh
         finally:
             sb.shutdown(); sb.server_close(); tally.shutdown(); tally.server_close()
+
+    def test_new_ledger_in_vouchers_rereads_the_ledger_list(self):
+        sb = HTTPServer(("127.0.0.1", 0), FakeSupabase); FakeSupabase.tables = {}; FakeSupabase.runs = []
+        threading.Thread(target=sb.serve_forever, daemon=True).start()
+        tally, h = mock_tally.start(); out = tempfile.mkdtemp(); url = f"http://127.0.0.1:{sb.server_address[1]}"
+        extra = {"window_days": 14, "deep_days": 0}
+        try:
+            self.assertEqual(self._upload(url, tally, out, extra, ["--today", "2026-11-14"]), 0)       # first run reads the masters
+            full = dict(FakeSupabase.tables["tally_ledgers"]); self.assertGreater(len(full), 1)
+            # same day, ledgers fresh: nothing new in vouchers -> no master read
+            FakeSupabase.tables.pop("tally_groups", None)
+            self.assertEqual(self._upload(url, tally, out, extra, ["--today", "2026-11-14"]), 0)
+            self.assertNotIn("tally_groups", FakeSupabase.tables)
+            # a ledger the database does not know yet appears in the vouchers -> masters read again in the same sync
+            gone = next(k for k in full if k[0] == "Co A" and k[1] != "Cash")
+            FakeSupabase.tables["tally_ledgers"].pop(gone)
+            self.assertEqual(self._upload(url, tally, out, extra, ["--today", "2026-11-14"]), 0)
+            self.assertIn(gone, FakeSupabase.tables["tally_ledgers"])
+            self.assertIn("tally_groups", FakeSupabase.tables)
+            # every name was found in the re-read master, so nothing is remembered as unknown
+            with open(os.path.join(out, "st.json")) as f:
+                self.assertEqual(json.load(f)["Co A"].get("ledgers_unknown", []), [])
+        finally:
+            sb.shutdown(); sb.server_close(); tally.shutdown(); tally.server_close()
+
+    def test_new_ledger_names(self):
+        rows = [{"entries": [{"ledger": "Cash", "amount": -1}, {"ledger": "New Party", "amount": 1}]}, {"entries": None}]
+        self.assertEqual(bridge.new_ledger_names(rows, {"Cash"}), ["New Party"])
 
     def _upload(self, srv_url, tally, out, extra, args):
         cpath = write_cfg(out, tally, {"supabase_url": srv_url, "supabase_anon_key": "k", **extra})
