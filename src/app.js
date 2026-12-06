@@ -1324,6 +1324,13 @@ const RELEASE_NOTES = [
     ["ড্যাশবোর্ড নতুন করে সাজানো: উপরের অংশে শুভেচ্ছা, লাইভ ঘড়ি, আজকের চেকলিস্ট (ব্যাংক ক্লোজিং, ক্যাশ খাতা, রিমাইন্ডার, Pending চেক, Backup), আজকের কাজের স্কোর আর মোট তহবিল (ব্যাংক + ক্যাশ) এক জায়গায়।", "Dashboard redesigned: the top panel now shows the greeting, a live clock, today's checklist (bank closing, Cash Book, reminders, pending cheques, backup), the day's task score and total funds (bank + cash) in one place."],
     ["নতুন \"স্মার্ট ইনসাইট\": আপনার ডাটা থেকে সহজ বাক্যে কী বদলেছে আর কী দেখা দরকার (ব্যালেন্স বেড়েছে/কমেছে, ব্লক টাকা, পুরনো Pending চেক, Approve বাকি কালেকশন…)।", "New \"Smart insights\": plain sentences worked out from your data on what changed and what needs a look (balance up/down, blocked money, old pending cheques, collections waiting for approval…)."],
     ["প্রতিটি অংশ নম্বরসহ আলাদা করা; যে অংশ দরকার নেই সেটা \"লুকান\" চাপলে ভাঁজ হয়ে থাকে, এই ডিভাইসে মনে রাখে।", "Every section is numbered; press \"Hide\" to fold a section you do not need, remembered on this device."]] },
+  { v: "6.243", d: "2026-12-07", items: [
+    ["PulsoIcon এখন সব জায়গায় নড়ে: পাতা খুললে প্রতিটি icon একবার নড়ে ওঠে; কার্ড বা শিরোনামের উপর মাউস রাখলে বা ট্যাপ করলে তার icon নড়ে।", "PulsoIcon now moves everywhere: each icon plays once when a page opens, and icons in cards and headings play when you hover or tap them."],
+    ["চেক পোস্টিং: Recent A/C আর মন্তব্যের সাজেশন চিপ আর নিচে কাটা দেখায় না; ফর্মে নতুন হেডার, ৳ টাকার ঘর, গোছানো ফুটার।", "Cheque Posting: Recent A/C and remark suggestion chips are no longer cut off at the bottom; the form gets a new header, a ৳ amount box and a tidy footer."],
+    ["কালেকশন এন্ট্রি: ASM / Salesman ঘর সরানো হয়েছে (পার্টি থেকে নিজেই বসে), Account এখন বড় ঘরে; ধাপ ১-২-৩ পূরণ হলে সবুজ হয়।", "Collection Entry: the ASM / Salesman box is gone (it comes from the party), Account gets a full-size box; steps 1-2-3 turn green as you fill them."],
+    ["নিরাময় ডেলিভারি ও ডিস্ট্রিবিউশন অর্ডার: ফর্ম তিন ভাগে (তথ্য, আইটেম, স্ট্যাটাস ও মন্তব্য), আইটেমের মোট উপরে দেখায়, মন্তব্যের ঘর পুরো চওড়া।", "Niramoy Delivery and Distribution Orders: the form has three sections (details, items, status & remarks), the item total shows on top, the remarks box is full width."],
+    ["RM Factory: দৈনিক স্টক এন্ট্রি ও প্রতিটি পণ্যের স্টক এন্ট্রি নতুন ডিজাইনে; নতুন স্টক নিচে সাথে সাথে দেখায়, Enter দিয়ে পরের ঘরে যায়।", "RM Factory: the daily stock entry and each product's stock entry are redesigned; the new stock shows live in the footer and Enter moves to the next box."],
+  ] },
   { v: "6.242", d: "2026-12-07", items: [
     ["Admin আরও গোছানো: Users ও Security এখন এক পাতায় (Users | Sign-ins & security), Backup & Restore এখন Setup-এর ভেতরে (System status | Backup & Restore)।", "Admin tidied up: Users and Security on one page (Users | Sign-ins & security), Backup & Restore inside Setup (System status | Backup & Restore)."],
     ["Setup থেকে পুরনো এককালীন ইমপোর্ট (Historical imports) সরানো হয়েছে।", "The old one-time Historical imports were removed from Setup."],
@@ -1497,6 +1504,9 @@ document.addEventListener("click", e => { if (e.target.closest && e.target.close
 let CUR = "dash";
 /* v6.66 — one page header for every page: section-coloured icon, breadcrumb, title, one-line purpose, actions */
 const PH_SEC = { top: ["", ""], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], more: ["আরও", "More"] };
+/* v6.243 entry-card header shared by Cheque Posting, Collection Entry and Inventory entry: icon, title, one-line guide, key hints */
+const entHead = (ic, title, sub, keys = [], id = "", tag = "h3") => `<div class="ent-h"><span class="ent-ic">${ico(ic)}</span><div class="ent-ht"><${tag}${id ? ` id="${id}"` : ""}>${title}</${tag}><p>${sub}</p></div>${keys.length ? `<div class="ent-keys" aria-hidden="true">${keys.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("")}</div>` : ""}</div>`;
+const entN = n => `<i class="ent-n" aria-hidden="true">${n}</i>`;
 const head = (title, extra = "", cls = "") => {
   const r = ROUTES[CUR] || {}, sec = r.sec || "top", sc = (PH_SEC[sec] || PH_SEC.top).map((x, i) => i ? x : x)[LANG === "en" ? 1 : 0];
   return `<div class="top ph s-${sec}${cls ? " " + cls : ""}"><div class="ph-l"><div class="pic">${ico(r.ic || "home")}</div><div class="ph-t">${sc ? `<div class="ph-bc"><i></i>${sc}</div>` : ""}<h1>${title}</h1></div></div>${extra ? `<div class="acts">${extra}</div>` : ""}</div>`;
@@ -1649,15 +1659,15 @@ async function vEntry(v) {
          <div><dt>${bi("কার্যকর মোট", "Live amount")}</dt><dd id="e-total" class="num"></dd></div>
          <div><dt>${bi("অপেক্ষমাণ অঙ্ক", "Pending amount")}</dt><dd id="e-pending-total" class="num"></dd></div>
        </dl></div>
-   <section class="card efc" aria-labelledby="e-title">
-    <div class="cp-headrow"><h2 class="cp-title" id="e-title">${bi("নতুন চেক এন্ট্রি", "New cheque entry")}</h2><span class="cp-keyhint mut xs">${bi("Enter ↵ দিয়ে পরের ঘরে যান", "Press Enter ↵ to move to the next field")}</span></div>
+   <section class="card efc ent" aria-labelledby="e-title">
+    ${entHead("plus", bi("নতুন চেক এন্ট্রি", "New cheque entry"), bi("A/C → চেক নং → টাকা → খাত → মন্তব্য", "A/C → cheque no → amount → purpose → remarks"), [["↵", bi("পরের ঘর", "next field")], ["Ctrl ↵", bi("সেভ", "save")]], "e-title", "h2")}
     <ol class="cp-flow" id="e-flow" aria-label="${bi("এন্ট্রির ধাপ", "Entry steps")}">${[["e-date", bi("তারিখ", "Date")], ["e-ac", "A/C"], ["e-no", bi("চেক নং", "Cheque no")], ["e-amt", bi("টাকা", "Amount")], ["e-purp", bi("খাত", "Purpose")], ["e-rem", bi("মন্তব্য", "Remarks")]].map(([id, label], i) => `<li><button type="button" tabindex="-1" data-step="${id}"><i>${i + 1}</i><span>${label}</span></button></li>`).join("")}</ol>
     <div class="fgrid ef">
      <div class="s2"><label class="f" for="e-date">${dateLabel}</label><input class="in" type="date" id="e-date" value="${today()}"></div>
      <div class="s2"><label class="f" for="e-ac">A/C Code</label><div><input class="in" id="e-ac" autocomplete="off" placeholder="${bi("কোড বা নাম", "Code or name")}"></div></div>
      <div class="s4 cp-recent hide" id="e-recent-ac" aria-label="${bi("সাম্প্রতিক A/C", "Recent accounts")}"></div>
      <div class="s2"><label class="f" for="e-no">${bi("চেক নং", "Cheque no")} <span class="cp-auto hide" id="e-auto">${bi("অটো", "auto")}</span></label><input class="in" id="e-no" inputmode="numeric" autocomplete="off" aria-describedby="e-nohint e-nberr"><div class="hint cp-hint" id="e-nohint"></div></div>
-     <div class="s2"><label class="f" for="e-amt">${bi("টাকা", "Amount")}</label><input class="in num" id="e-amt" inputmode="decimal" autocomplete="off" aria-describedby="e-amthint" placeholder="${bi("যেমন 50000 বা 5l", "e.g. 50000 or 5l")}"><div class="hint num cp-hint" id="e-amthint"></div></div>
+     <div class="s2"><label class="f" for="e-amt">${bi("টাকা", "Amount")}</label><div class="ent-amt"><input class="in num" id="e-amt" inputmode="decimal" autocomplete="off" aria-describedby="e-amthint" placeholder="${bi("যেমন 50000 বা 5l", "e.g. 50000 or 5l")}"></div><div class="hint num cp-hint" id="e-amthint"></div></div>
      <div class="s4 cp-nberr" id="e-nberr" role="alert" hidden></div>
      <div class="s4 cp-purpose"><div class="cp-section-head"><span class="f" id="e-purpose-label">${bi("খাত", "Purpose")}</span><div class="cp-purpose-tools">
        <button class="btn sm" type="button" id="e-padd">${ico("plus")} ${bi("নতুন খাত যোগ করুন", "New purpose")}</button>
@@ -1674,9 +1684,9 @@ async function vEntry(v) {
      </details>
      <div class="s4" id="e-sum" style="display:none"></div>
     </div>
-    <div class="fbar cp-footer">
+    <div class="fbar cp-footer ent-f">
       <div class="hint rd" id="e-err" role="alert"></div>
-      <label class="keep"><input type="checkbox" id="keep" checked> ${bi("পরের এন্ট্রিতে A/C ও খাত ধরে রাখুন", "Keep A/C and purpose for next entry")}</label>
+      <label class="keep"><input type="checkbox" id="keep" checked> <span>${bi("A/C ও খাত ধরে রাখুন", "Keep A/C & purpose")}</span></label>
       <div class="entry-actions"><button type="button" class="btn lg" id="e-clear">${bi("পরিষ্কার", "Clear")}</button><button type="button" class="btn pri lg" id="e-save">${ico("save")} ${bi("সেভ", "Save")}</button></div>
     </div>
    </section>

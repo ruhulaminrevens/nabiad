@@ -14,6 +14,18 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Larger rounded cards, KPI values no longer wrap on phone, accent line on group company tiles.
 - New stylesheet `src/dash.css`. No database change.
 
+## v6.243
+
+**Entry forms redesigned: Cheque Posting, Collection Entry, Niramoy Delivery, Distribution Orders, RM Factory**
+
+- Cheque Posting: the "Recent" A/C chips and the remark suggestion chips were cut off at the bottom (a fixed 27 px row height from v6.142, older than the 32 px chip size). The row now fits the chip.
+- All four entry forms share one look: an icon header with a one-line guide and key hints (Enter, Ctrl+Enter, /), a ৳ amount box, and a footer bar for Clear / Save.
+- Collection Entry: the ASM / Salesman box is removed. The ASM is taken from the party (shown as a tag under the party name) and saved with the entry as before; it can still be changed in Edit. Account gets a full-size box beside Amount. Numbered steps 1-2-3 turn green when filled.
+- Niramoy Delivery and Distribution Orders: the form has three sections: details (transport or party), items (item builder, line list and a live total in the section header) and status & remarks (full-width status buttons and a full-width remarks box, which used to be cut off). Placeholders added for transport and vehicle.
+- RM Factory: laid out like Niramoy / Distribution: the entry card sits on the left (stock cards and the daily list on the right on wide screens). Combined "Daily stock entry" has numbered sections: Date & remarks, then one section per active product (Tamarind, Wood, any new one) with Ready / Delivery, the day-before stock in the section header and the live new stock under it. The per-product "Stock entry" has Date, Ready & delivery (with live new stock) and Remarks sections; Enter moves to the next box and saves at the end. Save logic unchanged.
+- PulsoIcon: icons now move everywhere. When a page opens, each visible icon plays its motion once (a few at a time, then rests). Icons that are not inside a button (page header tile, KPI tiles, card headings, empty states: 120 icons across the app that never moved) now play when their card or heading is hovered or tapped. List re-renders (typing in a search box) do not replay. Reduce motion (Settings or the OS) still turns all motion off.
+- New stylesheet `src/entry.css` (style.css is at its size budget). No database change.
+
 ## v6.242
 
 **Admin reorganized**

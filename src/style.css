@@ -3237,7 +3237,6 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .cp-nblink{all:unset;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:2px;color:var(--rd)}
 .cp-nblink:hover{filter:brightness(.8)}
 .cp-nblink:focus-visible{outline:2px solid var(--rd);outline-offset:2px;border-radius:4px}
-.cp-recent{max-height:27px;overflow:hidden}
 
 /* ===== v6.143 — Posting: tidy A/C suggestions, compact phone toolbar and purpose row ===== */
 .sg-list [data-i]{overflow-wrap:normal}

@@ -1,0 +1,81 @@
+/* ===== v6.243 — entry cards: Cheque Posting, Collection Entry, Niramoy Delivery, Distribution Orders =====
+   One look for every data-entry form: icon header with key hints, numbered steps that turn green
+   when filled, grouped sections, a ৳ amount box and a footer bar for the actions. */
+.card.ent{position:relative;overflow:visible;padding:0;display:flex;flex-direction:column}
+.ent::before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:var(--r,16px) var(--r,16px) 0 0;background:var(--grad);opacity:.85}
+.ent-h{display:flex;align-items:center;gap:12px;padding:16px 18px 14px;border-bottom:1px solid var(--line2,var(--line));background:var(--grad-soft);border-radius:var(--r,16px) var(--r,16px) 0 0}
+.ent-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--on-pri,white);background:var(--grad);box-shadow:0 6px 16px -6px color-mix(in srgb,var(--pri) 60%,transparent)}
+.ent-ic svg{width:20px;height:20px}
+.ent-ht{min-width:0;flex:1 1 auto}
+.ent-ht h2,.ent-ht h3{margin:0;font-size:var(--fs-lg);font-weight:750;line-height:1.25;color:var(--txt)}
+.ent-ht p{margin:2px 0 0;font-size:var(--fs-sm);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent-keys{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.ent-keys span{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}
+.ent-keys kbd{font:inherit;font-weight:800;min-width:20px;text-align:center;padding:1px 6px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--surface);color:var(--txt2)}
+@media (pointer:coarse),(max-width:520px){.ent-keys{display:none}}
+/* body + footer padding (the card itself has none so the header and footer bars run edge to edge) */
+.ent>.dcx-grid,.ent>.fgrid,.ent>.ent-g,.ent>.cp-flow,.ent>.entry-error{margin-left:18px;margin-right:18px}
+.ent>.cp-flow{margin-top:16px}
+.ent>.ent-h+.ent-g,.ent>.dcx-grid{margin-top:16px}
+.ent>.entry-error{margin-bottom:10px;min-height:0}
+.ent>.entry-error:empty{display:none}
+/* numbered step badge in a label: grey, then green once its field has a value */
+.ent label.f,.ent-gl{display:flex;align-items:center;gap:7px}
+.ent-n{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;flex:none;font-size:var(--fs-xs);font-weight:800;background:var(--pri-soft);color:var(--pri-ink);transition:background .2s var(--ease),color .2s var(--ease)}
+.ent .dcx-grid>div:has(.in:not(:placeholder-shown)) .ent-n,.ent-g:has(.iv-cl) .ent-gl .ent-n,.ent-g:has(.iv-eg .in:not(:placeholder-shown)) .ent-gl .ent-n{background:var(--gr);color:var(--surface)}
+/* grouped sections (inventory) */
+.ent-g{padding:10px 12px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);margin-bottom:10px}
+.ent-gl{font-size:var(--fs-sm);font-weight:800;color:var(--txt2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.ent-gm{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:700;color:var(--pri-ink);font-variant-numeric:tabular-nums}
+.ent-g .in{background:var(--surface)}
+.ent-g label.f{font-size:var(--fs-sm);font-weight:700;color:var(--txt2)}
+/* inventory grids: details, then an item builder row */
+.ent .iv-eg.dist{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pt pt" "as tr"}
+.ent .iv-eg.nir{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tr tr" "vh rt"}
+.ent .iv-eg.iv-items{grid-template-columns:minmax(0,1fr) 96px 52px;grid-template-areas:"it qt ad"}
+.ent .iv-eg .g-ad .btn{height:46px;width:100%}
+@media (max-width:520px){.ent .iv-eg.iv-items{grid-template-columns:minmax(0,1fr) 52px;grid-template-areas:"it it" "qt ad"}}
+@media (min-width:1480px){.dcx-split:has(>.ent){grid-template-columns:minmax(400px,5fr) minmax(0,9fr)}}
+.ent .iv-cart{margin:10px 0 0}
+.ent .iv-cl{background:var(--surface)}
+.iv-ce{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;font-size:var(--fs-sm);color:var(--mut)}
+.iv-ce svg{width:16px;height:16px;flex:none;color:var(--pri)}
+.ent .iv-eg2{grid-template-columns:1fr;gap:10px;margin:0}
+.ent .iv-sts{display:flex;width:100%}
+.ent .iv-sts .chip{flex:1;justify-content:center;text-align:center}
+/* ৳ amount box */
+.ent-amt{position:relative}
+.ent-amt::before{content:"৳";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--pri-ink);pointer-events:none;font-size:var(--fs-lg)}
+.ent .ent-amt .in{padding-left:34px;font-weight:700}
+/* collection: party full width, then account + amount (ASM comes from the party) */
+.ent .dcx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.ent .dcx-p,.ent .dcx-b{grid-column:1/-1}
+.ent .dcx-c,.ent .dcx-m{grid-column:span 1}
+@media (max-width:520px){.ent .dcx-c,.ent .dcx-m{grid-column:1/-1}}
+/* footer bar */
+.ent .ent-f{margin:4px 0 0;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface2);border-radius:0 0 var(--r,16px) var(--r,16px)}
+.ent .dcx-grid>.ent-f{margin:6px -18px 0;grid-column:1/-1}
+.ent>.iv-b.ent-f{margin-top:auto}
+.ent .fbar.cp-footer{margin:14px 0 0}
+.efc.ent .fbar .keep{white-space:nowrap}
+.ent .dcx-grid>.hint{grid-column:1/-1;margin:0}
+.ent .dcx-grid>.hint:empty{display:none}
+/* cheque: one-line recent / suggestion chips — tall enough for the chip (was a fixed 27px that cut the chip border) */
+.cp-recent{max-height:calc(var(--chip-h) + 6px);overflow:hidden;padding:3px 0}
+.cp-recent.cp-remchips{margin-top:6px}
+/* RM Factory: entry card on the left (like Niramoy / Distribution), stock cards + daily list on the right */
+.rm-side{min-width:0}
+.rm-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.rm-g2>div{min-width:0}
+.ent .rm-g2 .in,.ent-g>.in{width:100%}
+.ent .iv-rqp{display:block;padding:10px 12px 12px;border-radius:14px}
+.ent .iv-rqp:has(.rqi:not(:placeholder-shown)) .ent-n,.ent-g:has(#rq-d) .ent-n,.ent-g:has(#rf-d) .ent-n,.rm-qty:has(.in:not(:placeholder-shown)) .ent-n{background:var(--gr);color:var(--surface)}
+.ent .ent-gm[data-sk],.ent #rf-h{font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ent .iv-rqn{margin:8px 0 0;min-height:0}
+.ent .iv-rqn:empty{display:none}
+.ent .iv-rqf,.ent .iv-stock-save{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto}
+.ent .iv-rqf .btn,.ent .iv-stock-save .btn{min-width:130px;justify-content:center}
+.card.iv-rmq.ent,.card.iv-stock-entry.ent{padding:0;margin-bottom:14px}
+@media (min-width:1480px){.rm-split .iv-rm2{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1800px){.rm-split .iv-rm2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.rm-g2{grid-template-columns:minmax(0,1fr)}}

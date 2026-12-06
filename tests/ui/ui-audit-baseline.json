@@ -12,6 +12,10 @@
    "hex": 0,
    "important": 0
   },
+  "entry.css": {
+   "hex": 0,
+   "important": 0
+  },
   "inv.css": {
    "hex": 24,
    "important": 16
@@ -271,7 +275,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 4,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "ivrep": {
@@ -534,7 +538,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "ivrep": {
