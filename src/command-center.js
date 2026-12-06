@@ -12,15 +12,15 @@
     pulsoCommit: "b13f966",
     phases: [
       { id: "A", name: "Deep Repository Audit", icon: "search", status: "done", branch: "main baseline", pr: "Baseline 65328a3", summary: "Full security, TallyPrime sync, frontend lifecycle, PWA and UI/UX audit; prioritized P0–P3 defect register." },
-      { id: "B", name: "Unified UI/UX & WCAG AA Contrast", icon: "sliders", status: "draft", branch: "ai/ui-ux-pulsoicon-command-center", pr: "Draft PR #3", summary: "WCAG AA token contrast upgrades, dark-mode semantic tokens, 23→0 unnamed controls, Settings Reduce Motion preference." },
-      { id: "C", name: "Original PulsoIcon Animated System", icon: "pulse", status: "draft", branch: "ai/ui-ux-pulsoicon-command-center", pr: "Draft PR #3", summary: "70 pinned upstream icons, zero-dep WAAPI runtime, leak-free delegation, dual-track draw, touch + reduced motion, license SHA preserved." },
-      { id: "D", name: "Full Module Optimization & Fixes", icon: "layers", status: "draft", branch: "ai/sec-perf-pwa-hardening + PR #3", pr: "Draft PRs #232, #3", summary: "Stale-render guards, fetchPaged pagination, missing icon keys fixed (alert/dash), listener & MutationObserver leak fixes." },
-      { id: "E", name: "Performance & 60-User Load Validation", icon: "trend", status: "draft", branch: "ai/sec-perf-pwa-hardening", pr: "Draft PR #232", summary: "Single-flight cache dedup, rAF throttling, 60-client 300k-voucher isolated Postgres read+write benchmark (0% errors)." },
-      { id: "F", name: "Supabase & Financial Data Security", icon: "shield", status: "owner", branch: "ai/sec-perf-pwa-hardening", pr: "Draft PR #232", summary: "Strict CSP (no unsafe-inline), avatar allowlist, XSS escaping, logout wipe, staged schema_security_hardening_v1.sql (not applied)." },
-      { id: "G", name: "TallyPrime Sync Reliability", icon: "tally", status: "owner", branch: "ai/tally-sync-reliability", pr: "Draft PR #233", summary: "TallyDown(OSError), exponential backoff + circuit breaker, queue starvation fix, cancel-while-reserved lock, 151 Bridge + SQL tests." },
-      { id: "H", name: "Offline PWA Reliability", icon: "phone", status: "draft", branch: "ai/sec-perf-pwa-hardening", pr: "Draft PR #232", summary: "Immutable vendor cache split, Web Locks outbox mutex, cross-tab logout/lock sync, graceful SW update wait." },
-      { id: "I", name: "Engineering Command Center", icon: "terminal", status: "draft", branch: "ai/ui-ux-pulsoicon-command-center", pr: "Draft PR #3", summary: "Admin-only governance panel separating LIVE TELEMETRY from VERIFIED SNAPSHOT with RAR OS handover continuity." },
-      { id: "J", name: "Automated Testing & Evidence Gate", icon: "check", status: "draft", branch: "All 3 Draft PRs", pr: "CI + Local Matrix", summary: "Unit, Postgres DB, Tally Bridge, UI audit, 24-combo UI smoke, PulsoIcon & Command Center Chromium tests." }
+      { id: "B", name: "Unified UI/UX & WCAG AA Contrast", icon: "sliders", status: "draft", branch: "ai/final-integration-acceptance", pr: "PR #234 (Integrated)", summary: "WCAG AA token contrast upgrades, dark-mode semantic tokens, 23→0 unnamed controls, Settings Reduce Motion preference." },
+      { id: "C", name: "Original PulsoIcon Animated System", icon: "pulse", status: "draft", branch: "ai/final-integration-acceptance", pr: "PR #234 (Integrated)", summary: "70 pinned upstream icons, zero-dep WAAPI runtime, leak-free delegation, dual-track draw, touch + reduced motion, license SHA preserved." },
+      { id: "D", name: "Full Module Optimization & Fixes", icon: "layers", status: "draft", branch: "ai/final-integration-acceptance", pr: "PRs #232 + #234", summary: "Stale-render guards, fetchPaged pagination, missing icon keys fixed (alert/dash), listener & MutationObserver leak fixes." },
+      { id: "E", name: "Performance & 60-User Load Validation", icon: "trend", status: "draft", branch: "ai/final-integration-acceptance", pr: "PR #232 (Integrated)", summary: "Single-flight cache dedup, rAF throttling, 60-client 300k-voucher isolated Postgres read+write benchmark (0% errors)." },
+      { id: "F", name: "Supabase & Financial Data Security", icon: "shield", status: "owner", branch: "ai/final-integration-acceptance", pr: "PR #232 (Order 46)", summary: "Strict CSP (no unsafe-inline), avatar allowlist, XSS escaping, logout wipe, staged Order 46 schema_security_hardening_v1.sql (not applied)." },
+      { id: "G", name: "TallyPrime Sync Reliability", icon: "tally", status: "owner", branch: "ai/final-integration-acceptance", pr: "PR #233 (Order 47)", summary: "TallyDown(OSError), exponential backoff + circuit breaker, queue starvation fix, cancel-while-reserved lock, 151 Bridge + SQL tests." },
+      { id: "H", name: "Offline PWA Reliability", icon: "phone", status: "draft", branch: "ai/final-integration-acceptance", pr: "PR #232 (Integrated)", summary: "Immutable vendor cache split, Web Locks outbox mutex, cross-tab logout/lock sync, graceful SW update wait." },
+      { id: "I", name: "Engineering Command Center", icon: "terminal", status: "draft", branch: "ai/final-integration-acceptance", pr: "PR #234 (Integrated)", summary: "Admin-only governance panel separating LIVE TELEMETRY from VERIFIED SNAPSHOT with RAR OS handover continuity." },
+      { id: "J", name: "Automated Testing & Evidence Gate", icon: "check", status: "draft", branch: "ai/final-integration-acceptance", pr: "Consolidated Integration", summary: "Unit, combined Postgres DB (46+47), Tally Bridge (151), UI audit, 24-combo UI smoke (608 views), PulsoIcon & Command Center Chromium tests." }
     ],
     load60: [
       { profile: "READ60 (60 clients, 300k vouchers)", samples: "634 txns", avg: "2,071 ms", p50: "516 ms", p95: "9,794 ms", err: "0.000%" },
@@ -28,15 +28,15 @@
       { profile: "READ60+WRITER — Bridge Writer (500-row upsert)", samples: "35 batches (1.75 tps)", avg: "571 ms", p50: "578 ms", p95: "908 ms", err: "0.000%" }
     ],
     migrations: [
-      { file: "schema_security_hardening_v1.sql", branch: "Draft PR #232", state: "STAGED (NOT APPLIED)", check: "Double-apply + RLS tests PASS locally" },
-      { file: "schema_tally_posting_reliability_v1.sql", branch: "Draft PR #233", state: "STAGED (NOT APPLIED)", check: "Double-apply + 14 SQL + race tests PASS locally" }
+      { file: "Order 46 · schema_security_hardening_v1.sql", branch: "PR #232 (Integrated)", state: "STAGED (NOT APPLIED)", check: "Double-apply + combined 46+47 RLS tests PASS" },
+      { file: "Order 47 · schema_tally_posting_reliability_v1.sql", branch: "PR #233 (Integrated)", state: "STAGED (NOT APPLIED)", check: "Double-apply + 14 SQL + 2-session lock PASS" }
     ],
     readiness: [
       { label: "Zero unapproved version bump (v6.233 preserved)", state: "PASS", tone: "live" },
       { label: "Production Supabase untouched (0 prod SQL executed)", state: "PASS", tone: "live" },
       { label: "Real TallyPrime untouched (mock fixtures only)", state: "PASS", tone: "live" },
-      { label: "Owner review & merge of Draft PRs (#232, #233, #3)", state: "OWNER ACTION", tone: "warn" },
-      { label: "Staging/Prod SQL migration execution & release bump", state: "NOT RUN (OWNER AUTH)", tone: "warn" }
+      { label: "Consolidated Draft Integration PR (#232 + #233 + #234)", state: "OWNER REVIEW", tone: "warn" },
+      { label: "Production release authorization & SQL migration execution", state: "FALSE (OWNER AUTH)", tone: "warn" }
     ]
   });
 

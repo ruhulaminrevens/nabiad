@@ -4,6 +4,8 @@
   try {
     var t = localStorage.getItem("nabiad_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     document.documentElement.dataset.theme = t;
+    var pr = JSON.parse(localStorage.getItem("nabiad_prefs") || "null");
+    if (pr && pr.reduceMotion) document.documentElement.dataset.reducedMotion = "true";
   } catch (e) { }
   var fl = document.getElementById("nabiad-fonts");
   if (fl) {
