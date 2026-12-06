@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.247
+
+**Sales Team module, phase 1: Sales login role**
+
+- New role **Sales** for Nabiad Distribution SM / ASM / RSM. The Admin picks it in New user or Edit user, then links the login to a sales person (Admin → Users → Sales person).
+- A Sales login sees only two pages: **Sales home** (my parties, this month's approved and pending collection, team members, top parties) and **My parties** (search, phone with call and WhatsApp links, this month's approved collection). Every other page sends it back to Sales home; nothing from cheques, bank or cash is loaded.
+- Database (migration 51, `schema_sales_role.sql`, owner runs it after the merge): a restrictive row guard on every table, so a Sales login reads only its own team's parties and their collections, orders, opening and sales register; an API gate refuses every other table and function for Sales; nothing changes for Admin, Staff or Boss.
+- Admin "view as user" for a Sales login shows the same Sales pages.
+
 ## v6.246
 
 **Cheque Posting look on every page**

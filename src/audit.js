@@ -675,7 +675,7 @@ function viewAsStart(u) {
       VA = { me: S.me, sb, target: u, scope };
       S.viewAs = true;
       if (sb) sb = viewAsClient(sb);
-      S.me = { id: u.id, email: u.email, name: u.name, role: u.role, edit_days: u.edit_days || 0, module_access: u.module_access ?? null };
+      S.me = { id: u.id, email: u.email, name: u.name, role: u.role, edit_days: u.edit_days || 0, module_access: u.module_access ?? null, sales_person_id: scope?.person?.id ?? u.sales_person_id ?? null };
       viewAsApplyScope(scope);
       close(); DIRTY = false;
       shell(); if (location.hash === "#/dash") route(); else location.hash = "#/dash";
