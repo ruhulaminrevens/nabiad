@@ -318,9 +318,11 @@ Object.assign(ICON, {
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
   phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
-  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
 });
-const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
+const ico = n => (window.PulsoIcon && window.PulsoIcon.render(n)) || `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ICON.info}</svg>`;
 
 /* ---------- state ---------- */
 const markFrom = r => ({ id: r.id, code: r.code, no: Number(r.leaf_no), kind: r.kind, note: r.note, photo: r.photo || null, resolved: !!r.resolved, rnote: r.resolved_note, rby: r.resolved_by, rat: r.resolved_at, by: r.entered_by, uid: r.user_id, at: r.created_at });
@@ -2640,7 +2642,7 @@ const fmtIn = n => n === null || n === undefined || n === "" || isNaN(n) ? "" : 
 const same = (a, b) => Math.abs(num(a) - num(b)) < 0.005;
 /* Previous | Date | Next on one line */
 function dateNav(id, date) {
-  return `<div class="dnav"><button class="btn" id="${id}-p" title="আগের দিন (শুক্রবার বাদ)">‹ আগের</button><input class="in big" type="date" id="${id}-d" value="${date}"><button class="btn" id="${id}-n" title="পরের দিন (শুক্রবার বাদ)">পরের ›</button></div>`;
+  return `<div class="dnav"><button class="btn" id="${id}-p" title="আগের দিন (শুক্রবার বাদ)">‹ আগের</button><input class="in big" type="date" id="${id}-d" value="${date}" aria-label="${bi("তারিখ", "Date")}"><button class="btn" id="${id}-n" title="পরের দিন (শুক্রবার বাদ)">পরের ›</button></div>`;
 }
 function bindDateNav(v, id, draw) {
   const d = $(`#${id}-d`, v); d.onchange = draw;
@@ -3238,12 +3240,12 @@ function pbBar(id, F, o = {}) {
   const [a, b] = pbRange(F), yr = +today().slice(0, 4), ys = []; for (let y = yr + 1; y >= 2023; y--) ys.push(y);
   const chips = (o.all ? [["all", bi("সব", "All")]] : []).concat(PB_M()).map(([k, l]) => `<span class="chip ${k === F.m ? "on" : ""}" data-m="${k}">${l}</span>`).join("");
   let mid = "";
-  if (F.m === "day") mid = `<input class="in big" type="date" id="${id}pb-d" value="${F.d}">`;
-  else if (F.m === "month") mid = `<input class="in big" type="month" id="${id}pb-d" value="${F.d.slice(0, 7)}">`;
-  else if (F.m === "year") mid = `<select class="in big" id="${id}pb-d">${ys.map(y => `<option ${y === +F.d.slice(0, 4) ? "selected" : ""}>${y}</option>`).join("")}</select>`;
-  else if (F.m === "week") mid = `<label class="pbw in big"><span>${pbFmt(a)} – ${pbFmt(b)} ${b.slice(0, 4)}</span><input type="date" id="${id}pb-d" value="${F.d}"></label>`;
+  if (F.m === "day") mid = `<input class="in big" type="date" id="${id}pb-d" value="${F.d}" aria-label="${bi("তারিখ", "Date")}">`;
+  else if (F.m === "month") mid = `<input class="in big" type="month" id="${id}pb-d" value="${F.d.slice(0, 7)}" aria-label="${bi("মাস", "Month")}">`;
+  else if (F.m === "year") mid = `<select class="in big" id="${id}pb-d" aria-label="${bi("বছর", "Year")}">${ys.map(y => `<option ${y === +F.d.slice(0, 4) ? "selected" : ""}>${y}</option>`).join("")}</select>`;
+  else if (F.m === "week") mid = `<label class="pbw in big"><span>${pbFmt(a)} – ${pbFmt(b)} ${b.slice(0, 4)}</span><input type="date" id="${id}pb-d" value="${F.d}" aria-label="${bi("সপ্তাহের তারিখ", "Week date")}"></label>`;
   const nav = F.m === "all" ? "" : F.m === "custom"
-    ? `<div class="pbcu"><div><label class="f">From</label><input class="in" type="date" id="${id}pb-f" value="${F.f}"></div><div><label class="f">To</label><input class="in" type="date" id="${id}pb-t" value="${F.t}"></div></div>`
+    ? `<div class="pbcu"><div><label class="f" for="${id}pb-f">From</label><input class="in" type="date" id="${id}pb-f" value="${F.f}"></div><div><label class="f" for="${id}pb-t">To</label><input class="in" type="date" id="${id}pb-t" value="${F.t}"></div></div>`
     : `<div class="dnav pbnav"><button class="btn" id="${id}pb-p">‹ ${LANG === "en" ? "Prev" : "আগের"}</button>${mid}<button class="btn" id="${id}pb-n">${LANG === "en" ? "Next" : "পরের"} ›</button></div>`;
   return `<div class="pb${o.all ? " pb6" : ""}" id="${id}"><div class="pbm">${chips}</div>${nav}</div>`;
 }
@@ -3984,7 +3986,7 @@ async function vAdmin(v) {
   const sections = [
     ["Overview", [["home", "grid", bi("সারসংক্ষেপ", "Overview")]]],
     [bi("ব্যবস্থাপনা", "Management"), [["acc", "bank", bi("অ্যাকাউন্ট", "Accounts")], ["usr", "users", bi("ব্যবহারকারী", "Users")], ["help", "sliders", bi("সেটআপ", "Setup")]]],
-    [bi("অডিট ও সিকিউরিটি", "Audit & Security"), [["audit", "list", bi("অডিট লগ", "Audit log"), vAudit], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore"), vBackup], ["sec", "shield", bi("সিকিউরিটি", "Security"), vSec]]]
+    [bi("অডিট ও সিকিউরিটি", "Audit & Security"), [["audit", "list", bi("অডিট লগ", "Audit log"), vAudit], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore"), vBackup], ["sec", "shield", bi("সিকিউরিটি", "Security"), vSec], ...(window.vEngCommandCenter ? [["eng", "terminal", bi("ইঞ্জিনিয়ারিং", "Engineering"), window.vEngCommandCenter]] : [])]]
   ];
   const pages = new Map(sections.flatMap(([, entries]) => entries.map(([key, icon, label, view]) => [key, {icon, label, view}])));
   const requested = new URLSearchParams(location.hash.split("?")[1]).get("tab");
@@ -4045,7 +4047,8 @@ async function vAdmin(v) {
         ["help", bi("সিস্টেম পরীক্ষা ও পূর্বের ডাটা ইমপোর্ট", "Check system health and import historical records")],
         ["audit", bi("ব্যবহারকারী ও রেকর্ডের পরিবর্তন দেখুন", "Review changes to records and users")],
         ["backup", bi("Snapshot দেখুন, ডাউনলোড বা রিস্টোর করুন", "Review, export or restore database snapshots")],
-        ["sec", bi("সাইন-ইন, সেশন ও দুই ধাপের যাচাই", "Review sign-ins, sessions and two-factor authentication")]
+        ["sec", bi("সাইন-ইন, সেশন ও দুই ধাপের যাচাই", "Review sign-ins, sessions and two-factor authentication")],
+        ...(pages.has("eng") ? [["eng", bi("রোডম্যাপ, লাইভ টেলিমেট্রি, পালসোআইকন ও রিলিজ গেট", "Roadmap, live telemetry, PulsoIcon & release readiness")]] : [])
       ];
       out.innerHTML = metrics([
         [bi("ব্যাংক অ্যাকাউন্ট", "Bank accounts"), money0(S.accounts.length)],
@@ -4546,11 +4549,13 @@ Object.assign(DemoAPI, {
 
 /* =================== v6: per-device settings =================== */
 const PREF_KEY = "nabiad_prefs";
-const PREF_DEF = { start: "dash", font: "normal", compact: false, sound: true, closingHour: CFG.CLOSING_REMIND_HOUR ?? 17, cashHour: 19, skipFri: CFG.SKIP_FRIDAY !== false, pendDays: CFG.PENDING_ALERT_DAYS ?? 3 };
+const PREF_DEF = { start: "dash", font: "normal", compact: false, reduceMotion: false, sound: true, closingHour: CFG.CLOSING_REMIND_HOUR ?? 17, cashHour: 19, skipFri: CFG.SKIP_FRIDAY !== false, pendDays: CFG.PENDING_ALERT_DAYS ?? 3 };
 let PREFS = (() => { try { return { ...PREF_DEF, ...JSON.parse(localStorage.getItem(PREF_KEY) || "{}") }; } catch { return { ...PREF_DEF }; } })();
 function applyPrefs() {
   CFG.CLOSING_REMIND_HOUR = +PREFS.closingHour; CFG.CASH_REMIND_HOUR = +PREFS.cashHour; CFG.SKIP_FRIDAY = !!PREFS.skipFri; CFG.PENDING_ALERT_DAYS = +PREFS.pendDays;
   document.documentElement.dataset.font = PREFS.font; document.documentElement.classList.toggle("compact", !!PREFS.compact);
+  document.documentElement.dataset.reducedMotion = PREFS.reduceMotion ? "true" : "false";
+  window.dispatchEvent(new CustomEvent("nabiad:motion-change", { detail: { reduced: !!PREFS.reduceMotion } }));
 }
 function savePrefs(p) { PREFS = { ...PREFS, ...p }; try { localStorage.setItem(PREF_KEY, JSON.stringify(PREFS)); } catch { } applyPrefs(); }
 applyPrefs();
@@ -5093,17 +5098,17 @@ async function vSettings(v) {
    <div class="grid g2 setg">
    <div class="card" id="sx-pf"><h3>${ico("users")} ${bi("প্রোফাইল", "Profile")}</h3><div class="grid" style="gap:12px">
      <div class="pfp">${avaEl(S.me.id, S.me.name, S.me.email, "xl")}<div class="pfb"><b>${LANG === "en" ? "Profile picture" : "প্রোফাইল ছবি"}</b><div class="mut xs">${LANG === "en" ? "Shown in the sidebar and user lists. Square crop, JPG/PNG." : "সাইডবার ও ইউজার তালিকায় দেখা যাবে। মাঝখান থেকে চৌকো করে কাটা হয়।"}</div><div class="row" style="margin-top:8px"><button class="btn sm pri fix" id="pf-up" type="button">${ico("cam")} ${LANG === "en" ? "Upload photo" : "ছবি দিন"}</button><button class="btn sm fix ${avaMap()[S.me.id] ? "" : "hide"}" id="pf-rm" type="button">${ico("trash")} ${LANG === "en" ? "Remove" : "মুছুন"}</button><input type="file" id="pf-f" accept="image/*" hidden></div></div></div>
-     <div><label class="f">আপনার নাম <span class="mut">(চেক/ক্লোজিং-এ "কে এন্ট্রি করেছে" হিসেবে বসে)</span></label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-nm" value="${esc(S.me.name || "")}"><button class="btn fix" id="st-nm-s">সেভ</button></div></div>
-     <div class="mut sm">${esc(S.me.email)} · <span class="pill">${esc(S.me.role)}</span></div>
-     ${DEMO ? "" : `<div><label class="f">নতুন পাসওয়ার্ড</label><div class="row" style="flex-wrap:nowrap"><input class="in" type="password" id="st-pw" autocomplete="new-password" placeholder="কমপক্ষে ১০ অক্ষর"><button class="btn fix" id="st-pw-s">বদলান</button></div></div>`}</div></div>
+      <div><label class="f" for="st-nm">আপনার নাম <span class="mut">(চেক/ক্লোজিং-এ "কে এন্ট্রি করেছে" হিসেবে বসে)</span></label><div class="row" style="flex-wrap:nowrap"><input class="in" id="st-nm" value="${esc(S.me.name || "")}"><button class="btn fix" id="st-nm-s">সেভ</button></div></div>
+      <div class="mut sm">${esc(S.me.email)} · <span class="pill">${esc(S.me.role)}</span></div>
+      ${DEMO ? "" : `<div><label class="f" for="st-pw">নতুন পাসওয়ার্ড</label><div class="row" style="flex-wrap:nowrap"><input class="in" type="password" id="st-pw" autocomplete="new-password" placeholder="কমপক্ষে ১০ অক্ষর"><button class="btn fix" id="st-pw-s">বদলান</button></div></div>`}</div></div>
    <div class="card" id="sx-ap"><h3>${ico("sliders")} ${bi("দেখতে কেমন", "Appearance")}</h3><div class="grid" style="gap:12px">
-     <div class="row"><div><label class="f">থিম</label>${sel("st-th", [["light", "লাইট"], ["dark", "ডার্ক"]], getTheme())}</div><div><label class="f">${bi("ভাষা", "Language")}</label>${sel("st-lg", [["bn", bi("বাংলা", "Bangla")], ["en", "English"]], LANG)}</div></div>
-     <div class="row"><div><label class="f">লেখার আকার</label>${sel("st-fs", [["small", "ছোট"], ["normal", "স্বাভাবিক"], ["large", "বড়"]], PREFS.font)}</div><div><label class="f">টেবিল</label>${sel("st-cp", [["0", "আরামদায়ক"], ["1", "ঘন (বেশি সারি)"]], PREFS.compact ? 1 : 0)}</div></div>
-     <div><label class="f">অ্যাপ খুললে কোন পাতা</label>${sel("st-start", starts, PREFS.start)}</div></div></div>
+     <div class="row"><div><label class="f" for="st-th">থিম</label>${sel("st-th", [["light", "লাইট"], ["dark", "ডার্ক"]], getTheme())}</div><div><label class="f" for="st-lg">${bi("ভাষা", "Language")}</label>${sel("st-lg", [["bn", bi("বাংলা", "Bangla")], ["en", "English"]], LANG)}</div></div>
+     <div class="row"><div><label class="f" for="st-fs">লেখার আকার</label>${sel("st-fs", [["small", "ছোট"], ["normal", "স্বাভাবিক"], ["large", "বড়"]], PREFS.font)}</div><div><label class="f" for="st-cp">টেবিল</label>${sel("st-cp", [["0", "আরামদায়ক"], ["1", "ঘন (বেশি সারি)"]], PREFS.compact ? 1 : 0)}</div></div>
+     <div class="row"><div><label class="f" for="st-start">অ্যাপ খুললে কোন পাতা</label>${sel("st-start", starts, PREFS.start)}</div><div><label class="f" for="st-rm">${bi("মোশন ও অ্যানিমেশন", "Motion & animations")}</label>${sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0)}</div></div></div></div>
    <div class="card" id="sx-al"><h3>${ico("bell")} ${bi("রিমাইন্ডার ও সতর্কতা", "Reminders & alerts")}</h3><div class="grid" style="gap:12px">
-     <div class="row"><div><label class="f">ব্যাংক ক্লোজিং বাকি থাকলে সতর্কতা</label>${sel("st-ch", hours, PREFS.closingHour)}</div><div><label class="f">ক্যাশ রেকর্ড বাকি থাকলে সতর্কতা</label>${sel("st-cs", hours, PREFS.cashHour)}</div></div>
-     <div class="row"><div><label class="f">কত দিন Pending হলে সতর্কতা</label>${sel("st-pd", [[2, "২ দিন"], [3, "৩ দিন"], [5, "৫ দিন"], [7, "৭ দিন"]], PREFS.pendDays)}</div><div><label class="f">শব্দ</label>${sel("st-snd", [["1", "চালু"], ["0", "বন্ধ"]], PREFS.sound ? 1 : 0)}</div></div>
-     <div class="row"><div><label class="f">শুক্রবার</label>${sel("st-fri", [["1", "বন্ধ দিন (আগের/পরের বাটনে বাদ)"], ["0", "কর্মদিবস"]], PREFS.skipFri ? 1 : 0)}</div></div>
+     <div class="row"><div><label class="f" for="st-ch">ব্যাংক ক্লোজিং বাকি থাকলে সতর্কতা</label>${sel("st-ch", hours, PREFS.closingHour)}</div><div><label class="f" for="st-cs">ক্যাশ রেকর্ড বাকি থাকলে সতর্কতা</label>${sel("st-cs", hours, PREFS.cashHour)}</div></div>
+     <div class="row"><div><label class="f" for="st-pd">কত দিন Pending হলে সতর্কতা</label>${sel("st-pd", [[2, "২ দিন"], [3, "৩ দিন"], [5, "৫ দিন"], [7, "৭ দিন"]], PREFS.pendDays)}</div><div><label class="f" for="st-snd">শব্দ</label>${sel("st-snd", [["1", "চালু"], ["0", "বন্ধ"]], PREFS.sound ? 1 : 0)}</div></div>
+     <div class="row"><div><label class="f" for="st-fri">শুক্রবার</label>${sel("st-fri", [["1", "বন্ধ দিন (আগের/পরের বাটনে বাদ)"], ["0", "কর্মদিবস"]], PREFS.skipFri ? 1 : 0)}</div></div>
      <div class="row"><button class="btn fix" id="st-np" ${perm === "granted" || perm === "na" ? "disabled" : ""}>${perm === "granted" ? "✓ নোটিফিকেশন চালু আছে" : perm === "denied" ? "নোটিফিকেশন ব্রাউজারে বন্ধ" : "নোটিফিকেশন চালু করুন"}</button><button class="btn fix" id="st-nt">পরীক্ষা করুন</button></div></div></div>
    <div class="card" id="sx-dt"><h3>${ico("save")} ${bi("অ্যাপ ও ডাটা", "App & data")}</h3><div class="grid" style="gap:10px">
      <div class="kv"><span>সংস্করণ</span><b>v${esc(RUN_V || RELEASE_NOTES[0].v)} <span class="mut xs">· ${esc(RELEASE_NOTES[0].d)}</span> <button class="btn fix" id="st-wn" type="button">${ico("bulb")} ${bi("কী নতুন", "What's new")}</button></b></div>
@@ -5115,11 +5120,11 @@ async function vSettings(v) {
      <div class="row" style="margin-top:6px"><button class="btn fix" id="st-sync">${ico("clock")} এখনই সিঙ্ক</button><button class="btn fix" id="st-upd">${ico("refresh")} ${bi("আপডেট দেখুন", "Check for update")}</button>${isStandalone() ? "" : `<button class="btn pri fix" id="st-inst">${ico("dl")} ${bi("অ্যাপ ইনস্টল", "Install app")}</button>`}<button class="btn bad fix" id="st-clr">ক্যাশ মুছে রিলোড</button></div>
      <div class="mut xs">"ক্যাশ মুছে রিলোড" শুধু এই ডিভাইসের জমা কপি মোছে — সার্ভারের ডাটা ঠিক থাকে। সিঙ্ক বাকি থাকলে আগে সিঙ্ক করুন।</div></div></div>
    <div class="card" id="sx-sc"><h3>${ico("shield")} ${LANG === "en" ? "Security" : "নিরাপত্তা"}</h3><div class="grid" style="gap:12px">
-     <div><label class="f">${LANG === "en" ? "Auto-lock when idle" : "কিছুক্ষণ ব্যবহার না করলে অটো-লক"}</label>${sel("st-lk", [[0, LANG === "en" ? "Off" : "বন্ধ"], [1, LANG === "en" ? "1 minute" : "১ মিনিট"], [5, LANG === "en" ? "5 minutes" : "৫ মিনিট"], [10, LANG === "en" ? "10 minutes" : "১০ মিনিট"], [15, LANG === "en" ? "15 minutes" : "১৫ মিনিট"], [30, LANG === "en" ? "30 minutes" : "৩০ মিনিট"], [60, LANG === "en" ? "1 hour" : "১ ঘণ্টা"]], lockMin())}<div class="mut xs">${LANG === "en" ? "This device only. Unlock with your password. Shortcut: Ctrl+Shift+L." : "শুধু এই ডিভাইসে। পাসওয়ার্ড দিয়ে আনলক। শর্টকাট: Ctrl+Shift+L।"}</div></div>
+     <div><label class="f" for="st-lk">${LANG === "en" ? "Auto-lock when idle" : "কিছুক্ষণ ব্যবহার না করলে অটো-লক"}</label>${sel("st-lk", [[0, LANG === "en" ? "Off" : "বন্ধ"], [1, LANG === "en" ? "1 minute" : "১ মিনিট"], [5, LANG === "en" ? "5 minutes" : "৫ মিনিট"], [10, LANG === "en" ? "10 minutes" : "১০ মিনিট"], [15, LANG === "en" ? "15 minutes" : "১৫ মিনিট"], [30, LANG === "en" ? "30 minutes" : "৩০ মিনিট"], [60, LANG === "en" ? "1 hour" : "১ ঘণ্টা"]], lockMin())}<div class="mut xs">${LANG === "en" ? "This device only. Unlock with your password. Shortcut: Ctrl+Shift+L." : "শুধু এই ডিভাইসে। পাসওয়ার্ড দিয়ে আনলক। শর্টকাট: Ctrl+Shift+L।"}</div></div>
      <div class="st-btns"><button class="btn" id="st-lock">${ico("shield")}<span>${LANG === "en" ? "Lock now" : "এখনই লক করুন"}</span></button></div>
      ${DEMO ? "" : `<div id="st-mfa" class="scrow"><div class="mut sm">…</div></div>`}</div></div>
    ${!DEMO && "serviceWorker" in navigator && "PushManager" in window ? `<div class="card"><h3>${ico("bell")} ${bi("পুশ নোটিফিকেশন", "Push notifications")}</h3><div id="st-push" class="scrow"><div class="mut sm">…</div></div><div class="mut xs" style="margin-top:6px">${bi("Boss/Admin চালু করলে প্রতিদিন রাত ৮টায় (বাংলাদেশ সময়) সারাংশ পাবেন। iPhone-এ আগে অ্যাপটি Home Screen-এ Add করতে হবে।", "Boss/Admin get a daily summary at 8 pm (Bangladesh time). On iPhone, add the app to the Home Screen first.")}</div></div>` : ""}
-   ${admin ? `<div class="card" style="grid-column:1/-1"><h3>${ico("gear")} ${bi("Admin শর্টকাট", "Admin shortcuts")}</h3><div class="st-btns st-short"><a class="btn" href="#/admin">${ico("users")}<span>${bi("ব্যবহারকারী ও অ্যাকাউন্ট", "Users & accounts")}</span></a><a class="btn" href="#/admin?tab=audit">${ico("shield")}<span>${bi("অডিট ও ব্যাকআপ", "Audit & Backup")}</span></a><a class="btn" href="#/books">${ico("book")}<span>${bi("চেক বই", "Cheque Books")}</span></a></div></div>` : ""}</div>`;
+   ${admin ? `<div class="card" style="grid-column:1/-1"><h3>${ico("gear")} ${bi("Admin শর্টকাট", "Admin shortcuts")}</h3><div class="st-btns st-short"><a class="btn" href="#/admin">${ico("users")}<span>${bi("ব্যবহারকারী ও অ্যাকাউন্ট", "Users & accounts")}</span></a><a class="btn" href="#/admin?tab=audit">${ico("shield")}<span>${bi("অডিট ও ব্যাকআপ", "Audit & Backup")}</span></a><a class="btn" href="#/admin?tab=eng">${ico("terminal")}<span>${bi("ইঞ্জিনিয়ারিং কমান্ড সেন্টার", "Engineering Command Center")}</span></a><a class="btn" href="#/books">${ico("book")}<span>${bi("চেক বই", "Cheque Books")}</span></a></div></div>` : ""}</div>`;
   const g = id => $("#" + id, v);
   $$("[data-jump]", v).forEach(b => b.onclick = () => { const el = $("#" + b.dataset.jump, v); if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("st-flash"); setTimeout(() => el.classList.remove("st-flash"), 1200); } });
   { const f = g("pf-f"), rm = g("pf-rm"); g("pf-up").onclick = () => f.click();
@@ -5138,7 +5143,7 @@ async function vSettings(v) {
   if (g("st-mfa")) { const en = LANG === "en", paint = async () => { const f = await API.mfaFactor().catch(() => null), box = g("st-mfa"); if (!box) return;
     box.innerHTML = `<div class="st-txt"><b>${en ? "2-step verification (2FA)" : "টু-স্টেপ ভেরিফিকেশন (2FA)"}: ${f ? (en ? "ON" : "চালু") : (en ? "OFF" : "বন্ধ")}</b><div class="mut xs">${en ? "Adds a 6-digit code from your phone at sign-in. Strongly recommended for Admin and Boss." : "লগইনের সময় ফোনের ৬ অঙ্কের কোড লাগে। Admin ও Boss-এর জন্য জোরালোভাবে সুপারিশ।"}</div></div><div class="st-btns"><button class="btn ${f ? "bad" : "pri"}" id="st-mfab">${f ? (en ? "Turn off" : "বন্ধ করুন") : (en ? "Turn on" : "চালু করুন")}</button></div>`;
     g("st-mfab").onclick = async () => { if (!f) return mfaEnrollModal(paint); if (!ask(en ? "Turn off 2FA?" : "2FA বন্ধ করবেন?")) return; try { const { error } = await sb.auth.mfa.unenroll({ factorId: f.id }); if (error) throw error; toast(en ? "✔ 2FA is off" : "✔ 2FA বন্ধ হয়েছে"); paint(); } catch (e) { toast(e.message || String(e), "err"); } }; }; paint(); }
-  g("st-fs").onchange = e => savePrefs({ font: e.target.value }); g("st-cp").onchange = e => savePrefs({ compact: e.target.value === "1" }); g("st-start").onchange = e => { savePrefs({ start: e.target.value }); toast("✔ সেভ হয়েছে"); };
+  g("st-fs").onchange = e => savePrefs({ font: e.target.value }); g("st-cp").onchange = e => savePrefs({ compact: e.target.value === "1" }); g("st-start").onchange = e => { savePrefs({ start: e.target.value }); toast("✔ সেভ হয়েছে"); }; g("st-rm").onchange = e => { savePrefs({ reduceMotion: e.target.value === "1" }); toast(bi("✔ সেভ হয়েছে", "✔ Saved")); };
   g("st-ch").onchange = e => { savePrefs({ closingHour: +e.target.value }); updateBell(); }; g("st-cs").onchange = e => { savePrefs({ cashHour: +e.target.value }); updateBell(); };
   g("st-pd").onchange = e => { savePrefs({ pendDays: +e.target.value }); refreshBadges(); }; g("st-snd").onchange = e => savePrefs({ sound: e.target.value === "1" }); g("st-fri").onchange = e => savePrefs({ skipFri: e.target.value === "1" });
   g("st-np").onclick = async () => { await Notification.requestPermission(); vSettings(v); };

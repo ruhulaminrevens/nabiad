@@ -1,5 +1,20 @@
 # Project checkpoint
 
+- Status: Full-Project Engineering, Modernization, Optimization & Security Mission (Phases A–J) staged across 3 isolated Draft PRs off verified `main` baseline `65328a3`. Zero production DB mutations, zero real Tally postings, zero deployments/merges, version `6.233` preserved for owner release decision.
+- Updated UTC: 2026-12-06 07:35
+- Repository / default branch: `ruhulaminrevens/nabiad` / `main` (public repository; ruleset `protect-main`: PR + checks required, no force-push).
+- Verified baseline: `main` at `65328a3906b9dacd84cf0691600b9e4b7d0ffd7c` (`sw.js` VERSION `6.233`, 45 migrations in `database/migration-manifest.json`).
+- Active Mission Draft PRs (see `.rar-ai/tasks/mission-2026-12-full-engineering.md`):
+  - **PR #232 (`ai/sec-perf-pwa-hardening`)** — Phases E, F, H: Strict CSP (`src/boot-theme.js`, no `'unsafe-inline'`), avatar allowlist, XSS print/table escaping, logout & cross-tab storage wipe, Web Locks per-user Outbox atomicity, single-flight cache dedup, `fetchPaged` pagination, stale-render & listener/observer leak fixes, immutable vendor SW cache, staged `schema_security_hardening_v1.sql` (`not-recorded`), `security-outbox-test.js`, `security-hardening-test.sql`. Isolated 60-client Postgres load benchmark (`300k` vouchers, 0.000% errors).
+  - **PR #233 (`ai/tally-sync-reliability`)** — Phase G: `TallyDown(OSError)`, `fetch_ledgers` XML validation, `DistributionPostingPoller` exponential backoff + jitter + 5-failure circuit breaker, import/Day Book diagnostics, context-managed file handles, scoped `_RELOGIN`, CLI `POSTING_LOCK`, `<3`-voucher company guard, staged `schema_tally_posting_reliability_v1.sql` (`not-recorded`, G-02/G-04/G-05/G-06), 151 Bridge tests + 14 SQL assertions + 2-session `FOR UPDATE` race test.
+  - **Draft PR #3 (`ai/ui-ux-pulsoicon-command-center`)** — Phases B, C, D, I, J: Original PulsoIcon WAAPI system (70 pinned upstream icons @ `b13f966`, verbatim `assets/pulsoicon/LICENSE` SHA `19c35a748caeda0ab5092ae08501e9ec008612a0`, 10.9 KB gz, F-10 fixed), WCAG AA token contrast & dark-mode fixes (`desk.lowContrast` 118→20, `noName` 23→0), Settings Reduce Motion toggle, Admin-only Engineering Command Center (`#/admin?tab=eng`, `LIVE TELEMETRY` vs `VERIFIED SNAPSHOT`), `pulsoicon-test.js`, `command-center-test.js`, `docs/design/PULSOICON_PARITY_AUDIT.md`.
+- Owner merge note: PR #232 and PR #233 both stage order 46 in `database/migration-manifest.json` because they are isolated branches off `main`; renumber the second merged migration to order 47 at merge time. Five legacy open PRs (#13, #14, #17, #94, #95) remain untouched.
+- Previous checkpoint (2026-12-02 04:30, `c0c9dcc`, v6.209) preserved below for history.
+
+---
+
+## Previous checkpoint (2026-12-02 04:30, baseline `c0c9dcc`, v6.209)
+
 - Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
 - Updated UTC: 2026-12-02 04:30
 - Milestone 2 (UI/UX + BI): U1–U3 merged (v6.214–v6.218). Finance Command Center in PR #214 (v6.219–v6.221, not merged); see `tasks/cc-finance-command-center.md`, decisions D-M2-01 and D-CC-01.
