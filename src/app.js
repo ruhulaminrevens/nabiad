@@ -1049,7 +1049,7 @@ function shell() {
     <aside class="side"><div class="brand"><div class="logo"><img src="assets/icons/icon.svg" alt="Nabiad"></div><div><b>NABIAD</b><span>Smart Finance Suite</span></div><button class="sbtog" id="sbtog" type="button">${ico("chev")}</button></div>
       <nav class="nav">${nav}</nav>
       ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}
-      <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
+      <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span><a class="sb-ver" href="#/settings" title="${bi("অ্যাপ সংস্করণ", "App version")}">v${esc(RUN_V || RELEASE_NOTES[0].v)}</a></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
     <div class="mainwrap">${S.viewAs ? viewAsBar() : ""}
       <header class="topbar"><div class="tb-brand"><div class="logo" style="width:30px;height:30px"><img src="assets/icons/icon.svg" alt="Nabiad"></div>NABIAD</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs">${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
@@ -1294,6 +1294,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.236", d: "2026-12-06", items: [
+    ["Sidebar-এর নিচে, আপনার নামের নিচে এখন অ্যাপের version নম্বর দেখা যায়; চাপলে Settings খোলে।", "The app version now shows under your name at the bottom of the sidebar; tap it to open Settings."]
+  ] },
   { v: "6.235", d: "2026-12-06", items: [
     ["অফলাইন এন্ট্রি আরও নিরাপদ: শুধু যিনি এন্ট্রি করেছেন তাঁর সেশন থেকেই পাঠানো হয়, একাধিক ট্যাব খোলা থাকলেও একটি এন্ট্রি দুবার যায় না, আর ডিভাইসে সেভ না হলে 'সেভ হয়েছে' দেখায় না।", "Safer offline entries: only the person who made an entry sends it, several open tabs never send one entry twice, and a failed device save is no longer shown as saved."],
     ["লগ আউট করলে এই ডিভাইস থেকে আপনার ক্যাশ ডাটা, ড্রাফট ও ছবি মুছে যায়।", "Logging out clears your cached data, drafts and photos from this device."],
