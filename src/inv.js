@@ -171,22 +171,26 @@ Object.assign(DemoAPI, {
 });
 
 /* ---------- cache (shared by all five pages) ---------- */
-let INV = null, INV_T = 0;
+let INV = null, INV_T = 0, INV_FLY = null;
 async function invLoad(force) {
   if (INV && !force && Date.now() - INV_T < 120000) return INV;
-  const d = await API.invAll();
-  d.items.sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100) || a.id - b.id);
-  d.byId = Object.fromEntries(d.items.map(i => [String(i.id), i]));
-  d.lockSet = new Set(d.locks.map(l => String(l.month).slice(0, 10)));
-  INV = d; INV_T = Date.now(); return INV;
+  if (INV_FLY) return INV_FLY;
+  INV_FLY = API.invAll().then(d => {
+    d.items.sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100) || a.id - b.id);
+    d.byId = Object.fromEntries(d.items.map(i => [String(i.id), i]));
+    d.lockSet = new Set(d.locks.map(l => String(l.month).slice(0, 10)));
+    INV = d; INV_T = Date.now(); return INV;
+  }).finally(() => { INV_FLY = null; });
+  return INV_FLY;
 }
 /* fast path: patch the cache with what the server returned instead of reloading everything */
 function ivPut(rows) { (Array.isArray(rows) ? rows : [rows]).forEach(r => { const i = INV.orders.findIndex(o => o.id === r.id); if (i >= 0) INV.orders[i] = r; else INV.orders.push(r); }); }
 const ivDrop = id => { INV.orders = INV.orders.filter(o => o.id !== id); };
 /* show cached data at once; refresh quietly in the background when it is older than 15 s */
 async function ivBoot(draw, fail) {
-  if (INV) { draw(); if (Date.now() - INV_T > 15000) invLoad(true).then(() => draw()).catch(() => { }); return true; }
-  try { await invLoad(); draw(); return true; } catch (e) { fail(e); return false; }
+  const tok = ROUTE_TOK;
+  if (INV) { draw(); if (Date.now() - INV_T > 15000) invLoad(true).then(() => { if (tok === ROUTE_TOK) draw(); }).catch(() => { }); return true; }
+  try { await invLoad(); if (tok !== ROUTE_TOK) return false; draw(); return true; } catch (e) { if (tok === ROUTE_TOK) fail(e); return false; }
 }
 /* party master shared with Distribution Collection */
 const ivParty = id => (typeof DPARTY !== "undefined" && DPARTY || []).find(p => p.id === id);
@@ -1035,7 +1039,7 @@ async function vInvRm(v) {
     }
   }
   pbBind(v, "rmpb", F, draw);
-  const op = $("#rm-op", v); if (op) op.onclick = () => modal(`<h2>${bi("Opening ও ব্যাগ সাইজ", "Opening & bag size")}</h2><div class="mut sm">${bi("Opening তারিখের পরের সব দৈনিক এন্ট্রি থেকে স্টক হিসাব হয়।", "Stock is counted from every daily entry after the opening date.")}</div>${INV.rmp.map(p => `<div class="iv-fg rmo" data-c="${p.code}"><div><label class="f">${bi("নাম", "Name")}</label><input class="in" data-k="name" value="${esc(p.name)}"></div><div><label class="f">kg / bag</label><input class="in" type="number" min="1" step="any" data-k="bag_kg" value="${+p.bag_kg}"></div><div><label class="f">${bi("Opening তারিখ", "Opening date")}</label><input class="in" type="date" data-k="opening_date" value="${String(p.opening_date).slice(0, 10)}"></div><div><label class="f">Opening (bag)</label><input class="in" type="number" step="any" data-k="opening_bag" value="${+p.opening_bag}"></div></div>`).join("")}<div class="hint rd iv-err" id="op-e"></div><div class="modal-actions"><button class="btn" id="op-x">${bi("বাতিল", "Cancel")}</button><button class="btn pri" id="op-s">${bi("সেভ", "Save")}</button></div>`, (root, close) => {
+  const op = $("#rm-op", v); if (op) op.onclick = () => modal(`<h2>${bi("Opening ও ব্যাগ সাইজ", "Opening & bag size")}</h2><div class="mut sm">${bi("Opening তারিখের পরের সব দৈনিক এন্ট্রি থেকে স্টক হিসাব হয়।", "Stock is counted from every daily entry after the opening date.")}</div>${INV.rmp.map(p => `<div class="iv-fg rmo" data-c="${esc(p.code)}"><div><label class="f">${bi("নাম", "Name")}</label><input class="in" data-k="name" value="${esc(p.name)}"></div><div><label class="f">kg / bag</label><input class="in" type="number" min="1" step="any" data-k="bag_kg" value="${+p.bag_kg}"></div><div><label class="f">${bi("Opening তারিখ", "Opening date")}</label><input class="in" type="date" data-k="opening_date" value="${String(p.opening_date).slice(0, 10)}"></div><div><label class="f">Opening (bag)</label><input class="in" type="number" step="any" data-k="opening_bag" value="${+p.opening_bag}"></div></div>`).join("")}<div class="hint rd iv-err" id="op-e"></div><div class="modal-actions"><button class="btn" id="op-x">${bi("বাতিল", "Cancel")}</button><button class="btn pri" id="op-s">${bi("সেভ", "Save")}</button></div>`, (root, close) => {
     $("#op-x", root).onclick = close;
     $("#op-s", root).onclick = async () => { try { for (const r of $$("[data-c]", root)) { const o = { code: r.dataset.c }; $$("[data-k]", r).forEach(i => o[i.dataset.k] = i.value); if (!(+o.bag_kg > 0) || !o.opening_date) throw new Error(bi("ব্যাগ সাইজ ও তারিখ ঠিক করে দিন", "Check bag size and date")); await API.rmProductSave(o); } await invLoad(true); close(); draw(); toast(bi("✔ সেভ হয়েছে", "✔ Saved")); } catch (x) { $("#op-e", root).textContent = ivErr(x); } };
   });
@@ -1514,7 +1518,7 @@ async function vInvRep(v) {
       return repSheet("ir-in", "Inventory · RM Factory (Bulta, Rupganj)", f, t,
         repKpi(sm.map(x => [x.p.name + " stock", `${ivQ(x.c)} bag · ${ivQ(x.c * x.p.bag_kg)} kg`, x.c < 0 ? "k2" : "k3"]).concat([["Total stock (kg)", ivQ(ivSum(sm, x => x.c * x.p.bag_kg)), "k1"]])),
         repOne(repBox("Summary (bags)", ["Product", "Opening", "Ready", "Delivery", "Closing", "Closing kg"], sm.map(x => tr2([esc(x.p.name), ivQ(x.L.open), ivQ(x.R), ivQ(x.D), ivQ(x.c), ivQ(x.c * x.p.bag_kg)])).join(""))) +
-        repTwo(...sm.map(x => repBox(x.p.name + " — daily", ["~Date", "Ready", "Delivery", "Stock"], x.L.rows.map(r => `<tr><td>${dmy(r.date)}</td><td class="r num">${r.ready || ""}</td><td class="r num">${r.del || ""}</td><td class="r num ${r.stock < 0 ? "b" : ""}">${ivQ(r.stock)}</td></tr>`).join("")))), filtNote());
+        repTwo(...sm.map(x => repBox(esc(x.p.name) + " — daily", ["~Date", "Ready", "Delivery", "Stock"], x.L.rows.map(r => `<tr><td>${dmy(r.date)}</td><td class="r num">${r.ready || ""}</td><td class="r num">${r.del || ""}</td><td class="r num ${r.stock < 0 ? "b" : ""}">${ivQ(r.stock)}</td></tr>`).join("")))), filtNote());
     }
     const X0 = ivExceptions(f, t).filter(x => !chF || !x.ch || x.ch === chF), X1 = X0.filter(x => !q || ivSearch(x.txt).includes(q)), X = X1.filter(x => !xF || x.k === xF);
     counts = { all: X0.length, shown: X.length };
@@ -1607,7 +1611,7 @@ async function vInvRep(v) {
   };
   const cmd = ivCmdBind(qIn, res, cmdItems, val => { qF = val; sortSt = {}; draw(); });
   /* ---- clicks: chips, viz strip, rows ---- */
-  v.addEventListener("click", e => {
+  const onClick = e => {
     const t = e.target; let b;
     if ((b = t.closest("#ir-fl [data-fv]"))) { setFilter(b.closest("[data-fk]").dataset.fk, b.dataset.fv); return; }
     if (!t.closest("#ir-viz,#ir-in")) return;
@@ -1616,7 +1620,8 @@ async function vInvRep(v) {
     else if ((b = t.closest("[data-xk]"))) setFilter("xk", xF === b.dataset.xk ? "" : b.dataset.xk);
     else if ((b = t.closest("[data-q]"))) { qF = qF === b.dataset.q ? "" : b.dataset.q; qIn.value = qF; sortSt = {}; draw(); }
     else if ((b = t.closest("[data-oid]"))) { const o = INV.orders.find(x => x.id === b.dataset.oid); if (o && !getSelection().toString()) ivOrderModal(o.ch, o, draw); }
-  });
+  };
+  v.addEventListener("click", onClick);
   $("#ir-clear", v).onclick = () => { qF = ""; ageF = ""; stF = ""; pF = ""; xF = ""; chF = ""; qIn.value = ""; sortSt = {}; draw(); };
   /* ---- row preview on hover ---- */
   const preview = e => {
@@ -1637,7 +1642,7 @@ async function vInvRep(v) {
   ["ir-png", "ir-pdf", "ir-sh"].forEach(id => $("#" + id, v)?.addEventListener("click", () => { const el = $("#ir-in", v); el?.classList.add("nosort"); setTimeout(() => el?.classList.remove("nosort"), 3000); }, true));
   $("#ir-xl", v).onclick = () => cur && exportXlsx(cur.xl, `${cur.name}_${pbRange(F).join("_")}.xlsx`);
   draw();
-  return () => { unb?.(); cmd.stop(); document.removeEventListener("keydown", onKey); pop.remove(); };
+  return () => { unb?.(); cmd.stop(); v.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); pop.remove(); };
 }
 
 Object.assign(AU_T, { inv_orders: "ইনভেন্টরি অর্ডার", inv_items: "ইনভেন্টরি আইটেম", inv_demand: "ইনভেন্টরি Demand", rm_daily: "আরএম দৈনিক", rm_products: "আরএম পণ্য", rm_ledger: "আরএম খাতা", inv_locks: "ইনভেন্টরি Lock" });

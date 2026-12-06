@@ -84,3 +84,10 @@ PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/ic-reconcile-v2-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 # Bank Closing drafts kept up to date from Tally (same database)
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db6" -f tests/db/bank-draft-refresh-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Security hardening v1 (own throw-away database)
+db7="nabiad_test_sec_$$"
+createdb "$db7"
+trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"; dropdb --if-exists "$db7"' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db7" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db7" -f tests/db/security-hardening-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
