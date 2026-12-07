@@ -44,7 +44,7 @@ function ptDemoBook(company, ledger, from, to) {
 async function ptRpc(name, args, demo) {
   if (DEMO) return { data: demo() };
   const key = name + JSON.stringify(args), hit = PT_CACHE.get(key);
-  if (hit && Date.now() - hit.t < 60000) return { data: hit.data };
+  if (hit && Date.now() - hit.t < 180000) return { data: hit.data };   /* v6.253: 3 min (was 60 s): Tally ledgers change only when the Bridge syncs */
   const { data, error } = await sb.rpc(name, args);
   if (!error) { PT_CACHE.set(key, { t: Date.now(), data }); if (PT_CACHE.size > 30) PT_CACHE.delete(PT_CACHE.keys().next().value); }
   return { data, error };
