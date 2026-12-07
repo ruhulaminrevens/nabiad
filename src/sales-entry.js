@@ -1,4 +1,4 @@
-/* NABIAD Sales Team phase 3 (v6.249, schema_sales_entry.sql; v6.250 form fixes): a sales login enters Distribution orders and collections.
+/* NABIAD Sales Team phase 3 (v6.249, schema_sales_entry.sql; v6.252 form fixes): a sales login enters Distribution orders and collections.
    Orders land in staff's Distribution Orders as Pending; collections (with a deposit slip photo and note) land in
    Distribution Collection as Pending. The database fixes party, rate, date and status and locks a row once the office
    acts (order: Today / Delivered / Cancel; collection: approved / hold / cancelled). Each can be shared as an image with

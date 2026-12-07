@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Sales order and collection entry test (v6.249, v6.250 form fixes) — demo mode only, made-up parties and items.
+/* Sales order and collection entry test (v6.249, v6.252 form fixes) — demo mode only, made-up parties and items.
  * A sales login adds an order (rate from Items & rates), edits and deletes its own Pending order, cannot touch one the
  * office has moved on, the office sees the Sales tag and opens the slip, adds a collection with a deposit slip photo and note, and the share sheet builds.
  *   node tests/ui/sales-entry-test.js

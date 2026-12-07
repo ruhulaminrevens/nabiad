@@ -795,6 +795,14 @@ def run_distribution_worker(
                 cfg, auth_headers, account_ledgers, can_continue=can_continue, should_try=should_try,
                 on_verified=on_verified, on_review=on_review,
             )
+    if can_continue() and cfg.get("party_ledger_create_enabled") is True:
+        import os
+
+        from party_ledger import run_party_ledger_worker
+        failures += run_party_ledger_worker(
+            cfg, auth_headers, party_ledgers, config_path=cfg.get("_config_path") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"),
+            can_continue=can_continue, should_try=should_try, on_verified=on_verified, on_review=on_review,
+        )
     return 1 if failures else 0
 
 

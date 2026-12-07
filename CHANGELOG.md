@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.250
+## v6.252
 
 **Sales collection form fixes**
 
@@ -11,6 +11,16 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - **Deposited into** is now a type-to-search picker like the office Collection entry (bank colour dot, code, holder and bank). After a pick the box shows `BBL-1001 (HOLDER)`; the saved value is still the plain account code.
 - WhatsApp share text and share image show the account as `Account: BBL-1001 (NABIAD DISTRIBUTION LTD)` with the bank name (`BRAC Bank PLC`) on the next line. The office Deposit slip window shows the same account label.
 - Office **Distribution Collection** list on phone: the Sales tag and the Slip button sit together on one line under the party name (no more split icon and label), and the stray orange bar next to the checkbox is gone. No database change.
+
+## v6.251
+
+**Sales Team module 3D: New Party requests, approved in the office, created in Tally by the Bridge**
+
+- New Sales page **New party**, and a **New party** button at the top of the Sales Order and Collection entry forms that opens the same form as a popup: Business name, Address, Proprietor, Phone (11-digit Bangladeshi mobile, 013-019; +880 numbers are tidied), and the **Ledger** name filled by itself as "Business name-Zone, Thana/District" from the address, with other ideas as chips. **Under group** is picked by itself from the groups the Admin gave the login (the last one used first). A name already in the app or in Tally is refused. The salesperson sees their own requests and can edit or delete one while it is Pending.
+- New Admin / Staff page **Party requests** (Distribution): KPI tiles, status chips, search; Edit, Approve and Reject (a reason is required). Approve adds the party to the app at once and queues it for Tally; a request whose ledger is already in Tally is only linked. The Admin can send a failed one again.
+- Tally ledger creation is off by default and needs two switches: the Admin switch on the Party requests page and `party_ledger_create_enabled` in the Bridge `config.json`.
+- **Bridge 1.8.0** (`party_ledger.py`): creates the ledger in Nabiad Distribution Ltd. under the requested group (opening 0, bill-wise on), reads it back to confirm, updates the app's Tally ledger list and adds the party to `distribution_party_ledgers`, so its collections can post. It never makes a second ledger with the same name.
+- Database (migration 54, `schema_party_requests.sql`, owner runs it after the merge): tables `party_requests` and `party_ledger_settings`, guard trigger, `party_request_groups`, `party_request_decide`, `party_request_retry`, the Bridge RPCs, audit log, and the API gate allows Sales to use their own requests.
 
 ## v6.249
 

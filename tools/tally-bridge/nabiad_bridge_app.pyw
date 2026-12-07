@@ -17,7 +17,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.7.6"
+APP_VERSION = "1.8.0"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 UPDATE_EVERY_S = 12 * 3600  # automatic check at most twice a day
