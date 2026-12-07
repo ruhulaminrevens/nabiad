@@ -78,10 +78,10 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']");
   await page.waitForSelector(".shell"); await page.waitForSelector(".dcx-stats");
   keys = await page.$$eval(".shell .nav a[data-k]", as => as.map(a => a.dataset.k));
-  ok(JSON.stringify(keys.sort()) === JSON.stringify(["shome", "sledger", "sparty"]), `sales login sidebar has only Sales home, My parties and My ledgers (${keys.join(",")})`);
+  ok(JSON.stringify(keys.sort()) === JSON.stringify(["scol", "shome", "sledger", "sorder", "sparty"]), `sales login sidebar has only the Sales pages (home, parties, ledgers, order, collection) (${keys.join(",")})`);
   ok(await page.evaluate(() => (S.cheques || []).length === 0 && (S.accounts || []).length === 0), "no cheques or bank accounts are loaded for a sales login");
   ok(await page.locator("#qs").isHidden(), "cheque / account search is hidden");
-  const kpi = await page.locator(".dcx-stats").innerText();
+  const kpi = await page.locator(".dcx-stats").first().innerText();
   ok(/My parties\s*2/i.test(kpi), `Sales home counts the parties of its groups (2): ${kpi.replace(/\s+/g, " ").slice(0, 80)}`);
   ok(/3,000/.test(kpi) && !/6,000/.test(kpi), "approved collection = own groups' parties only (1,000 + 2,000)");
   ok(await page.locator(".sl-gl summary").count() === 1, "the Party group list is folded into one line");

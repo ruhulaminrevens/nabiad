@@ -65,6 +65,12 @@ async function ptShareSheet(html, name, text) {
     if (navigator.share) await dcShare(el, name, text); else { await dcPng(el, name); toast(bi("এই ডিভাইসে শেয়ার নেই — ছবি ডাউনলোড হয়েছে", "Sharing is not available here — the image was downloaded")); }
   } finally { w.remove(); }
 }
+async function ptImgSheet(html, name) {
+  const w = document.createElement("div"); w.className = "rep-wrap pt-off"; w.innerHTML = html; document.body.appendChild(w);
+  try { await Promise.all([...w.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 2000); }))); await dcPng(w.firstElementChild, name); } finally { w.remove(); }
+}
+/* export buttons: a Sales login gets PDF and Image only (no Excel) */
+const ptExpBtns = (k) => ptS() ? `<button class="btn" id="${k}-pr">${ico("print")} PDF</button><button class="btn" id="${k}-img">${ico("img")} ${bi("ছবি", "Image")}</button>` : `<button class="btn" id="${k}-xl">${ico("dl")} Excel</button><button class="btn" id="${k}-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button>`;
 async function ptShareText(title, text) {
   try { if (navigator.share) return await navigator.share({ title, text }); await navigator.clipboard.writeText(text); toast(bi("✔ কপি হয়েছে — যেকোনো জায়গায় পেস্ট করুন", "✔ Copied — paste it anywhere")); }
   catch (e) { if (e.name !== "AbortError") toast(e.message || "Error", "err"); }
@@ -87,7 +93,7 @@ async function ptTallyView(v, seg) {
   const P = ptPrefs(), t0 = today();
   const F = { company: P.company || "", from: ptMonth0(t0), to: t0, q: "", g: "", bal: "", zero: !!P.zero, grouped: P.grouped !== false, sort: "", dir: 1, lim: 300 };
   let D = null, vis = [], gone = false, epoch = 0, deb = 0;
-  v.innerHTML = head(ptS() ? bi("আমার লেজার", "My ledgers") : bi("পার্টি ও লেজার", "Parties & Ledgers"), `${seg}<button class="btn" id="pt-xl">${ico("dl")} Excel</button><button class="btn" id="pt-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn pri" id="pt-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button>`) + `
+  v.innerHTML = head(ptS() ? bi("আমার লেজার", "My ledgers") : bi("পার্টি ও লেজার", "Parties & Ledgers"), `${seg}${ptExpBtns("pt")}<button class="btn pri" id="pt-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button>`) + `
     <div class="card pt-bar noprint">
       <div class="pt-flt">
         <div class="pt-co"><label class="f" for="pt-co">${bi("Tally কোম্পানি", "Tally company")}</label><select class="in" id="pt-co"><option>…</option></select></div>
@@ -228,7 +234,8 @@ async function ptTallyView(v, seg) {
     return repSheet("pt-sheet", bi("লেজার ব্যালান্স", "Ledger balances"), F.from, F.to, repKpi([[bi("লেজার", "Ledgers"), rows.length], [bi("ওপেনিং", "Opening"), ptBal(sum(rows, "opening"))], [bi("ডেবিট", "Debit"), ptAmt(sum(rows, "dr"))], [bi("ক্রেডিট", "Credit"), ptAmt(sum(rows, "cr"))], [bi("ক্লোজিং", "Closing"), ptBal(sum(rows, "closing")), "k1"]]), body, rows.length > cap ? bi(`প্রথম ${cap}টি লেজার; মোট সব লেজারের।`, `First ${cap} ledgers; totals cover all.`) : "");
   };
   const fname = () => `Ledgers_${norm(F.company).slice(0, 24)}_${F.from}_${F.to}`;
-  $("#pt-xl", v).onclick = () => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err");
+  if ($("#pt-img", v)) $("#pt-img", v).onclick = async e => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err"); const b = e.currentTarget; b.disabled = true; try { await ptImgSheet(sheet(rows, 250), fname()); } finally { b.disabled = false; } };
+  if ($("#pt-xl", v)) $("#pt-xl", v).onclick = () => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err");
     exportXlsx({ Ledgers: [["SL", "Ledger", "Under (parent)", "Primary group", `Opening ${F.from} (Dr-/Cr+)`, "Debit", "Credit", `Closing ${F.to} (Dr-/Cr+)`, "Side", "Entries"], ...rows.map((r, i) => [i + 1, r.ledger, r.parent || "", r.grp || "", r.opening, r.dr, r.cr, r.closing, ptSide(r.closing) || "Nil", r.n])] }, fname() + ".xlsx"); };
   $("#pt-pr", v).onclick = () => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err"); printSheet(sheet(rows, 5000), fname()); };
   $("#pt-sh", v).onclick = async e => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err"); const b = e.currentTarget; b.disabled = true;
@@ -261,7 +268,7 @@ function ptLedgerModal(company, row, from, to) {
     <div class="row pt-mf"><div><label class="f" for="pl-f">${bi("থেকে", "From")}</label><input class="in" type="date" id="pl-f" value="${f}"></div><div><label class="f" for="pl-t2">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="pl-t2" value="${t}"></div>
       <div class="chips"><button class="chip" type="button" data-mp="m">${bi("চলতি মাস", "This month")}</button><button class="chip" type="button" data-mp="y">${bi("চলতি বছর", "This year")}</button></div></div>
     <div id="pl-k" style="margin:12px 0"><div class="skel"></div></div><div id="pl-t"><div class="skel"></div><div class="skel" style="width:60%"></div></div>
-    <div class="modal-actions pt-ma"><button class="btn" id="pl-xl">${ico("dl")} Excel</button><button class="btn" id="pl-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn" id="pl-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button><button class="btn pri" id="pl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => {
+    <div class="modal-actions pt-ma">${ptExpBtns("pl")}<button class="btn" id="pl-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button><button class="btn pri" id="pl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => {
     $(".modal", root).classList.add("pt-modal");
     const load = async () => { $("#pl-f", root).value = f; $("#pl-t2", root).value = t; $("#pl-k", root).innerHTML = `<div class="skel"></div>`;
       let r; try { r = await ptBookRpc(company, row.ledger, f, t); } catch (e) { r = { error: e }; }
@@ -272,7 +279,8 @@ function ptLedgerModal(company, row, from, to) {
     $("#pl-f", root).onchange = e => { if (!e.target.value) return; f = e.target.value; if (f > t) t = f; load(); };
     $("#pl-t2", root).onchange = e => { if (!e.target.value) return; t = e.target.value; if (t < f) f = t; load(); };
     $$("[data-mp]", root).forEach(b => b.onclick = () => { const y = today(); f = b.dataset.mp === "m" ? ptMonth0(y) : y.slice(0, 4) + "-01-01"; t = y; load(); });
-    $("#pl-xl", root).onclick = () => { if (!d) return; exportXlsx({ Ledger: [["Date", "Type", "Voucher No", "Particulars", "Narration", "Debit", "Credit", "Balance (Dr-/Cr+)", "Side"], [f, "", "", "Opening balance", "", "", "", +d.opening, ptSide(d.opening)], ...lines().map(x => [x.vdate, x.vtype || "", x.vno || "", x.other || "", x.narration || "", x.amt < 0 ? -x.amt : 0, x.amt > 0 ? +x.amt : 0, x.run, ptSide(x.run)]), [t, "", "", "Closing balance", "", +d.dr, +d.cr, +d.closing, ptSide(d.closing)]] }, fname() + ".xlsx"); };
+    if ($("#pl-img", root)) $("#pl-img", root).onclick = async e => { if (!d) return; const b = e.currentTarget; b.disabled = true; try { await ptImgSheet(sheet(), fname()); } finally { b.disabled = false; } };
+    if ($("#pl-xl", root)) $("#pl-xl", root).onclick = () => { if (!d) return; exportXlsx({ Ledger: [["Date", "Type", "Voucher No", "Particulars", "Narration", "Debit", "Credit", "Balance (Dr-/Cr+)", "Side"], [f, "", "", "Opening balance", "", "", "", +d.opening, ptSide(d.opening)], ...lines().map(x => [x.vdate, x.vtype || "", x.vno || "", x.other || "", x.narration || "", x.amt < 0 ? -x.amt : 0, x.amt > 0 ? +x.amt : 0, x.run, ptSide(x.run)]), [t, "", "", "Closing balance", "", +d.dr, +d.cr, +d.closing, ptSide(d.closing)]] }, fname() + ".xlsx"); };
     $("#pl-pr", root).onclick = () => d && printSheet(sheet(), fname());
     $("#pl-sh", root).onclick = async e => { if (!d) return; const b = e.currentTarget; b.disabled = true; try { await ptShareSheet(sheet(), fname(), `${row.ledger} — ${company}\n${dmy(f)} → ${dmy(t)} · ${LANG === "en" ? "Closing" : "ক্লোজিং"} ${ptBal(d.closing)}`); } finally { b.disabled = false; } };
     load();

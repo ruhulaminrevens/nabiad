@@ -1160,7 +1160,8 @@ function shell() {
     [["cash", "cashsum"], "cash", "ক্যাশ"],
     [["dcol", "dsum"], "dist", "কালেকশন"],
     [["shome"], "sales", "হোম"],
-    [["sparty"], "sales", "পার্টি"],
+    [["sorder"], "sales", "অর্ডার"],
+    [["scol"], "sales", "কালেকশন"],
     [["sledger"], "sales", "লেজার"]
   ].map(([pages, sec, label]) => [pages.find(k => keys.includes(k)), sec, label]).filter(([k]) => k);
   const mob = TABS.map(t => t[0]);
@@ -1413,6 +1414,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.249", d: "2026-12-07", items: [
+    ["Sales login এ নতুন পাতা \"অর্ডার\": নিজের পার্টি বাছুন, Items & rates থেকে রেট সহ আইটেম আর ctn দিন, সেভ করলে অফিসের Distribution Orders এ Pending হয়ে যায়। Pending থাকা পর্যন্ত নিজে Edit / Delete করা যায়, অফিস Today, Delivered বা Cancel করলে lock। সেভের পর ছবি + লেখা সহ WhatsApp এ শেয়ার।", "New Sales page \"Order\": pick your party, items with the rate from Items & rates and ctn; saving puts it in the office's Distribution Orders as Pending. You can edit or delete it while it is Pending; once the office sets Today, Delivered or Cancel it is locked. Share to WhatsApp as an image with a text summary after saving."],
+    ["নতুন পাতা \"কালেকশন এন্ট্রি\": পার্টি, টাকা, অ্যাকাউন্ট, ডিপোজিট স্লিপের ছবি (ক্যামেরা বা ফাইল) আর নোট। অফিসের Distribution Collection এ Pending হয়, অফিস আগের মতো Approve করে; Approve, Hold বা Cancel হলে lock। অফিস তালিকায় Sales ট্যাগ আর \"স্লিপ\" বোতামে ছবি ও নোট দেখা যায়।", "New page \"Collection entry\": party, amount, account, a deposit slip photo (camera or file) and a note. It lands in the office's Distribution Collection as Pending and the office approves it as before; Approve, Hold or Cancel locks it. The office list shows a Sales tag and a \"Slip\" button with the photo and note."],
+    ["সেলস হোমে অর্ডার সারাংশ, ডেলিভারি অবস্থা আর মাস অনুযায়ী অর্ডার মুভমেন্ট (০১.০১.২০২৬ থেকে)। আমার লেজার: শুধু PDF আর ছবি এক্সপোর্ট, WhatsApp এ শেয়ার, ডিফল্ট চলতি মাস।", "Sales home shows an orders summary, delivery status and order movement by month (since 01.01.2026). My ledgers: export PDF and Image only, share to WhatsApp, current month by default."]
+  ] },
   { v: "6.248", d: "2026-12-07", items: [
     ["Sales login এ নতুন পাতা \"আমার লেজার\": Admin যে পার্টি গ্রুপ দিয়েছেন শুধু সেই Tally লেজার, opening, debit, credit, closing আর প্রতিটি voucher, Admin এর Parties পাতার একই হিসাব। Sales home এ লম্বা গ্রুপ তালিকা এখন ভাঁজ করা।", "New page for Sales logins, \"My ledgers\": only the Tally ledgers of the Party groups the Admin gave, with opening, debit, credit, closing and every voucher, the same figures as the Admin's Parties page. The long group list on Sales home is now folded."],
     ["Admin → Users & Security → Sign-ins & security এ \"Sales login security\": ইমেইল ভেরিফাই, ফোন (SMS) ভেরিফাই, Google Authenticator 2FA, প্রতিটি আলাদা চালু / বন্ধ। সব এখন বন্ধ, দরকার হলে চালু করুন।", "Admin → Users & Security → Sign-ins & security has \"Sales login security\": email verification, phone (SMS) verification and Google Authenticator 2FA, each switched on or off on its own. All are off now; turn them on when needed."]] },

@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+/* Sales order and collection entry test (v6.249) — demo mode only, made-up parties and items.
+ * A sales login adds an order (rate from Items & rates), edits and deletes its own Pending order, cannot touch one the
+ * office has moved on, the office sees the Sales tag and opens the slip, adds a collection with a deposit slip photo and note, and the share sheet builds.
+ *   node tests/ui/sales-entry-test.js
+ */
+"use strict";
+const { chromium } = require("playwright");
+const { serve } = require("./ui-smoke-test.js");
+const fails = [];
+const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if (!cond) fails.push(msg); };
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mP8z8BQz0AEYBxVSF+FAP5FDvcfRYWgAAAAAElFTkSuQmCC", "base64");
+
+(async () => {
+  const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`;
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, serviceWorkers: "block" });
+  await ctx.addInitScript(() => { try { localStorage.setItem("nabiad_lang", "en"); localStorage.setItem("nabiad_seen_release", "x"); } catch (e) { } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const page = await ctx.newPage(), errs = [];
+  page.on("pageerror", e => errs.push(e.message)); page.on("dialog", d => d.accept());
+  await page.goto(base); await page.waitForSelector("[data-demo]"); await page.click("[data-demo^='admin']"); await page.waitForSelector(".shell");
+  await page.evaluate(async () => {
+    localStorage.setItem("nabiad_seen_release", RELEASE_NOTES[0].v);
+    demoStore.dparties = [["p-r", "Party R"], ["p-a", "Party A"], ["p-o", "Party O"]].map(([id, name], i) => ({ id, name, asm: "Karim ASM", active: true, phone: "", district: i < 2 ? "Dhaka" : "Gazipur" }));
+    demoStore.dcols = [];
+    demoStore.users = [{ id: "demo-sales", email: "sales@demo", name: "Selim", role: "sales", active: true }];
+    demoStore.sales_groups = [{ user_id: "demo-sales", company: "Nabiad Distribution Ltd.", grp: "Dhaka Parties" }];
+    const s = await DemoAPI.ivStore(); s.items = [{ id: 1, name: "Jambo 30", unit: "ctn", rate_dist: 1200, in_dist: true, active: true, sort: 1 }, { id: 2, name: "Mega", unit: "ctn", rate_dist: 800, in_dist: true, active: true, sort: 2 }, { id: 3, name: "Nir only", rate_nir: 5, in_nir: true, in_dist: false, active: true }];
+    s.orders = [{ id: "o-old", ch: "dist", date: today(), party: "Party R", party_id: "p-r", lines: { 1: { q: 2, r: 1200 } }, status: "today", total_qty: 2, value: 2400, user_id: "demo-sales", entered_by: "Selim" }, { id: "o-x", ch: "dist", date: today(), party: "Party O", party_id: "p-o", lines: { 1: { q: 9, r: 1200 } }, status: "pending", total_qty: 9, value: 10800 }];
+    DemoAPI.save(); await API.logout();
+  });
+  await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']"); await page.waitForSelector(".shell");
+  await page.evaluate(() => { location.hash = "#/sorder"; }); await page.waitForSelector("#so-pt");
+  await page.waitForSelector("#so-ls");
+  let rows = await page.$$eval("#so-ls tbody tr", t => t.map(r => r.innerText));
+  ok(rows.length === 1 && rows[0].includes("Party R"), `My orders: only orders of own parties (${rows.length})`);
+  ok(await page.locator("#so-ls [data-oed]").count() === 0, "order the office moved to Today has no Edit / Delete");
+  // new order
+  await page.fill("#so-pt", "Party A"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
+  await page.fill("#so-it", "Mega"); await page.waitForTimeout(150); await page.keyboard.press("Enter"); await page.fill("#so-qt", "3"); await page.keyboard.press("Enter");
+  ok(/2,400/.test(await page.locator("#so-cn").innerText()), "cart: 3 ctn × 800 = 2,400 (rate from Items)");
+  await page.click("#so-sv"); await page.waitForSelector("#sa-sh"); ok(true, "after save a Share prompt opens");
+  await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await page.evaluate(async () => (await DemoAPI.ivStore()).orders.some(o => o.party_id === "p-a" && o.status === "pending" && o.value === 2400 && o.user_id === "demo-sales")), "order saved Pending, value 2,400, own user");
+  ok(await page.locator("#so-ls [data-oed]").count() === 1, "own Pending order has Edit / Delete");
+  // edit qty
+  await page.click("#so-ls [data-oed]"); await page.waitForTimeout(200);
+  await page.fill("#so-cart [data-cq='0']", "5"); await page.locator("#so-cart [data-cq='0']").press("Tab"); await page.click("#so-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await page.evaluate(async () => (await DemoAPI.ivStore()).orders.filter(o => o.party_id === "p-a").map(o => o.value).join() === "4000"), "edit changes the same order (5 × 800)");
+  // share sheet builds without error
+  const shared = await page.evaluate(async () => { const o = (await DemoAPI.ivStore()).orders.find(x => x.party_id === "p-a"); const h = seOrderSheet(ivRow(o), new Map([["2", { name: "Mega" }]])); return h.includes("Mega") && seOrderText(ivRow(o), new Map([["2", { name: "Mega" }]])).includes("৳ 4,000"); });
+  ok(shared, "order share sheet and text summary built");
+  await page.click("#so-ls [data-odl]"); await page.waitForTimeout(300);
+  ok(await page.evaluate(async () => !(await DemoAPI.ivStore()).orders.some(o => o.party_id === "p-a")), "own Pending order deleted");
+  // collection with slip
+  await page.evaluate(() => { location.hash = "#/scol"; }); await page.waitForSelector("#sc-pt");
+  await page.fill("#sc-pt", "Party R"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
+  await page.fill("#sc-am", "15000"); await page.selectOption("#sc-ac", "DBBL-17");
+  await page.setInputFiles("#sc-file", { name: "slip.png", mimeType: "image/png", buffer: PNG }); await page.waitForSelector("#sc-prev img");
+  await page.fill("#sc-note", "Slip 4471, Mirpur branch");
+  await page.click("#sc-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  const col = await page.evaluate(() => { const c = demoStore.dcols.find(x => x.party_id === "p-r"); return c && { st: c.status, amt: c.amount, slip: (demoStore.slips || {})[c.id] }; });
+  ok(col && col.st === "pending" && col.amt === 15000 && /^data:image\/jpeg/.test(col.slip?.img || "") && col.slip.note.includes("4471"), "collection saved Pending with the slip photo (JPEG) and note");
+  ok(await page.locator("#sc-ls [data-ced]").count() === 1, "own Pending collection has Edit / Delete");
+  await page.evaluate(() => { demoStore.dcols.forEach(c => c.status = "approved"); DemoAPI.save(); }); await page.click("#sc-rf"); await page.waitForTimeout(1500);
+  ok(await page.locator("#sc-ls [data-ced]").count() === 0, "approved collection is locked (no Edit / Delete)");
+  // Sales home: orders summary, delivery status, month-wise movement
+  await page.evaluate(() => { location.hash = "#/shome"; }); await page.waitForSelector("#sl-rf"); await page.waitForTimeout(800);
+  const home = await page.locator("#view").innerText().catch(async () => await page.locator("body").innerText());
+  ok(/Orders summary/.test(home) && /Delivery status/.test(home) && /Order movement/.test(home), "Sales home shows orders summary, delivery status and order movement");
+  ok(await page.locator("a[href='#/sorder']").count() >= 1 && await page.locator("a[href='#/scol']").count() >= 1, "Sales home has New order / New collection buttons");
+  // My ledgers: PDF and Image only (no Excel), Share
+  await page.evaluate(() => { location.hash = "#/sledger"; }); await page.waitForSelector("#pt-sh");
+  ok(await page.locator("#pt-xl").count() === 0 && await page.locator("#pt-pr").count() === 1 && await page.locator("#pt-img").count() === 1, "My ledgers: PDF and Image buttons, no Excel");
+  // phone width
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const k of ["sorder", "scol"]) { await page.evaluate(h => { location.hash = "#/" + h; }, k); await page.waitForTimeout(600); const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(over <= 1, `${k}: no horizontal overflow on a 390 px phone (${over})`); }
+  const tabs = await page.$$eval(".mtab, .tabbar a, nav.tabs a, .mnav a", as => as.map(a => a.innerText.trim())).catch(() => []);
+  ok(tabs.join("|").includes("Order") && tabs.join("|").includes("Collection"), `phone tab bar has Order and Collection (${tabs.join(" | ")})`);
+  // office side: the Admin sees the Sales tag and opens the deposit slip in Distribution Collection
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.evaluate(() => API.logout()); await page.goto(base); await page.waitForSelector("[data-demo^='admin']"); await page.click("[data-demo^='admin']"); await page.waitForSelector(".shell");
+  await page.evaluate(() => { location.hash = "#/dcol"; }); await page.waitForSelector("#dc-d");
+  await page.waitForSelector("#dc-list [data-slip], .dcx-list [data-slip], [data-slip]", { timeout: 8000 }).catch(() => null);
+  ok(await page.locator("[data-slip]").count() === 1, "Distribution Collection shows a Slip button on the sales collection");
+  ok(await page.locator(".se-by").count() >= 1, "Distribution Collection shows the Sales tag");
+  await page.click("[data-slip]"); await page.waitForSelector(".modal img", { timeout: 5000 }).catch(() => null);
+  ok(await page.locator(".modal img").count() === 1 && (await page.locator(".modal").innerText()).includes("4471"), "Slip button opens the photo and note");
+  ok(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
+  await browser.close(); srv.close();
+  if (fails.length) { console.log(`\n${fails.length} check(s) failed`); process.exit(1); }
+  console.log("\nall sales entry checks passed");
+})().catch(e => { console.error(e); process.exit(1); });

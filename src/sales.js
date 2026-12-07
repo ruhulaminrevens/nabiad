@@ -93,12 +93,12 @@ const slGroupsLine = gs => gs.length ? `<details class="sl-gl"><summary>${bi(`${
 
 async function vSalesHome(v) {
   v.innerHTML = head(bi("সেলস হোম", "Sales home"), `<button class="btn" id="sl-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`);
-  $("#sl-rf", v).onclick = () => route();
-  const sc = await slScope();
-  if (!sc.parties.length) return slNoGroups(v);
+  const sc = await slScope(), rf = () => { const b = $("#sl-rf", v); if (b) b.onclick = () => route(); };   /* set after every innerHTML += (it drops handlers) */
+  if (!sc.parties.length) { slNoGroups(v); return rf(); }
   const from = slMonth0(), to = today(), pids = new Set(sc.parties.map(p => p.id));
   let cols = [];
   try { cols = (await API.dcolRange(from, to)).filter(c => pids.has(c.party_id)); } catch (e) { console.warn("sales collections", e); }
+  const ordHtml = typeof seHomeOrders === "function" ? await seHomeOrders(pids) : "";
   const ok = cols.filter(c => c.status === "approved"), pend = cols.filter(c => c.status === "pending" || c.status === "hold");
   const sum = a => a.reduce((s, c) => s + c.amount, 0), byId = new Map(sc.parties.map(p => [p.id, p])), byAsm = new Map();
   sc.parties.forEach(p => { const k = p.asm || "—"; if (!byAsm.has(k)) byAsm.set(k, { k, parties: 0, amt: 0 }); byAsm.get(k).parties++; });
@@ -108,11 +108,13 @@ async function vSalesHome(v) {
     <div class="dcx-stats s4" style="margin-top:10px">${slTile("t", "users", bi("আমার পার্টি", "My parties"), sc.parties.length, bi(`সক্রিয় ${sc.parties.filter(p => p.active).length}`, `${sc.parties.filter(p => p.active).length} active`))}
     ${slTile("a", "check", bi("অনুমোদিত কালেকশন", "Approved collection"), money0(sum(ok)), bi(`${ok.length} এন্ট্রি`, `${ok.length} entries`))}
     ${slTile("p", "clock", bi("অপেক্ষমাণ কালেকশন", "Pending collection"), money0(sum(pend)), bi(`${pend.length} এন্ট্রি`, `${pend.length} entries`))}
-    ${slTile("h", "net", bi("পার্টি গ্রুপ", "Party groups"), sc.groups.length, bi("Admin দিয়েছেন", "given by the Admin"))}</div></div>
+    ${slTile("h", "ledger", bi("পার্টি গ্রুপ", "Party groups"), sc.groups.length, bi("Admin দিয়েছেন", "given by the Admin"))}</div></div>
+    ${ordHtml}
     <div class="card"><h3>${bi("ASM অনুযায়ী (এই মাস)", "By ASM (this month)")}</h3><div class="tw cards"><table><thead><tr><th>ASM</th><th class="r">${bi("পার্টি", "Parties")}</th><th class="r">${bi("অনুমোদিত", "Approved")}</th></tr></thead>
     <tbody>${[...byAsm.values()].sort((a, b) => b.amt - a.amt).map(r => `<tr><td>${esc(r.k)}</td><td class="r num">${r.parties}</td><td class="r num">${money0(r.amt)}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="card"><h3>${bi("সেরা পার্টি (এই মাসের কালেকশন)", "Top parties (this month's collection)")}</h3>${top.length ? `<div class="tw cards"><table><thead><tr><th>${bi("পার্টি", "Party")}</th><th>ASM</th><th class="r">${bi("অনুমোদিত", "Approved")}</th></tr></thead>
     <tbody>${top.map(x => `<tr><td>${esc(x.p.name)}</td><td>${esc(x.p.asm || "—")}</td><td class="r num">${money0(x.amt)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="mut sm">${bi("এই মাসে এখনো কোনো অনুমোদিত কালেকশন নেই।", "No approved collection this month yet.")}</div>`}</div>`;
+  rf();
 }
 
 async function vSalesParties(v) {
