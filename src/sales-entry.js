@@ -31,8 +31,15 @@ Object.assign(SbAPI, {
   async seColSave(c) { const row = { date: c.date, party_id: c.party_id, party: c.party, account: c.account, amount: c.amount, remarks: c.remarks || null, status: "pending" };
     const q = c.id ? sb.from("dist_collections").update(row).eq("id", c.id) : sb.from("dist_collections").insert({ id: crypto.randomUUID(), ...row }); const { data, error } = await q.select(); if (error) throw error; if (!data.length) throw new Error("policy"); return dcRow(data[0]); },
   async seColDelete(id) { const { data, error } = await sb.from("dist_collections").delete().eq("id", id).select("id"); if (error) throw error; if (!data.length) throw new Error("policy"); },
-  async seSlipSave(id, img, note) { const { error } = await sb.from("dist_collection_slips").upsert({ collection_id: id, img: img || null, note: note || null, updated_at: new Date().toISOString() }); if (error) throw error; },
-  async seSlip(id) { const { data, error } = await sb.from("dist_collection_slips").select("img, note").eq("collection_id", id).maybeSingle(); if (error) throw error; return data; },
+  /* v6.254: the photo goes to Storage (cheque-photos/slips/<collection>/…), the row keeps only its path and the note;
+     an https img is the signed link of the photo already saved (edit without a new photo) and is kept as it is */
+  async seSlipSave(id, img, note) { const keep = typeof img === "string" && /^https:/.test(img), row = { collection_id: id, note: note || null, updated_at: new Date().toISOString() };
+    if (!keep) { let path = null; if (img) { const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(img); if (!m) throw new Error("slip_image_bad"); const bin = atob(m[2]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        path = `slips/${id}/${Date.now()}.${m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg"}`; const { error: ue } = await sb.storage.from("cheque-photos").upload(path, new Blob([u8], { type: m[1] }), { contentType: m[1], upsert: false }); if (ue) throw ue; }
+      row.img = null; row.path = path; }
+    const { error } = await sb.from("dist_collection_slips").upsert(row); if (error) throw error; },
+  async seSlip(id) { const { data, error } = await sb.from("dist_collection_slips").select("img, path, note").eq("collection_id", id).maybeSingle(); if (error) throw error; if (!data) return data;
+    if (data.path) { const { data: u, error: ue } = await sb.storage.from("cheque-photos").createSignedUrl(data.path, 3600); if (ue) throw ue; data.img = u.signedUrl; } return data; },
   async seSlipIds(ids) { if (!ids.length) return []; const { data, error } = await sb.from("dist_collection_slips").select("collection_id, note").in("collection_id", ids.slice(0, 300)); if (error) throw error; return data || []; }
 });
 /* demo: the same rules as the database (own scope, Pending only, rate from Items) */
@@ -296,8 +303,8 @@ function dcSlipTag(r) { const t = seSalesTag(r) + (r.slip ? `<button type="butto
 async function dcSlipModal(r) {
   let s; try { s = await API.seSlip(r.id); } catch (e) { return toast(seErr(e), "err"); }
   if (!s) return toast(bi("স্লিপ পাওয়া যায়নি", "No slip found"), "err");
-  const img = /^data:image\/(jpeg|png|webp);base64,/.test(s.img || "") ? s.img : "";
-  modal(`<h2>${ico("cam")} ${bi("ডিপোজিট স্লিপ", "Deposit slip")}</h2><p class="mut xs">${esc(r.party)} · ৳ ${money0(r.amount)} · ${esc(seAccLabel(seAccOf(r.account)))} · ${dmy(r.date)}</p>${img ? `<img style="display:block;max-width:100%;max-height:70vh;margin:8px auto;border-radius:8px" src="${img}" alt="${bi("ডিপোজিট স্লিপ", "Deposit slip")}">` : `<div class="empty">${bi("ছবি নেই", "No image")}</div>`}${s.note ? `<p style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}<div class="modal-actions row">${img ? `<a class="btn" download="slip-${esc(r.date)}.jpg" href="${img}">${ico("dl")} ${bi("ডাউনলোড", "Download")}</a>` : ""}<button class="btn pri" type="button" id="dsl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#dsl-x", root).onclick = close; });
+  const img = /^data:image\/(jpeg|png|webp);base64,/.test(s.img || "") || /^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(s.img || "") ? s.img : "";
+  modal(`<h2>${ico("cam")} ${bi("ডিপোজিট স্লিপ", "Deposit slip")}</h2><p class="mut xs">${esc(r.party)} · ৳ ${money0(r.amount)} · ${esc(seAccLabel(seAccOf(r.account)))} · ${dmy(r.date)}</p>${img ? `<img style="display:block;max-width:100%;max-height:70vh;margin:8px auto;border-radius:8px" src="${esc(img)}" alt="${bi("ডিপোজিট স্লিপ", "Deposit slip")}">` : `<div class="empty">${bi("ছবি নেই", "No image")}</div>`}${s.note ? `<p style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}<div class="modal-actions row">${img ? `<a class="btn" download="slip-${esc(r.date)}.jpg" href="${esc(img)}" target="_blank" rel="noopener">${ico("dl")} ${bi("ডাউনলোড", "Download")}</a>` : ""}<button class="btn pri" type="button" id="dsl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#dsl-x", root).onclick = close; });
 }
 
 // Sales home: orders summary, delivery status and month-wise order movement (01.01.2026 → today).

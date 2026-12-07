@@ -3,10 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.253
+## v6.254
 
-**Sales login security card spacing**
+**Lighter database: slip photos in Storage, 7 backups in the database, old sessions cleared; Sales login security card spacing**
 
+- Sales deposit slip photos are uploaded to Storage (`cheque-photos/slips/<collection>/…`, already in the nightly off-site Storage backup); `dist_collection_slips` keeps only the path and the note. Office Slip view and the Sales edit form open the photo through a one-hour signed link. Slips saved before still open.
+- `make_backup()` keeps the newest 7 daily / manual backups inside the database plus the newest manual restore point (was up to 24); older copies stay in the off-site backup (30 daily + 13 monthly). Frees about 30 MB now and stops the table growing.
+- `prune_auth_sessions()` + daily cron (03:30 UTC) remove the Tally Bridge's dead sign-in sessions (about 19,600 rows now, about 1,400 a day) and any session unused for 30 days. People's live sign-ins are not touched.
+- **Bridge 1.8.1**: reuses its Supabase sign-in for up to an hour instead of signing in on every check.
+- Database (migration 55, `schema_db_slim.sql`, owner runs it after the merge).
 - Admin → Users & Security → Sign-ins & security: the Email, Phone and Google Authenticator option boxes of "Sales login security" no longer touch; they sit in a spaced list with room above the Sales login table. "Last change" no longer shows an empty name before the date.
 
 ## v6.252

@@ -537,6 +537,11 @@ class DistributionPostingPoller:
             self.last_error = None
         except (OSError, ValueError, RuntimeError, KeyError) as exc:
             self.session = None
+            try:  # 1.8.1: the next try signs in afresh instead of reusing a cached token
+                import bridge
+                bridge._TOKENS.clear()
+            except Exception:  # noqa: BLE001
+                pass
             self.consecutive_failures += 1
             if self.consecutive_failures >= self.CIRCUIT_THRESHOLD:
                 self.circuit_open = True
