@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Sales order and collection entry test (v6.249) — demo mode only, made-up parties and items.
+/* Sales order and collection entry test (v6.249, v6.250 form fixes) — demo mode only, made-up parties and items.
  * A sales login adds an order (rate from Items & rates), edits and deletes its own Pending order, cannot touch one the
  * office has moved on, the office sees the Sales tag and opens the slip, adds a collection with a deposit slip photo and note, and the share sheet builds.
  *   node tests/ui/sales-entry-test.js
@@ -56,13 +56,24 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   // collection with slip
   await page.evaluate(() => { location.hash = "#/scol"; }); await page.waitForSelector("#sc-pt");
   await page.fill("#sc-pt", "Party R"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
-  await page.fill("#sc-am", "15000"); await page.selectOption("#sc-ac", "DBBL-17");
+  ok(await page.evaluate(() => { const d = document.querySelector("#sc-d"), p = document.querySelector("#sc-pt"); return !!(d.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Date comes before Party");
+  await page.fill("#sc-am", "15000");
+  await page.click("#sc-ac"); await page.waitForTimeout(150);
+  ok(await page.locator(".se-acc .sg-list [data-i] .bdot").count() === 3, "Deposited into: picker list with bank dots, like office Collection entry");
+  await page.fill("#sc-ac", "dbbl"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
+  ok(await page.inputValue("#sc-ac") === "DBBL-17 (Nabiad Distribution)", `picked account shows CODE (HOLDER) (${await page.inputValue("#sc-ac")})`);
   await page.setInputFiles("#sc-file", { name: "slip.png", mimeType: "image/png", buffer: PNG }); await page.waitForSelector("#sc-prev img");
   await page.fill("#sc-note", "Slip 4471, Mirpur branch");
   await page.click("#sc-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
   const col = await page.evaluate(() => { const c = demoStore.dcols.find(x => x.party_id === "p-r"); return c && { st: c.status, amt: c.amount, slip: (demoStore.slips || {})[c.id] }; });
   ok(col && col.st === "pending" && col.amt === 15000 && /^data:image\/jpeg/.test(col.slip?.img || "") && col.slip.note.includes("4471"), "collection saved Pending with the slip photo (JPEG) and note");
+  ok(await page.evaluate(() => demoStore.dcols.find(x => x.party_id === "p-r")?.account === "DBBL-17"), "saved account is the plain code");
+  const txt = await page.evaluate(() => seColText(dcRow(demoStore.dcols.find(x => x.party_id === "p-r")), null));
+  ok(txt.includes("Account: DBBL-17 (Nabiad Distribution)\nDutch-Bangla Bank"), "WhatsApp text: Account: CODE (HOLDER), bank on the next line");
   ok(await page.locator("#sc-ls [data-ced]").count() === 1, "own Pending collection has Edit / Delete");
+  await page.click("#sc-ls [data-ced]"); await page.waitForTimeout(300);
+  ok(await page.inputValue("#sc-ac") === "DBBL-17 (Nabiad Distribution)", "Edit fills the account picker");
+  await page.click("#sc-cl");
   await page.evaluate(() => { demoStore.dcols.forEach(c => c.status = "approved"); DemoAPI.save(); }); await page.click("#sc-rf"); await page.waitForTimeout(1500);
   ok(await page.locator("#sc-ls [data-ced]").count() === 0, "approved collection is locked (no Edit / Delete)");
   // Sales home: orders summary, delivery status, month-wise movement
@@ -84,6 +95,12 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   await page.evaluate(() => { location.hash = "#/dcol"; }); await page.waitForSelector("#dc-d");
   await page.waitForSelector("#dc-list [data-slip], .dcx-list [data-slip], [data-slip]", { timeout: 8000 }).catch(() => null);
   ok(await page.locator("[data-slip]").count() === 1, "Distribution Collection shows a Slip button on the sales collection");
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+  const tg = await page.evaluate(() => { const t = document.querySelector(".dc-tags"), a = t.querySelector(".se-by"), b = t.querySelector("[data-slip]"), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    return { one: Math.abs((ra.top + ra.bottom) / 2 - (rb.top + rb.bottom) / 2) < 4, tagH: ra.height, over: document.documentElement.scrollWidth - innerWidth }; });
+  ok(tg.one && tg.tagH < 30 && tg.over <= 1, `phone: Sales tag and Slip on one line, tag not split (${JSON.stringify(tg)})`);
+  await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/office-dcol-phone.png" : "/tmp/office-dcol-phone.png", fullPage: true });
+  await page.setViewportSize({ width: 1366, height: 900 });
   ok(await page.locator(".se-by").count() >= 1, "Distribution Collection shows the Sales tag");
   await page.click("[data-slip]"); await page.waitForSelector(".modal img", { timeout: 5000 }).catch(() => null);
   ok(await page.locator(".modal img").count() === 1 && (await page.locator(".modal").innerText()).includes("4471"), "Slip button opens the photo and note");
