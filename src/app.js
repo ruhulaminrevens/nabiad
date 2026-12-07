@@ -1419,6 +1419,9 @@ const RELEASE_NOTES = [
     ["Database হালকা: Sales এর deposit slip এর ছবি এখন database এর বাইরে Storage এ জমা হয়; database এ শুধু শেষ ৭টা backup থাকে (বাকি off-site backup এ); Bridge এর পুরোনো sign-in session নিয়মিত মুছে যায়।", "Lighter database: Sales deposit slip photos are now kept in Storage, outside the database; only the newest 7 backups stay in the database (older ones are in the off-site backup); old Bridge sign-in sessions are cleared every day."],
     ["Admin → Users & Security → Sign-ins & security: \"Sales login security\" এর তিনটা অপশন box এখন আলাদা আলাদা, মাঝে ফাঁক রেখে।", "Admin → Users & Security → Sign-ins & security: the three \"Sales login security\" option boxes are now spaced apart."],
   ] },
+  { v: "6.256", d: "2026-12-07", items: [
+    ["কালেকশন এন্ট্রি ফর্ম এখন ছোট আর গোছানো: Account এর নিচে টাকা (পাশাপাশি না), আর \"যোগ করুন\" বাটন স্বাভাবিক সাইজে ডানে।", "Collection Entry form is now compact: Amount sits below Account (not side by side), and the Add button is normal size on the right."]
+  ] },
   { v: "6.255", d: "2026-12-07", items: [
     ["অ্যাপ এখন আরও দ্রুত: ড্যাশবোর্ডের Group Finance, লাভ-ক্ষতি (P&L), Reconcile আর পার্টি লেজারের Tally হিসাব কয়েক মিনিট মনে রাখা হয়, তাই এক পাতা থেকে অন্য পাতায় বা ট্যাবে ফিরে গেলে আর অপেক্ষা করতে হয় না। Tally Dashboard-এর রিফ্রেশ বাটন সব নতুন করে আনে।", "The app feels faster: the Tally figures behind the Dashboard's Group Finance, Profit & Loss, Reconcile and party ledgers are kept for a few minutes, so going back to a page or tab no longer waits for the server. The Tally Dashboard's Refresh button renews everything."],
     ["নিজের কোনো সেভ (ব্যাংক ক্লোজিং, ক্যাশ খাতা, কালেকশন) সাথে সাথে সংশ্লিষ্ট হিসাব নতুন করে আনে।", "Your own saves (bank closing, Cash Book, collections) renew the related figures straight away."]

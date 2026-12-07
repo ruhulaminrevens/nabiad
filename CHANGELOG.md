@@ -14,6 +14,13 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Database (migration 55, `schema_db_slim.sql`, owner runs it after the merge).
 - Admin → Users & Security → Sign-ins & security: the Email, Phone and Google Authenticator option boxes of "Sales login security" no longer touch; they sit in a spaced list with room above the Sales login table. "Last change" no longer shows an empty name before the date.
 
+## v6.256
+
+**Compact Collection Entry form**
+
+- Office **Collection Entry**: Party, Account and Amount now sit one under the other (Amount below Account instead of side by side), with slightly smaller fields and gaps.
+- The **Add** and **Clear** buttons are normal button size and sit on the right of the footer instead of filling the whole width; on phones Add still takes the free space. No database change.
+
 ## v6.255
 
 **Faster page and tab switching**

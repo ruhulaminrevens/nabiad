@@ -47,11 +47,14 @@
 .ent-amt{position:relative}
 .ent-amt::before{content:"৳";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--pri-ink);pointer-events:none;font-size:var(--fs-lg)}
 .ent .ent-amt .in{padding-left:34px;font-weight:700}
-/* collection: party full width, then account + amount (ASM comes from the party) */
-.ent .dcx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-.ent .dcx-p,.ent .dcx-b{grid-column:1/-1}
-.ent .dcx-c,.ent .dcx-m{grid-column:span 1}
-@media (max-width:520px){.ent .dcx-c,.ent .dcx-m{grid-column:1/-1}}
+/* collection: compact, one column: party, account, amount (ASM comes from the party) */
+.ent .dcx-grid{--fh:42px;grid-template-columns:minmax(0,1fr);gap:10px}
+.ent .dcx-p,.ent .dcx-c,.ent .dcx-m,.ent .dcx-b{grid-column:1/-1}
+.ent .dcx-grid label.f{margin-bottom:4px}
+.ent .dcx-b{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;padding-bottom:10px}
+.ent .dcx-b>.btn{width:auto;flex:none;min-height:0;height:var(--btn-h);padding:0 16px;font-size:var(--fs-md);white-space:nowrap}
+.ent .dcx-b>.btn.pri{min-width:132px}
+@media (max-width:520px){.ent .dcx-b>.btn.pri{flex:1}}
 /* footer bar */
 .ent .ent-f{margin:4px 0 0;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface2);border-radius:0 0 var(--r,16px) var(--r,16px)}
 .ent .dcx-grid>.ent-f{margin:6px -18px 0;grid-column:1/-1}
