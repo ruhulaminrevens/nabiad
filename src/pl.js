@@ -107,7 +107,7 @@ async function vPl(v) {
   const markQ = () => { const q = qOf(); $$("[data-q]", v).forEach(b => { b.classList.toggle("on", b.dataset.q === q); b.setAttribute("aria-pressed", b.dataset.q === q); }); };
   const load = async () => {
     save(); markQ(); const R = range(), my = ++seq; out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
-    let r; try { r = DEMO ? { data: plDemo(R.from, R.to, R.cf, R.ct) } : await sb.rpc("group_pl", { p_from: R.from, p_to: R.to, p_cmp_from: R.cf, p_cmp_to: R.ct }); } catch (e) { r = { error: e }; }
+    let r; try { r = DEMO ? { data: plDemo(R.from, R.to, R.cf, R.ct) } : await tallyCached(`gpl:${R.from}:${R.to}:${R.cf}:${R.ct}`, () => sb.rpc("group_pl", { p_from: R.from, p_to: R.to, p_cmp_from: R.cf, p_cmp_to: R.ct })); } catch (e) { r = { error: e }; }
     if (my !== seq || !out.isConnected) return;
     if (r.error || !r.data) { const miss = r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(r.error.message || "")); D = null; $("#pl-sum", v).innerHTML = ""; out.innerHTML = `<div class="card"><div class="empty">${miss ? bi("P&L এখনো চালু হয়নি (SQL বাকি: schema_group_pl.sql)।", "P&L is not set up yet (SQL pending: schema_group_pl.sql).") : bi("তথ্য আনা যায়নি।", "Could not load.")}</div></div>`; return; }
     D = { ...r.data, R }; draw();

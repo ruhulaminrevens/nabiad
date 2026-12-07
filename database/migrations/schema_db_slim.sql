@@ -1,4 +1,4 @@
--- NABIAD: keep the database light (v6.254). Owner request 2026-12-07: images and files must not make the database heavy.
+-- NABIAD: keep the database light (v6.257). Owner request 2026-12-07: images and files must not make the database heavy.
 --
 -- What it does:
 --   1. Deposit slip photos move out of the database into Storage (bucket cheque-photos, folder slips/<collection id>/,

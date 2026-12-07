@@ -560,10 +560,10 @@ const SbAPI = {
   async saveBalances(d, rows, overwrite) {
     const owner = S.me?.id;
     const payload = rows.map(r => ({ date: d, code: r.code, total: r.total, block: r.block, remark: r.remark || null, other_debit: r.od || null, other_deposit: r.odp || null, entered_by: S.me.name }));
-    balCache.delete(d); dropCache("bal"); dropCache("br:");
+    balCache.delete(d); dropCache("bal"); dropCache("br:"); dropCache("rc:");
     if (!navigator.onLine && !overwrite) { await Outbox.add("bal", payload, owner); return; }
     const q = overwrite ? sb.from("balances").upsert(payload, { onConflict: "date,code" }) : sb.from("balances").insert(payload);
-    const { error } = await q; if (error && isNetErr(error) && !overwrite) { await Outbox.add("bal", payload, owner); return; }
+    const { error } = await q; dropCache("rc:"); if (error && isNetErr(error) && !overwrite) { await Outbox.add("bal", payload, owner); return; }
     if (error) { if (error.code === "23505") throw new Error("এই তারিখের ব্যালেন্স আগেই সেভ করা আছে — শুধু Admin বদলাতে পারবে"); throw error; }
   },
   async historyAll(from, to) { return (await fetchPaged(balRangeQ(from, to))).map(r => ({ date: r.date, code: r.code, total: r.total == null ? null : Number(r.total), block: r.block == null ? null : Number(r.block) })); },
@@ -1269,7 +1269,8 @@ async function route() {
   CUR = k; document.body.classList.remove("print-rep");
   if (cleanup) { cleanup(); cleanup = null; }
   $$("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === k)); setTabActive(k); sideGroup(k, true);
-  try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { }
+  /* v6.253 (speed): measure the sidebar on the next frame, after the page is drawn, so a page change does not force an extra full layout */
+  requestAnimationFrame(() => { try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { } });
   const cr = $("#crumb"); if (cr) cr.textContent = ROUTES[k].t;
   document.title = tr(ROUTES[k].t) + " · " + brandFull() + " " + appVer(); { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
@@ -1414,9 +1415,13 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
-  { v: "6.254", d: "2026-12-07", items: [
+  { v: "6.257", d: "2026-12-07", items: [
     ["Database হালকা: Sales এর deposit slip এর ছবি এখন database এর বাইরে Storage এ জমা হয়; database এ শুধু শেষ ৭টা backup থাকে (বাকি off-site backup এ); Bridge এর পুরোনো sign-in session নিয়মিত মুছে যায়।", "Lighter database: Sales deposit slip photos are now kept in Storage, outside the database; only the newest 7 backups stay in the database (older ones are in the off-site backup); old Bridge sign-in sessions are cleared every day."],
     ["Admin → Users & Security → Sign-ins & security: \"Sales login security\" এর তিনটা অপশন box এখন আলাদা আলাদা, মাঝে ফাঁক রেখে।", "Admin → Users & Security → Sign-ins & security: the three \"Sales login security\" option boxes are now spaced apart."],
+  ] },
+  { v: "6.255", d: "2026-12-07", items: [
+    ["অ্যাপ এখন আরও দ্রুত: ড্যাশবোর্ডের Group Finance, লাভ-ক্ষতি (P&L), Reconcile আর পার্টি লেজারের Tally হিসাব কয়েক মিনিট মনে রাখা হয়, তাই এক পাতা থেকে অন্য পাতায় বা ট্যাবে ফিরে গেলে আর অপেক্ষা করতে হয় না। Tally Dashboard-এর রিফ্রেশ বাটন সব নতুন করে আনে।", "The app feels faster: the Tally figures behind the Dashboard's Group Finance, Profit & Loss, Reconcile and party ledgers are kept for a few minutes, so going back to a page or tab no longer waits for the server. The Tally Dashboard's Refresh button renews everything."],
+    ["নিজের কোনো সেভ (ব্যাংক ক্লোজিং, ক্যাশ খাতা, কালেকশন) সাথে সাথে সংশ্লিষ্ট হিসাব নতুন করে আনে।", "Your own saves (bank closing, Cash Book, collections) renew the related figures straight away."]
   ] },
   { v: "6.252", d: "2026-12-07", items: [
     ["Sales কালেকশন এন্ট্রি: তারিখ এখন পার্টির উপরে। \"কোন অ্যাকাউন্টে জমা\" এখন অফিসের Collection Entry এর মতো লিখে খোঁজা যায় (ব্যাংকের রঙের ডট, কোড, হোল্ডার)। WhatsApp শেয়ারে অ্যাকাউন্ট এভাবে যায়: BBL-1001 (হোল্ডার), নিচের লাইনে ব্যাংকের নাম।", "Sales Collection entry: the date now sits above the party. \"Deposited into\" is a type-to-search picker like the office Collection entry (bank colour dot, code, holder). The WhatsApp share shows the account as BBL-1001 (holder) with the bank name on the next line."],
@@ -4926,12 +4931,12 @@ Object.assign(SbAPI, {
   },
   async cashOn(d) { const { data, error } = await sb.from("cash_records").select("*").eq("date", d).maybeSingle(); if (error) throw error; return data; },
   async cashPrev(d) { const { data, error } = await sb.from("cash_records").select("*").lt("date", d).eq("status", "final").order("date", { ascending: false }).limit(1); if (error) throw error; return data?.[0] || null; },
-  async cashSave(row) { const { error } = await sb.from("cash_records").upsert({ ...row, entered_by: S.me.name, updated_at: new Date().toISOString() }); if (error) throw error; },
+  async cashSave(row) { const { error } = await sb.from("cash_records").upsert({ ...row, entered_by: S.me.name, updated_at: new Date().toISOString() }); dropCache("rc:"); dropCache("cash"); if (error) throw error; },
   async cashRange(from, to) { const { data, error } = await sb.from("cash_records").select("*").gte("date", from).lte("date", to).order("date").limit(3000); if (error) throw error; return data; },
   async lastCashDate() { const { data, error } = await sb.from("cash_records").select("date").eq("status", "final").order("date", { ascending: false }).limit(1); if (error) throw error; return data?.[0]?.date || null; },
   async cbOn(d) { const { data, error } = await sb.from("cashbook_days").select("*").eq("date", d).maybeSingle(); if (error) throw error; return data; },
   async cbPrev(d) { const { data, error } = await sb.from("cashbook_days").select("*").lt("date", d).eq("status", "final").order("date", { ascending: false }).limit(1); if (error) throw error; return data?.[0] || null; },
-  async cbSave(row) { const { error } = await sb.from("cashbook_days").upsert({ ...row, entered_by: S.me.name, updated_at: new Date().toISOString() }); if (error) throw error; },
+  async cbSave(row) { const { error } = await sb.from("cashbook_days").upsert({ ...row, entered_by: S.me.name, updated_at: new Date().toISOString() }); dropCache("rc:"); dropCache("cash"); if (error) throw error; },
   async cbRange(from, to) { const { data, error } = await sb.from("cashbook_days").select("*").gte("date", from).lte("date", to).order("date").limit(3000); if (error) throw error; return data; },
   async lastBookDate() { const { data, error } = await sb.from("cashbook_days").select("date").eq("status", "final").order("date", { ascending: false }).limit(1); if (error) throw error; return data?.[0]?.date || null; },
   async backups() { const { data, error } = await sb.from("backups").select("id,at,kind,size_rows").order("at", { ascending: false }).limit(60); if (error) throw error; return data; },
@@ -4995,6 +5000,10 @@ async function cached(key, ttl, fn) {
   const p = Promise.resolve().then(fn).then(v => { DCACHE[key] = { t: Date.now(), v }; return v; }).finally(() => DFLY.delete(key));
   DFLY.set(key, p); return p;
 }
+/* v6.253 (speed): Tally figures (Group BI, P&L, reconcile) change only when the Bridge syncs, and their RPCs take 1-1.5 s.
+   Keep a good answer for 5 minutes so going back to the Dashboard or P&L is instant; errors are never kept. */
+const TALLY_TTL = 300000;
+const tallyCached = (key, call, ttl = TALLY_TTL) => cached(key, ttl, async () => { const r = await call(); if (r?.error) throw r.error; return r; });
 const dropCache = p => { Object.keys(DCACHE).forEach(k => k.startsWith(p) && delete DCACHE[k]); for (const k of DFLY.keys()) if (k.startsWith(p)) DFLY.delete(k); };
 function spark(vals, color = "#6366f1", h = 64) {
   if (vals.length < 2) return `<div class="mut sm" style="padding:18px 0">ট্রেন্ড দেখাতে আরও ডাটা লাগবে</div>`;
@@ -5072,7 +5081,7 @@ async function grpDash(v) {
   const box = $("#d-grp-b", v), seg = $("#d-grp-p", v); if (!box) return;
   const load = async k => {
     const [from, to] = grpRange(k); box.innerHTML = `<div class="skel" style="height:220px"></div>`;
-    let r; try { r = DEMO ? { data: grpDemo(from, to) } : await sb.rpc("group_bi", { p_from: from, p_to: to }); } catch (e) { r = { error: e }; }
+    let r; try { r = DEMO ? { data: grpDemo(from, to) } : await tallyCached(`gbi:${from}:${to}`, () => sb.rpc("group_bi", { p_from: from, p_to: to })); } catch (e) { r = { error: e }; }
     if (!box.isConnected) return;
     if (r.error || !r.data) { const miss = r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(r.error.message || "")); box.innerHTML = `<div class="empty">${miss ? bi("Group BI এখনো চালু হয়নি (SQL বাকি)।", "Group BI is not set up yet (SQL pending).") : bi("তথ্য আনা যায়নি।", "Could not load.")}</div>`; return; }
     grpRender(box, r.data);
@@ -5256,7 +5265,7 @@ async function vDash(v) {
   // bank figures + trend + bank-wise + streak
   (async () => {
     try {
-      const rows = await cached("bal30", 60000, () => API.balancesRange(addDays(t, -45), t)); const ser = balSeries(rows);
+      const rows = await cached("bal30", 120000, () => API.balancesRange(addDays(t, -45), t)); const ser = balSeries(rows);
       if (!$("#d-bt", v)) return;
       const last = ser[ser.length - 1], prev = ser[ser.length - 2];
       liqSet("b", last ? last.t : null);
@@ -5290,7 +5299,7 @@ async function vDash(v) {
   // cash figures
   (async () => {
     try {
-      const rows = await cached("cash14", 60000, () => API.cashRange(addDays(t, -40), t)); if (!$("#d-ct", v)) return;
+      const rows = await cached("cash14", 120000, () => API.cashRange(addDays(t, -40), t)); if (!$("#d-ct", v)) return;
       const fin = rows.filter(r => r.status === "final"), last = fin[fin.length - 1], prev = fin[fin.length - 2]; liqSet("c", last ? +last.closing : null);
       if (last) { $("#d-ct", v).textContent = "৳ " + money0(last.closing); $("#d-cs", v).innerHTML = `${dmy(last.date)} · হাতে ক্যাশ ${money0(last.cash_in_hand)} · ${delta(+last.closing, prev ? +prev.closing : null)}`; $("#d-sp3", v).innerHTML = msp(fin.slice(-14).map(r => +r.closing)); }
       else $("#d-cs", v).textContent = "এখনো কোনো ক্যাশ রেকর্ড নেই";
@@ -5302,7 +5311,7 @@ async function vDash(v) {
   (async () => {
     const el = $("#d-col", v);
     try {
-      const rows = (await cached("dcol7", 60000, () => API.dcolRange(addDays(t, -6), t))).filter(r => r.status !== "cancelled"); if (!$("#d-col", v)) return;
+      const rows = (await cached("dcol7", 120000, () => API.dcolRange(addDays(t, -6), t))).filter(r => r.status !== "cancelled"); if (!$("#d-col", v)) return;
       const days = [...Array(7)].map((_, i) => addDays(t, i - 6)), sm = (arr, f) => arr.filter(f).reduce((s, r) => s + r.amount, 0);
       const td = rows.filter(r => r.date === t), tot7 = sm(rows, () => true), ok7 = sm(rows, r => r.status === "approved"), pe7 = sm(rows, r => r.status === "pending");
       const per = days.map(d => ({ l: dmy(d), a: sm(rows, r => r.date === d && r.status === "approved"), b: sm(rows, r => r.date === d && r.status !== "approved") }));

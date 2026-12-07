@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.254
+## v6.257
 
 **Lighter database: slip photos in Storage, 7 backups in the database, old sessions cleared; Sales login security card spacing**
 
@@ -13,6 +13,16 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - **Bridge 1.8.1**: reuses its Supabase sign-in for up to an hour instead of signing in on every check.
 - Database (migration 55, `schema_db_slim.sql`, owner runs it after the merge).
 - Admin → Users & Security → Sign-ins & security: the Email, Phone and Google Authenticator option boxes of "Sales login security" no longer touch; they sit in a spaced list with room above the Sales login table. "Last change" no longer shows an empty name before the date.
+
+## v6.255
+
+**Faster page and tab switching**
+
+- The slowest page loads were server calls that ran again on every visit: Dashboard Group Finance (`group_bi`, about 1.5 s), Profit & Loss (`group_pl`, about 1.2 s), Reconcile (about 1 s) and the Parties ledger view. Tally figures only change when the Bridge syncs, so the app now keeps a good answer for 5 minutes (Group BI, P&L), 3 minutes (party ledgers) and 60 seconds (Reconcile reads). Going back to these pages or switching their tabs is instant. Errors are never kept.
+- Tally Dashboard: overview kept for 2 minutes and sync health for 1 minute (were 30 s). The Tally Dashboard **Refresh** button renews all kept Tally answers, including Group BI, P&L and Reconcile.
+- Your own saves renew what they affect straight away: bank closing and Cash Book saves renew Reconcile and the Dashboard cash card, every collection change (add, edit, delete, approve, correction, cancel) renews the Dashboard collection figures, and approving a New Party request renews the party ledgers. The Dashboard's bank, cash and collection trend data are kept for 2 minutes (were 60 s).
+- Page change: the sidebar position check now runs on the next frame, so switching pages no longer forces an extra full layout.
+- Same look, no database change.
 
 ## v6.252
 
