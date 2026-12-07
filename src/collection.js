@@ -163,6 +163,10 @@ async function dpLoad(force) {
   }
   return DPARTY;
 }
+/* v6.253: any collection change renews the Dashboard's kept collection figures (they are now kept for 2 minutes) */
+for (const api of [SbAPI, DemoAPI]) for (const m of ["dcolAdd", "dcolUpdate", "dcolDelete", "dcolStatus", "dcolApproveCorrection", "dcolCompleteTallyCancel", "dcolCompleteCashbank"]) {
+  const f = api[m]; if (typeof f === "function") api[m] = async function (...a) { try { return await f.apply(this, a); } finally { dropCache("dcol"); } };
+}
 const dcAccounts = () => [...new Set([...(S.accounts || []).map(a => a.code), ...DC_EXTRA, ...(DPARTY || []).map(p => p.account)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const dcAsms = () => [...new Set([...DASM.filter(a => a.active).map(a => a.name), ...(DPARTY || []).map(p => p.asm)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
 function askText(title, ph, def, cb) {

@@ -111,3 +111,5 @@ jobs:
         run: node tests/ui/pulsoicon-test.js
       - name: Offline queue multi-tab Web Locks (synthetic Chromium fixture)
         run: node tests/ui/outbox-lock-test.js
+      - name: Page speed cache test
+        run: node tests/ui/nav-cache-test.js
