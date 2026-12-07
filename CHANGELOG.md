@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.249
+
+**Sales Team module, phase 3: Sales orders, collection entry with deposit slip, Sales dashboard**
+
+- New Sales page **Order**: own parties only, items and rates from Items & rates (Distribution, active), qty in ctn, remarks. Saved orders land in the office's **Distribution Orders** as Pending, marked with a **Sales** tag. The salesperson can edit or delete an order only while it is Pending; the database locks it once the office sets Today, Delivered or Cancel. After saving, the order can be shared to WhatsApp as an image with a text summary.
+- New Sales page **Collection entry**: party, date (today or up to 7 days back), amount, deposit account, remarks, and a deposit slip photo (camera or file, shrunk to a small JPEG) with a note. It lands in the office's **Distribution Collection** as Pending with a Sales tag and a **Slip** button that opens the photo and note; the office approves it as before. Approve, Hold or Cancel locks it for the salesperson. Share works the same way.
+- Admin and Staff rules do not change: the new database checks run only for Sales logins.
+- **Sales home**: orders summary for the month (orders, Pending, Today, Delivered), delivery status of orders not yet delivered, latest deliveries, and order movement by month since 01.01.2026, with New order / New collection buttons.
+- **My ledgers** for Sales: export PDF and Image only (no Excel), Share to WhatsApp, current month by default.
+- Database (migration 53, `schema_sales_entry.sql`, owner runs it after the merge): `sales_order_guard` and `sales_collection_guard` triggers, Sales insert/update/delete policies on `inv_orders` and `dist_collections`, `sales_deposit_accounts()`, new table `dist_collection_slips`, and the API gate allows these for Sales.
+
 ## v6.248
 
 **Sales Team module, phase 2: My ledgers and Sales login security options**

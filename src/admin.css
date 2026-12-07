@@ -72,7 +72,9 @@ button.adm-kpi.on{border-color:var(--tn);box-shadow:0 0 0 3px color-mix(in srgb,
 .adm-account:hover{background:color-mix(in srgb,var(--pri-soft) 55%,transparent)}
 
 /* ---------- Users ---------- */
-.adm-ufilters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm-tools>*{min-width:0}
+.adm-ufilters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.adm-ufilters .adm-seg{min-width:0;max-width:100%}
 .adm-ufilters select{width:auto;min-width:150px}
 .adm-seg .chip{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 .adm-seg .chip em{font-style:normal;font-size:var(--fs-xs);font-weight:800;min-width:20px;padding:0 6px;border-radius:99px;line-height:18px;text-align:center;background:var(--surface);color:var(--txt2)}
