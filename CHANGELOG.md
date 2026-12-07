@@ -3,6 +3,12 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.253
+
+**Sales login security card spacing**
+
+- Admin → Users & Security → Sign-ins & security: the Email, Phone and Google Authenticator option boxes of "Sales login security" no longer touch; they sit in a spaced list with room above the Sales login table. "Last change" no longer shows an empty name before the date.
+
 ## v6.252
 
 **Sales collection form fixes**
