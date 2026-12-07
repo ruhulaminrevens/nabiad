@@ -19,6 +19,7 @@ The mirror uses Tally standard export reports. Distribution Journal posting is a
 | `overview_model.py`, `overview_ui.py` | Overview page (control center): the model works out health, issues, progress and trend from the sync history and the nightly log (no Qt, tested); the UI only paints it. |
 | `nightly_sync.py` | Nightly runner and helpers: Tally/Supabase checks, schedule install (Windows Task Scheduler), encrypted login (DPAPI), job lock, stop flag. |
 | `bridge.py` | The sync engine (one company at a time). Dry run by default. |
+| `party_ledger.py` | New party ledgers: creates approved New Party requests as Distribution ledgers and maps them for posting (1.8.0). |
 | `updater.py`, `update_manifest.json` | In-app update (Settings → Updates): what may be installed, with SHA-256 per file. Standard library only. |
 | `setup.bat`, `setup_gui.pyw` | Run from source: installs PySide6 if missing and starts the app (`setup_gui.pyw` is a tkinter fallback). |
 | `packaging/` | PyInstaller spec, Inno Setup script, icon generator, `make_manifest.py` + `update_notes.json` (release notes for the update list). |
@@ -103,6 +104,22 @@ It needs all three switches:
 
 Keep `Nabiad-Cash & Bank` loaded in TallyPrime. Rollback: set `cashbank_enabled = false` (database) or
 `cashbank_posting_enabled` to false (Bridge). Vouchers already posted stay; nothing is deleted.
+
+### New party ledgers (Bridge 1.8.0)
+
+Sales submit a New Party request in the app; Admin / Staff edit and approve it on the Party requests page.
+Approval adds the party to the app at once and queues it for Tally. `party_ledger.py` (run by the same worker,
+after Distribution and Cash & Bank posting) then, for each queued request:
+
+1. reads the Distribution ledgers and groups; a ledger of the same name (any case) is only linked, never made twice;
+2. sends one ledger master (Create) under the requested group: opening 0, bill-wise on, address, contact, mobile;
+3. reads the ledgers back and requires the new ledger under that group (also when Tally's answer was unreadable);
+4. writes it to the app's Tally ledger list, adds `"<party id>": "<ledger>"` to `distribution_party_ledgers` in
+   `config.json`, and marks the request created / exists / failed (the Admin can send a failed one again).
+
+It needs both switches: the Admin switch on the app's Party requests page (database `party_ledger_settings`,
+migration `schema_party_requests.sql`) and `"party_ledger_create_enabled": true` in `config.json`. Rollback: turn
+either off. Ledgers already made stay in Tally; nothing is deleted or altered.
 
 ## Where the data goes
 Per company, the engine upserts by `(company, guid)`, so running anything twice never creates duplicates, and an interrupted
