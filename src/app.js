@@ -1414,6 +1414,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.252", d: "2026-12-07", items: [
+    ["Sales কালেকশন এন্ট্রি: তারিখ এখন পার্টির উপরে। \"কোন অ্যাকাউন্টে জমা\" এখন অফিসের Collection Entry এর মতো লিখে খোঁজা যায় (ব্যাংকের রঙের ডট, কোড, হোল্ডার)। WhatsApp শেয়ারে অ্যাকাউন্ট এভাবে যায়: BBL-1001 (হোল্ডার), নিচের লাইনে ব্যাংকের নাম।", "Sales Collection entry: the date now sits above the party. \"Deposited into\" is a type-to-search picker like the office Collection entry (bank colour dot, code, holder). The WhatsApp share shows the account as BBL-1001 (holder) with the bank name on the next line."],
+    ["অফিসের Distribution Collection তালিকা (ফোন): Sales ট্যাগ আর Slip বাটন পার্টির নামের নিচে এক লাইনে, আর ভাঙে না।", "Office Distribution Collection list (phone): the Sales tag and Slip button sit on one line under the party name and no longer break apart."]
+  ] },
   { v: "6.251", d: "2026-12-07", items: [
     ["Sales login এ \"নতুন পার্টি\": আলাদা পাতা আর অর্ডার ও কালেকশন ফর্মের উপরে popup button। ব্যবসার নাম, ঠিকানা, প্রোপ্রাইটর, ফোন (১১ অঙ্ক) দিলে লেজারের নাম আর Under group নিজেই বসে যায়।", "Sales \"New party\": its own page and a popup button at the top of the Order and Collection forms. Enter business name, address, proprietor and phone (11 digits); the ledger name and Under group fill themselves."],
     ["Admin/Staff এর নতুন পাতা \"পার্টি রিকোয়েস্ট\": এডিট, Approve (পার্টি সাথে সাথে app এ যোগ হয়) বা কারণ লিখে Reject।", "New Admin/Staff page \"Party requests\": edit, Approve (the party is added to the app at once) or Reject with a reason."],

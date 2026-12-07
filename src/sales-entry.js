@@ -1,4 +1,4 @@
-/* NABIAD Sales Team phase 3 (v6.249, schema_sales_entry.sql): a sales login enters Distribution orders and collections.
+/* NABIAD Sales Team phase 3 (v6.249, schema_sales_entry.sql; v6.252 form fixes): a sales login enters Distribution orders and collections.
    Orders land in staff's Distribution Orders as Pending; collections (with a deposit slip photo and note) land in
    Distribution Collection as Pending. The database fixes party, rate, date and status and locks a row once the office
    acts (order: Today / Delivered / Cancel; collection: approved / hold / cancelled). Each can be shared as an image with
@@ -183,10 +183,14 @@ function seAfterSave(msg, share) {
 }
 
 /* ---------- collection: share sheet + text ---------- */
-const seColText = (c, slip) => [`💰 ${bi("কালেকশন", "Collection")} · ${dmy(c.date)} · ${c.status}`, `${bi("পার্টি", "Party")}: ${c.party}${c.asm ? " (" + c.asm + ")" : ""}`, `${bi("টাকা", "Amount")}: ৳ ${money0(c.amount)}`, `${bi("অ্যাকাউন্ট", "Account")}: ${c.account}`,
+/* deposit accounts of the login (sales_deposit_accounts), kept for the share text: "Account: BBL-1001 (HOLDER)" + bank on the next line */
+let SE_ACCS = [];
+const seAccOf = code => SE_ACCS.find(a => a.code === code) || (S.accounts || []).find(a => a.code === code) || { code: code || "—" };
+const seAccLabel = a => (a?.code || "—") + (a?.holder ? ` (${a.holder})` : "");
+const seColText = (c, slip) => [`💰 ${bi("কালেকশন", "Collection")} · ${dmy(c.date)} · ${c.status}`, `${bi("পার্টি", "Party")}: ${c.party}${c.asm ? " (" + c.asm + ")" : ""}`, `${bi("টাকা", "Amount")}: ৳ ${money0(c.amount)}`, `${bi("অ্যাকাউন্ট", "Account")}: ${seAccLabel(seAccOf(c.account))}${seAccOf(c.account).bank ? "\n" + seAccOf(c.account).bank : ""}`,
   c.remarks ? `${bi("মন্তব্য", "Remarks")}: ${c.remarks}` : "", slip?.note ? `${bi("স্লিপ নোট", "Slip note")}: ${slip.note}` : "", `${bi("দিয়েছেন", "By")}: ${c.entered_by || S.me.name}`].filter(Boolean).join("\n");
 const seColSheet = (c, slip) => repSheet("se-csheet", bi("কালেকশন", "Collection") + " · " + esc(c.party), c.date, c.date,
-  repKpi([[bi("পার্টি", "Party"), esc(c.party)], [bi("অ্যাকাউন্ট", "Account"), esc(c.account || "—")], [bi("অবস্থা", "Status"), esc(c.status)], [bi("টাকা", "Amount"), money0(c.amount), "k1"]]),
+  repKpi([[bi("পার্টি", "Party"), esc(c.party)], [bi("অ্যাকাউন্ট", "Account"), esc(seAccLabel(seAccOf(c.account))) + (seAccOf(c.account).bank ? `<div class="mut xs">${esc(seAccOf(c.account).bank)}</div>` : "")], [bi("অবস্থা", "Status"), esc(c.status)], [bi("টাকা", "Amount"), money0(c.amount), "k1"]]),
   (slip?.img ? `<div class="dcs-box"><div class="dcs-t">${bi("ডিপোজিট স্লিপ", "Deposit slip")}</div><div style="text-align:center;padding:8px"><img src="${esc(slip.img)}" alt="" style="max-width:100%;max-height:520px;border-radius:8px"></div></div>` : ""),
   [c.remarks && `${bi("মন্তব্য", "Remarks")}: ${esc(c.remarks)}`, slip?.note && `${bi("স্লিপ নোট", "Slip note")}: ${esc(slip.note)}`, `${bi("দিয়েছেন", "By")}: ${esc(c.entered_by || S.me.name)}`].filter(Boolean).join(" · "));
 const seShareCol = (c, slip) => ptShareSheet(seColSheet(c, slip), `Collection_${norm(c.party).slice(0, 24)}_${c.date}`, seColText(c, slip));
@@ -197,16 +201,17 @@ async function vSalesCol(v) {
   let sc, accs;
   try { [sc, accs] = await Promise.all([slScope(), API.seAccounts()]); } catch (e) { v.innerHTML += `<div class="alert rd">${esc(seErr(e))}</div>`; return; }
   if (!sc.parties.length) return slNoGroups(v);
+  SE_ACCS = accs;
   const pids = new Set(sc.parties.map(p => p.id)), F = { f: slMonth0(), t: today(), st: "" };
   let party = null, editId = null, img = null, cols = [], slips = new Map(), busy = false;
   v.innerHTML += `<div class="dcx-split">
     <div class="card dcx-entry ent">${entHead("coins", bi("নতুন কালেকশন", "New collection"), bi("পার্টি → টাকা ও অ্যাকাউন্ট → স্লিপের ছবি → সেভ", "Party → amount and account → slip photo → save"), [], "sc-h")}
-     <div class="ent-g"><div class="ent-gl">${entN(1)}${bi("পার্টি ও তারিখ", "Party & date")}</div>
-      <label class="f" for="sc-pt">${bi("পার্টি", "Party")} *</label><div><input class="in big" id="sc-pt" autocomplete="off" placeholder="${bi("পার্টির নাম লিখুন…", "Type the party name…")}"></div><div class="dcx-h" id="sc-ph"></div>
-      <label class="f" for="sc-d" style="margin-top:8px">${bi("তারিখ", "Date")}</label><input class="in" type="date" id="sc-d" value="${today()}" max="${today()}" min="${addDays(today(), -7)}"></div>
+     <div class="ent-g"><div class="ent-gl">${entN(1)}${bi("তারিখ ও পার্টি", "Date & party")}</div>
+      <label class="f" for="sc-d">${bi("তারিখ", "Date")} *</label><input class="in" type="date" id="sc-d" value="${today()}" max="${today()}" min="${addDays(today(), -7)}">
+      <label class="f" for="sc-pt" style="margin-top:8px">${bi("পার্টি", "Party")} *</label><div><input class="in big" id="sc-pt" autocomplete="off" placeholder="${bi("পার্টির নাম লিখুন…", "Type the party name…")}"></div><div class="dcx-h" id="sc-ph"></div></div>
      <div class="ent-g"><div class="ent-gl">${entN(2)}${bi("টাকা ও অ্যাকাউন্ট", "Amount & account")}</div>
       <label class="f" for="sc-am">${bi("টাকা", "Amount")} *</label><input class="in big num" id="sc-am" inputmode="decimal" autocomplete="off" placeholder="0">
-      <label class="f" for="sc-ac" style="margin-top:8px">${bi("কোন অ্যাকাউন্টে জমা", "Deposited into")} *</label><select class="in" id="sc-ac"><option value="">${bi("বাছুন…", "Choose…")}</option>${accs.map(a => `<option value="${esc(a.code)}">${esc(a.code)}${a.bank ? " · " + esc(a.bank) : ""}${a.holder ? " · " + esc(a.holder) : ""}</option>`).join("")}</select>
+      <label class="f" for="sc-ac" style="margin-top:8px">${bi("কোন অ্যাকাউন্টে জমা", "Deposited into")} *</label><div class="se-acc"><input class="in big" id="sc-ac" autocomplete="off" placeholder="${bi("অ্যাকাউন্ট লিখুন বা বাছুন…", "Type or pick the account…")}"></div><div class="dcx-h" id="sc-ah"></div>
       <input class="in" id="sc-rm" autocomplete="off" placeholder="${bi("মন্তব্য (ঐচ্ছিক)", "Remarks (optional)")}" style="margin-top:8px"></div>
      <div class="ent-g"><div class="ent-gl">${entN(3)}${bi("ডিপোজিট স্লিপ", "Deposit slip")}</div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" for="sc-cam">${ico("cam")} ${bi("ক্যামেরা", "Camera")}</label><input type="file" id="sc-cam" accept="image/*" capture="environment" hidden>
@@ -221,16 +226,22 @@ async function vSalesCol(v) {
   const $c = id => $("#sc-" + id, v), err = m => { $c("er").textContent = m || ""; };
   $c("rf").onclick = () => load();
   const pPick = sePartyPick($c("pt"), sc.parties, p => { party = p; $c("ph").innerHTML = p ? `<div class="dcx-info"><span class="tg v">${ico("users")} ${esc(p.asm || "—")}</span></div>` : ""; if (p) $c("am").focus(); });
+  /* account picker like the office Collection entry: coloured bank dot, code, holder; the box shows "CODE (HOLDER)", the saved value is the plain code */
+  const aIn = $c("ac"); let acc = null;
+  const aPick = suggest(aIn, () => accs.map(a => ({ value: a.code, label: a.holder || "", sub: a.bank || "", html: `<span class="sgn"><b><i class="bdot" style="background:${dcBrand(a.code)}"></i> ${esc(a.code)}</b><em>${esc([a.holder, a.bank].filter(Boolean).join(" · ") || bi("নগদ", "Cash in hand"))}</em></span>` })),
+    it => { acc = it ? accs.find(a => a.code === it.value) || null : null; if (acc) aIn.value = seAccLabel(acc); $c("ah").innerHTML = acc?.bank ? `<div class="dcx-info"><span class="tg">${ico("bank")} ${esc(acc.bank)}</span></div>` : ""; });
+  aIn.addEventListener("picked", () => $c("rm").focus());
+  const setAcc = code => { const a = accs.find(x => x.code === code); if (a) aPick.set({ value: a.code, label: a.holder || "", sub: a.bank || "" }); else { aPick.set(null); acc = null; $c("ah").innerHTML = ""; } };
   const prev = () => { $c("prev").innerHTML = img ? `<img src="${esc(img)}" alt="${bi("স্লিপ", "Slip")}" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ""; $c("imx").classList.toggle("hide", !img); };
   const pick = async e => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { img = await seShrink(f); prev(); } catch { toast(bi("ছবি পড়া যায়নি", "Could not read the image"), "err"); } };
   $c("cam").onchange = pick; $c("file").onchange = pick; $c("imx").onclick = () => { img = null; prev(); };
-  const clear = () => { party = null; editId = null; img = null; pPick.set(null); $c("pt").value = ""; $c("ph").innerHTML = ""; $c("am").value = ""; $c("ac").value = ""; $c("rm").value = ""; $c("note").value = ""; $c("d").value = today(); err(""); prev(); $c("h").textContent = bi("নতুন কালেকশন", "New collection"); };
+  const clear = () => { party = null; editId = null; img = null; pPick.set(null); $c("pt").value = ""; $c("ph").innerHTML = ""; $c("am").value = ""; setAcc(null); $c("rm").value = ""; $c("note").value = ""; $c("d").value = today(); err(""); prev(); $c("h").textContent = bi("নতুন কালেকশন", "New collection"); };
   $c("cl").onclick = clear;
   $c("sv").onclick = async () => {
     if (busy) return; err("");
     if (!party) { err(bi("পার্টি তালিকা থেকে বাছুন", "Pick a party from the list")); return $c("pt").focus(); }
     const amount = evalAmt($c("am").value); if (!(amount > 0)) { err(bi("টাকার পরিমাণ দিন", "Enter the amount")); return $c("am").focus(); }
-    const account = $c("ac").value; if (!account) { err(bi("কোন অ্যাকাউন্টে জমা হয়েছে বাছুন", "Choose the account it was deposited into")); return $c("ac").focus(); }
+    const account = acc?.code || accs.find(a => norm(a.code) === norm($c("ac").value.trim()))?.code || ""; if (!account) { err(bi("কোন অ্যাকাউন্টে জমা হয়েছে বাছুন", "Choose the account it was deposited into")); return $c("ac").focus(); }
     const note = $c("note").value.trim(); if (account !== "Cash" && !img && !note && !ask(bi("স্লিপের ছবি বা নোট নেই। তবুও সেভ করবেন?", "No slip photo or note. Save anyway?"))) return;
     busy = true; $c("sv").disabled = true;
     try { const r = await API.seColSave({ id: editId, date: $c("d").value || today(), party_id: party.id, party: party.name, account, amount, remarks: $c("rm").value.trim() });
@@ -257,7 +268,7 @@ async function vSalesCol(v) {
   $c("ls").onclick = async e => {
     const b = e.target.closest("[data-csh],[data-ced],[data-cdl]"); if (!b) return; const c = cols.find(x => x.id === (b.dataset.csh || b.dataset.ced || b.dataset.cdl)); if (!c) return;
     if (b.dataset.csh) { b.disabled = true; try { const s = slips.has(c.id) ? await API.seSlip(c.id).catch(() => null) : null; await seShareCol(c, s); } finally { b.disabled = false; } return; }
-    if (b.dataset.ced) { editId = c.id; party = sc.parties.find(p => p.id === c.party_id) || null; $c("pt").value = c.party; $c("am").value = c.amount; $c("ac").value = c.account; $c("rm").value = c.remarks || ""; $c("d").value = c.date;
+    if (b.dataset.ced) { editId = c.id; party = sc.parties.find(p => p.id === c.party_id) || null; $c("pt").value = c.party; $c("am").value = c.amount; setAcc(c.account); $c("rm").value = c.remarks || ""; $c("d").value = c.date;
       const s = slips.has(c.id) ? await API.seSlip(c.id).catch(() => null) : null; img = s?.img || null; $c("note").value = s?.note || ""; prev(); $c("h").textContent = bi("কালেকশন এডিট", "Edit collection") + " · " + dmy(c.date); $c("pt").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (!ask(bi(`${c.party} এর ৳ ${money0(c.amount)} কালেকশন মুছবেন?`, `Delete the ৳ ${money0(c.amount)} collection of ${c.party}?`))) return;
     try { await API.seColDelete(c.id); toast(bi("✔ মোছা হয়েছে", "✔ Deleted")); await load(); } catch (x) { toast(seErr(x), "err"); }
@@ -279,13 +290,14 @@ async function dcSlipMarks(rows) {
   rows.forEach(r => { const s = by.get(r.id); const nv = s ? { note: s.note || "" } : null; if (!!nv !== !!r.slip) ch = true; r.slip = nv; });
   return ch;
 }
-function seSalesTag(r) { return / \(Sales\)$/.test(r?.entered_by || "") ? ` <span class="tag se-by" title="${esc(r.entered_by)}">${ico("users")} Sales</span>` : ""; }
-function dcSlipTag(r) { return seSalesTag(r) + (r.slip ? `<button type="button" class="chip dc-slip" data-slip="${esc(r.id)}" title="${esc(r.slip.note || bi("ডিপোজিট স্লিপ", "Deposit slip"))}">${ico("cam")} ${bi("স্লিপ", "Slip")}</button>` : ""); }
+function seSalesTag(r) { return / \(Sales\)$/.test(r?.entered_by || "") ? `<span class="tag se-by" title="${esc(r.entered_by)}">${ico("users")} Sales</span>` : ""; }
+/* one tidy line under the party name: Sales tag + Slip button, never split across lines */
+function dcSlipTag(r) { const t = seSalesTag(r) + (r.slip ? `<button type="button" class="chip dc-slip" data-slip="${esc(r.id)}" title="${esc(r.slip.note || bi("ডিপোজিট স্লিপ", "Deposit slip"))}">${ico("cam")} ${bi("স্লিপ", "Slip")}</button>` : ""); return t ? `<div class="dc-tags">${t}</div>` : ""; }
 async function dcSlipModal(r) {
   let s; try { s = await API.seSlip(r.id); } catch (e) { return toast(seErr(e), "err"); }
   if (!s) return toast(bi("স্লিপ পাওয়া যায়নি", "No slip found"), "err");
   const img = /^data:image\/(jpeg|png|webp);base64,/.test(s.img || "") ? s.img : "";
-  modal(`<h2>${ico("cam")} ${bi("ডিপোজিট স্লিপ", "Deposit slip")}</h2><p class="mut xs">${esc(r.party)} · ৳ ${money0(r.amount)} · ${esc(r.account || "—")} · ${dmy(r.date)}</p>${img ? `<img style="display:block;max-width:100%;max-height:70vh;margin:8px auto;border-radius:8px" src="${img}" alt="${bi("ডিপোজিট স্লিপ", "Deposit slip")}">` : `<div class="empty">${bi("ছবি নেই", "No image")}</div>`}${s.note ? `<p style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}<div class="modal-actions row">${img ? `<a class="btn" download="slip-${esc(r.date)}.jpg" href="${img}">${ico("dl")} ${bi("ডাউনলোড", "Download")}</a>` : ""}<button class="btn pri" type="button" id="dsl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#dsl-x", root).onclick = close; });
+  modal(`<h2>${ico("cam")} ${bi("ডিপোজিট স্লিপ", "Deposit slip")}</h2><p class="mut xs">${esc(r.party)} · ৳ ${money0(r.amount)} · ${esc(seAccLabel(seAccOf(r.account)))} · ${dmy(r.date)}</p>${img ? `<img style="display:block;max-width:100%;max-height:70vh;margin:8px auto;border-radius:8px" src="${img}" alt="${bi("ডিপোজিট স্লিপ", "Deposit slip")}">` : `<div class="empty">${bi("ছবি নেই", "No image")}</div>`}${s.note ? `<p style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}<div class="modal-actions row">${img ? `<a class="btn" download="slip-${esc(r.date)}.jpg" href="${img}">${ico("dl")} ${bi("ডাউনলোড", "Download")}</a>` : ""}<button class="btn pri" type="button" id="dsl-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#dsl-x", root).onclick = close; });
 }
 
 // Sales home: orders summary, delivery status and month-wise order movement (01.01.2026 → today).

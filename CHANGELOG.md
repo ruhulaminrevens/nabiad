@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.252
+
+**Sales collection form fixes**
+
+- Sales **Collection entry**: the Date field now comes before the Party field.
+- **Deposited into** is now a type-to-search picker like the office Collection entry (bank colour dot, code, holder and bank). After a pick the box shows `BBL-1001 (HOLDER)`; the saved value is still the plain account code.
+- WhatsApp share text and share image show the account as `Account: BBL-1001 (NABIAD DISTRIBUTION LTD)` with the bank name (`BRAC Bank PLC`) on the next line. The office Deposit slip window shows the same account label.
+- Office **Distribution Collection** list on phone: the Sales tag and the Slip button sit together on one line under the party name (no more split icon and label), and the stray orange bar next to the checkbox is gone. No database change.
+
 ## v6.251
 
 **Sales Team module 3D: New Party requests, approved in the office, created in Tally by the Bridge**

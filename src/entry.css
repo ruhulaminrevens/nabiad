@@ -79,3 +79,10 @@
 @media (min-width:1480px){.rm-split .iv-rm2{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1800px){.rm-split .iv-rm2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:420px){.rm-g2{grid-template-columns:minmax(0,1fr)}}
+/* v6.252 Sales: Deposited-into picker (bank in the list row, not as a 2nd small line); office list Sales tag + Slip on one line */
+.se-acc .sg-list [data-i]>small{display:none} .se-acc .sg-list .sgn em{white-space:normal}
+.dc-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 2px;font-weight:600}
+.dc-tags .tag,.dc-tags .chip{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:0 0 auto}
+.dc-tags .se-by{background:var(--vi-soft);color:var(--vi);border-color:transparent}
+.dc-tags .tag svg{margin-right:0}
+@media (max-width:900px){.tw.cards tr.dcr td:first-child{box-shadow:none}.tw.cards tr.dcr td:nth-child(1){align-self:start;padding-top:4px}}
