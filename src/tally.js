@@ -397,9 +397,9 @@ async function tdLedgers(out) {
 /* Shared filter state: Overview filters drive drill-downs; a company click opens the explorers already scoped to it. */
 const TD = { company: "", from: "", to: "", vtype: "", go: null, rt: "", q: "", lq: "", pending: null, restored: false };
 /* v6.177: one in-flight request per identical read, short result cache (per signed-in user), errors never cached. Refresh button clears it. */
-const TD_TTL = { tally_balance_check: 60000, tally_voucher_filters: 600000, tally_overview: 30000, tally_sync_health: 30000, tally_recon_shared: 60000, tally_recon_coverage: 120000, tally_recon_changes: 60000 };
+const TD_TTL = { tally_balance_check: 60000, tally_voucher_filters: 600000, tally_overview: 120000, tally_sync_health: 60000, tally_sync_runs_list: 30000, tally_recon_shared: 60000, tally_recon_coverage: 120000, tally_recon_changes: 60000 };
 const tdMem = new Map(), tdFly = new Map();
-const tdBust = () => tdMem.clear();
+const tdBust = () => { tdMem.clear(); ["gbi:", "gpl:", "rc:"].forEach(k => dropCache(k)); };   // v6.253: Refresh also renews the kept Group BI / P&L / reconcile answers
 const TD_MEM_MAX = 60;   // bounded: expired entries go first, then the oldest; logout always reloads the page, which drops everything
 const tdTrim = () => { if (tdMem.size <= TD_MEM_MAX) return; const now = Date.now(); for (const [k, e] of tdMem) { if (tdMem.size <= TD_MEM_MAX) break; if (now - e.t > (TD_TTL[k.split("|")[1]] || 0)) tdMem.delete(k); } while (tdMem.size > TD_MEM_MAX) tdMem.delete(tdMem.keys().next().value); };
 const tdRpc = (name, args) => {

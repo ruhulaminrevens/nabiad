@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.255
+
+**Faster page and tab switching**
+
+- The slowest page loads were server calls that ran again on every visit: Dashboard Group Finance (`group_bi`, about 1.5 s), Profit & Loss (`group_pl`, about 1.2 s), Reconcile (about 1 s) and the Parties ledger view. Tally figures only change when the Bridge syncs, so the app now keeps a good answer for 5 minutes (Group BI, P&L), 3 minutes (party ledgers) and 60 seconds (Reconcile reads). Going back to these pages or switching their tabs is instant. Errors are never kept.
+- Tally Dashboard: overview kept for 2 minutes and sync health for 1 minute (were 30 s). The Tally Dashboard **Refresh** button renews all kept Tally answers, including Group BI, P&L and Reconcile.
+- Your own saves renew what they affect straight away: bank closing and Cash Book saves renew Reconcile and the Dashboard cash card, every collection change (add, edit, delete, approve, correction, cancel) renews the Dashboard collection figures, and approving a New Party request renews the party ledgers. The Dashboard's bank, cash and collection trend data are kept for 2 minutes (were 60 s).
+- Page change: the sidebar position check now runs on the next frame, so switching pages no longer forces an extra full layout.
+- Same look, no database change.
+
 ## v6.252
 
 **Sales collection form fixes**

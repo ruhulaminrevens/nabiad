@@ -35,8 +35,11 @@ const rcDemo = (fn, args) => {
 };
 async function rcRpc(fn, args) {
   if (DEMO) { const d = rcDemo(fn, args); return d ? { data: d, error: null } : { data: null, error: { demo: true, message: bi("ডেমোতে সেভ হয় না", "Not saved in demo mode") } }; }
-  try { return await sb.rpc(fn, args); } catch (e) { return { data: null, error: e }; }
+  /* v6.253 (speed): read-only answers are kept for 60 s so switching tabs or coming back is instant; any action (match, link, fill, sync) clears them */
+  if (!RC_READ.has(fn)) { dropCache("rc:"); try { return await sb.rpc(fn, args); } catch (e) { return { data: null, error: e }; } finally { dropCache("rc:"); } }
+  try { return await tallyCached("rc:" + fn + JSON.stringify(args || {}), () => sb.rpc(fn, args), 60000); } catch (e) { return { data: null, error: e }; }
 }
+const RC_READ = new Set(["bank_tally_daily", "cash_tally_day_check", "ic_summary", "ic_list", "ic_unmatched"]);
 const rcErr = (r, what) => r.error?.demo ? `<div class="empty">${bi("ডেমোতে Tally ডাটা নেই।", "No Tally data in demo mode.")}</div>`
   : rcMissing(r.error) ? rcNotSet() : `<div class="empty">${what || bi("তথ্য আনা যায়নি।", "Could not load.")} ${esc(r.error?.message || "")}</div>`;
 

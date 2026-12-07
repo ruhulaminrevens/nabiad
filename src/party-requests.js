@@ -227,7 +227,7 @@ async function vPartyReqOffice(v) {
     const r = list.find(x => x.id === (b.dataset.ed || b.dataset.ap || b.dataset.rj || b.dataset.rt || b.dataset.dl)); if (!r) return;
     if (b.dataset.ed) return prEditModal(r, groups, load);
     if (b.dataset.ap) { if (!ask(bi(`"${r.name}" approve করবেন? App এ পার্টি তৈরি হবে, তারপর "${r.grp}" গ্রুপের নিচে Tally তে ledger যাবে।`, `Approve "${r.name}"? The app party is made now; the Tally ledger then goes under "${r.grp}".`))) return;
-      b.disabled = true; try { const x = await API.prDecide(r.id, "approve"); dropCache?.("dparty"); toast(bi(`✔ Approve হয়েছে — ${x.name}`, `✔ Approved — ${x.name}`)); await load(); } catch (x) { toast(prErr(x), "err"); b.disabled = false; } return; }
+      b.disabled = true; try { const x = await API.prDecide(r.id, "approve"); dropCache?.("dparty"); if (typeof PT_CACHE !== "undefined") PT_CACHE.clear(); toast(bi(`✔ Approve হয়েছে — ${x.name}`, `✔ Approved — ${x.name}`)); await load(); } catch (x) { toast(prErr(x), "err"); b.disabled = false; } return; }
     if (b.dataset.rj) { const why = prompt(bi("বাতিলের কারণ (Sales দেখতে পাবেন)", "Reason for rejecting (the salesperson sees it)"), ""); if (why === null) return;
       try { await API.prDecide(r.id, "reject", why); toast(bi("✔ বাতিল হয়েছে", "✔ Rejected")); await load(); } catch (x) { toast(prErr(x), "err"); } return; }
     if (b.dataset.rt) { try { await API.prRetry(r.id); toast(bi("✔ আবার Tally তে পাঠানো হবে", "✔ Will be sent to Tally again")); await load(); } catch (x) { toast(prErr(x), "err"); } return; }
