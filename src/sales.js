@@ -6,9 +6,10 @@
 
 Object.assign(ROUTES, {
   shome: { t: "সেলস হোম", ic: "home", roles: "r", sec: "sales", f: () => vSalesHome },
-  sparty: { t: "আমার পার্টি", ic: "users", roles: "r", sec: "sales", f: () => vSalesParties }
+  sparty: { t: "আমার পার্টি", ic: "users", roles: "r", sec: "sales", f: () => vSalesParties },
+  sledger: { t: "আমার লেজার", ic: "ledger", roles: "r", sec: "sales", f: () => vSalesLedger }
 });
-VA_READ_RPC.add("sales_party_scope");
+["sales_party_scope", "sales_ledger_balances", "sales_ledger_book"].forEach(n => VA_READ_RPC.add(n));
 
 const slNorm = s => String(s || "").trim().toLowerCase();
 const slMonth0 = () => today().slice(0, 8) + "01";
@@ -87,7 +88,8 @@ function slNoGroups(v) {
     <div class="mut sm" style="margin-top:6px">${bi("Admin → Users → \"পার্টি গ্রুপ\" থেকে Tally group দিলে এখানে আপনার পার্টি দেখাবে।", "Ask the Admin to give you Tally groups in Admin → Users → \"Party groups\"; your parties then show here.")}</div></div>`;
 }
 const slTile = (cls, ic, lab, val, sub) => `<div class="dcx-stat ${cls}"><span class="si">${ico(ic)}</span><span class="tx"><small>${lab}</small><b class="num">${val}</b><i>${sub}</i></span></div>`;
-const slGroupsLine = gs => gs.length ? gs.map(g => esc(g.grp)).join(", ") : bi("কোনো গ্রুপ নেই", "No groups");
+/* the group list can be long (20+ groups): show the count and open the names on tap */
+const slGroupsLine = gs => gs.length ? `<details class="sl-gl"><summary>${bi(`${gs.length}টি পার্টি গ্রুপ`, `${gs.length} party groups`)}</summary><span>${gs.map(g => esc(g.grp)).join(", ")}</span></details>` : bi("কোনো গ্রুপ নেই", "No groups");
 
 async function vSalesHome(v) {
   v.innerHTML = head(bi("সেলস হোম", "Sales home"), `<button class="btn" id="sl-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`);
@@ -102,7 +104,7 @@ async function vSalesHome(v) {
   sc.parties.forEach(p => { const k = p.asm || "—"; if (!byAsm.has(k)) byAsm.set(k, { k, parties: 0, amt: 0 }); byAsm.get(k).parties++; });
   ok.forEach(c => { const r = byAsm.get(byId.get(c.party_id)?.asm || "—"); if (r) r.amt += c.amount; });
   const top = sc.parties.map(p => ({ p, amt: sum(ok.filter(c => c.party_id === p.id)) })).filter(x => x.amt > 0).sort((a, b) => b.amt - a.amt).slice(0, 8);
-  v.innerHTML += `<div class="card tbar"><div class="mut sm">${esc(S.me.name || "")} · ${bi("গ্রুপ", "Groups")}: ${slGroupsLine(sc.groups)} · ${bi("এই মাস", "This month")} ${dmy(from)} → ${dmy(to)}</div>
+  v.innerHTML += `<div class="card tbar"><div class="mut sm">${esc(S.me.name || "")} · ${bi("এই মাস", "This month")} ${dmy(from)} → ${dmy(to)}</div><div class="mut xs" style="margin-top:4px">${slGroupsLine(sc.groups)}</div>
     <div class="dcx-stats s4" style="margin-top:10px">${slTile("t", "users", bi("আমার পার্টি", "My parties"), sc.parties.length, bi(`সক্রিয় ${sc.parties.filter(p => p.active).length}`, `${sc.parties.filter(p => p.active).length} active`))}
     ${slTile("a", "check", bi("অনুমোদিত কালেকশন", "Approved collection"), money0(sum(ok)), bi(`${ok.length} এন্ট্রি`, `${ok.length} entries`))}
     ${slTile("p", "clock", bi("অপেক্ষমাণ কালেকশন", "Pending collection"), money0(sum(pend)), bi(`${pend.length} এন্ট্রি`, `${pend.length} entries`))}
@@ -125,9 +127,12 @@ async function vSalesParties(v) {
     <div class="card"><div class="tw cards"><table><thead><tr><th>${bi("পার্টি", "Party")}</th><th>ASM</th><th>${bi("জেলা", "District")}</th><th>${bi("ফোন", "Phone")}</th><th class="r">${bi("এই মাসে অনুমোদিত", "Approved this month")}</th></tr></thead><tbody id="sl-b"></tbody></table></div></div>`;
   const draw = () => {
     const q = slNorm($("#sl-q", v).value), rows = sc.parties.filter(p => !q || [p.name, p.asm, p.district].some(x => slNorm(x).includes(q)));
-    $("#sl-n", v).textContent = bi(`${rows.length} / ${sc.parties.length} পার্টি`, `${rows.length} / ${sc.parties.length} parties`) + (sc.groups.length ? " · " + sc.groups.map(g => g.grp).join(", ") : "");
+    $("#sl-n", v).textContent = bi(`${rows.length} / ${sc.parties.length} পার্টি`, `${rows.length} / ${sc.parties.length} parties`) + (sc.groups.length ? " · " + bi(`${sc.groups.length}টি গ্রুপ`, `${sc.groups.length} groups`) : "");
     $("#sl-b", v).innerHTML = rows.length ? rows.map(p => `<tr class="${p.active ? "" : "off"}"><td>${esc(p.name)}</td><td>${esc(p.asm || "—")}</td><td>${esc(p.district || "—")}</td><td>${phone(p)}</td><td class="r num">${money0(amt.get(p.id) || 0)}</td></tr>`).join("")
       : `<tr><td colspan="5" class="mut">${bi("কোনো পার্টি মেলেনি", "No party matches")}</td></tr>`;
   };
   $("#sl-q", v).oninput = draw; draw();
 }
+
+/* My ledgers: the Parties page's Tally ledger view, limited by the database to the ledgers under this login's Party groups */
+async function vSalesLedger(v) { return ptTallyView(v, ""); }

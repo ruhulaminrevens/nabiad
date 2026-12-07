@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.248
+
+**Sales Team module, phase 2: My ledgers and Sales login security options**
+
+- New Sales page **My ledgers**: the Tally ledger view of the Parties page, limited by the database to the ledgers under the login's Party groups (opening, debit, credit, closing, voucher lines, Excel, print and share). Same rules and figures as the Admin's Parties page.
+- **Sales login security** (Admin → Users & Security → Sign-ins & security): three options for Sales logins, each switched on or off by the Admin, all off by default: email verification (6-digit code by email, once), phone verification (SMS code, once) and Google Authenticator 2FA (every sign-in). The card shows who has completed each and lets the Admin reset an email or phone verification. Email needs a custom SMTP sender and phone needs an SMS provider in Supabase Auth before they are turned on.
+- Database (migration 52, `schema_sales_ledger_login.sql`, owner runs it after the merge): `sales_ledger_balances` / `sales_ledger_book`, `app_login_policy`, `login_verifications`, and the API gate refuses a Sales login's data requests while a switched-on option is not met. Nothing changes for Admin, Boss or Staff.
+- Sales home: the long Party group list is folded into "N party groups"; the phone tab bar shows Home, Party and Ledger in English too.
+
 ## v6.247
 
 **Sales Team module, phase 1: Sales login role**

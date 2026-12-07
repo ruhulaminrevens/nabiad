@@ -475,11 +475,12 @@ async function vBackup(out) {
 async function vSec(out, _options, open) {
   const F = {q:"", mode:""};
   out.innerHTML = head("Security", `<button class="btn" type="button" id="sc-refresh">${bi("রিফ্রেশ","Refresh")}</button>`) +
-    `<div id="sc-overview"></div><div class="grid g2 as-panels"><div class="card" id="sc-devices"></div><div class="card" id="sc-recent"></div></div>
+    `<div id="sc-overview"></div><div id="sc-lp"></div><div class="grid g2 as-panels"><div class="card" id="sc-devices"></div><div class="card" id="sc-recent"></div></div>
       <section class="card flush" id="sc-directory"><div class="ch"><h3>${bi("ব্যবহারকারী ও সাইন-ইন","Users and sign-ins")}</h3><span id="sc-count" class="tag" role="status"></span></div>
       <div class="as-result as-toolbar">${searchBox("sc-query",bi("নাম বা ইমেইল","Name or email"))}<select id="sc-mode" class="in" aria-label="${bi("ব্যবহারকারী ফিল্টার","User filter")}">
       <option value="">${bi("সব ব্যবহারকারী","All users")}</option><option value="disabled">${bi("নিষ্ক্রিয়","Inactive")}</option><option value="mfa">${bi("সক্রিয় · 2FA বন্ধ","Active · 2FA off")}</option></select></div><div id="sc-users"></div></section>`;
   const g = id => $("#" + id,out), unknown = asUnavailable();
+  if (typeof salesLoginPolicyCard === "function") salesLoginPolicyCard(g("sc-lp"));
   let users = [], byId = new Map(), sessions = null, refreshing = false;
   g("sc-query").setAttribute("aria-label",bi("ব্যবহারকারী খুঁজুন","Search users"));
   function drawUsers() {

@@ -28,7 +28,8 @@ const MOCK = `window.supabase = { createClient() {
     o.maybeSingle = o.single = async () => res.one; o.then = (a, b) => Promise.resolve(res.many).then(a, b); return o; };
   return {
     from: t => t === "profiles" ? chain({ one: { data: { id: "u1", email: "u@x", name: "Test", role: S.role, active: true }, error: null }, many: { data: [], error: null } }) : chain({ one: { data: null, error: null }, many: { data: [], error: null, count: 0 } }),
-    rpc: async () => ({ data: null, error: null }), functions: { invoke: async () => ({ data: null, error: null }) },
+    rpc: async n => n === "my_login_status" ? (S.login === "missing" ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : { data: S.login || null, error: null })
+      : n === "mark_email_verified" ? { data: null, error: { message: "email_code_needed" } } : { data: null, error: null }, functions: { invoke: async () => ({ data: null, error: null }) },
     channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {},
     storage: { from: () => ({ createSignedUrl: async () => ({ data: null }), upload: async () => ({}) }) },
     auth: {
@@ -62,6 +63,7 @@ function serve() {
 
 const VF = [{ id: "f1", factor_type: "totp", status: "verified" }];
 const jwt = aal => "h." + Buffer.from(JSON.stringify({ aal, sub: "u1" })).toString("base64url") + ".s";
+const LS = (p, st = {}) => ({ policy: { sales_email: false, sales_phone: false, sales_2fa: false, ...p }, email: "u@x", email_verified: false, phone_verified: false, ...st });
 const stored = (aal, factors) => ({ access_token: jwt(aal), user: { id: "u1", factors } });
 
 // name, scenario, expected screen [, follow-up]
@@ -85,6 +87,15 @@ const CASES = [
   ["offline admin with 2FA, session verified", { role: "admin", offline: true, stored: stored("aal2", VF) }, "pass"],
   ["offline, no saved session", { role: "staff", offline: true }, "blocked"],
   ["blocked screen: Sign out", { role: "staff", aalError: "server error" }, "blocked", "signout"],
+  // v6.248 Sales login security options (Admin switches; all off by default)
+  ["sales, options off", { role: "sales", cur: "aal1", next: "aal1", login: LS({}) }, "pass"],
+  ["sales, before migration 52 (no status function)", { role: "sales", cur: "aal1", next: "aal1", login: "missing" }, "pass"],
+  ["sales, 2FA switched on, no factor yet: setup screen", { role: "sales", cur: "aal1", next: "aal1", factors: [], login: LS({ sales_2fa: true }) }, "enroll"],
+  ["sales, 2FA switched on, factor: code screen", { role: "sales", cur: "aal1", next: "aal2", factors: VF, login: LS({ sales_2fa: true }) }, "gate"],
+  ["sales, email switched on, not verified: email screen", { role: "sales", cur: "aal1", next: "aal1", login: LS({ sales_email: true }) }, "email"],
+  ["sales, email verified, phone switched on: phone screen", { role: "sales", cur: "aal1", next: "aal1", login: LS({ sales_email: true, sales_phone: true }, { email_verified: true }) }, "phone"],
+  ["sales, email and phone verified", { role: "sales", cur: "aal1", next: "aal1", login: LS({ sales_email: true, sales_phone: true }, { email_verified: true, phone_verified: true }) }, "pass"],
+  ["staff ignores the sales options", { role: "staff", cur: "aal1", next: "aal1", login: LS({ sales_email: true, sales_phone: true, sales_2fa: true }) }, "pass"],
 ];
 
 async function screen(page) {
@@ -92,6 +103,8 @@ async function screen(page) {
     if (document.querySelector("#mf-retry")) return "blocked";
     if (document.querySelector('#app img[alt="QR"]')) return "enroll";
     if (document.querySelector("#mf-c")) return "gate";
+    if (document.querySelector("#sv-p")) return "phone";
+    if (document.querySelector("#sv-send")) return "email";
     return "pass";
   });
 }

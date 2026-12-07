@@ -52,6 +52,18 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.check("#sg-l [data-g='Dhaka Parties']"); await page.click("#sg-ok"); await page.waitForTimeout(300);
   ok(await page.evaluate(() => JSON.stringify(demoStore.sales_groups.map(g => g.grp)) === '["Dhaka Parties"]'), "the group is saved for that login");
 
+  // v6.248: Admin → Sign-ins & security has the Sales login security options, all off, and saves them
+  await page.evaluate(() => { location.hash = "#/admin?tab=sec"; });
+  await page.waitForSelector("#sc-lp [data-lp]", { timeout: 15000, state: "attached" });
+  const lp = await page.$$eval("#sc-lp [data-lp]", cs => cs.map(c => c.dataset.lp + ":" + c.checked));
+  ok(JSON.stringify(lp) === JSON.stringify(["sales_email:false", "sales_phone:false", "sales_2fa:false"]), `Sales login security: 3 options, all off (${lp.join(", ")})`);
+  ok(await page.locator("#sc-lp tbody tr").count() === 1, "the card lists the sales login's verification state");
+  await page.locator("#sc-lp label.sw:has([data-lp='sales_2fa'])").click(); await page.click("#lp-save"); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => demoStore.login_policy?.sales_2fa === true && demoStore.login_policy?.sales_email === false), "turning on 2FA alone is saved");
+  await page.locator("#sc-lp label.sw:has([data-lp='sales_2fa'])").click(); await page.click("#lp-save"); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => demoStore.login_policy?.sales_2fa === false), "and turned off again");
+  await page.evaluate(() => { location.hash = "#/admin?tab=usr"; }); await page.waitForSelector("[data-va='demo-sales']");
+
   // Admin "view as user" for the sales login shows the Sales pages
   await page.locator("[data-va='demo-sales']").click(); await page.waitForSelector("#va-go"); await page.click("#va-go");
   await page.waitForSelector(".shell .nav a[data-k='shome']");
@@ -66,12 +78,13 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']");
   await page.waitForSelector(".shell"); await page.waitForSelector(".dcx-stats");
   keys = await page.$$eval(".shell .nav a[data-k]", as => as.map(a => a.dataset.k));
-  ok(JSON.stringify(keys.sort()) === JSON.stringify(["shome", "sparty"]), `sales login sidebar has only Sales home and My parties (${keys.join(",")})`);
+  ok(JSON.stringify(keys.sort()) === JSON.stringify(["shome", "sledger", "sparty"]), `sales login sidebar has only Sales home, My parties and My ledgers (${keys.join(",")})`);
   ok(await page.evaluate(() => (S.cheques || []).length === 0 && (S.accounts || []).length === 0), "no cheques or bank accounts are loaded for a sales login");
   ok(await page.locator("#qs").isHidden(), "cheque / account search is hidden");
   const kpi = await page.locator(".dcx-stats").innerText();
   ok(/My parties\s*2/i.test(kpi), `Sales home counts the parties of its groups (2): ${kpi.replace(/\s+/g, " ").slice(0, 80)}`);
   ok(/3,000/.test(kpi) && !/6,000/.test(kpi), "approved collection = own groups' parties only (1,000 + 2,000)");
+  ok(await page.locator(".sl-gl summary").count() === 1, "the Party group list is folded into one line");
 
   for (const k of ["cheques", "dash", "dcol", "accounts", "admin", "closing"]) {
     await page.evaluate(h => { location.hash = "#/" + h; }, k); await page.waitForTimeout(250);
@@ -86,9 +99,17 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.fill("#sl-q", "karim"); await page.waitForTimeout(100);
   ok(await page.locator("#sl-b tr").count() === 1, "search narrows the list");
 
-  // phone width: no sideways overflow
+  // My ledgers: the Tally ledger view under the Sales title
+  await page.evaluate(() => { location.hash = "#/sledger"; }); await page.waitForSelector("#pt-out");
+  ok(/My ledgers/.test(await page.locator(".ph, h1, h2").first().innerText().catch(() => "")) || /My ledgers/.test(await page.locator("#view").innerText()), "My ledgers page opens with its title");
+  ok(await page.locator("#pt-co").count() === 1, "My ledgers has the company picker of the ledger view");
+
+  // phone width: no sideways overflow; tab bar in English
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const k of ["shome", "sparty"]) {
+  await page.waitForTimeout(300);
+  const tabs = await page.$$eval(".mtab, .tabbar a, nav.tabs a, .mnav a", as => as.map(a => a.innerText.trim())).catch(() => []);
+  ok(!tabs.join(" ").includes("সেলস"), `phone tab bar has no Bangla label in English mode (${tabs.join(" | ")})`);
+  for (const k of ["shome", "sparty", "sledger"]) {
     await page.evaluate(h => { location.hash = "#/" + h; }, k); await page.waitForTimeout(400);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok(over <= 1, `${k}: no horizontal overflow on a 390 px phone (${over})`);

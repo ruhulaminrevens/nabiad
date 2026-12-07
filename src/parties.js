@@ -49,9 +49,12 @@ async function ptRpc(name, args, demo) {
   if (!error) { PT_CACHE.set(key, { t: Date.now(), data }); if (PT_CACHE.size > 30) PT_CACHE.delete(PT_CACHE.keys().next().value); }
   return { data, error };
 }
-const ptCompanies = () => ptRpc("tally_ledger_balances", { p_company: null, p_from: null, p_to: null }, () => ptDemo(null));
-const ptBalances = (c, f, t) => ptRpc("tally_ledger_balances", { p_company: c, p_from: f, p_to: t }, () => ptDemo(c, f, t));
-const ptBookRpc = (c, l, f, t) => ptRpc("tally_ledger_book", { p_company: c, p_ledger: l, p_from: f, p_to: t }, () => ptDemoBook(c, l, f, t));
+/* a sales login reads the same figures through sales_ledger_* (only the ledgers under its Party groups; schema_sales_ledger_login.sql) */
+const ptS = () => S.me?.role === "sales", ptU = a => ptS() ? { ...a, p_user: S.me.id } : a, ptFn = n => ptS() ? n.replace("tally_", "sales_") : n;
+const ptFile = () => ptS() ? "schema_sales_ledger_login.sql" : "schema_tally_ledger_balances.sql";
+const ptCompanies = () => ptRpc(ptFn("tally_ledger_balances"), ptU({ p_company: null, p_from: null, p_to: null }), () => ptDemo(null));
+const ptBalances = (c, f, t) => ptRpc(ptFn("tally_ledger_balances"), ptU({ p_company: c, p_from: f, p_to: t }), () => ptDemo(c, f, t));
+const ptBookRpc = (c, l, f, t) => ptRpc(ptFn("tally_ledger_book"), ptU({ p_company: c, p_ledger: l, p_from: f, p_to: t }), () => ptDemoBook(c, l, f, t));
 
 /* share an A4 sheet as an image: built off screen, then the system share sheet (or a PNG download where sharing is not available) */
 async function ptShareSheet(html, name, text) {
@@ -84,7 +87,7 @@ async function ptTallyView(v, seg) {
   const P = ptPrefs(), t0 = today();
   const F = { company: P.company || "", from: ptMonth0(t0), to: t0, q: "", g: "", bal: "", zero: !!P.zero, grouped: P.grouped !== false, sort: "", dir: 1, lim: 300 };
   let D = null, vis = [], gone = false, epoch = 0, deb = 0;
-  v.innerHTML = head(bi("পার্টি ও লেজার", "Parties & Ledgers"), `${seg}<button class="btn" id="pt-xl">${ico("dl")} Excel</button><button class="btn" id="pt-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn pri" id="pt-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button>`) + `
+  v.innerHTML = head(ptS() ? bi("আমার লেজার", "My ledgers") : bi("পার্টি ও লেজার", "Parties & Ledgers"), `${seg}<button class="btn" id="pt-xl">${ico("dl")} Excel</button><button class="btn" id="pt-pr">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn pri" id="pt-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button>`) + `
     <div class="card pt-bar noprint">
       <div class="pt-flt">
         <div class="pt-co"><label class="f" for="pt-co">${bi("Tally কোম্পানি", "Tally company")}</label><select class="in" id="pt-co"><option>…</option></select></div>
@@ -109,7 +112,7 @@ async function ptTallyView(v, seg) {
   const c = await ptCompanies();
   if (gone) return;
   if (c.error) {
-    out.innerHTML = ptMissing(c.error) ? `<div class="alert am" style="margin:12px"><span>⚠ <b>${bi("Tally লেজার ব্যালান্সের ফাংশন এখনো বসানো হয়নি", "The Tally ledger balance functions are not installed yet")}</b> — ${bi("Admin: Supabase SQL Editor-এ আগে <code>select make_backup('manual');</code>, তারপর <code>schema_tally_ledger_balances.sql</code> চালান। এটি শুধু পড়ে, কোনো ডেটা বদলায় না। ততক্ষণ “অ্যাপ পার্টি” দেখুন।", "Admin: run <code>select make_backup('manual');</code> in the Supabase SQL Editor first, then <code>schema_tally_ledger_balances.sql</code>. It only reads; no data changes. Meanwhile use “App parties”.")}</span></div>` : `<div class="alert rd" style="margin:12px">${ptErr(c.error)}</div>`;
+    out.innerHTML = ptMissing(c.error) ? `<div class="alert am" style="margin:12px"><span>⚠ <b>${bi("Tally লেজার ব্যালান্সের ফাংশন এখনো বসানো হয়নি", "The Tally ledger balance functions are not installed yet")}</b> — ${bi(`Admin: Supabase SQL Editor-এ আগে <code>select make_backup('manual');</code>, তারপর <code>${ptFile()}</code> চালান। এটি শুধু পড়ে, কোনো ডেটা বদলায় না। ততক্ষণ “অ্যাপ পার্টি” দেখুন।`, `Admin: run <code>select make_backup('manual');</code> in the Supabase SQL Editor first, then <code>${ptFile()}</code>. It only reads; no data changes. Meanwhile use “App parties”.`)}</span></div>` : `<div class="alert rd" style="margin:12px">${ptErr(c.error)}</div>`;
     co.innerHTML = ""; return () => { gone = true; };
   }
   const cos = c.data?.companies || [];
@@ -189,7 +192,7 @@ async function ptTallyView(v, seg) {
     out.innerHTML = `<div style="padding:14px"><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:85%"></div></div>`;
     let r; try { r = await ptBalances(F.company, F.from, F.to); } catch (e) { r = { error: e }; }
     if (gone || my !== epoch) return;
-    if (r.error) { out.innerHTML = ptMissing(r.error) ? `<div class="alert am" style="margin:12px">${bi("ফাংশন বসানো নেই: <code>schema_tally_ledger_balances.sql</code>", "Function not installed: <code>schema_tally_ledger_balances.sql</code>")}</div>` : `<div class="alert rd" style="margin:12px">${ptErr(r.error)}</div>`; $("#pt-kpi", v).innerHTML = ""; return; }
+    if (r.error) { out.innerHTML = ptMissing(r.error) ? `<div class="alert am" style="margin:12px">${bi(`ফাংশন বসানো নেই: <code>${ptFile()}</code>`, `Function not installed: <code>${ptFile()}</code>`)}</div>` : `<div class="alert rd" style="margin:12px">${ptErr(r.error)}</div>`; $("#pt-kpi", v).innerHTML = ""; return; }
     D = r.data; D.rows = (D.rows || []).map(x => ({ ...x, opening: +x.opening || 0, dr: +x.dr || 0, cr: +x.cr || 0, closing: +x.closing || 0, n: +x.n || 0 }));
     gSel(); fresh(); draw();
   }
@@ -263,7 +266,7 @@ function ptLedgerModal(company, row, from, to) {
     const load = async () => { $("#pl-f", root).value = f; $("#pl-t2", root).value = t; $("#pl-k", root).innerHTML = `<div class="skel"></div>`;
       let r; try { r = await ptBookRpc(company, row.ledger, f, t); } catch (e) { r = { error: e }; }
       if (!root.isConnected) return;
-      if (r.error) { d = null; $("#pl-k", root).innerHTML = ""; $("#pl-t", root).innerHTML = `<div class="alert ${ptMissing(r.error) ? "am" : "rd"}">${ptMissing(r.error) ? bi("ফাংশন বসানো নেই: <code>schema_tally_ledger_balances.sql</code>", "Function not installed: <code>schema_tally_ledger_balances.sql</code>") : ptErr(r.error)}</div>`; return; }
+      if (r.error) { d = null; $("#pl-k", root).innerHTML = ""; $("#pl-t", root).innerHTML = `<div class="alert ${ptMissing(r.error) ? "am" : "rd"}">${ptMissing(r.error) ? bi(`ফাংশন বসানো নেই: <code>${ptFile()}</code>`, `Function not installed: <code>${ptFile()}</code>`) : ptErr(r.error)}</div>`; return; }
       d = r.data; draw(root); };
     $("#pl-x", root).onclick = close;
     $("#pl-f", root).onchange = e => { if (!e.target.value) return; f = e.target.value; if (f > t) t = f; load(); };
