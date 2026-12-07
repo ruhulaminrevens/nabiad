@@ -1,5 +1,5 @@
 {
- "released": "2026-12-06",
- "notes_en": "New Tally ledgers reach the app in the same sync: when a voucher names a ledger the app does not know yet (for example a party created in Tally today), the Bridge reads the ledger list and group tree again right away instead of waiting for the weekly refresh. Posting is unchanged.",
- "notes_bn": "নতুন Tally ledger এখন একই sync-এ app-এ আসে: voucher-এ এমন কোনো ledger থাকলে যা app এখনো জানে না (যেমন আজ Tally-তে খোলা নতুন party), Bridge সাপ্তাহিক refresh-এর অপেক্ষা না করে সাথে সাথে ledger তালিকা আর group আবার পড়ে। Posting-এর নিয়ম বদলায়নি।"
+ "released": "2026-12-07",
+ "notes_en": "New Party requests: when the Admin switches on 'Create party ledgers in Tally' in the app and party_ledger_create_enabled is true in config.json, the Bridge creates each approved new party as a ledger in Nabiad Distribution Ltd. under its group (opening 0, bill-wise on), reads it back to confirm, and adds the party to the Distribution posting mapping. A name that already exists in Tally is only linked, never made twice. Off by default; posting is unchanged.",
+ "notes_bn": "নতুন Party request: app-এ Admin 'Tally তে party ledger তৈরি' চালু করলে আর config.json-এ party_ledger_create_enabled true থাকলে, Bridge approve হওয়া প্রতিটি নতুন party কে Nabiad Distribution Ltd.-এ তার group-এর নিচে ledger হিসেবে তৈরি করে (opening শূন্য, bill-wise চালু), Tally থেকে আবার পড়ে মিলিয়ে দেখে, আর Distribution posting mapping-এ party যোগ করে। একই নামের ledger আগে থেকে থাকলে শুধু link করে, দ্বিতীয়বার তৈরি করে না। Default বন্ধ; posting-এর নিয়ম বদলায়নি।"
 }

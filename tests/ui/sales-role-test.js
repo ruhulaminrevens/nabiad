@@ -78,7 +78,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']");
   await page.waitForSelector(".shell"); await page.waitForSelector(".dcx-stats");
   keys = await page.$$eval(".shell .nav a[data-k]", as => as.map(a => a.dataset.k));
-  ok(JSON.stringify(keys.sort()) === JSON.stringify(["scol", "shome", "sledger", "sorder", "sparty"]), `sales login sidebar has only the Sales pages (home, parties, ledgers, order, collection) (${keys.join(",")})`);
+  ok(JSON.stringify(keys.sort()) === JSON.stringify(["scol", "shome", "sledger", "snparty", "sorder", "sparty"]), `sales login sidebar has only the Sales pages (home, parties, ledgers, order, collection, new party) (${keys.join(",")})`);
   ok(await page.evaluate(() => (S.cheques || []).length === 0 && (S.accounts || []).length === 0), "no cheques or bank accounts are loaded for a sales login");
   ok(await page.locator("#qs").isHidden(), "cheque / account search is hidden");
   const kpi = await page.locator(".dcx-stats").first().innerText();
