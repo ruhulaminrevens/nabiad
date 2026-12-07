@@ -1159,8 +1159,9 @@ function shell() {
     [["closing", "crep"], "bank", "ব্যাংক"],
     [["cash", "cashsum"], "cash", "ক্যাশ"],
     [["dcol", "dsum"], "dist", "কালেকশন"],
-    [["shome"], "sales", "সেলস"],
-    [["sparty"], "sales", "পার্টি"]
+    [["shome"], "sales", "হোম"],
+    [["sparty"], "sales", "পার্টি"],
+    [["sledger"], "sales", "লেজার"]
   ].map(([pages, sec, label]) => [pages.find(k => keys.includes(k)), sec, label]).filter(([k]) => k);
   const mob = TABS.map(t => t[0]);
   $("#app").innerHTML = `<button type="button" class="skip-link" id="skip">${bi("মূল অংশে যান", "Skip to content")}</button><div id="route-live" class="sr-only" role="status" aria-live="polite"></div><div class="shell">
@@ -1412,6 +1413,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.248", d: "2026-12-07", items: [
+    ["Sales login এ নতুন পাতা \"আমার লেজার\": Admin যে পার্টি গ্রুপ দিয়েছেন শুধু সেই Tally লেজার, opening, debit, credit, closing আর প্রতিটি voucher, Admin এর Parties পাতার একই হিসাব। Sales home এ লম্বা গ্রুপ তালিকা এখন ভাঁজ করা।", "New page for Sales logins, \"My ledgers\": only the Tally ledgers of the Party groups the Admin gave, with opening, debit, credit, closing and every voucher, the same figures as the Admin's Parties page. The long group list on Sales home is now folded."],
+    ["Admin → Users & Security → Sign-ins & security এ \"Sales login security\": ইমেইল ভেরিফাই, ফোন (SMS) ভেরিফাই, Google Authenticator 2FA, প্রতিটি আলাদা চালু / বন্ধ। সব এখন বন্ধ, দরকার হলে চালু করুন।", "Admin → Users & Security → Sign-ins & security has \"Sales login security\": email verification, phone (SMS) verification and Google Authenticator 2FA, each switched on or off on its own. All are off now; turn them on when needed."]] },
   { v: "6.247", d: "2026-12-07", items: [
     ["নতুন Sales role: Distribution এর SM / ASM / RSM নিজের login এ শুধু সেলস হোম আর আমার পার্টি দেখবেন — Admin যে Tally group দেবেন শুধু সেই পার্টি, এই মাসের কালেকশন।", "New Sales role: Distribution SM / ASM / RSM sign in and see only Sales home and My parties: the parties of the Tally groups the Admin gives them, and this month's collection."],
     ["Admin → Users এ Sales role বাছুন, তারপর \"পার্টি গ্রুপ\" দিন। চেক, ব্যাংক, ক্যাশ Sales login এ কখনো দেখা যায় না।", "In Admin → Users pick the Sales role, then give its Party groups. Cheques, bank and cash are never shown to a Sales login."]] },
@@ -5776,7 +5780,7 @@ async function mfaCheck() {
   let lvl; try { lvl = await API.mfaLevel(); } catch (e) { console.warn("mfa level", e); return mfaBlocked(!navigator.onLine); }
   if (lvl.currentLevel === "aal2") return;
   if (lvl.nextLevel === "aal2") { if (!navigator.onLine) return mfaBlocked(true); return mfaGate(); }
-  if (!["admin", "boss"].includes(S.me.role)) return;
+  if (!["admin", "boss"].includes(S.me.role) && !(S.me.role === "sales" && S.loginPolicy?.sales_2fa)) return;   // sales: when the Admin turned 2FA on
   if (!navigator.onLine) return mfaBlocked(true);
   let f; try { f = await API.mfaFactor(); } catch (e) { console.warn("mfa factor", e); return mfaBlocked(!navigator.onLine); }
   return f ? mfaGate(f) : mfaForceEnroll();   // a factor added on another device is not in this session yet
@@ -5893,7 +5897,9 @@ async function boot() {
     if (!inited) { startI18n(); await API.init(); inited = true; loadBrand(); }
     if (!S.me) S.me = await API.session();
     if (!S.me) return loginView();
+    const lst = !DEMO && isSales() && typeof slLoginGate === "function" ? await slLoginGate() : null;   // Sales login security options
     if (!DEMO) await mfaCheck();
+    if (lst) await slVerifyGate(lst);
     lockInit();
     if (!isSales()) loadAvatars();
     const start = () => {
