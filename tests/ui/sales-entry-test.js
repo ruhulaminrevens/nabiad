@@ -87,6 +87,14 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   ok(await page.locator(".se-by").count() >= 1, "Distribution Collection shows the Sales tag");
   await page.click("[data-slip]"); await page.waitForSelector(".modal img", { timeout: 5000 }).catch(() => null);
   ok(await page.locator(".modal img").count() === 1 && (await page.locator(".modal").innerText()).includes("4471"), "Slip button opens the photo and note");
+  // Admin → Users on a phone: the role filter with Sales must not push the page wider (seen live at 412 px)
+  await page.keyboard.press("Escape"); await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { location.hash = "#/admin"; }); await page.waitForTimeout(1000);
+  const ut = page.locator("text=Users & Security").first(); if (await ut.count()) await ut.click();
+  await page.waitForSelector("#u-find"); await page.waitForTimeout(600);
+  const uo = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, r: document.querySelector("#u-new").getBoundingClientRect().right, hint: document.querySelector("#u-kpi").innerText }));
+  ok(uo.over <= 1 && uo.r <= 390, `Admin → Users fits a 390 px phone (overflow ${uo.over}, New button right ${Math.round(uo.r)})`);
+  ok(/1 Sales/.test(uo.hint), "Users tile counts Sales logins");
   ok(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close();
   if (fails.length) { console.log(`\n${fails.length} check(s) failed`); process.exit(1); }

@@ -4565,7 +4565,7 @@ async function vAdmin(v) {
       /* v6.241: KPI tiles filter the list; role is a segmented control with counts; cards share one layout with the actions at the bottom */
       const roleN = r => us.filter(u => !r || u.role === r).length, twoFa = us.filter(u => secM[u.id]?.has_2fa).length;
       const kpis = () => metrics([
-        [bi("ব্যবহারকারী", "Users"), us.length, {icon: "users", tone: "vi", go: "all", on: !F.status, hint: bi(`${roleN("admin")} Admin · ${roleN("boss")} Boss · ${roleN("staff")} Staff`, `${roleN("admin")} Admin · ${roleN("boss")} Boss · ${roleN("staff")} Staff`)}],
+        [bi("ব্যবহারকারী", "Users"), us.length, {icon: "users", tone: "vi", go: "all", on: !F.status, hint: `${roleN("admin")} Admin · ${roleN("boss")} Boss · ${roleN("staff")} Staff${roleN("sales") ? ` · ${roleN("sales")} Sales` : ""}`}],
         [bi("সক্রিয়", "Active"), us.filter(u => u.active).length, {icon: "eye", tone: "gr", go: "active", on: F.status === "active", hint: bi("লগইন করতে পারেন", "Can sign in")}],
         [bi("নিষ্ক্রিয়", "Inactive"), us.filter(u => !u.active).length, {icon: "lock", tone: "am", go: "inactive", on: F.status === "inactive", hint: bi("লগইন বন্ধ", "Sign-in blocked")}],
         [bi("2FA চালু", "2FA on"), DEMO && !Object.keys(secM).length ? "—" : twoFa, {icon: "shield", tone: "bl", hint: bi(`কাস্টম অ্যাক্সেস: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`, `Custom access: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`)}]
