@@ -1414,6 +1414,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.253", d: "2026-12-07", items: [
+    ["কালেকশন এন্ট্রি ফর্ম এখন ছোট আর গোছানো: Account এর নিচে টাকা (পাশাপাশি না), আর \"যোগ করুন\" বাটন স্বাভাবিক সাইজে ডানে।", "Collection Entry form is now compact: Amount sits below Account (not side by side), and the Add button is normal size on the right."]
+  ] },
   { v: "6.252", d: "2026-12-07", items: [
     ["Sales কালেকশন এন্ট্রি: তারিখ এখন পার্টির উপরে। \"কোন অ্যাকাউন্টে জমা\" এখন অফিসের Collection Entry এর মতো লিখে খোঁজা যায় (ব্যাংকের রঙের ডট, কোড, হোল্ডার)। WhatsApp শেয়ারে অ্যাকাউন্ট এভাবে যায়: BBL-1001 (হোল্ডার), নিচের লাইনে ব্যাংকের নাম।", "Sales Collection entry: the date now sits above the party. \"Deposited into\" is a type-to-search picker like the office Collection entry (bank colour dot, code, holder). The WhatsApp share shows the account as BBL-1001 (holder) with the bank name on the next line."],
     ["অফিসের Distribution Collection তালিকা (ফোন): Sales ট্যাগ আর Slip বাটন পার্টির নামের নিচে এক লাইনে, আর ভাঙে না।", "Office Distribution Collection list (phone): the Sales tag and Slip button sit on one line under the party name and no longer break apart."]
