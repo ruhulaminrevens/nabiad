@@ -32,6 +32,8 @@ jobs:
         run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js config.js sw.js; do node --check "$f"; done
       - name: Paged balance reads (fetchPaged)
         run: node tests/unit/fetch-paged-test.js
+      - name: Deposit slip photos in Storage (seSlipSave)
+        run: node tests/unit/slip-storage-test.js
       - name: App speed samples (perf_samples)
         run: node tests/unit/perf-samples-test.js
       - name: Security & Outbox safety

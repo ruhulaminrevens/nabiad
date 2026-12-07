@@ -58,6 +58,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   const lp = await page.$$eval("#sc-lp [data-lp]", cs => cs.map(c => c.dataset.lp + ":" + c.checked));
   ok(JSON.stringify(lp) === JSON.stringify(["sales_email:false", "sales_phone:false", "sales_2fa:false"]), `Sales login security: 3 options, all off (${lp.join(", ")})`);
   ok(await page.locator("#sc-lp tbody tr").count() === 1, "the card lists the sales login's verification state");
+  ok(await page.$$eval("#sc-lp .euac", bs => bs.every((b, i) => !i || b.getBoundingClientRect().top - bs[i - 1].getBoundingClientRect().bottom >= 8)), "v6.253: option boxes are spaced apart (8 px or more)");
   await page.locator("#sc-lp label.sw:has([data-lp='sales_2fa'])").click(); await page.click("#lp-save"); await page.waitForTimeout(300);
   ok(await page.evaluate(() => demoStore.login_policy?.sales_2fa === true && demoStore.login_policy?.sales_email === false), "turning on 2FA alone is saved");
   await page.locator("#sc-lp label.sw:has([data-lp='sales_2fa'])").click(); await page.click("#lp-save"); await page.waitForTimeout(300);

@@ -52,6 +52,7 @@ PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3b" 
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3b" -f tests/db/sales-phase2-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping'
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3b" -f tests/db/sales-entry-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping'
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3b" -f tests/db/party-request-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping'
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db3b" -f tests/db/db-slim-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping'
 dropdb --if-exists "$db3b"
 # Speed samples recorded by the app (perf_samples)
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f database/migrations/schema_perf_samples.sql

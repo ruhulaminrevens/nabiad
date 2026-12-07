@@ -390,20 +390,34 @@ def http_json(method, url, headers, payload=None, _retry=True):
         # shared header dict in place (every later call uses it), and retry this request.
         if e.code == 401 and _retry and cfg and "Authorization" in headers and url.startswith(cfg["supabase_url"] + "/rest/"):
             orig_auth = headers.get("Authorization")
-            renewed = sb_login(cfg)
+            renewed = sb_login(cfg, fresh=True)
             _RELOGIN["orig_auth"] = orig_auth
             _RELOGIN["auth"] = renewed
             return http_json(method, url, {**headers, **renewed}, payload, _retry=False)
         raise
 
 
-def sb_login(cfg, credentials=None):
+_TOKENS = {}  # 1.8.1: (url, email, password hash) -> (expires at, headers). One sign-in per hour instead of one per call.
+
+
+def sb_login(cfg, credentials=None, fresh=False):
+    """Sign in to Supabase. Each password sign-in makes a new server session, so a token is reused in this process
+    until 5 minutes before it expires (before 1.8.1 the Bridge left ~1,400 dead sessions a day). fresh=True forces a
+    new sign-in (used after a 401)."""
+    import hashlib
     email, pw = credentials or (os.environ.get("TALLY_BRIDGE_EMAIL"), os.environ.get("TALLY_BRIDGE_PASSWORD"))
     if not email or not pw:
         sys.exit("Set TALLY_BRIDGE_EMAIL and TALLY_BRIDGE_PASSWORD in the environment (never in files in the repo).")
+    key = (cfg["supabase_url"], cfg["supabase_anon_key"], email, hashlib.sha256(pw.encode("utf-8")).hexdigest())
+    hit = _TOKENS.get(key)
+    if hit and not fresh and hit[0] > time.time():
+        return dict(hit[1])
     r = http_json("POST", cfg["supabase_url"] + "/auth/v1/token?grant_type=password",
                   {"apikey": cfg["supabase_anon_key"]}, {"email": email, "password": pw})
-    return {"apikey": cfg["supabase_anon_key"], "Authorization": "Bearer " + r["access_token"]}
+    headers = {"apikey": cfg["supabase_anon_key"], "Authorization": "Bearer " + r["access_token"]}
+    life = r.get("expires_in") if isinstance(r.get("expires_in"), (int, float)) else 3600
+    _TOKENS[key] = (time.time() + max(0, life - 300), headers)
+    return dict(headers)
 
 
 def sb_upsert(cfg, hdr, table, rows, conflict, batch=200):

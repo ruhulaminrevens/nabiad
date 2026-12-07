@@ -1415,6 +1415,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.257", d: "2026-12-07", items: [
+    ["Database হালকা: Sales এর deposit slip এর ছবি এখন database এর বাইরে Storage এ জমা হয়; database এ শুধু শেষ ৭টা backup থাকে (বাকি off-site backup এ); Bridge এর পুরোনো sign-in session নিয়মিত মুছে যায়।", "Lighter database: Sales deposit slip photos are now kept in Storage, outside the database; only the newest 7 backups stay in the database (older ones are in the off-site backup); old Bridge sign-in sessions are cleared every day."],
+    ["Admin → Users & Security → Sign-ins & security: \"Sales login security\" এর তিনটা অপশন box এখন আলাদা আলাদা, মাঝে ফাঁক রেখে।", "Admin → Users & Security → Sign-ins & security: the three \"Sales login security\" option boxes are now spaced apart."],
+  ] },
   { v: "6.256", d: "2026-12-07", items: [
     ["কালেকশন এন্ট্রি ফর্ম এখন ছোট আর গোছানো: Account এর নিচে টাকা (পাশাপাশি না), আর \"যোগ করুন\" বাটন স্বাভাবিক সাইজে ডানে।", "Collection Entry form is now compact: Amount sits below Account (not side by side), and the Add button is normal size on the right."]
   ] },
