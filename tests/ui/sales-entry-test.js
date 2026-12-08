@@ -74,6 +74,22 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   await page.click("#sc-ls [data-ced]"); await page.waitForTimeout(300);
   ok(await page.inputValue("#sc-ac") === "DBBL-17 (Nabiad Distribution)", "Edit fills the account picker");
   await page.click("#sc-cl");
+  // v6.258: the slip upload fails once -> the collection is saved once, Retry slip adds the slip to the same entry
+  const nA = () => page.evaluate(() => demoStore.dcols.filter(x => x.party_id === "p-a").length);
+  const fillA = async amt => { await page.fill("#sc-pt", "Party A"); await page.waitForTimeout(150); await page.keyboard.press("Enter"); await page.fill("#sc-am", amt);
+    await page.fill("#sc-ac", "dbbl"); await page.waitForTimeout(150); await page.keyboard.press("Enter"); await page.setInputFiles("#sc-file", { name: "slip.png", mimeType: "image/png", buffer: PNG }); await page.waitForSelector("#sc-prev img"); };
+  await page.evaluate(() => { const f = DemoAPI.seSlipSave; let n = 1; DemoAPI.seSlipSave = async function (...a) { if (n-- > 0) throw new Error("Failed to fetch"); return f.apply(this, a); }; });
+  await fillA("7000"); await page.click("#sc-sv"); await page.waitForSelector("#sc-rw:not(.hide)");
+  ok(await nA() === 1 && /slip did not upload/.test(await page.textContent("#sc-er")), "slip upload failed: collection saved once, the form says only the slip is missing");
+  ok(/No slip/.test(await page.textContent("#sc-ls")), "My collections marks the Pending bank collection without a slip");
+  await page.click("#sc-rs"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await nA() === 1 && await page.evaluate(() => { const c = demoStore.dcols.find(x => x.party_id === "p-a"); return /^data:image/.test((demoStore.slips || {})[c.id]?.img || ""); }), "Retry slip adds the slip to the same collection (still one entry)");
+  // the answer of Save is lost once -> Save again updates the same entry instead of adding a second one
+  await page.evaluate(() => { const f = DemoAPI.seColSave; let n = 1; DemoAPI.seColSave = async function (...a) { const r = await f.apply(this, a); if (n-- > 0) throw new Error("Failed to fetch"); return r; }; });
+  await fillA("9000"); await page.click("#sc-sv"); await page.waitForTimeout(400);
+  ok(await nA() === 2, "lost answer: the first Save reached the database (2 entries for Party A so far)");
+  await page.click("#sc-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await nA() === 2, "Save again after a lost answer does not create a second collection");
   await page.evaluate(() => { demoStore.dcols.forEach(c => c.status = "approved"); DemoAPI.save(); }); await page.click("#sc-rf"); await page.waitForTimeout(1500);
   ok(await page.locator("#sc-ls [data-ced]").count() === 0, "approved collection is locked (no Edit / Delete)");
   // Sales home: orders summary, delivery status, month-wise movement
@@ -94,7 +110,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   await page.evaluate(() => API.logout()); await page.goto(base); await page.waitForSelector("[data-demo^='admin']"); await page.click("[data-demo^='admin']"); await page.waitForSelector(".shell");
   await page.evaluate(() => { location.hash = "#/dcol"; }); await page.waitForSelector("#dc-d");
   await page.waitForSelector("#dc-list [data-slip], .dcx-list [data-slip], [data-slip]", { timeout: 8000 }).catch(() => null);
-  ok(await page.locator("[data-slip]").count() === 1, "Distribution Collection shows a Slip button on the sales collection");
+  const nSlip = await page.locator("[data-slip]").count(); ok(nSlip === 3, `Distribution Collection shows a Slip button on each sales collection with a slip (${nSlip}; Party R + 2 Party A, none doubled)`);
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
   const tg = await page.evaluate(() => { const t = document.querySelector(".dc-tags"), a = t.querySelector(".se-by"), b = t.querySelector("[data-slip]"), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     return { one: Math.abs((ra.top + ra.bottom) / 2 - (rb.top + rb.bottom) / 2) < 4, tagH: ra.height, over: document.documentElement.scrollWidth - innerWidth }; });
