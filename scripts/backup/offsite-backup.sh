@@ -11,6 +11,9 @@
 #   PREV_MANIFEST    path to the previous manifest.json (enables the shrink alarm)
 #   MAX_DROP_PCT     fail if a table lost more than this share of rows (default 20)
 #   MIN_ROWS_FLOOR   ignore the alarm for tables smaller than this (default 20)
+#   SHRINK_IGNORE    space-separated tables the app prunes on purpose, never an alarm (default "backups":
+#                    make_backup() keeps only the newest 7 in-database copies since v6.257; they are still
+#                    counted in the manifest and in the dump)
 #   MIN_DUMP_BYTES   fail if public.dump is smaller (default 50000)
 #   SKIP_AUTH=1      skip the auth.users/identities dump (not recommended)
 set -Eeuo pipefail
@@ -22,6 +25,7 @@ case "$AGE_RECIPIENT" in age1*) ;; *) echo "AGE_RECIPIENT must be an age public 
 OUT_DIR="${OUT_DIR:-./out}"
 PG_BIN="${PG_BIN:-}"
 MAX_DROP_PCT="${MAX_DROP_PCT:-20}"
+SHRINK_IGNORE="${SHRINK_IGNORE-backups}"
 MIN_ROWS_FLOOR="${MIN_ROWS_FLOOR:-20}"
 MIN_DUMP_BYTES="${MIN_DUMP_BYTES:-50000}"
 STAMP="${STAMP:-$(date -u +%Y%m%d-%H%M)}"
@@ -74,14 +78,18 @@ for t in "${MUST_HAVE[@]}"; do
   case "$c" in ''|None|null|0) echo "FAIL: table $t has $c rows" >&2; exit 3;; esac
 done
 if [ -n "${PREV_MANIFEST:-}" ] && [ -s "$PREV_MANIFEST" ]; then
-  python3 - "$PREV_MANIFEST" "$WORK/manifest.json" "$MAX_DROP_PCT" "$MIN_ROWS_FLOOR" <<'PY'
+  python3 - "$PREV_MANIFEST" "$WORK/manifest.json" "$MAX_DROP_PCT" "$MIN_ROWS_FLOOR" "$SHRINK_IGNORE" <<'PY'
 import json, sys
 prev, cur = (json.load(open(p))["tables"] for p in sys.argv[1:3])
-pct, floor = float(sys.argv[3]), int(sys.argv[4])
+pct, floor, ignore = float(sys.argv[3]), int(sys.argv[4]), set(sys.argv[5].split())
 bad = []
 for t, p in prev.items():
     c = cur.get(t)
     if p is None or p < floor: continue
+    if t in ignore:
+        if c is None: bad.append(f"{t}: {p} -> missing")   # pruned on purpose, but must still be in the backup
+        else: print(f"shrink check: {t} {p} -> {c} (pruned on purpose, not an alarm)")
+        continue
     if c is None or c < p * (1 - pct / 100): bad.append(f"{t}: {p} -> {c}")
 if bad:
     print("FAIL: shrink alarm (possible data loss) - " + "; ".join(bad), file=sys.stderr); sys.exit(4)
