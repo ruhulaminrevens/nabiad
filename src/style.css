@@ -3511,6 +3511,8 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 }
 /* v6.210: Admin "view as user" read-only preview */
 .va-bar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--am-soft);border-bottom:2px solid var(--am);color:var(--txt)}
+.va-bar svg{width:18px;height:18px;flex:none}
+.va-bar .va-scope svg{width:14px;height:14px}
 .va-bar .va-ic{color:var(--am);display:grid;place-items:center}
 .va-bar .va-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-md)}
 .va-bar .va-t span{color:var(--mut);font-size:var(--fs-sm)}

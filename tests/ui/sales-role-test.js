@@ -72,6 +72,9 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   ok(keys.includes("shome") && keys.includes("sparty") && !keys.includes("cheques") && !keys.includes("dash"), `view as sales login shows only Sales pages (${keys.join(",")})`);
   await page.evaluate(() => { location.hash = "#/sparty"; }); await page.waitForSelector("#sl-b tr");
   ok(await page.locator("#sl-b tr").count() === 2, "view as sales login lists only that login's 2 group parties");
+  const vb = await page.evaluate(() => { const v = document.querySelector(".va-bar"); return { h: v.getBoundingClientRect().height, svg: Math.max(...[...v.querySelectorAll("svg")].map(x => x.getBoundingClientRect().height)), txt: v.innerText }; });
+  ok(vb.h < 160 && vb.svg <= 24, `v6.261: view-as bar stays small, icons 24 px or less (bar ${Math.round(vb.h)} px, icon ${Math.round(vb.svg)} px)`);
+  ok(!/Sales team:\s*·/.test(vb.txt) && /· Sales/.test(vb.txt), "view-as bar shows no empty sales person name and the role reads Sales");
   await page.click("#va-exit"); await page.waitForSelector("[data-demo], .shell");
 
   // sign in as the sales login
