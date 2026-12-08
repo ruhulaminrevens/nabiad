@@ -129,6 +129,16 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   ok(!(await page.textContent("#sc-er")).trim() && await page.inputValue("#sc-am") === "", "after success nothing is restored on the next visit");
   await page.evaluate(() => { demoStore.dcols.forEach(c => c.status = "approved"); DemoAPI.save(); }); await page.click("#sc-rf"); await page.waitForTimeout(1500);
   ok(await page.locator("#sc-ls [data-ced]").count() === 0, "approved collection is locked (no Edit / Delete)");
+  // v6.262 period navigator: [Prev] [This month ▾] [Next]
+  const mLbl = off => page.evaluate(o => { const x = new Date(today().slice(0, 7) + "-01T00:00:00"); x.setMonth(x.getMonth() + o); return x.toLocaleDateString("en-GB", { month: "long", year: "numeric" }); }, off);
+  ok((await page.textContent("#sc-c")).includes(await mLbl(0)) && await page.isDisabled("#sc-n"), "Collection list opens on this month; Next is off for the running month");
+  await page.click("#sc-p"); await page.waitForTimeout(400);
+  ok((await page.textContent("#sc-c")).includes(await mLbl(-1)) && !(await page.isDisabled("#sc-n")), "Prev moves to last month");
+  await page.click("#sc-c"); await page.waitForSelector("#sq-ok");
+  await page.fill("#sq-f", await page.evaluate(() => addDays(today(), -3))); await page.fill("#sq-t", await page.evaluate(() => today())); await page.click("#sq-ok"); await page.waitForTimeout(400);
+  ok(/→/.test(await page.textContent("#sc-c")) && await page.locator("#sc-ls tbody tr").count() >= 1, "tapping the period picks any From → To range");
+  await page.click("#sc-c"); await page.waitForSelector("[data-qr='m']"); await page.click("[data-qr='m']"); await page.waitForTimeout(400);
+  ok((await page.textContent("#sc-c")).includes(await mLbl(0)), "This month from the period menu");
   // Sales home: orders summary, delivery status, month-wise movement
   await page.evaluate(() => { location.hash = "#/shome"; }); await page.waitForSelector("#sl-rf"); await page.waitForTimeout(800);
   const home = await page.locator("#view").innerText().catch(async () => await page.locator("body").innerText());

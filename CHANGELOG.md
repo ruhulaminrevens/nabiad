@@ -3,6 +3,20 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.262
+
+**Sales pages polish: Prev / period / Next navigator, foldable Sales home sections, My parties filters, gaps between sections**
+
+- **Gap between sections**: two cards placed one after another on a page now always have a 14 px gap (Ruhul: no part may touch the next). Fixes Sales home, and any other page that stacked cards without a margin. Inside the Order, Collection entry and New party lists the KPI cards no longer touch the table below, and the New party form's first section has the same gap under its header as the other forms.
+- **Sales home**: every section (This month, Orders summary, Delivery status, Latest delivered, Order movement, By ASM, Top parties) has a **Hide / Show** button; a folded section stays folded on this device. Long lists show the first rows with **Show all (N)** (delivery status 10, latest delivered 5 of the last 30, months 6, ASM 8, top parties 8).
+- Status tags: **Pending** is warning yellow, Delivered / Approved green, Cancelled red (the colour classes had no style and showed violet).
+- **My parties**: 4 KPI cards (All, Active, Collected this month, No collection this month; tap one to filter), filters for ASM, district and status (active, inactive, collected, no collection, has phone), sort (name A-Z / Z-A, collection high-low / low-high, ASM, district), search also matches the phone, a Reset button, and the shown total.
+
+- Sales **Order** and **Collection entry** lists: the two stacked date boxes are replaced by one navigator **[‹ Prev] [December 2026 ▾] [Next ›]** in the Cheque Posting colours. Prev / Next move by the shown period (month, year, day or the custom span); Next is off once the period reaches today. Tapping the period opens Prev month / This month / Next month / This year / Today and any From → To range. Order opens on this year, Collection on this month.
+- Every KPI tile (`.dcx-stat`, used on Sales home, Order, Collection, New party, Party requests and the office Collection pages) carries the 3 px coloured bottom bar of the Cheque Posting / My ledgers tiles.
+- Entry form headers: the line under the title wraps to two lines instead of being cut with "…".
+- **Party requests** (office): the "Create approved parties as Tally ledgers" on/off card is removed (Ruhul: not needed; the Bridge config `party_ledger_create_enabled` still gates it, and the database switch stays as it is: on). While the switch is off, a one-line warning shows instead. The cards have a 14 px gap between them. Edit / Approve / Reject sit together in a right-aligned **Action** column (office and Sales "My requests").
+
 ## v6.261
 
 **View as user: Sales preview no longer covered by a giant icon**

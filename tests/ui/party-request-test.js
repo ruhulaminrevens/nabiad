@@ -77,7 +77,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.evaluate(() => { location.hash = "#/preq"; }); await page.waitForSelector("#po-ls");
   await page.waitForTimeout(400);
   ok(await page.locator("#po-ls [data-ap]").count() === 2, "Admin sees both Pending requests with Approve");
-  ok(await page.locator("#po-on").count() === 1 && !(await page.locator("#po-on").isChecked()), "Tally creation switch shown, off");
+  ok(await page.locator("#po-on").count() === 0 && /Creating ledgers in Tally is off/.test(await page.textContent("#po-sw")), "v6.262: no on/off card; a one-line warning shows while Tally creation is off");
   const r1 = "#po-ls tr:has-text('New Store-Mirpur')";
   await page.click(`${r1} [data-ed]`); await page.waitForSelector("#pe-nm"); await page.fill("#pe-ad", "Road 2, Mirpur"); await page.click("#pe-sv"); await page.waitForTimeout(300);
   ok(await page.evaluate(() => demoStore.party_requests.find(r => r.name === "New Store-Mirpur").address === "Road 2, Mirpur"), "Admin edits the request before approving");
@@ -90,8 +90,8 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   ok(await page.evaluate(() => { const r = demoStore.party_requests.find(x => x.name === "Second Store-Uttara"); return r.status === "rejected" && r.decision_note === "Same shop as Party A"; }), "reject with a reason");
   await page.click("#po-st [data-st='']"); await page.waitForTimeout(200);
   ok((await page.locator("#po-ls").innerText()).includes("Waiting for Tally"), "approved row shows the Tally state");
-  await page.locator("label.sw:has(#po-on)").click(); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => demoStore.pr_create === true), "Admin switches Tally creation on");
+  await page.evaluate(() => { demoStore.pr_create = true; DemoAPI.save(); }); await page.click("#po-rf"); await page.waitForTimeout(400);
+  ok(!(await page.textContent("#po-sw")).trim(), "Tally creation on: no warning, no card");
   // sales sees the outcome
   await page.evaluate(() => API.logout()); await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']"); await page.waitForSelector(".shell");
   await page.evaluate(() => { location.hash = "#/snparty"; }); await page.waitForSelector("#pq-ls"); await page.waitForTimeout(400);

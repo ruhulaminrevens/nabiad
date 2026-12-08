@@ -10,6 +10,28 @@ Object.assign(ROUTES, {
   scol: { t: "কালেকশন এন্ট্রি", ic: "coins", roles: "r", sec: "sales", f: () => vSalesCol }
 });
 const SE_FROM = "2026-01-01";
+/* v6.262 period navigator: [‹ Prev] [period ▾] [Next ›] (coloured like Cheque Posting). Prev / Next move by the
+   period (month, year, day, or the custom span); tapping the period opens Prev month / This month / Next month /
+   This year / Today and any From → To range. Uses app.js pbRange / pbShift. */
+const seRange = p => `<div class="dnav se-nav"><button class="btn" type="button" id="${p}-p">‹ ${bi("আগের", "Prev")}</button><button class="btn se-cur" type="button" id="${p}-c" aria-haspopup="dialog"></button><button class="btn" type="button" id="${p}-n">${bi("পরের", "Next")} ›</button></div>`;
+const seLbl = P => { const [a, b] = pbRange(P);
+  return P.m === "month" ? new Date(a + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { month: "long", year: "numeric" }) : P.m === "year" ? a.slice(0, 4) : P.m === "day" ? dmy(a) : `${dmy(a)} → ${dmy(b)}`; };
+function seRangeWire(v, p, F, P, load) {
+  const cur = $(`#${p}-c`, v), nx = $(`#${p}-n`, v);
+  const set = (go = true) => { [F.f, F.t] = pbRange(P); cur.innerHTML = `${ico("cal")} <span>${esc(seLbl(P))}</span> <i aria-hidden="true">▾</i>`; nx.disabled = F.t >= today(); if (go) load(); };
+  const step = n => { if (P.m === "custom") { const k = Math.round((new Date(P.t) - new Date(P.f)) / 864e5) + 1; P.f = addDays(P.f, n * k); P.t = addDays(P.t, n * k); } else pbShift(P, n); set(); };
+  $(`#${p}-p`, v).onclick = () => step(-1); nx.onclick = () => step(1);
+  cur.onclick = () => modal(`<h2>${ico("cal")} ${bi("সময় বাছুন", "Choose the period")}</h2><div class="chips se-qr">${[["pm", bi("আগের মাস", "Prev month")], ["m", bi("এই মাস", "This month")], ["nm", bi("পরের মাস", "Next month")], ["y", bi("এই বছর", "This year")], ["d", bi("আজ", "Today")]].map(([k, l]) => `<button type="button" class="chip" data-qr="${k}">${l}</button>`).join("")}</div>
+    <div class="se-rng"><label><span>${bi("থেকে", "From")}</span><input class="in" type="date" id="sq-f" value="${F.f}"></label><label><span>${bi("পর্যন্ত", "To")}</span><input class="in" type="date" id="sq-t" value="${F.t > today() ? today() : F.t}"></label></div>
+    <div class="modal-actions row"><button class="btn" type="button" id="sq-x">${bi("বন্ধ", "Close")}</button><button class="btn pri" type="button" id="sq-ok">${ico("check")} ${bi("এই তারিখগুলো দেখান", "Show these dates")}</button></div>`, (root, close) => {
+    const m0 = (n = 0) => { const x = new Date(today().slice(0, 7) + "-01T00:00:00"); x.setMonth(x.getMonth() + n); return iso(x); };
+    $$("[data-qr]", root).forEach(b => b.onclick = () => { const k = b.dataset.qr;
+      Object.assign(P, k === "y" ? { m: "year", d: today() } : k === "d" ? { m: "day", d: today() } : { m: "month", d: m0(k === "pm" ? -1 : k === "nm" ? 1 : 0) }); close(); set(); });
+    $("#sq-x", root).onclick = close;
+    $("#sq-ok", root).onclick = () => { const f = $("#sq-f", root).value, t = $("#sq-t", root).value; if (!f || !t || f > t) return toast(bi("From তারিখ To-এর আগে দিন", "From must be on or before To"), "err"); Object.assign(P, { m: "custom", f, t }); close(); set(); };
+  });
+  set(false);
+}
 const seErr = e => { const m = e?.message || String(e || "");
   return /sales_order_locked|sales_collection_locked|policy/.test(m) ? bi("অফিস কাজ শুরু করেছে, এখন আর বদলানো বা মোছা যাবে না", "The office has acted on it; it can no longer be changed or deleted")
     : /sales_party_not_allowed/.test(m) ? bi("এই পার্টি আপনার গ্রুপে নেই", "This party is not in your groups")
@@ -143,9 +165,9 @@ async function vSalesOrder(v) {
      <div class="hint rd entry-error" id="so-er" role="status"></div>
      <div class="iv-b entry-actions ent-f"><button class="btn big" type="button" id="so-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="so-sv">${ico("check")} ${bi("সেভ করুন", "Save")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার অর্ডার", "My orders")}</h3><span class="tag" id="so-cnt">0</span></div>
-     <div class="noprint dcx-tools"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="in" type="date" id="so-f" value="${F.f}" aria-label="${bi("থেকে", "From")}"><input class="in" type="date" id="so-t" value="${F.t}" aria-label="${bi("পর্যন্ত", "To")}"></div>
-      <div class="chips" id="so-st" style="margin-top:8px"></div>${searchBox("so-q", bi("খুঁজুন — পার্টি, আইটেম…", "Search — party, item…"))}</div>
-     <div class="dcx-stats s3" id="so-kpi" style="padding:0 12px"></div><div id="so-ls"></div></div></div>`;
+     <div class="noprint dcx-tools se-tools">${seRange("so")}
+      <div class="chips" id="so-st"></div>${searchBox("so-q", bi("খুঁজুন — পার্টি, আইটেম…", "Search — party, item…"))}</div>
+     <div class="dcx-stats s3" id="so-kpi" style="padding:0 12px 12px"></div><div id="so-ls"></div></div></div>`;
   const $o = id => $("#so-" + id, v), err = m => { $o("er").textContent = m || ""; };
   $o("rf").onclick = () => load();
   const pIn = $o("pt"), iIn = $o("it"), qIn = $o("qt");
@@ -200,7 +222,7 @@ async function vSalesOrder(v) {
     if (!ask(bi(`${o.party} এর ${dmy(o.date)} তারিখের অর্ডার মুছবেন?`, `Delete the ${dmy(o.date)} order of ${o.party}?`))) return;
     try { await API.seOrderDelete(o.id); toast(bi("✔ মোছা হয়েছে", "✔ Deleted")); await load(); } catch (x) { toast(seErr(x), "err"); }
   };
-  $o("f").onchange = e => { F.f = e.target.value || SE_FROM; load(); }; $o("t").onchange = e => { F.t = e.target.value || today(); load(); };
+  seRangeWire(v, "so", F, { m: "year", d: today() }, () => load());
   $("#so-q", v).oninput = e => { F.q = e.target.value; draw(); };
   async function load() { try { orders = await API.seOrders(F.f, F.t); } catch (e) { $o("ls").innerHTML = `<div class="alert rd" style="margin:12px">${esc(seErr(e))}</div>`; return; } draw(); }
   drawCart(); await load();
@@ -257,8 +279,8 @@ async function vSalesCol(v) {
      <div class="hint rd entry-error" id="sc-er" role="status"></div><div class="row hide" id="sc-rw" style="gap:8px;margin:0 0 8px"><button class="btn pri" type="button" id="sc-rs">${ico("refresh")} ${bi("স্লিপ আবার পাঠান", "Retry slip upload")}</button></div>
      <div class="entry-actions ent-f"><button class="btn big" type="button" id="sc-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="sc-sv">${ico("check")} ${bi("সেভ করুন", "Save")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার কালেকশন", "My collections")}</h3><span class="tag" id="sc-cnt">0</span></div>
-     <div class="noprint dcx-tools"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="in" type="date" id="sc-f" value="${F.f}" aria-label="${bi("থেকে", "From")}"><input class="in" type="date" id="sc-t" value="${F.t}" aria-label="${bi("পর্যন্ত", "To")}"></div><div class="chips" id="sc-st" style="margin-top:8px"></div></div>
-     <div class="dcx-stats s3" id="sc-kpi" style="padding:0 12px"></div><div id="sc-ls"></div></div></div>`;
+     <div class="noprint dcx-tools se-tools">${seRange("sc")}<div class="chips" id="sc-st"></div></div>
+     <div class="dcx-stats s3" id="sc-kpi" style="padding:0 12px 12px"></div><div id="sc-ls"></div></div></div>`;
   const $c = id => $("#sc-" + id, v), err = m => { $c("er").textContent = m || ""; };
   $c("rf").onclick = () => load();
   const pPick = sePartyPick($c("pt"), sc.parties, p => { party = p; $c("ph").innerHTML = p ? `<div class="dcx-info"><span class="tg v">${ico("users")} ${esc(p.asm || "—")}</span></div>` : ""; if (p) $c("am").focus(); });
@@ -321,7 +343,7 @@ async function vSalesCol(v) {
     if (!ask(bi(`${c.party} এর ৳ ${money0(c.amount)} কালেকশন মুছবেন?`, `Delete the ৳ ${money0(c.amount)} collection of ${c.party}?`))) return;
     try { await API.seColDelete(c.id); toast(bi("✔ মোছা হয়েছে", "✔ Deleted")); await load(); } catch (x) { toast(seErr(x), "err"); }
   };
-  $c("f").onchange = e => { F.f = e.target.value || slMonth0(); load(); }; $c("t").onchange = e => { F.t = e.target.value || today(); load(); };
+  seRangeWire(v, "sc", F, { m: "month", d: today() }, () => load());
   async function load() {
     try { cols = (await API.dcolRange(F.f, F.t)).filter(c => pids.has(c.party_id)).sort((a, b) => b.date.localeCompare(a.date) || String(b.created_at || "").localeCompare(String(a.created_at || ""))); } catch (e) { $c("ls").innerHTML = `<div class="alert rd" style="margin:12px">${esc(seErr(e))}</div>`; return; }
     try { slips = new Map((await API.seSlipIds(cols.map(c => c.id))).map(s => [s.collection_id, s])); } catch { slips = new Map(); }
@@ -364,20 +386,20 @@ async function seHomeOrders(pids) {
   const m0 = today().slice(0, 8) + "01", mo = os.filter(o => o.date >= m0 && o.status !== "cancel"), st = s => os.filter(o => o.status === s);
   const val = a => money0(a.reduce((s, o) => s + o.value, 0)), qty = a => ivQ(a.reduce((s, o) => s + o.total_qty, 0));
   const days = d => Math.max(0, Math.round((new Date(today()) - new Date(d)) / 864e5));
-  const open = [...st("pending"), ...st("today")].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10);
-  const done = st("ok").sort((a, b) => (b.updated_at || b.date).localeCompare(a.updated_at || a.date)).slice(0, 5);
+  const open = [...st("pending"), ...st("today")].sort((a, b) => a.date.localeCompare(b.date));
+  const done = st("ok").sort((a, b) => (b.updated_at || b.date).localeCompare(a.updated_at || a.date)).slice(0, 30);
   const byM = new Map(); os.forEach(o => { const k = o.date.slice(0, 7); if (!byM.has(k)) byM.set(k, []); byM.get(k).push(o); });
   const mName = k => new Date(k + "-01T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { month: "short", year: "numeric" });
-  const row = o => `<tr><td>${dmy(o.date)}</td><td>${esc(o.party || "—")}</td><td class="r num">${ivQ(o.total_qty)}</td><td class="r num">${money0(o.value)}</td><td>${seStTag(o.status)}${o.status === "pending" || o.status === "today" ? ` <span class="mut xs">${bi(`${days(o.date)} দিন`, `${days(o.date)} d`)}</span>` : ""}</td></tr>`;
+  const row = (o, i, cap) => `<tr${slX(i, cap)}><td>${dmy(o.date)}</td><td>${esc(o.party || "—")}</td><td class="r num">${ivQ(o.total_qty)}</td><td class="r num">${money0(o.value)}</td><td>${seStTag(o.status)}${o.status === "pending" || o.status === "today" ? ` <span class="mut xs">${bi(`${days(o.date)} দিন`, `${days(o.date)} d`)}</span>` : ""}</td></tr>`;
   const th = `<thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("পার্টি", "Party")}</th><th class="r">Ctn</th><th class="r">${bi("টাকা", "Value")}</th><th>${bi("অবস্থা", "Status")}</th></tr></thead>`;
-  return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="margin:0">${slIco("ivcart")} ${bi("অর্ডার সারাংশ (এই মাস)", "Orders summary (this month)")}</h3>
-    <div class="row" style="gap:6px"><a class="btn pri" href="#/sorder">${ico("ivcart")} ${bi("নতুন অর্ডার", "New order")}</a><a class="btn" href="#/scol">${ico("coins")} ${bi("নতুন কালেকশন", "New collection")}</a></div></div>
-    <div class="dcx-stats s4" style="margin-top:10px">${slTile("t", "ivcart", bi("এই মাসের অর্ডার", "Orders this month"), val(mo), bi(`${mo.length}টি · ${qty(mo)} ctn`, `${mo.length} · ${qty(mo)} ctn`))}
+  const ms = [...byM].sort((a, b) => b[0].localeCompare(a[0]));
+  return slSec("ord", `${slIco("ivcart")} ${bi("অর্ডার সারাংশ (এই মাস)", "Orders summary (this month)")}`, `<div class="dcx-stats s4">${slTile("t", "ivcart", bi("এই মাসের অর্ডার", "Orders this month"), val(mo), bi(`${mo.length}টি · ${qty(mo)} ctn`, `${mo.length} · ${qty(mo)} ctn`))}
     ${slTile("p", "clock", "Pending", st("pending").length, val(st("pending")))}
     ${slTile("h", "ivtruck", bi("আজ যাবে", "Today (going out)"), st("today").length, val(st("today")))}
-    ${slTile("a", "check", bi("ডেলিভারি (এই মাস)", "Delivered (this month)"), mo.filter(o => o.status === "ok").length, val(mo.filter(o => o.status === "ok")))}</div></div>
-    <div class="card"><h3>${slIco("ivtruck")} ${bi("ডেলিভারি অবস্থা: যা এখনো যায়নি", "Delivery status: not yet delivered")}</h3>${open.length ? `<div class="tw cards"><table>${th}<tbody>${open.map(row).join("")}</tbody></table></div>` : `<div class="mut sm">${bi("সব অর্ডার ডেলিভারি হয়েছে", "Every order is delivered")}</div>`}
-    ${done.length ? `<h4 style="margin:12px 0 6px">${bi("সর্বশেষ ডেলিভারি", "Latest delivered")}</h4><div class="tw cards"><table>${th}<tbody>${done.map(row).join("")}</tbody></table></div>` : ""}</div>
-    <div class="card"><h3>${slIco("pulse")} ${bi("অর্ডার মুভমেন্ট (মাস অনুযায়ী, ০১.০১.২০২৬ থেকে)", "Order movement (by month, since 01.01.2026)")}</h3>${byM.size ? `<div class="tw cards"><table><thead><tr><th>${bi("মাস", "Month")}</th><th class="r">${bi("অর্ডার", "Orders")}</th><th class="r">Ctn</th><th class="r">${bi("টাকা", "Value")}</th><th class="r">${bi("ডেলিভারি", "Delivered")}</th><th class="r">${bi("বাকি", "Open")}</th><th class="r">Cancel</th></tr></thead>
-    <tbody>${[...byM].sort((a, b) => b[0].localeCompare(a[0])).map(([k, a]) => { const live = a.filter(o => o.status !== "cancel"); return `<tr><td>${mName(k)}</td><td class="r num">${live.length}</td><td class="r num">${qty(live)}</td><td class="r num">${val(live)}</td><td class="r num">${val(a.filter(o => o.status === "ok"))}</td><td class="r num">${a.filter(o => o.status === "pending" || o.status === "today").length}</td><td class="r num">${a.filter(o => o.status === "cancel").length}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="mut sm">${bi("এখনো কোনো অর্ডার নেই", "No orders yet")}</div>`}</div>`;
+    ${slTile("a", "check", bi("ডেলিভারি (এই মাস)", "Delivered (this month)"), mo.filter(o => o.status === "ok").length, val(mo.filter(o => o.status === "ok")))}</div>`,
+    `<a class="btn pri" href="#/sorder">${ico("ivcart")} ${bi("নতুন অর্ডার", "New order")}</a><a class="btn" href="#/scol">${ico("coins")} ${bi("নতুন কালেকশন", "New collection")}</a>`)
+    + slSec("open", `${slIco("ivtruck")} ${bi("ডেলিভারি অবস্থা: যা এখনো যায়নি", "Delivery status: not yet delivered")}`, open.length ? `<div class="tw cards"><table>${th}<tbody>${open.map((o, i) => row(o, i, 10)).join("")}</tbody></table></div>${slMore(open.length, 10)}` : `<div class="mut sm">${bi("সব অর্ডার ডেলিভারি হয়েছে", "Every order is delivered")}</div>`)
+    + (done.length ? slSec("done", `${slIco("check")} ${bi("সর্বশেষ ডেলিভারি", "Latest delivered")}`, `<div class="tw cards"><table>${th}<tbody>${done.map((o, i) => row(o, i, 5)).join("")}</tbody></table></div>${slMore(done.length, 5)}`) : "")
+    + slSec("mv", `${slIco("pulse")} ${bi("অর্ডার মুভমেন্ট (মাস অনুযায়ী, ০১.০১.২০২৬ থেকে)", "Order movement (by month, since 01.01.2026)")}`, ms.length ? `<div class="tw cards"><table><thead><tr><th>${bi("মাস", "Month")}</th><th class="r">${bi("অর্ডার", "Orders")}</th><th class="r">Ctn</th><th class="r">${bi("টাকা", "Value")}</th><th class="r">${bi("ডেলিভারি", "Delivered")}</th><th class="r">${bi("বাকি", "Open")}</th><th class="r">Cancel</th></tr></thead>
+    <tbody>${ms.map(([k, a], i) => { const live = a.filter(o => o.status !== "cancel"); return `<tr${slX(i, 6)}><td>${mName(k)}</td><td class="r num">${live.length}</td><td class="r num">${qty(live)}</td><td class="r num">${val(live)}</td><td class="r num">${val(a.filter(o => o.status === "ok"))}</td><td class="r num">${a.filter(o => o.status === "pending" || o.status === "today").length}</td><td class="r num">${a.filter(o => o.status === "cancel").length}</td></tr>`; }).join("")}</tbody></table></div>${slMore(ms.length, 6)}` : `<div class="mut sm">${bi("এখনো কোনো অর্ডার নেই", "No orders yet")}</div>`);
 }

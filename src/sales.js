@@ -91,6 +91,20 @@ const slTile = (cls, ic, lab, val, sub) => `<div class="dcx-stat ${cls}"><span c
 /* the group list can be long (20+ groups): show the count and open the names on tap */
 const slGroupsLine = gs => gs.length ? `<details class="sl-gl"><summary>${bi(`${gs.length}টি পার্টি গ্রুপ`, `${gs.length} party groups`)}</summary><span>${gs.map(g => esc(g.grp)).join(", ")}</span></details>` : bi("কোনো গ্রুপ নেই", "No groups");
 
+/* v6.262 Sales home sections: every section folds (Hide / Show, remembered on this device); capped lists get "Show all" */
+let SL_FOLD = {}; try { SL_FOLD = JSON.parse(localStorage.getItem("nabiad_sl_fold") || "{}") || {}; } catch { }
+const slSec = (id, title, body, extra = "") => `<section class="card sl-sec${SL_FOLD[id] ? " fold" : ""}" data-sec="${id}"><div class="sl-sh"><h3>${title}</h3>${extra ? `<div class="sl-sx">${extra}</div>` : ""}<button type="button" class="btn sm sl-fb" aria-expanded="${!SL_FOLD[id]}" title="${bi("লুকান / দেখান", "Hide / show")}">${ico("chev")}<span>${SL_FOLD[id] ? bi("দেখান", "Show") : bi("লুকান", "Hide")}</span></button></div><div class="sl-sb">${body}</div></section>`;
+const slMoreTxt = (all, n) => all ? bi("কম দেখুন", "Show less") : bi(`সব দেখুন (${n})`, `Show all (${n})`);
+const slMore = (n, cap) => n > cap ? `<button type="button" class="btn sm sl-more" data-n="${n}">${slMoreTxt(false, n)}</button>` : "";
+const slX = (i, cap) => i >= cap ? ` class="sl-x"` : "";
+document.addEventListener("click", e => {
+  const f = e.target.closest?.(".sl-fb"), m = e.target.closest?.(".sl-more"), s = (f || m)?.closest(".sl-sec"); if (!s) return;
+  if (m) { m.textContent = slMoreTxt(s.classList.toggle("all"), m.dataset.n); return; }
+  const on = s.classList.toggle("fold"); f.setAttribute("aria-expanded", String(!on)); f.querySelector("span").textContent = on ? bi("দেখান", "Show") : bi("লুকান", "Hide");
+  if (on) SL_FOLD[s.dataset.sec] = 1; else delete SL_FOLD[s.dataset.sec];
+  try { localStorage.setItem("nabiad_sl_fold", JSON.stringify(SL_FOLD)); } catch { }
+});
+
 async function vSalesHome(v) {
   v.innerHTML = head(bi("সেলস হোম", "Sales home"), `<button class="btn" id="sl-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`);
   const sc = await slScope(), rf = () => { const b = $("#sl-rf", v); if (b) b.onclick = () => route(); };   /* set after every innerHTML += (it drops handlers) */
@@ -103,20 +117,22 @@ async function vSalesHome(v) {
   const sum = a => a.reduce((s, c) => s + c.amount, 0), byId = new Map(sc.parties.map(p => [p.id, p])), byAsm = new Map();
   sc.parties.forEach(p => { const k = p.asm || "—"; if (!byAsm.has(k)) byAsm.set(k, { k, parties: 0, amt: 0 }); byAsm.get(k).parties++; });
   ok.forEach(c => { const r = byAsm.get(byId.get(c.party_id)?.asm || "—"); if (r) r.amt += c.amount; });
-  const top = sc.parties.map(p => ({ p, amt: sum(ok.filter(c => c.party_id === p.id)) })).filter(x => x.amt > 0).sort((a, b) => b.amt - a.amt).slice(0, 8);
-  v.innerHTML += `<div class="card tbar"><div class="mut sm">${esc(S.me.name || "")} · ${bi("এই মাস", "This month")} ${dmy(from)} → ${dmy(to)}</div><div class="mut xs" style="margin-top:4px">${slGroupsLine(sc.groups)}</div>
+  const top = sc.parties.map(p => ({ p, amt: sum(ok.filter(c => c.party_id === p.id)) })).filter(x => x.amt > 0).sort((a, b) => b.amt - a.amt);
+  const asmRows = [...byAsm.values()].sort((a, b) => b.amt - a.amt);
+  v.innerHTML += slSec("sum", `${slIco("home")} ${bi("এই মাস", "This month")}`, `<div class="mut sm">${esc(S.me.name || "")} · ${dmy(from)} → ${dmy(to)}</div><div class="mut xs" style="margin-top:4px">${slGroupsLine(sc.groups)}</div>
     <div class="dcx-stats s4" style="margin-top:10px">${slTile("t", "users", bi("আমার পার্টি", "My parties"), sc.parties.length, bi(`সক্রিয় ${sc.parties.filter(p => p.active).length}`, `${sc.parties.filter(p => p.active).length} active`))}
     ${slTile("a", "check", bi("অনুমোদিত কালেকশন", "Approved collection"), money0(sum(ok)), bi(`${ok.length} এন্ট্রি`, `${ok.length} entries`))}
     ${slTile("p", "clock", bi("অপেক্ষমাণ কালেকশন", "Pending collection"), money0(sum(pend)), bi(`${pend.length} এন্ট্রি`, `${pend.length} entries`))}
-    ${slTile("h", "ledger", bi("পার্টি গ্রুপ", "Party groups"), sc.groups.length, bi("Admin দিয়েছেন", "given by the Admin"))}</div></div>
-    ${ordHtml}
-    <div class="card"><h3>${bi("ASM অনুযায়ী (এই মাস)", "By ASM (this month)")}</h3><div class="tw cards"><table><thead><tr><th>ASM</th><th class="r">${bi("পার্টি", "Parties")}</th><th class="r">${bi("অনুমোদিত", "Approved")}</th></tr></thead>
-    <tbody>${[...byAsm.values()].sort((a, b) => b.amt - a.amt).map(r => `<tr><td>${esc(r.k)}</td><td class="r num">${r.parties}</td><td class="r num">${money0(r.amt)}</td></tr>`).join("")}</tbody></table></div></div>
-    <div class="card"><h3>${bi("সেরা পার্টি (এই মাসের কালেকশন)", "Top parties (this month's collection)")}</h3>${top.length ? `<div class="tw cards"><table><thead><tr><th>${bi("পার্টি", "Party")}</th><th>ASM</th><th class="r">${bi("অনুমোদিত", "Approved")}</th></tr></thead>
-    <tbody>${top.map(x => `<tr><td>${esc(x.p.name)}</td><td>${esc(x.p.asm || "—")}</td><td class="r num">${money0(x.amt)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="mut sm">${bi("এই মাসে এখনো কোনো অনুমোদিত কালেকশন নেই।", "No approved collection this month yet.")}</div>`}</div>`;
+    ${slTile("h", "ledger", bi("পার্টি গ্রুপ", "Party groups"), sc.groups.length, bi("Admin দিয়েছেন", "given by the Admin"))}</div>`)
+    + ordHtml
+    + slSec("asm", `${slIco("users")} ${bi("ASM অনুযায়ী (এই মাস)", "By ASM (this month)")}`, `<div class="tw cards"><table><thead><tr><th>ASM</th><th class="r">${bi("পার্টি", "Parties")}</th><th class="r">${bi("অনুমোদিত", "Approved")}</th></tr></thead>
+    <tbody>${asmRows.map((r, i) => `<tr${slX(i, 8)}><td>${esc(r.k)}</td><td class="r num">${r.parties}</td><td class="r num">${money0(r.amt)}</td></tr>`).join("")}</tbody></table></div>${slMore(asmRows.length, 8)}`)
+    + slSec("top", `${slIco("check")} ${bi("সেরা পার্টি (এই মাসের কালেকশন)", "Top parties (this month's collection)")}`, top.length ? `<div class="tw cards"><table><thead><tr><th>${bi("পার্টি", "Party")}</th><th>ASM</th><th class="r">${bi("অনুমোদিত", "Approved")}</th></tr></thead>
+    <tbody>${top.map((x, i) => `<tr${slX(i, 8)}><td>${esc(x.p.name)}</td><td>${esc(x.p.asm || "—")}</td><td class="r num">${money0(x.amt)}</td></tr>`).join("")}</tbody></table></div>${slMore(top.length, 8)}` : `<div class="mut sm">${bi("এই মাসে এখনো কোনো অনুমোদিত কালেকশন নেই।", "No approved collection this month yet.")}</div>`);
   rf();
 }
 
+/* v6.262 My parties: KPI cards (tap = filter), ASM / district / status filters, sort, search */
 async function vSalesParties(v) {
   v.innerHTML = head(bi("আমার পার্টি", "My parties"));
   const sc = await slScope();
@@ -125,15 +141,35 @@ async function vSalesParties(v) {
   try { (await API.dcolRange(slMonth0(), today())).forEach(c => { if (c.status === "approved" && pids.has(c.party_id)) amt.set(c.party_id, (amt.get(c.party_id) || 0) + c.amount); }); } catch (e) { console.warn("sales collections", e); }
   const phone = p => { const d = String(p.phone || "").replace(/\D/g, ""); if (!d) return `<span class="mut">—</span>`; const wa = d.length === 11 && d.startsWith("01") ? "88" + d : d;
     return `<a href="tel:${esc(d)}">${esc(p.phone)}</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`; };
-  v.innerHTML += `<div class="card tbar"><input class="in" id="sl-q" type="search" placeholder="${bi("পার্টি, ASM বা জেলা খুঁজুন…", "Search party, ASM or district…")}" aria-label="${bi("পার্টি খুঁজুন", "Search parties")}" autocomplete="off"><div class="mut xs" id="sl-n" style="margin-top:6px"></div></div>
+  const P = sc.parties, A = p => amt.get(p.id) || 0, uniq = f => [...new Set(P.map(f))].sort((x, y) => x.localeCompare(y));
+  const opts = (l, all) => `<option value="">${all}</option>` + l.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  const nCol = P.filter(p => A(p) > 0).length, tile = (st, cls, ic, lab, val, sub) => `<button type="button" class="dcx-stat ${cls}" data-st="${st}" aria-pressed="false"><span class="si">${ico(ic)}</span><span class="tx"><small>${lab}</small><b class="num">${val}</b><i>${sub}</i></span></button>`;
+  v.innerHTML += `<div class="card tbar sl-pf"><div class="dcx-stats s4">${tile("", "t", "users", bi("সব পার্টি", "All parties"), P.length, bi(`${sc.groups.length}টি গ্রুপ`, `${sc.groups.length} groups`))}
+    ${tile("on", "h", "check", bi("সক্রিয়", "Active"), P.filter(p => p.active).length, bi(`বন্ধ ${P.filter(p => !p.active).length}`, `${P.filter(p => !p.active).length} inactive`))}
+    ${tile("col", "a", "coins", bi("এই মাসে কালেকশন", "Collected this month"), nCol, "৳ " + money0(P.reduce((s, p) => s + A(p), 0)))}
+    ${tile("nocol", "p", "clock", bi("এই মাসে কালেকশন নেই", "No collection this month"), P.length - nCol, bi("ফলো-আপ দরকার", "need a follow-up"))}</div>
+    <div class="sl-flt"><input class="in" id="sl-q" type="search" placeholder="${bi("পার্টি, ASM, জেলা বা ফোন খুঁজুন…", "Search party, ASM, district or phone…")}" aria-label="${bi("পার্টি খুঁজুন", "Search parties")}" autocomplete="off">
+    <select class="in" id="sl-asm" aria-label="ASM">${opts(uniq(p => p.asm || "—"), bi("সব ASM", "All ASMs"))}</select>
+    <select class="in" id="sl-ds" aria-label="${bi("জেলা", "District")}">${opts(uniq(p => p.district || "—"), bi("সব জেলা", "All districts"))}</select>
+    <select class="in" id="sl-st" aria-label="${bi("অবস্থা", "Status")}"><option value="">${bi("সব অবস্থা", "Any status")}</option><option value="on">${bi("সক্রিয়", "Active")}</option><option value="off">${bi("বন্ধ", "Inactive")}</option><option value="col">${bi("কালেকশন হয়েছে", "Collected")}</option><option value="nocol">${bi("কালেকশন নেই", "No collection")}</option><option value="ph">${bi("ফোন আছে", "Has phone")}</option></select>
+    <select class="in" id="sl-so" aria-label="${bi("সাজান", "Sort")}"><option value="name">${bi("নাম A → Z", "Name A → Z")}</option><option value="-name">${bi("নাম Z → A", "Name Z → A")}</option><option value="-amt">${bi("কালেকশন বেশি → কম", "Collection high → low")}</option><option value="amt">${bi("কালেকশন কম → বেশি", "Collection low → high")}</option><option value="asm">ASM</option><option value="district">${bi("জেলা", "District")}</option></select>
+    <button class="btn" id="sl-rs" type="button">${ico("refresh")} ${bi("রিসেট", "Reset")}</button></div><div class="mut xs" id="sl-n" style="margin-top:6px"></div></div>
     <div class="card"><div class="tw cards"><table><thead><tr><th>${bi("পার্টি", "Party")}</th><th>ASM</th><th>${bi("জেলা", "District")}</th><th>${bi("ফোন", "Phone")}</th><th class="r">${bi("এই মাসে অনুমোদিত", "Approved this month")}</th></tr></thead><tbody id="sl-b"></tbody></table></div></div>`;
+  const g = id => $("#" + id, v), stOk = { on: p => p.active, off: p => !p.active, col: p => A(p) > 0, nocol: p => !A(p), ph: p => !!String(p.phone || "").trim() };
+  const cmp = { name: (x, y) => x.name.localeCompare(y.name), amt: (x, y) => A(x) - A(y) || x.name.localeCompare(y.name), asm: (x, y) => (x.asm || "").localeCompare(y.asm || "") || x.name.localeCompare(y.name), district: (x, y) => (x.district || "").localeCompare(y.district || "") || x.name.localeCompare(y.name) };
   const draw = () => {
-    const q = slNorm($("#sl-q", v).value), rows = sc.parties.filter(p => !q || [p.name, p.asm, p.district].some(x => slNorm(x).includes(q)));
-    $("#sl-n", v).textContent = bi(`${rows.length} / ${sc.parties.length} পার্টি`, `${rows.length} / ${sc.parties.length} parties`) + (sc.groups.length ? " · " + bi(`${sc.groups.length}টি গ্রুপ`, `${sc.groups.length} groups`) : "");
-    $("#sl-b", v).innerHTML = rows.length ? rows.map(p => `<tr class="${p.active ? "" : "off"}"><td>${esc(p.name)}</td><td>${esc(p.asm || "—")}</td><td>${esc(p.district || "—")}</td><td>${phone(p)}</td><td class="r num">${money0(amt.get(p.id) || 0)}</td></tr>`).join("")
+    const q = slNorm(g("sl-q").value), asm = g("sl-asm").value, ds = g("sl-ds").value, st = g("sl-st").value, so = g("sl-so").value, k = so.replace("-", "");
+    const rows = P.filter(p => (!q || [p.name, p.asm, p.district, p.phone].some(x => slNorm(x).includes(q))) && (!asm || (p.asm || "—") === asm) && (!ds || (p.district || "—") === ds) && (!st || stOk[st](p)))
+      .sort((x, y) => (so[0] === "-" ? -1 : 1) * cmp[k](x, y));
+    $$(".sl-pf [data-st]", v).forEach(b => { const on = b.dataset.st === st; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    g("sl-n").textContent = bi(`${rows.length} / ${P.length} পার্টি`, `${rows.length} / ${P.length} parties`) + (rows.length ? " · ৳ " + money0(rows.reduce((s, p) => s + A(p), 0)) : "");
+    g("sl-b").innerHTML = rows.length ? rows.map(p => `<tr class="${p.active ? "" : "off"}"><td>${esc(p.name)}</td><td>${esc(p.asm || "—")}</td><td>${esc(p.district || "—")}</td><td>${phone(p)}</td><td class="r num">${money0(A(p))}</td></tr>`).join("")
       : `<tr><td colspan="5" class="mut">${bi("কোনো পার্টি মেলেনি", "No party matches")}</td></tr>`;
   };
-  $("#sl-q", v).oninput = draw; draw();
+  g("sl-q").oninput = draw; ["sl-asm", "sl-ds", "sl-st", "sl-so"].forEach(id => g(id).onchange = draw);
+  $$(".sl-pf [data-st]", v).forEach(b => b.onclick = () => { g("sl-st").value = b.dataset.st === g("sl-st").value ? "" : b.dataset.st; draw(); });
+  g("sl-rs").onclick = () => { g("sl-q").value = ""; ["sl-asm", "sl-ds", "sl-st"].forEach(id => g(id).value = ""); g("sl-so").value = "name"; draw(); };
+  draw();
 }
 
 /* My ledgers: the Parties page's Tally ledger view, limited by the database to the ledgers under this login's Party groups */
