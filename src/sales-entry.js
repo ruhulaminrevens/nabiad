@@ -21,21 +21,34 @@ const seErr = e => { const m = e?.message || String(e || "");
     : /does not exist|schema cache|PGRST20/.test(m) ? bi("Admin: আগে schema_sales_entry.sql চালাতে হবে", "Admin: run schema_sales_entry.sql first") : m; };
 
 /* ---------- API ---------- */
+/* v6.258 save-once: a new order / collection gets its id when the form opens (newId), not at send time. A retry after
+   a lost answer or a failed slip upload sends the same id: the insert then hits the primary key (23505) and the row the
+   first try made is updated instead, so one entry is never saved twice. Existing rows (id) are updated as before.
+   A slip photo keeps one file name per picked photo (key), so a retry finds its file already there and goes on. */
+const seExists = e => e?.code === "23505" || String(e?.statusCode || e?.status || "") === "409" || /already exists|duplicate/i.test(e?.message || "");
+async function seSaveOnce(table, id, newId, row) {
+  if (!id) { const { data, error } = await sb.from(table).insert({ id: newId || crypto.randomUUID(), ...row }).select();
+    if (!error) { if (!data.length) throw new Error("policy"); return data[0]; }
+    if (!newId || error.code !== "23505") throw error; id = newId; }
+  const { data, error } = await sb.from(table).update(row).eq("id", id).select(); if (error) throw error; if (!data.length) throw new Error("policy"); return data[0];
+}
+const seKey = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
 Object.assign(SbAPI, {
   async seItems() { const { data, error } = await sb.from("inv_items").select("id, name, unit, rate_dist, sort").eq("in_dist", true).eq("active", true).order("sort"); if (error) throw error; return data || []; },
   async seOrders(f, t) { return (await fetchPaged(c => sb.from("inv_orders").select("*", c ? { count: "exact" } : undefined).eq("ch", "dist").gte("date", f).lte("date", t).order("date", { ascending: false }).order("created_at", { ascending: false }).order("id"))).map(ivRow); },
   async seOrderSave(o) { const row = { ch: "dist", party: o.party, party_id: o.party_id, transport: o.transport || null, remarks: o.remarks || null, lines: o.lines, status: "pending", date: today() };
-    const q = o.id ? sb.from("inv_orders").update(row).eq("id", o.id) : sb.from("inv_orders").insert(row); const { data, error } = await q.select(); if (error) throw error; if (!data.length) throw new Error("policy"); return ivRow(data[0]); },
+    return ivRow(await seSaveOnce("inv_orders", o.id, o.newId, row)); },
   async seOrderDelete(id) { const { data, error } = await sb.from("inv_orders").delete().eq("id", id).select("id"); if (error) throw error; if (!data.length) throw new Error("policy"); },
   async seAccounts() { const { data, error } = await sb.rpc("sales_deposit_accounts"); if (error) throw error; return data || []; },
   async seColSave(c) { const row = { date: c.date, party_id: c.party_id, party: c.party, account: c.account, amount: c.amount, remarks: c.remarks || null, status: "pending" };
-    const q = c.id ? sb.from("dist_collections").update(row).eq("id", c.id) : sb.from("dist_collections").insert({ id: crypto.randomUUID(), ...row }); const { data, error } = await q.select(); if (error) throw error; if (!data.length) throw new Error("policy"); return dcRow(data[0]); },
+    return dcRow(await seSaveOnce("dist_collections", c.id, c.newId, row)); },
   async seColDelete(id) { const { data, error } = await sb.from("dist_collections").delete().eq("id", id).select("id"); if (error) throw error; if (!data.length) throw new Error("policy"); },
   /* v6.254: the photo goes to Storage (cheque-photos/slips/<collection>/…), the row keeps only its path and the note;
      an https img is the signed link of the photo already saved (edit without a new photo) and is kept as it is */
-  async seSlipSave(id, img, note) { const keep = typeof img === "string" && /^https:/.test(img), row = { collection_id: id, note: note || null, updated_at: new Date().toISOString() };
+  async seSlipSave(id, img, note, key) { const keep = typeof img === "string" && /^https:/.test(img), row = { collection_id: id, note: note || null, updated_at: new Date().toISOString() };
     if (!keep) { let path = null; if (img) { const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(img); if (!m) throw new Error("slip_image_bad"); const bin = atob(m[2]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        path = `slips/${id}/${Date.now()}.${m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg"}`; const { error: ue } = await sb.storage.from("cheque-photos").upload(path, new Blob([u8], { type: m[1] }), { contentType: m[1], upsert: false }); if (ue) throw ue; }
+        path = `slips/${id}/${/^[A-Za-z0-9_-]{6,40}$/.test(key || "") ? key : Date.now()}.${m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg"}`; const { error: ue } = await sb.storage.from("cheque-photos").upload(path, new Blob([u8], { type: m[1] }), { contentType: m[1], upsert: false });
+        if (ue && !seExists(ue)) throw ue; }
       row.img = null; row.path = path; }
     const { error } = await sb.from("dist_collection_slips").upsert(row); if (error) throw error; },
   async seSlip(id) { const { data, error } = await sb.from("dist_collection_slips").select("img, path, note").eq("collection_id", id).maybeSingle(); if (error) throw error; if (!data) return data;
@@ -47,21 +60,21 @@ const seDemoScope = async () => new Set((await slScope()).parties.map(p => p.id)
 Object.assign(DemoAPI, {
   async seItems() { return (await this.ivStore()).items.filter(i => i.in_dist && i.active !== false && i.rate_dist != null).map(i => ({ ...i })); },
   async seOrders(f, t) { const s = await this.ivStore(), ids = S.me.role === "sales" ? await seDemoScope() : null; return s.orders.filter(o => o.ch === "dist" && o.date >= f && o.date <= t && (!ids || ids.has(o.party_id))).map(o => ivRow({ ...o })).sort((a, b) => b.date.localeCompare(a.date)); },
-  async seOrderSave(o) { const s = await this.ivStore(), old = o.id ? s.orders.find(x => x.id === o.id) : null;
+  async seOrderSave(o) { const s = await this.ivStore(), old = s.orders.find(x => x.id === (o.id || o.newId)) || null;
     if (S.viewAs || (old && (old.status !== "pending" || old.user_id !== S.me.id))) throw new Error("sales_order_locked");
     if (!(await seDemoScope()).has(o.party_id)) throw new Error("sales_party_not_allowed");
     const lines = {}; for (const [k, l] of Object.entries(o.lines)) { const it = s.items.find(i => String(i.id) === k); if (!it?.in_dist || it.rate_dist == null) throw new Error("sales_item_not_allowed"); if (+l.q > 0) lines[k] = { q: +l.q, r: +it.rate_dist }; }
     const row = ivCalc({ ch: "dist", date: old?.date || today(), party: o.party, party_id: o.party_id, transport: o.transport || null, remarks: o.remarks || null, lines, status: "pending" });
     if (old) { Object.assign(old, row); this.save(); return ivRow({ ...old }); }
-    const n = { id: crypto.randomUUID(), ...row, user_id: S.me.id, entered_by: S.me.name + " (Sales)", created_at: new Date().toISOString() }; s.orders.push(n); this.aud("inv_orders", "insert", `Order ${n.date} · ${n.party}`, null, n); this.save(); return ivRow({ ...n }); },
+    const n = { id: o.newId || crypto.randomUUID(), ...row, user_id: S.me.id, entered_by: S.me.name + " (Sales)", created_at: new Date().toISOString() }; s.orders.push(n); this.aud("inv_orders", "insert", `Order ${n.date} · ${n.party}`, null, n); this.save(); return ivRow({ ...n }); },
   async seOrderDelete(id) { const s = await this.ivStore(), o = s.orders.find(x => x.id === id); if (S.viewAs || !o || o.status !== "pending" || o.user_id !== S.me.id) throw new Error("sales_order_locked"); s.orders = s.orders.filter(x => x.id !== id); this.save(); },
   async seAccounts() { return [{ code: "DBBL-17", holder: "Nabiad Distribution", bank: "Dutch-Bangla Bank" }, { code: "BBL-1001", holder: "Nabiad Distribution", bank: "BRAC Bank" }, { code: "Cash", holder: null, bank: null }]; },
-  async seColSave(c) { await this.dparties(); const old = c.id ? demoStore.dcols.find(x => x.id === c.id) : null;
+  async seColSave(c) { await this.dparties(); const old = demoStore.dcols.find(x => x.id === (c.id || c.newId)) || null;
     if (S.viewAs || (old && (old.status !== "pending" || old.user_id !== S.me.id))) throw new Error("sales_collection_locked");
     if (!(await seDemoScope()).has(c.party_id)) throw new Error("sales_party_not_allowed");
     const row = { date: c.date, party_id: c.party_id, party: c.party, account: c.account, amount: c.amount, remarks: c.remarks || "", status: "pending" };
     if (old) { Object.assign(old, row); this.save(); return dcRow(old); }
-    const n = { id: crypto.randomUUID(), ...row, asm: (DPARTY || []).find(p => p.id === c.party_id)?.asm || "", user_id: S.me.id, entered_by: S.me.name + " (Sales)", created_at: new Date().toISOString() }; demoStore.dcols.push(n); this.save(); return dcRow(n); },
+    const n = { id: c.newId || crypto.randomUUID(), ...row, asm: (DPARTY || []).find(p => p.id === c.party_id)?.asm || "", user_id: S.me.id, entered_by: S.me.name + " (Sales)", created_at: new Date().toISOString() }; demoStore.dcols.push(n); this.save(); return dcRow(n); },
   async seColDelete(id) { const o = demoStore.dcols.find(x => x.id === id); if (S.viewAs || !o || o.status !== "pending" || o.user_id !== S.me.id) throw new Error("sales_collection_locked"); demoStore.dcols = demoStore.dcols.filter(x => x.id !== id); this.save(); },
   async seSlipSave(id, img, note) { (demoStore.slips ||= {})[id] = { img, note }; this.save(); },
   async seSlip(id) { return (demoStore.slips || {})[id] || null; },
@@ -106,7 +119,7 @@ async function vSalesOrder(v) {
   if (!sc.parties.length) return slNoGroups(v);
   const byItem = new Map(items.map(i => [String(i.id), i]));
   const F = { f: SE_FROM, t: today(), st: "", q: "" };
-  let cart = [], party = null, editId = null, orders = [], busy = false;
+  let cart = [], party = null, editId = null, newId = crypto.randomUUID(), orders = [], busy = false;
   v.innerHTML += `<div class="dcx-split iv-split">
     <div class="card dcx-entry iv-ent ent">${entHead("ivcart", bi("নতুন অর্ডার", "New order"), bi("পার্টি → আইটেম ও পরিমাণ → সেভ → শেয়ার", "Party → items and qty → save → share"), [], "so-h")}
      <div class="ent-g"><div class="ent-gl">${entN(1)}${bi("পার্টি", "Party")}</div><div class="iv-eg dist">
@@ -139,7 +152,7 @@ async function vSalesOrder(v) {
     const n = evalAmt(qIn.value); if (isNaN(n) || n <= 0) { err(bi("পরিমাণ দিন", "Enter the quantity")); qIn.focus(); return false; }
     const ex = cart.find(l => l.id === String(it.id)); if (ex) ex.q += n; else cart.push({ id: String(it.id), q: n, r: +it.rate_dist });
     iPick.set(null); iIn.value = ""; qIn.value = ""; drawCart(); iIn.focus(); return true; };
-  const clear = () => { cart = []; party = null; editId = null; pPick.set(null); pIn.value = ""; $o("ph").innerHTML = ""; $o("tr").value = ""; $o("rm").value = ""; err(""); $o("h").textContent = bi("নতুন অর্ডার", "New order"); drawCart(); };
+  const clear = () => { cart = []; party = null; editId = null; newId = crypto.randomUUID(); pPick.set(null); pIn.value = ""; $o("ph").innerHTML = ""; $o("tr").value = ""; $o("rm").value = ""; err(""); $o("h").textContent = bi("নতুন অর্ডার", "New order"); drawCart(); };
   qIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addLine(); } });
   $o("ad").onclick = addLine; $o("cl").onclick = clear;
   $o("sv").onclick = async () => {
@@ -147,7 +160,7 @@ async function vSalesOrder(v) {
     if (!party) { err(bi("পার্টি তালিকা থেকে বাছুন", "Pick a party from the list")); return pIn.focus(); }
     if (!cart.length) { err(bi("অন্তত একটি আইটেম যোগ করুন", "Add at least one item")); return iIn.focus(); }
     busy = true; $o("sv").disabled = true;
-    try { const r = await API.seOrderSave({ id: editId, party: party.name, party_id: party.id, transport: $o("tr").value.trim(), remarks: $o("rm").value.trim(), lines: Object.fromEntries(cart.map(l => [l.id, { q: l.q, r: l.r }])) });
+    try { const r = await API.seOrderSave({ id: editId, newId, party: party.name, party_id: party.id, transport: $o("tr").value.trim(), remarks: $o("rm").value.trim(), lines: Object.fromEntries(cart.map(l => [l.id, { q: l.q, r: l.r }])) });
       toast(bi(`✔ অর্ডার সেভ হয়েছে — ${r.party} · ${ivQ(r.total_qty)} ctn · ৳ ${money0(r.value)}`, `✔ Order saved — ${r.party} · ${ivQ(r.total_qty)} ctn · ৳ ${money0(r.value)}`));
       clear(); await load(); seAfterSave(bi("অর্ডার সেভ হয়েছে। WhatsApp গ্রুপে শেয়ার করবেন?", "Order saved. Share it to the WhatsApp group?"), () => seShareOrder(r, byItem)); }
     catch (e) { err(seErr(e)); } finally { busy = false; $o("sv").disabled = false; }
@@ -210,7 +223,8 @@ async function vSalesCol(v) {
   if (!sc.parties.length) return slNoGroups(v);
   SE_ACCS = accs;
   const pids = new Set(sc.parties.map(p => p.id)), F = { f: slMonth0(), t: today(), st: "" };
-  let party = null, editId = null, img = null, cols = [], slips = new Map(), busy = false;
+  /* newId: id of the next new collection, fixed until it is saved (save-once); imgKey: file name of the picked photo */
+  let party = null, editId = null, newId = crypto.randomUUID(), img = null, imgKey = null, saved = null, cols = [], slips = new Map(), busy = false;
   v.innerHTML += `<div class="dcx-split">
     <div class="card dcx-entry ent">${entHead("coins", bi("নতুন কালেকশন", "New collection"), bi("পার্টি → টাকা ও অ্যাকাউন্ট → স্লিপের ছবি → সেভ", "Party → amount and account → slip photo → save"), [], "sc-h")}
      <div class="ent-g"><div class="ent-gl">${entN(1)}${bi("তারিখ ও পার্টি", "Date & party")}</div>
@@ -225,7 +239,7 @@ async function vSalesCol(v) {
        <label class="btn" for="sc-file">${ico("img")} ${bi("ছবি বাছুন", "Pick image")}</label><input type="file" id="sc-file" accept="image/*" hidden><button class="btn ghost hide" type="button" id="sc-imx">${ico("x")} ${bi("ছবি সরান", "Remove image")}</button></div>
       <div id="sc-prev" style="margin-top:8px"></div>
       <textarea class="in" id="sc-note" rows="2" maxlength="500" placeholder="${bi("স্লিপের নোট: ব্যাংক, শাখা, স্লিপ নং…", "Slip note: bank, branch, slip no…")}" style="margin-top:8px"></textarea></div>
-     <div class="hint rd entry-error" id="sc-er" role="status"></div>
+     <div class="hint rd entry-error" id="sc-er" role="status"></div><div class="row hide" id="sc-rw" style="gap:8px;margin:0 0 8px"><button class="btn pri" type="button" id="sc-rs">${ico("refresh")} ${bi("স্লিপ আবার পাঠান", "Retry slip upload")}</button></div>
      <div class="entry-actions ent-f"><button class="btn big" type="button" id="sc-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="sc-sv">${ico("check")} ${bi("সেভ করুন", "Save")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার কালেকশন", "My collections")}</h3><span class="tag" id="sc-cnt">0</span></div>
      <div class="noprint dcx-tools"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="in" type="date" id="sc-f" value="${F.f}" aria-label="${bi("থেকে", "From")}"><input class="in" type="date" id="sc-t" value="${F.t}" aria-label="${bi("পর্যন্ত", "To")}"></div><div class="chips" id="sc-st" style="margin-top:8px"></div></div>
@@ -240,9 +254,9 @@ async function vSalesCol(v) {
   aIn.addEventListener("picked", () => $c("rm").focus());
   const setAcc = code => { const a = accs.find(x => x.code === code); if (a) aPick.set({ value: a.code, label: a.holder || "", sub: a.bank || "" }); else { aPick.set(null); acc = null; $c("ah").innerHTML = ""; } };
   const prev = () => { $c("prev").innerHTML = img ? `<img src="${esc(img)}" alt="${bi("স্লিপ", "Slip")}" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ""; $c("imx").classList.toggle("hide", !img); };
-  const pick = async e => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { img = await seShrink(f); prev(); } catch { toast(bi("ছবি পড়া যায়নি", "Could not read the image"), "err"); } };
-  $c("cam").onchange = pick; $c("file").onchange = pick; $c("imx").onclick = () => { img = null; prev(); };
-  const clear = () => { party = null; editId = null; img = null; pPick.set(null); $c("pt").value = ""; $c("ph").innerHTML = ""; $c("am").value = ""; setAcc(null); $c("rm").value = ""; $c("note").value = ""; $c("d").value = today(); err(""); prev(); $c("h").textContent = bi("নতুন কালেকশন", "New collection"); };
+  const pick = async e => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { img = await seShrink(f); imgKey = seKey(); prev(); } catch { toast(bi("ছবি পড়া যায়নি", "Could not read the image"), "err"); } };
+  $c("cam").onchange = pick; $c("file").onchange = pick; $c("imx").onclick = () => { img = null; imgKey = null; prev(); };
+  const clear = () => { party = null; editId = null; newId = crypto.randomUUID(); img = null; imgKey = null; saved = null; $c("rw").classList.add("hide"); pPick.set(null); $c("pt").value = ""; $c("ph").innerHTML = ""; $c("am").value = ""; setAcc(null); $c("rm").value = ""; $c("note").value = ""; $c("d").value = today(); err(""); prev(); $c("h").textContent = bi("নতুন কালেকশন", "New collection"); };
   $c("cl").onclick = clear;
   $c("sv").onclick = async () => {
     if (busy) return; err("");
@@ -251,13 +265,24 @@ async function vSalesCol(v) {
     const account = acc?.code || accs.find(a => norm(a.code) === norm($c("ac").value.trim()))?.code || ""; if (!account) { err(bi("কোন অ্যাকাউন্টে জমা হয়েছে বাছুন", "Choose the account it was deposited into")); return $c("ac").focus(); }
     const note = $c("note").value.trim(); if (account !== "Cash" && !img && !note && !ask(bi("স্লিপের ছবি বা নোট নেই। তবুও সেভ করবেন?", "No slip photo or note. Save anyway?"))) return;
     busy = true; $c("sv").disabled = true;
-    try { const r = await API.seColSave({ id: editId, date: $c("d").value || today(), party_id: party.id, party: party.name, account, amount, remarks: $c("rm").value.trim() });
-      if (img || note) await API.seSlipSave(r.id, img, note);
-      const slip = img || note ? { img, note } : null;
-      toast(bi(`✔ কালেকশন সেভ হয়েছে — ${r.party} · ৳ ${money0(r.amount)}`, `✔ Collection saved — ${r.party} · ৳ ${money0(r.amount)}`));
-      clear(); await load(); seAfterSave(bi("কালেকশন সেভ হয়েছে, অফিস যাচাই করবে। WhatsApp গ্রুপে শেয়ার করবেন?", "Collection saved; the office will verify it. Share it to the WhatsApp group?"), () => seShareCol(r, slip)); }
+    try { const r = await API.seColSave({ id: editId, newId, date: $c("d").value || today(), party_id: party.id, party: party.name, account, amount, remarks: $c("rm").value.trim() });
+      /* the collection exists from here on: any retry (Save again or Retry slip) works on this same id, never a new one */
+      editId = r.id; saved = r;
+      await sendSlip(r); }
     catch (e) { err(seErr(e)); } finally { busy = false; $c("sv").disabled = false; }
   };
+  /* slip after the collection: on failure keep the form on the saved collection and offer Retry slip */
+  async function sendSlip(r) {
+    const note = $c("note").value.trim(), slip = img || note ? { img, note } : null;
+    if (slip) try { await API.seSlipSave(r.id, img, note, imgKey); }
+      catch (e) { $c("h").textContent = bi("কালেকশন এডিট", "Edit collection") + " · " + dmy(r.date); $c("rw").classList.remove("hide");
+        err(bi(`কালেকশন সেভ হয়েছে (Pending), কিন্তু স্লিপ আপলোড হয়নি: ${seErr(e)}। নতুন করে দেবেন না, শুধু "স্লিপ আবার পাঠান" চাপুন।`, `The collection is saved (Pending) but the slip did not upload: ${seErr(e)}. Do not enter it again; just tap "Retry slip upload".`));
+        await load(); return false; }
+    toast(bi(`✔ কালেকশন সেভ হয়েছে — ${r.party} · ৳ ${money0(r.amount)}`, `✔ Collection saved — ${r.party} · ৳ ${money0(r.amount)}`));
+    clear(); await load(); seAfterSave(bi("কালেকশন সেভ হয়েছে, অফিস যাচাই করবে। WhatsApp গ্রুপে শেয়ার করবেন?", "Collection saved; the office will verify it. Share it to the WhatsApp group?"), () => seShareCol(r, slip)); return true;
+  }
+  $c("rs").onclick = async () => { if (busy || !saved) return; busy = true; err(""); $c("rs").disabled = $c("sv").disabled = true;
+    try { await sendSlip(saved); } finally { busy = false; $c("rs").disabled = $c("sv").disabled = false; } };
   function draw() {
     const cnt = s => cols.filter(c => !s || c.status === s).length;
     $c("st").innerHTML = [["", bi("সব", "All")], ["pending", "Pending"], ["approved", "Approved"], ["hold", "Hold"], ["cancelled", "Cancelled"]].map(([k, l]) => `<button type="button" class="chip ${F.st === k ? "on" : ""}" data-st="${k}">${l} <b>${cnt(k)}</b></button>`).join("");
@@ -267,7 +292,7 @@ async function vSalesCol(v) {
     $c("kpi").innerHTML = slTile("a", "check", "Approved", money0(sum(ok)), bi(`${ok.length} এন্ট্রি`, `${ok.length} entries`)) + slTile("p", "clock", bi("যাচাই বাকি", "Awaiting check"), money0(sum(pend)), bi(`${pend.length} এন্ট্রি`, `${pend.length} entries`))
       + slTile("t", "coins", bi("মোট", "Total"), money0(sum(cols.filter(c => c.status !== "cancelled"))), bi(`${cols.filter(c => c.status !== "cancelled").length} এন্ট্রি`, `${cols.filter(c => c.status !== "cancelled").length} entries`));
     $c("ls").innerHTML = rs.length ? `<div class="tw cards"><table><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("পার্টি", "Party")}</th><th>${bi("অ্যাকাউন্ট", "Account")}</th><th class="r">৳</th><th>${bi("অবস্থা", "Status")}</th><th></th></tr></thead><tbody>${rs.slice(0, 400).map(c => `<tr>
-      <td>${dmy(c.date)}</td><td>${esc(c.party)}${slips.has(c.id) ? ` <span class="tag" title="${bi("স্লিপ আছে", "Has a slip")}">${ico("img")}</span>` : ""}</td><td>${esc(c.account || "—")}</td><td class="r num">${money0(c.amount)}</td><td>${seColTag(c.status)}</td>
+      <td>${dmy(c.date)}</td><td>${esc(c.party)}${slips.has(c.id) ? ` <span class="tag" title="${bi("স্লিপ আছে", "Has a slip")}">${ico("img")}</span>` : c.status === "pending" && c.account !== "Cash" && seMine(c) ? ` <span class="tag au-update" title="${bi("স্লিপ নেই: Edit থেকে এই এন্ট্রিতেই যোগ করুন", "No slip: add it to this entry from Edit")}">${bi("স্লিপ নেই", "No slip")}</span>` : ""}</td><td>${esc(c.account || "—")}</td><td class="r num">${money0(c.amount)}</td><td>${seColTag(c.status)}</td>
       <td class="nowrap"><button class="btn sm" type="button" data-csh="${c.id}" aria-label="${bi("শেয়ার", "Share")}">${ico("share")}</button>${c.status === "pending" && seMine(c) ? `<button class="btn sm" type="button" data-ced="${c.id}" aria-label="${bi("এডিট", "Edit")}">${ico("edit")}</button><button class="btn sm bad" type="button" data-cdl="${c.id}" aria-label="${bi("মুছুন", "Delete")}">${ico("trash")}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty" style="padding:18px">${bi("এই সময়ে কোনো কালেকশন নেই", "No collections in this period")}</div>`;
     labelTables($c("ls"));
@@ -275,7 +300,7 @@ async function vSalesCol(v) {
   $c("ls").onclick = async e => {
     const b = e.target.closest("[data-csh],[data-ced],[data-cdl]"); if (!b) return; const c = cols.find(x => x.id === (b.dataset.csh || b.dataset.ced || b.dataset.cdl)); if (!c) return;
     if (b.dataset.csh) { b.disabled = true; try { const s = slips.has(c.id) ? await API.seSlip(c.id).catch(() => null) : null; await seShareCol(c, s); } finally { b.disabled = false; } return; }
-    if (b.dataset.ced) { editId = c.id; party = sc.parties.find(p => p.id === c.party_id) || null; $c("pt").value = c.party; $c("am").value = c.amount; setAcc(c.account); $c("rm").value = c.remarks || ""; $c("d").value = c.date;
+    if (b.dataset.ced) { editId = c.id; saved = null; imgKey = null; err(""); $c("rw").classList.add("hide"); party = sc.parties.find(p => p.id === c.party_id) || null; $c("pt").value = c.party; $c("am").value = c.amount; setAcc(c.account); $c("rm").value = c.remarks || ""; $c("d").value = c.date;
       const s = slips.has(c.id) ? await API.seSlip(c.id).catch(() => null) : null; img = s?.img || null; $c("note").value = s?.note || ""; prev(); $c("h").textContent = bi("কালেকশন এডিট", "Edit collection") + " · " + dmy(c.date); $c("pt").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (!ask(bi(`${c.party} এর ৳ ${money0(c.amount)} কালেকশন মুছবেন?`, `Delete the ৳ ${money0(c.amount)} collection of ${c.party}?`))) return;
     try { await API.seColDelete(c.id); toast(bi("✔ মোছা হয়েছে", "✔ Deleted")); await load(); } catch (x) { toast(seErr(x), "err"); }

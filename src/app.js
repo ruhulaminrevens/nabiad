@@ -1415,6 +1415,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.258", d: "2026-12-08", items: [
+    ["Sales কালেকশন: স্লিপ আপলোডে error হলে কালেকশন আর দুবার তৈরি হয় না। কালেকশন সেভ হলে ফর্ম ওই এন্ট্রিতেই থাকে আর \"স্লিপ আবার পাঠান\" বাটন শুধু স্লিপটা পাঠায়; নেট কেটে গিয়ে আবার Save দিলেও একই এন্ট্রি আপডেট হয়।", "Sales collection: a slip upload error no longer creates the collection twice. Once the collection is saved the form stays on that entry and \"Retry slip upload\" sends only the slip; Save again after a lost connection updates the same entry."],
+    ["Sales অর্ডারও একইভাবে: নেট সমস্যায় আবার Save দিলে দুটো অর্ডার হয় না। Pending ব্যাংক কালেকশনে স্লিপ না থাকলে তালিকায় \"স্লিপ নেই\" দেখায়।", "Sales orders work the same way: Save again after a network problem never makes two orders. A Pending bank collection without a slip shows \"No slip\" in the list."],
+  ] },
   { v: "6.257", d: "2026-12-07", items: [
     ["Database হালকা: Sales এর deposit slip এর ছবি এখন database এর বাইরে Storage এ জমা হয়; database এ শুধু শেষ ৭টা backup থাকে (বাকি off-site backup এ); Bridge এর পুরোনো sign-in session নিয়মিত মুছে যায়।", "Lighter database: Sales deposit slip photos are now kept in Storage, outside the database; only the newest 7 backups stay in the database (older ones are in the off-site backup); old Bridge sign-in sessions are cleared every day."],
     ["Admin → Users & Security → Sign-ins & security: \"Sales login security\" এর তিনটা অপশন box এখন আলাদা আলাদা, মাঝে ফাঁক রেখে।", "Admin → Users & Security → Sign-ins & security: the three \"Sales login security\" option boxes are now spaced apart."],

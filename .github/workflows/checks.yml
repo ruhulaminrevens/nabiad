@@ -34,6 +34,8 @@ jobs:
         run: node tests/unit/fetch-paged-test.js
       - name: Deposit slip photos in Storage (seSlipSave)
         run: node tests/unit/slip-storage-test.js
+      - name: Sales save-once (no duplicate collection / order on retry)
+        run: node tests/unit/save-once-test.js
       - name: App speed samples (perf_samples)
         run: node tests/unit/perf-samples-test.js
       - name: Security & Outbox safety

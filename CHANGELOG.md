@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.258
+
+**Sales: one collection per save, even when the slip upload or the network fails**
+
+- Before: a Sales collection was saved first and the deposit slip uploaded after it. When the slip upload failed, the form still looked unsaved, so a second Save created a second Pending collection for the same deposit. A lost server answer after Save had the same effect, for orders too.
+- Now every new collection and order gets its id when the form opens and keeps it until it is saved. A retry sends the same id; the database already has that row (primary key), so the app updates it instead of adding another one.
+- When only the slip fails, the form stays on the saved collection with the message "collection saved, slip not uploaded" and a **Retry slip upload** button that works on that collection only. Each picked photo keeps one file name, so retries do not leave extra copies in Storage.
+- My collections marks a Pending bank collection that has no slip with **No slip**, so the slip is added to that entry from Edit instead of entering it again.
+- No database change; Office approval and Tally posting rules are unchanged.
+
 ## v6.257
 
 **Lighter database: slip photos in Storage, 7 backups in the database, old sessions cleared; Sales login security card spacing**
