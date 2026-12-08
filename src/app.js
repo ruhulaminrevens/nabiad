@@ -1415,6 +1415,8 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.261", d: "2026-12-08", items: [
+    ["Admin → \"ইউজার হিসেবে দেখুন\": Sales ইউজারের প্রিভিউতে উপরের বারের icon বিশাল হয়ে পুরো পেজ ঢেকে দিত। এখন ছোট icon, বার স্বাভাবিক।", "Admin → \"View as user\": in a Sales user's preview the top bar's icon grew to full page size and covered every page. It is a small icon again."]] },
   { v: "6.259", d: "2026-12-08", items: [
     ["Sales অর্ডার ও কালেকশন: Save চলার মধ্যে পেজ রিফ্রেশ হলে, app বন্ধ হলে বা নেট কেটে গেলেও এন্ট্রি হারায় না, দুবারও হয় না। আবার খুললে ফর্ম একই এন্ট্রি নিয়ে ফিরে আসে: সেভ হয়ে থাকলে শুধু স্লিপ পাঠাতে বলে, না হলে একবার Save চাপলেই হয়।", "Sales orders and collections: a reload, a closed app or a lost connection during Save no longer loses or doubles the entry. On the next visit the form comes back with the same entry: if it was saved you only send the slip, otherwise one Save finishes it."],
     ["মুছে ফেলা বা বদলানো স্লিপের পুরোনো ছবি প্রতি সপ্তাহের Storage backup-এর পর নিজে থেকে মুছে যায় (আগে backup-এ থেকে যায়)।", "Old photos of deleted or replaced slips are removed automatically after each weekly Storage backup (they stay in that backup)."],

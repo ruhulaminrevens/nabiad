@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.261
+
+**View as user: Sales preview no longer covered by a giant icon**
+
+- The "Sales team" line in the view-as bar has an icon with no size of its own; with PulsoIcon SVGs it filled the page width. `.va-bar` icons are now 18 px (14 px on the scope line).
+- The scope line no longer shows an empty name for a Sales login, and the role reads "Sales".
+- No database change.
+
 ## v6.259
 
 **Sales: no lost or doubled entry after a reload; unused slip photos cleaned up**
