@@ -193,21 +193,15 @@ async function vPartyReqOffice(v) {
   v.innerHTML = head(bi("পার্টি রিকোয়েস্ট", "Party requests"), `<button class="btn" id="po-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`);
   let list = [], groups = [], set = { create_enabled: false };
   const F = { st: "pending", q: "" };
-  v.innerHTML += `<div id="po-sw"></div><div class="card"><div class="dcx-stats s4" id="po-kpi"></div>
+  v.innerHTML += `<div class="pr-stack"><div id="po-sw"></div><div class="card"><div class="dcx-stats s4" id="po-kpi"></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><div class="chips" id="po-st"></div><input class="in" id="po-q" type="search" style="flex:1;min-width:180px" placeholder="${bi("পার্টি, গ্রুপ বা যিনি চেয়েছেন…", "Party, group or requester…")}" aria-label="${bi("খুঁজুন", "Search")}"></div></div>
-    <div class="card flush"><div id="po-ls"></div></div>`;
+    <div class="card flush"><div id="po-ls"></div></div></div>`;
   const $o = id => $("#po-" + id, v);
   $o("rf").onclick = () => load();
   $o("q").oninput = e => { F.q = slNorm(e.target.value); draw(); };
-  function sw() {
-    if (S.me.role !== "admin") { $o("sw").innerHTML = set.create_enabled ? "" : `<div class="alert am">${bi("Tally তে ledger তৈরি এখন বন্ধ: approve করা পার্টি app এ তৈরি হবে, Tally তে যাবে Admin চালু করলে।", "Creating ledgers in Tally is off: approved parties are made in the app and go to Tally once the Admin switches it on.")}</div>`; return; }
-    $o("sw").innerHTML = `<div class="card row" style="gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>${bi("Approve করা পার্টি Tally তে ledger হিসেবে তৈরি", "Create approved parties as Tally ledgers")}</b>
-      <div class="mut xs">${bi("Bridge (Tally PC) ledger বানাবে, আবার পড়ে মিলিয়ে দেখবে আর posting map এ যোগ করবে। Bridge এর নিজের config এও party_ledger_create_enabled চালু থাকতে হবে।", "The Bridge (Tally PC) creates the ledger, reads it back and adds it to the posting map. party_ledger_create_enabled must be on in the Bridge config too.")}${set.updated_by ? ` · ${esc(set.updated_by)}` : ""}</div></div>
-      <label class="sw"><input type="checkbox" id="po-on" ${set.create_enabled ? "checked" : ""} ${isAdm ? "" : "disabled"}><i></i></label><b class="${set.create_enabled ? "" : "mut"}">${set.create_enabled ? bi("চালু", "On") : bi("বন্ধ", "Off")}</b></div>`;
-    const t = $o("on"); if (t) t.onchange = async () => { const on = t.checked;
-      if (!ask(on ? bi("Approve করা পার্টিগুলো এখন থেকে Tally তে ledger হিসেবে তৈরি হবে। চালু করবেন?", "Approved parties will now be created as ledgers in Tally. Switch on?") : bi("Tally তে ledger তৈরি বন্ধ করবেন?", "Switch off creating ledgers in Tally?"))) { t.checked = !on; return; }
-      try { await API.prSetCreate(on); set.create_enabled = on; toast(on ? bi("✔ চালু হয়েছে", "✔ Switched on") : bi("✔ বন্ধ হয়েছে", "✔ Switched off")); sw(); } catch (e) { t.checked = !on; toast(prErr(e), "err"); } };
-  }
+  /* v6.260: the on/off card is gone (Ruhul: not needed; the Bridge config party_ledger_create_enabled also gates it).
+     Only when the switch is off does a one-line warning show, so approvals never silently skip Tally. */
+  function sw() { $o("sw").innerHTML = set.create_enabled ? "" : `<div class="alert am">${bi("Tally তে ledger তৈরি এখন বন্ধ: approve করা পার্টি app এ তৈরি হবে, Tally তে যাবে না।", "Creating ledgers in Tally is off: approved parties are made in the app only, not in Tally.")}</div>`; }
   function draw() {
     const n = s => list.filter(r => r.status === s).length, tf = list.filter(r => r.tally_status === "failed").length;
     $o("kpi").innerHTML = slTile("p", "clock", "Pending", n("pending"), bi("সিদ্ধান্ত বাকি", "to decide")) + slTile("a", "check", "Approved", n("approved"), bi(`${list.filter(r => r.tally_status === "queued" || r.tally_status === "sending").length}টি Tally তে যাবে`, `${list.filter(r => r.tally_status === "queued" || r.tally_status === "sending").length} waiting for Tally`))

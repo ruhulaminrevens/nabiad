@@ -92,7 +92,10 @@
 
 /* v6.260 Sales lists: From / To side by side with quick chips; Party request actions in one tidy group */
 .dcx-tools.se-tools{display:grid;gap:8px;flex-wrap:initial}
-.se-rng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:end}
+.se-nav{display:flex;width:100%}.dnav.se-nav .btn.se-cur{flex:1 1 auto;min-width:0;justify-content:center;gap:6px;background:var(--surface);color:var(--txt)}.dnav.se-nav .btn.se-cur:hover{background:var(--pri-soft);color:var(--pri-ink)}
+.se-nav .se-cur span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.se-nav .se-cur i{font-style:normal;color:var(--mut)}
+.se-rng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 4px}
 .se-rng label{display:flex;flex-direction:column;gap:3px;min-width:0}.se-rng label span{font-size:var(--fs-xs);font-weight:700;color:var(--mut)}
-.se-rng .in{width:100%;min-width:0}.se-qr{grid-column:1/-1;gap:6px}
+.se-rng .in{width:100%;min-width:0}.se-qr{gap:6px;margin-top:6px}
 .pr-act{display:inline-flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap}
+.pr-stack{display:grid;gap:14px}.pr-stack>.card{margin:0}.pr-stack>:empty{display:none}

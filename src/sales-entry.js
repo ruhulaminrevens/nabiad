@@ -10,15 +10,27 @@ Object.assign(ROUTES, {
   scol: { t: "কালেকশন এন্ট্রি", ic: "coins", roles: "r", sec: "sales", f: () => vSalesCol }
 });
 const SE_FROM = "2026-01-01";
-/* v6.260 date range like My ledgers: From / To side by side + quick chips (This month, Last month, This year, Today) */
-const seQR = k => { const t = today(), m0 = t.slice(0, 8) + "01", le = addDays(m0, -1);
-  return k === "d" ? [t, t] : k === "y" ? [t.slice(0, 5) + "01-01", t] : k === "lm" ? [le.slice(0, 8) + "01", le] : [m0, t]; };
-const seRange = (p, F) => `<div class="se-rng"><label><span>${bi("থেকে", "From")}</span><input class="in" type="date" id="${p}-f" value="${F.f}"></label><label><span>${bi("পর্যন্ত", "To")}</span><input class="in" type="date" id="${p}-t" value="${F.t}"></label>
-  <div class="chips se-qr">${[["m", bi("এই মাস", "This month")], ["lm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")], ["d", bi("আজ", "Today")]].map(([k, l]) => `<button type="button" class="chip" data-qr="${k}">${l}</button>`).join("")}</div></div>`;
-function seRangeWire(v, p, F, dflt, load) {
-  const f = $(`#${p}-f`, v), t = $(`#${p}-t`, v), mark = () => $$("[data-qr]", v).forEach(b => b.classList.toggle("on", seQR(b.dataset.qr).join() === [F.f, F.t].join()));
-  f.onchange = () => { F.f = f.value || dflt; mark(); load(); }; t.onchange = () => { F.t = t.value || today(); mark(); load(); };
-  $$("[data-qr]", v).forEach(b => b.onclick = () => { [F.f, F.t] = seQR(b.dataset.qr); f.value = F.f; t.value = F.t; mark(); load(); }); mark();
+/* v6.260 period navigator: [‹ Prev] [period ▾] [Next ›] (coloured like Cheque Posting). Prev / Next move by the
+   period (month, year, day, or the custom span); tapping the period opens Prev month / This month / Next month /
+   This year / Today and any From → To range. Uses app.js pbRange / pbShift. */
+const seRange = p => `<div class="dnav se-nav"><button class="btn" type="button" id="${p}-p">‹ ${bi("আগের", "Prev")}</button><button class="btn se-cur" type="button" id="${p}-c" aria-haspopup="dialog"></button><button class="btn" type="button" id="${p}-n">${bi("পরের", "Next")} ›</button></div>`;
+const seLbl = P => { const [a, b] = pbRange(P);
+  return P.m === "month" ? new Date(a + "T00:00:00").toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { month: "long", year: "numeric" }) : P.m === "year" ? a.slice(0, 4) : P.m === "day" ? dmy(a) : `${dmy(a)} → ${dmy(b)}`; };
+function seRangeWire(v, p, F, P, load) {
+  const cur = $(`#${p}-c`, v), nx = $(`#${p}-n`, v);
+  const set = (go = true) => { [F.f, F.t] = pbRange(P); cur.innerHTML = `${ico("cal")} <span>${esc(seLbl(P))}</span> <i aria-hidden="true">▾</i>`; nx.disabled = F.t >= today(); if (go) load(); };
+  const step = n => { if (P.m === "custom") { const k = Math.round((new Date(P.t) - new Date(P.f)) / 864e5) + 1; P.f = addDays(P.f, n * k); P.t = addDays(P.t, n * k); } else pbShift(P, n); set(); };
+  $(`#${p}-p`, v).onclick = () => step(-1); nx.onclick = () => step(1);
+  cur.onclick = () => modal(`<h2>${ico("cal")} ${bi("সময় বাছুন", "Choose the period")}</h2><div class="chips se-qr">${[["pm", bi("আগের মাস", "Prev month")], ["m", bi("এই মাস", "This month")], ["nm", bi("পরের মাস", "Next month")], ["y", bi("এই বছর", "This year")], ["d", bi("আজ", "Today")]].map(([k, l]) => `<button type="button" class="chip" data-qr="${k}">${l}</button>`).join("")}</div>
+    <div class="se-rng"><label><span>${bi("থেকে", "From")}</span><input class="in" type="date" id="sq-f" value="${F.f}"></label><label><span>${bi("পর্যন্ত", "To")}</span><input class="in" type="date" id="sq-t" value="${F.t > today() ? today() : F.t}"></label></div>
+    <div class="modal-actions row"><button class="btn" type="button" id="sq-x">${bi("বন্ধ", "Close")}</button><button class="btn pri" type="button" id="sq-ok">${ico("check")} ${bi("এই তারিখগুলো দেখান", "Show these dates")}</button></div>`, (root, close) => {
+    const m0 = (n = 0) => { const x = new Date(today().slice(0, 7) + "-01T00:00:00"); x.setMonth(x.getMonth() + n); return iso(x); };
+    $$("[data-qr]", root).forEach(b => b.onclick = () => { const k = b.dataset.qr;
+      Object.assign(P, k === "y" ? { m: "year", d: today() } : k === "d" ? { m: "day", d: today() } : { m: "month", d: m0(k === "pm" ? -1 : k === "nm" ? 1 : 0) }); close(); set(); });
+    $("#sq-x", root).onclick = close;
+    $("#sq-ok", root).onclick = () => { const f = $("#sq-f", root).value, t = $("#sq-t", root).value; if (!f || !t || f > t) return toast(bi("From তারিখ To-এর আগে দিন", "From must be on or before To"), "err"); Object.assign(P, { m: "custom", f, t }); close(); set(); };
+  });
+  set(false);
 }
 const seErr = e => { const m = e?.message || String(e || "");
   return /sales_order_locked|sales_collection_locked|policy/.test(m) ? bi("অফিস কাজ শুরু করেছে, এখন আর বদলানো বা মোছা যাবে না", "The office has acted on it; it can no longer be changed or deleted")
@@ -153,7 +165,7 @@ async function vSalesOrder(v) {
      <div class="hint rd entry-error" id="so-er" role="status"></div>
      <div class="iv-b entry-actions ent-f"><button class="btn big" type="button" id="so-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="so-sv">${ico("check")} ${bi("সেভ করুন", "Save")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার অর্ডার", "My orders")}</h3><span class="tag" id="so-cnt">0</span></div>
-     <div class="noprint dcx-tools se-tools">${seRange("so", F)}
+     <div class="noprint dcx-tools se-tools">${seRange("so")}
       <div class="chips" id="so-st"></div>${searchBox("so-q", bi("খুঁজুন — পার্টি, আইটেম…", "Search — party, item…"))}</div>
      <div class="dcx-stats s3" id="so-kpi" style="padding:0 12px"></div><div id="so-ls"></div></div></div>`;
   const $o = id => $("#so-" + id, v), err = m => { $o("er").textContent = m || ""; };
@@ -210,7 +222,7 @@ async function vSalesOrder(v) {
     if (!ask(bi(`${o.party} এর ${dmy(o.date)} তারিখের অর্ডার মুছবেন?`, `Delete the ${dmy(o.date)} order of ${o.party}?`))) return;
     try { await API.seOrderDelete(o.id); toast(bi("✔ মোছা হয়েছে", "✔ Deleted")); await load(); } catch (x) { toast(seErr(x), "err"); }
   };
-  seRangeWire(v, "so", F, SE_FROM, () => load());
+  seRangeWire(v, "so", F, { m: "year", d: today() }, () => load());
   $("#so-q", v).oninput = e => { F.q = e.target.value; draw(); };
   async function load() { try { orders = await API.seOrders(F.f, F.t); } catch (e) { $o("ls").innerHTML = `<div class="alert rd" style="margin:12px">${esc(seErr(e))}</div>`; return; } draw(); }
   drawCart(); await load();
@@ -267,7 +279,7 @@ async function vSalesCol(v) {
      <div class="hint rd entry-error" id="sc-er" role="status"></div><div class="row hide" id="sc-rw" style="gap:8px;margin:0 0 8px"><button class="btn pri" type="button" id="sc-rs">${ico("refresh")} ${bi("স্লিপ আবার পাঠান", "Retry slip upload")}</button></div>
      <div class="entry-actions ent-f"><button class="btn big" type="button" id="sc-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="sc-sv">${ico("check")} ${bi("সেভ করুন", "Save")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার কালেকশন", "My collections")}</h3><span class="tag" id="sc-cnt">0</span></div>
-     <div class="noprint dcx-tools se-tools">${seRange("sc", F)}<div class="chips" id="sc-st"></div></div>
+     <div class="noprint dcx-tools se-tools">${seRange("sc")}<div class="chips" id="sc-st"></div></div>
      <div class="dcx-stats s3" id="sc-kpi" style="padding:0 12px"></div><div id="sc-ls"></div></div></div>`;
   const $c = id => $("#sc-" + id, v), err = m => { $c("er").textContent = m || ""; };
   $c("rf").onclick = () => load();
@@ -331,7 +343,7 @@ async function vSalesCol(v) {
     if (!ask(bi(`${c.party} এর ৳ ${money0(c.amount)} কালেকশন মুছবেন?`, `Delete the ৳ ${money0(c.amount)} collection of ${c.party}?`))) return;
     try { await API.seColDelete(c.id); toast(bi("✔ মোছা হয়েছে", "✔ Deleted")); await load(); } catch (x) { toast(seErr(x), "err"); }
   };
-  seRangeWire(v, "sc", F, slMonth0(), () => load());
+  seRangeWire(v, "sc", F, { m: "month", d: today() }, () => load());
   async function load() {
     try { cols = (await API.dcolRange(F.f, F.t)).filter(c => pids.has(c.party_id)).sort((a, b) => b.date.localeCompare(a.date) || String(b.created_at || "").localeCompare(String(a.created_at || ""))); } catch (e) { $c("ls").innerHTML = `<div class="alert rd" style="margin:12px">${esc(seErr(e))}</div>`; return; }
     try { slips = new Map((await API.seSlipIds(cols.map(c => c.id))).map(s => [s.collection_id, s])); } catch { slips = new Map(); }

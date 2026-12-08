@@ -5,12 +5,12 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 ## v6.260
 
-**Sales pages polish: date range like My ledgers, coloured KPI bars, visible Party requests switch**
+**Sales pages polish: Prev / period / Next navigator, coloured KPI bars, tidier Party requests**
 
-- Sales **Order** and **Collection entry** lists: From and To sit side by side with labels, plus quick chips This month / Last month / This year / Today (the active one is highlighted), as on My ledgers. They used to stack and take two rows.
+- Sales **Order** and **Collection entry** lists: the two stacked date boxes are replaced by one navigator **[‹ Prev] [December 2026 ▾] [Next ›]** in the Cheque Posting colours. Prev / Next move by the shown period (month, year, day or the custom span); Next is off once the period reaches today. Tapping the period opens Prev month / This month / Next month / This year / Today and any From → To range. Order opens on this year, Collection on this month.
 - Every KPI tile (`.dcx-stat`, used on Sales home, Order, Collection, New party, Party requests and the office Collection pages) carries the 3 px coloured bottom bar of the Cheque Posting / My ledgers tiles.
 - Entry form headers: the line under the title wraps to two lines instead of being cut with "…".
-- **Party requests** (office): the "Create approved parties as Tally ledgers" switch was invisible (wrong inner element for `.sw`), only the On/Off word showed; it is a real switch again. Edit / Approve / Reject sit together in a right-aligned **Action** column. Sales "My requests" uses the same layout.
+- **Party requests** (office): the "Create approved parties as Tally ledgers" on/off card is removed (Ruhul: not needed; the Bridge config `party_ledger_create_enabled` still gates it, and the database switch stays as it is: on). While the switch is off, a one-line warning shows instead. The cards have a 14 px gap between them. Edit / Approve / Reject sit together in a right-aligned **Action** column (office and Sales "My requests").
 - No database change.
 
 ## v6.259
