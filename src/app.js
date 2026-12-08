@@ -715,7 +715,7 @@ function clearUserStorage() {
   try {
     const rmKeys = [CACHE_KEY, "nabiad_locked", "nabiad_dparty_v1", "nabiad_rem_seen", "nb_purp_v2", "nabiad_recon", "nabiad_td_prefs"];
     rmKeys.forEach(k => localStorage.removeItem(k));
-    const prefixes = ["nabiad_ava_", "nabiad_draft_", "nabiad_cb_draft_", "nabiad_cb_rec_", "nabiad_cb_entry_"];
+    const prefixes = ["nabiad_ava_", "nabiad_draft_", "nabiad_cb_draft_", "nabiad_cb_rec_", "nabiad_cb_entry_", "nabiad_se_"];
     const drop = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -1415,6 +1415,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.259", d: "2026-12-08", items: [
+    ["Sales অর্ডার ও কালেকশন: Save চলার মধ্যে পেজ রিফ্রেশ হলে, app বন্ধ হলে বা নেট কেটে গেলেও এন্ট্রি হারায় না, দুবারও হয় না। আবার খুললে ফর্ম একই এন্ট্রি নিয়ে ফিরে আসে: সেভ হয়ে থাকলে শুধু স্লিপ পাঠাতে বলে, না হলে একবার Save চাপলেই হয়।", "Sales orders and collections: a reload, a closed app or a lost connection during Save no longer loses or doubles the entry. On the next visit the form comes back with the same entry: if it was saved you only send the slip, otherwise one Save finishes it."],
+    ["মুছে ফেলা বা বদলানো স্লিপের পুরোনো ছবি প্রতি সপ্তাহের Storage backup-এর পর নিজে থেকে মুছে যায় (আগে backup-এ থেকে যায়)।", "Old photos of deleted or replaced slips are removed automatically after each weekly Storage backup (they stay in that backup)."],
+  ] },
   { v: "6.258", d: "2026-12-08", items: [
     ["Sales কালেকশন: স্লিপ আপলোডে error হলে কালেকশন আর দুবার তৈরি হয় না। কালেকশন সেভ হলে ফর্ম ওই এন্ট্রিতেই থাকে আর \"স্লিপ আবার পাঠান\" বাটন শুধু স্লিপটা পাঠায়; নেট কেটে গিয়ে আবার Save দিলেও একই এন্ট্রি আপডেট হয়।", "Sales collection: a slip upload error no longer creates the collection twice. Once the collection is saved the form stays on that entry and \"Retry slip upload\" sends only the slip; Save again after a lost connection updates the same entry."],
     ["Sales অর্ডারও একইভাবে: নেট সমস্যায় আবার Save দিলে দুটো অর্ডার হয় না। Pending ব্যাংক কালেকশনে স্লিপ না থাকলে তালিকায় \"স্লিপ নেই\" দেখায়।", "Sales orders work the same way: Save again after a network problem never makes two orders. A Pending bank collection without a slip shows \"No slip\" in the list."],

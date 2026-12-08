@@ -3,6 +3,18 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.259
+
+**Sales: no lost or doubled entry after a reload; unused slip photos cleaned up**
+
+- Phase 2 of v6.258. When Save is pressed for a new Sales order or collection, what is being sent (with its id) stays on the phone (`localStorage`, per login, cleared on sign-out) until the server confirms it. If the page reloads, the app closes or the battery dies first, the next visit to the page checks that id:
+  - saved already and nothing missing: the draft is dropped and the list says so;
+  - collection saved but its slip not: the form opens on that collection with **Retry slip upload** (no new entry);
+  - never reached the server: the form is filled again with the same id, so one Save finishes it.
+- The id chosen on the phone is the submission id: the primary key already refuses a second row with it, so no new database column was needed.
+- New `scripts/backup/slip-cleanup.sh`, run by the weekly off-site Storage backup **after** the encrypted copy is stored: removes slip files under `cheque-photos/slips/` that no slip row uses (deleted Pending collection, replaced photo, upload without a row), only when older than 2 days, and stops without deleting if more than 200 look unused. A failure there does not mark the backup failed.
+- No database change; Office approval and Tally posting rules unchanged.
+
 ## v6.258
 
 **Sales: one collection per save, even when the slip upload or the network fails**
