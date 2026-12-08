@@ -157,7 +157,7 @@ async function vPartyReqSales(v) {
      <div class="hint rd entry-error" id="pq-er" role="status"></div>
      <div class="entry-actions ent-f"><button class="btn big" type="button" id="pq-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="pq-sv">${ico("check")} ${bi("জমা দিন", "Submit")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার রিকোয়েস্ট", "My requests")}</h3><span class="tag" id="pq-cnt">0</span></div>
-     <div class="dcx-stats s3" id="pq-kpi" style="padding:12px 12px 0"></div><div id="pq-ls"></div></div></div>`;
+     <div class="dcx-stats s3" id="pq-kpi" style="padding:12px"></div><div id="pq-ls"></div></div></div>`;
   const $q = id => $("#pq-" + id, v), err = m => { $q("er").textContent = m || ""; };
   $q("rf").onclick = () => load();
   prBind(v, "pq");

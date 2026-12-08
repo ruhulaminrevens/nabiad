@@ -167,7 +167,7 @@ async function vSalesOrder(v) {
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার অর্ডার", "My orders")}</h3><span class="tag" id="so-cnt">0</span></div>
      <div class="noprint dcx-tools se-tools">${seRange("so")}
       <div class="chips" id="so-st"></div>${searchBox("so-q", bi("খুঁজুন — পার্টি, আইটেম…", "Search — party, item…"))}</div>
-     <div class="dcx-stats s3" id="so-kpi" style="padding:0 12px"></div><div id="so-ls"></div></div></div>`;
+     <div class="dcx-stats s3" id="so-kpi" style="padding:0 12px 12px"></div><div id="so-ls"></div></div></div>`;
   const $o = id => $("#so-" + id, v), err = m => { $o("er").textContent = m || ""; };
   $o("rf").onclick = () => load();
   const pIn = $o("pt"), iIn = $o("it"), qIn = $o("qt");
@@ -280,7 +280,7 @@ async function vSalesCol(v) {
      <div class="entry-actions ent-f"><button class="btn big" type="button" id="sc-cl">${ico("x")} ${bi("পরিষ্কার", "Clear")}</button><button class="btn pri big" type="button" id="sc-sv">${ico("check")} ${bi("সেভ করুন", "Save")}</button></div></div>
     <div class="card flush dcx-list"><div class="ch"><h3>${bi("আমার কালেকশন", "My collections")}</h3><span class="tag" id="sc-cnt">0</span></div>
      <div class="noprint dcx-tools se-tools">${seRange("sc")}<div class="chips" id="sc-st"></div></div>
-     <div class="dcx-stats s3" id="sc-kpi" style="padding:0 12px"></div><div id="sc-ls"></div></div></div>`;
+     <div class="dcx-stats s3" id="sc-kpi" style="padding:0 12px 12px"></div><div id="sc-ls"></div></div></div>`;
   const $c = id => $("#sc-" + id, v), err = m => { $c("er").textContent = m || ""; };
   $c("rf").onclick = () => load();
   const pPick = sePartyPick($c("pt"), sc.parties, p => { party = p; $c("ph").innerHTML = p ? `<div class="dcx-info"><span class="tg v">${ico("users")} ${esc(p.asm || "—")}</span></div>` : ""; if (p) $c("am").focus(); });
