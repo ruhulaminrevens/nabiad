@@ -133,8 +133,98 @@ async function vSalesHome(v) {
 }
 
 /* v6.262 My parties: KPI cards (tap = filter), ASM / district / status filters, sort, search */
+/* v6.263 My parties opens on the Tally group view (Group → sub-group → party ledger, like Tally's Group Summary); the list is the 2nd tab */
+const slPvSeg = m => `<div class="pt-seg" role="tablist" aria-label="${bi("দেখার ধরন", "View")}">${[["tree", "ledger", bi("Tally গ্রুপ", "Tally groups")], ["list", "users", bi("পার্টি তালিকা", "Party list")], ["new", "plus", bi("নতুন পার্টি", "New party")]].map(([k, ic, l]) => `<button type="button" role="tab" data-slpv="${k}" aria-selected="${m === k}">${ico(ic)} ${l}</button>`).join("")}</div>`;
+let SL_PV_NEW = false;   /* the New party tab is opened on purpose each time; Tally groups / Party list is remembered */
+const slPvWire = () => { };
+document.addEventListener("click", e => { const b = e.target.closest?.("[data-slpv]"); if (!b) return;
+  if (b.dataset.slpv === "new") SL_PV_NEW = true; else { SL_PV_NEW = false; try { localStorage.setItem("nabiad_sl_pv", b.dataset.slpv); } catch { } }
+  if (location.hash === "#/sparty") route(); else location.hash = "#/sparty"; });
 async function vSalesParties(v) {
-  v.innerHTML = head(bi("আমার পার্টি", "My parties"));
+  if (SL_PV_NEW && typeof vPartyReqSales === "function") { SL_PV_NEW = false; return vPartyReqSales(v, head(bi("আমার পার্টি", "My parties"), `${slPvSeg("new")}<button class="btn" id="pq-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`)); }
+  let m = "tree"; try { m = localStorage.getItem("nabiad_sl_pv") || "tree"; } catch { }
+  return m === "list" ? slListView(v) : slTreeView(v);
+}
+
+async function slTreeView(v) {
+  const L = "Nabiad Distribution Ltd.", F = { f: ptMonth0(today()), t: today(), q: "", zero: false };
+  let open = null; try { open = JSON.parse(localStorage.getItem("nabiad_sl_tree") || "null"); } catch { }
+  v.innerHTML = head(bi("আমার পার্টি", "My parties"), `${slPvSeg("tree")}<button class="btn" id="pg-pr" type="button">${ico("print")} PDF</button><button class="btn" id="pg-xl" type="button">${ico("dl")} Excel</button>`)
+    + `<div class="card tbar"><div class="sl-gt">${seRange("pg")}<input class="in" id="pg-q" type="search" autocomplete="off" placeholder="${bi("গ্রুপ বা পার্টি খুঁজুন…", "Find a group or party…")}" aria-label="${bi("খুঁজুন", "Find")}">
+      <button class="btn" id="pg-ea" type="button">${ico("plus")} ${bi("সব খুলুন", "Expand all")}</button><button class="btn" id="pg-ca" type="button">${ico("list")} ${bi("সব বন্ধ", "Collapse all")}</button>
+      <label class="pt-tg"><input type="checkbox" id="pg-z"> ${bi("শূন্য লেজারও", "Zero ledgers")}</label></div><div class="mut xs" id="pg-cnt" style="margin-top:6px"></div></div>
+    <div class="card flush"><div id="pg-out"><div style="padding:14px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div></div>`;
+  slPvWire(v);
+  const out = $("#pg-out", v), K = s => String(s || "").trim().toLowerCase();
+  let co = L, groups = [], D = null, roots = [], flat = [];
+  const c = await ptCompanies().catch(e => ({ error: e }));
+  const cs = c?.data?.companies || []; if (cs.length && !cs.some(x => x.company === L)) co = cs[0].company;
+  try { groups = await API.prGroups(); } catch (e) { console.warn("groups", e); }
+  /* tree: assigned groups (depth 0) → sub-groups → ledgers; totals roll up; groups without a shown ledger drop out */
+  function build() {
+    const nodes = new Map(), node = (name, parent) => { const k = K(name); if (!nodes.has(k)) nodes.set(k, { name, parent, k, kids: [], leds: [] }); return nodes.get(k); };
+    groups.forEach(g => node(g.grp, g.depth ? g.parent : null));
+    nodes.forEach(n => { const p = n.parent && nodes.get(K(n.parent)); if (p && p !== n) p.kids.push(n); else n.top = true; });
+    const other = { name: bi("অন্যান্য", "Other"), k: "\u0001other", kids: [], leds: [], top: true };
+    D.rows.filter(r => F.zero || Math.abs(r.opening) > 0.004 || r.dr || r.cr).forEach(r => { const n = nodes.get(K(r.parent)) || (DEMO ? null : other); if (n) n.leds.push(r); });   /* live rows are already scoped; demo rows are not */
+    const roll = n => { n.kids.forEach(roll); n.kids = n.kids.filter(x => x.n); n.kids.sort((a, b) => a.name.localeCompare(b.name)); n.leds.sort((a, b) => a.ledger.localeCompare(b.ledger));
+      ["opening", "dr", "cr", "closing"].forEach(f => n[f] = n.leds.reduce((s, r) => s + r[f], 0) + n.kids.reduce((s, x) => s + x[f], 0)); n.n = n.leds.length + n.kids.reduce((s, x) => s + x.n, 0); };
+    let top = [...nodes.values(), other].filter(n => n.top); top.forEach(roll); top = top.filter(n => n.n);
+    roots = top.length === 1 && !top[0].leds.length ? top[0].kids : top;   /* one assigned group: start at its sub-groups, like Tally */
+    if (!open) open = Object.fromEntries(roots.map(n => [n.k, 1]));
+  }
+  const save = () => { try { localStorage.setItem("nabiad_sl_tree", JSON.stringify(open)); } catch { } };
+  const amt = n => n ? ptAmt(n) : "";
+  function draw() {
+    const q = K(F.q), hit = r => !q || K(r.ledger).includes(q), keep = n => !q || K(n.name).includes(q) || n.leds.some(hit) || n.kids.some(keep);
+    flat = []; let h = "";
+    const walk = (n, lv) => {
+      if (!keep(n)) return; const on = q ? true : !!open[n.k], all = q && K(n.name).includes(q);
+      flat.push({ lv, g: 1, name: n.name, r: n });
+      h += `<tr class="sg-g sg-l${Math.min(lv, 4)}" data-gk="${esc(n.k)}"><td><button type="button" class="sg-tg" aria-expanded="${on}">${ico("chev")}</button><b>${typeof ivHl === "function" ? ivHl(n.name, F.q) : esc(n.name)}</b> <span class="mut xs">${n.n}</span></td><td class="r num">${ptBal(n.opening)}</td><td class="r num">${amt(n.dr)}</td><td class="r num">${amt(n.cr)}</td><td class="r num">${ptBal(n.closing)}</td></tr>`;
+      if (!on) return;
+      n.kids.forEach(x => walk(x, lv + 1));
+      n.leds.filter(r => all || hit(r)).forEach(r => { flat.push({ lv: lv + 1, g: 0, name: r.ledger, r });
+        h += `<tr class="sg-p sg-l${Math.min(lv + 1, 4)}" data-li="${flat.length - 1}"><td><span class="sg-lk">${typeof ivHl === "function" ? ivHl(r.ledger, F.q) : esc(r.ledger)}</span></td><td class="r num">${ptBal(r.opening)}</td><td class="r num">${amt(r.dr)}</td><td class="r num">${amt(r.cr)}</td><td class="r num">${ptBal(r.closing)}</td></tr>`; });
+    };
+    roots.forEach(n => walk(n, 0));
+    const tot = f => roots.reduce((s, n) => s + n[f], 0), nL = roots.reduce((s, n) => s + n.n, 0);
+    $("#pg-cnt", v).textContent = `${co} · ${dmy(F.f)} → ${dmy(F.t)} · ${bi(`${nL}টি লেজার`, `${nL} ledgers`)}`;
+    out.innerHTML = roots.length ? `<div class="tw sg-tw"><table class="sg-t"><thead><tr><th>${bi("বিবরণ (গ্রুপ / পার্টি)", "Particulars (group / party)")}</th><th class="r">${bi("ওপেনিং", "Opening")}</th><th class="r">${bi("ডেবিট", "Debit")}</th><th class="r">${bi("ক্রেডিট", "Credit")}</th><th class="r">${bi("ক্লোজিং", "Closing")}</th></tr></thead>
+      <tbody>${h}</tbody><tfoot><tr><td><b>${bi("মোট", "Grand total")}</b></td><td class="r num"><b>${ptBal(tot("opening"))}</b></td><td class="r num"><b>${amt(tot("dr"))}</b></td><td class="r num"><b>${amt(tot("cr"))}</b></td><td class="r num"><b>${ptBal(tot("closing"))}</b></td></tr></tfoot></table></div>`
+      : `<div class="empty">${q ? bi("কিছু মেলেনি", "Nothing matches") : bi("এই সময়ে কোনো লেজার নেই", "No ledger in this period")}</div>`;
+  }
+  async function load() {
+    F.t = F.t > today() ? today() : F.t;
+    out.innerHTML = `<div style="padding:14px"><div class="skel"></div><div class="skel" style="width:70%"></div></div>`;
+    const r = await ptBalances(co, F.f, F.t).catch(e => ({ error: e }));
+    if (r.error) { out.innerHTML = `<div class="alert rd" style="margin:12px">${ptMissing(r.error) ? bi(`ফাংশন বসানো নেই: <code>${ptFile()}</code>`, `Function not installed: <code>${ptFile()}</code>`) : ptErr(r.error)}</div>`; return; }
+    D = r.data; D.rows = (D.rows || []).map(x => ({ ...x, opening: +x.opening || 0, dr: +x.dr || 0, cr: +x.cr || 0, closing: +x.closing || 0 }));
+    build(); draw();
+  }
+  const every = (on) => { const s = n => { open[n.k] = on ? 1 : 0; n.kids.forEach(s); }; open = {}; if (on) roots.forEach(s); save(); draw(); };
+  out.onclick = e => {
+    const g = e.target.closest("tr[data-gk]"); if (g && !F.q) { const k = g.dataset.gk; open[k] = open[k] ? 0 : 1; save(); draw(); return; }
+    const p = e.target.closest("tr[data-li]"); if (p) { const x = flat[+p.dataset.li]; if (x) ptLedgerModal(co, x.r, F.f, F.t); }
+  };
+  let deb = 0; $("#pg-q", v).oninput = e => { clearTimeout(deb); deb = setTimeout(() => { F.q = e.target.value; if (D) draw(); }, 150); };
+  $("#pg-z", v).onchange = e => { F.zero = e.target.checked; if (D) { build(); draw(); } };
+  $("#pg-ea", v).onclick = () => every(true); $("#pg-ca", v).onclick = () => every(false);
+  const fname = () => `My_parties_groups_${F.f}_${F.t}`, sum = f => roots.reduce((s, n) => s + n[f], 0);
+  const pad = lv => "    ".repeat(lv);
+  $("#pg-pr", v).onclick = () => { if (!flat.length) return toast(bi("ডাটা নেই", "No data"), "err");
+    const body = repBox(esc(co), ["~" + bi("বিবরণ", "Particulars"), bi("ওপেনিং", "Opening"), bi("ডেবিট", "Debit"), bi("ক্রেডিট", "Credit"), bi("ক্লোজিং", "Closing")],
+      flat.map(x => `<tr${x.g ? ' style="font-weight:700"' : ""}><td>${pad(x.lv)}${x.g ? "" : "<i>"}${esc(x.name)}${x.g ? "" : "</i>"}</td><td class="r">${ptBal(x.r.opening)}</td><td class="r">${amt(x.r.dr)}</td><td class="r">${amt(x.r.cr)}</td><td class="r">${ptBal(x.r.closing)}</td></tr>`).join(""),
+      `<tr class="tot"><td><b>${bi("মোট", "Grand total")}</b></td><td class="r"><b>${ptBal(sum("opening"))}</b></td><td class="r"><b>${amt(sum("dr"))}</b></td><td class="r"><b>${amt(sum("cr"))}</b></td><td class="r"><b>${ptBal(sum("closing"))}</b></td></tr>`);
+    printSheet(repSheet("sg-sheet", bi("গ্রুপ সারাংশ (আমার পার্টি)", "Group summary (my parties)"), F.f, F.t, repKpi([[bi("ওপেনিং", "Opening"), ptBal(sum("opening"))], [bi("ডেবিট", "Debit"), ptAmt(sum("dr"))], [bi("ক্রেডিট", "Credit"), ptAmt(sum("cr"))], [bi("ক্লোজিং", "Closing"), ptBal(sum("closing"))]]), body), fname()); };
+  $("#pg-xl", v).onclick = () => { if (!flat.length) return toast(bi("ডাটা নেই", "No data"), "err");
+    exportXlsx({ Groups: [["Particulars", "Type", "Level", "Opening (Dr-/Cr+)", "Debit", "Credit", "Closing (Dr-/Cr+)", "Side"], ...flat.map(x => [pad(x.lv) + x.name, x.g ? "Group" : "Party ledger", x.lv, x.r.opening, x.r.dr, x.r.cr, x.r.closing, ptSide(x.r.closing) || "Nil"]), ["Grand total", "", "", sum("opening"), sum("dr"), sum("cr"), sum("closing"), ptSide(sum("closing")) || "Nil"]] }, fname() + ".xlsx"); };
+  seRangeWire(v, "pg", F, { m: "month", d: today() }, load); load();
+}
+
+async function slListView(v) {
+  v.innerHTML = head(bi("আমার পার্টি", "My parties"), slPvSeg("list"));
+  slPvWire(v);
   const sc = await slScope();
   if (!sc.parties.length) return slNoGroups(v);
   const pids = new Set(sc.parties.map(p => p.id)), amt = new Map();
