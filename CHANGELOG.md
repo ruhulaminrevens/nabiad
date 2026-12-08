@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.260
+## v6.262
 
 **Sales pages polish: Prev / period / Next navigator, coloured KPI bars, tidier Party requests**
 
@@ -11,6 +11,13 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Every KPI tile (`.dcx-stat`, used on Sales home, Order, Collection, New party, Party requests and the office Collection pages) carries the 3 px coloured bottom bar of the Cheque Posting / My ledgers tiles.
 - Entry form headers: the line under the title wraps to two lines instead of being cut with "…".
 - **Party requests** (office): the "Create approved parties as Tally ledgers" on/off card is removed (Ruhul: not needed; the Bridge config `party_ledger_create_enabled` still gates it, and the database switch stays as it is: on). While the switch is off, a one-line warning shows instead. The cards have a 14 px gap between them. Edit / Approve / Reject sit together in a right-aligned **Action** column (office and Sales "My requests").
+
+## v6.261
+
+**View as user: Sales preview no longer covered by a giant icon**
+
+- The "Sales team" line in the view-as bar has an icon with no size of its own; with PulsoIcon SVGs it filled the page width. `.va-bar` icons are now 18 px (14 px on the scope line).
+- The scope line no longer shows an empty name for a Sales login, and the role reads "Sales".
 - No database change.
 
 ## v6.259

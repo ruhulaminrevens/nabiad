@@ -10,7 +10,7 @@ Object.assign(ROUTES, {
   scol: { t: "কালেকশন এন্ট্রি", ic: "coins", roles: "r", sec: "sales", f: () => vSalesCol }
 });
 const SE_FROM = "2026-01-01";
-/* v6.260 period navigator: [‹ Prev] [period ▾] [Next ›] (coloured like Cheque Posting). Prev / Next move by the
+/* v6.262 period navigator: [‹ Prev] [period ▾] [Next ›] (coloured like Cheque Posting). Prev / Next move by the
    period (month, year, day, or the custom span); tapping the period opens Prev month / This month / Next month /
    This year / Today and any From → To range. Uses app.js pbRange / pbShift. */
 const seRange = p => `<div class="dnav se-nav"><button class="btn" type="button" id="${p}-p">‹ ${bi("আগের", "Prev")}</button><button class="btn se-cur" type="button" id="${p}-c" aria-haspopup="dialog"></button><button class="btn" type="button" id="${p}-n">${bi("পরের", "Next")} ›</button></div>`;

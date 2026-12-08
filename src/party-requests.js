@@ -199,7 +199,7 @@ async function vPartyReqOffice(v) {
   const $o = id => $("#po-" + id, v);
   $o("rf").onclick = () => load();
   $o("q").oninput = e => { F.q = slNorm(e.target.value); draw(); };
-  /* v6.260: the on/off card is gone (Ruhul: not needed; the Bridge config party_ledger_create_enabled also gates it).
+  /* v6.262: the on/off card is gone (Ruhul: not needed; the Bridge config party_ledger_create_enabled also gates it).
      Only when the switch is off does a one-line warning show, so approvals never silently skip Tally. */
   function sw() { $o("sw").innerHTML = set.create_enabled ? "" : `<div class="alert am">${bi("Tally তে ledger তৈরি এখন বন্ধ: approve করা পার্টি app এ তৈরি হবে, Tally তে যাবে না।", "Creating ledgers in Tally is off: approved parties are made in the app only, not in Tally.")}</div>`; }
   function draw() {

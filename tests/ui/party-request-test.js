@@ -77,7 +77,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.evaluate(() => { location.hash = "#/preq"; }); await page.waitForSelector("#po-ls");
   await page.waitForTimeout(400);
   ok(await page.locator("#po-ls [data-ap]").count() === 2, "Admin sees both Pending requests with Approve");
-  ok(await page.locator("#po-on").count() === 0 && /Creating ledgers in Tally is off/.test(await page.textContent("#po-sw")), "v6.260: no on/off card; a one-line warning shows while Tally creation is off");
+  ok(await page.locator("#po-on").count() === 0 && /Creating ledgers in Tally is off/.test(await page.textContent("#po-sw")), "v6.262: no on/off card; a one-line warning shows while Tally creation is off");
   const r1 = "#po-ls tr:has-text('New Store-Mirpur')";
   await page.click(`${r1} [data-ed]`); await page.waitForSelector("#pe-nm"); await page.fill("#pe-ad", "Road 2, Mirpur"); await page.click("#pe-sv"); await page.waitForTimeout(300);
   ok(await page.evaluate(() => demoStore.party_requests.find(r => r.name === "New Store-Mirpur").address === "Road 2, Mirpur"), "Admin edits the request before approving");

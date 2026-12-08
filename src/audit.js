@@ -639,12 +639,12 @@ function viewAsClient(real) {
     auth, storage, functions: vaWrap(real.functions, ["invoke"])
   });
 }
-const vaRole = r => ({ staff: "Staff", boss: "Boss", admin: "Admin" }[r] || String(r || ""));
+const vaRole = r => ({ staff: "Staff", boss: "Boss", admin: "Admin", sales: "Sales" }[r] || String(r || ""));
 function viewAsBar() {
   const t = VA?.target || S.me;
   return `<div class="va-bar" role="status"><span class="va-ic">${ico("eye")}</span><div class="va-t"><b>${bi("ইউজার হিসেবে দেখছেন", "Viewing as")} ${esc(t.name || t.email || "")} · ${esc(vaRole(t.role))}</b>
     <span>${bi("শুধু দেখা: কিছু সেভ হবে না। মেনু, পেজ ও বাটন এই ইউজারের মতো; ডাটা আপনার Admin অ্যাকাউন্ট দিয়ে লোড হয়েছে।", "Read-only: nothing is saved. Menus, pages and buttons match this user; data is loaded with your Admin account.")}</span>
-    ${VA?.scope?.scoped ? `<span class="va-scope">${ico("users")} ${bi("সেলস টিম", "Sales team")}: <b>${esc(VA.scope.person?.name || "")}</b>${VA.scope.person?.level ? " · " + esc(VA.scope.person.level) : ""} · ${bi(`${(VA.scope.party_ids || []).length}টি পার্টি`, `${(VA.scope.party_ids || []).length} parties`)}${(VA.scope.team || []).length > 1 ? " · " + bi(`টিমে ${VA.scope.team.length} জন`, `${VA.scope.team.length} people in team`) : ""}</span>` : ""}</div>
+    ${VA?.scope?.scoped ? `<span class="va-scope">${ico("users")} ${bi("সেলস টিম", "Sales team")}${VA.scope.person?.name ? `: <b>${esc(VA.scope.person.name)}</b>` : ""}${VA.scope.person?.level ? " · " + esc(VA.scope.person.level) : ""} · ${bi(`${(VA.scope.party_ids || []).length}টি পার্টি`, `${(VA.scope.party_ids || []).length} parties`)}${(VA.scope.team || []).length > 1 ? " · " + bi(`টিমে ${VA.scope.team.length} জন`, `${VA.scope.team.length} people in team`) : ""}</span>` : ""}</div>
     <button type="button" class="btn sm va-exit" id="va-exit">${bi("প্রিভিউ বন্ধ", "Exit preview")}</button></div>`;
 }
 const viewAsLogErr = e => /admin_log_view_as|PGRST202|schema cache|does not exist/i.test(`${e?.code || ""} ${e?.message || ""}`)
