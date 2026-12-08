@@ -1149,7 +1149,7 @@ function shell() {
   const link = k => { const r = ROUTES[k]; const n = bd[k]; return `<a href="#/${k}" data-k="${k}" title="${esc(r.t)}">${ico(r.ic)}<span>${r.t}</span>${n ? `<span class="badge">${n}</span>` : ""}</a>`; };
   /* v6.49: accordion sidebar — Dashboard · 5 collapsible groups · pinned utilities */
   const UTIL = ["rem", "settings", "audit", "admin"], GR = [["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
-  const inGroup = g => keys.filter(k => ROUTES[k].sec === g && !UTIL.includes(k));
+  const inGroup = g => keys.filter(k => ROUTES[k].sec === g && !UTIL.includes(k) && !ROUTES[k].hid);
   let nav = keys.includes("dash") ? link("dash") : "";
   GR.forEach(([g, lab, ic, col]) => { const ks = inGroup(g); if (!ks.length) return; const n = ks.reduce((a, k) => a + (bd[k] || 0), 0);
     nav += `<div class="ng" data-g="${g}" data-ks="${ks.join(",")}" style="--gc:${col}"><button type="button" class="ng-h" aria-expanded="false" title="${esc(lab)}"><span class="gi">${ico(ic)}</span><span class="gl">${lab}</span><span class="gb badge" ${n ? "" : "hidden"}>${n || ""}</span><span class="chv">${ico("chev")}</span></button><div class="ng-b"><div class="ng-bi">${ks.map(link).join("")}</div></div></div>`; });
@@ -1415,6 +1415,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.263", d: "2026-12-09", items: [
+    ["আমার পার্টি: নতুন \"Tally গ্রুপ\" ভিউ, Tally র Group Summary র মতো: গ্রুপ → সাব-গ্রুপ → পার্টি লেজার, প্রতিটির Opening, Debit, Credit, Closing। চলতি মাসের ১ তারিখ থেকে আজ পর্যন্ত। প্রতিটি গ্রুপ চাপলে খোলে / বন্ধ হয়, \"সব খুলুন / সব বন্ধ\", খোঁজা, PDF ও Excel।", "My parties: new \"Tally groups\" view, like Tally's Group Summary: group → sub-group → party ledger, each with Opening, Debit, Credit, Closing, this month 1st to today. Tap a group to open / close it, \"Expand all / Collapse all\", search, PDF and Excel."],
+    ["\"নতুন পার্টি\" এখন আমার পার্টি পাতার একটি ট্যাব (ফর্ম + আমার রিকোয়েস্ট)।", "\"New party\" is now a tab of My parties (form + my requests)."]
+  ] },
   { v: "6.262", d: "2026-12-08", items: [
     ["Sales home: প্রতিটি অংশের পাশে \"লুকান / দেখান\" বোতাম (এই ডিভাইসে মনে রাখে), লম্বা তালিকায় \"সব দেখুন\"। দুই অংশের মাঝে এখন সবসময় ফাঁকা জায়গা। Pending ট্যাগ হলুদ।", "Sales home: every section has a \"Hide / Show\" button (remembered on this device), long lists have \"Show all\". Two sections never touch now. The Pending tag is yellow."],
     ["আমার পার্টি: KPI কার্ড (চাপলে ফিল্টার), ASM / জেলা / অবস্থা ফিল্টার, সাজানো (নাম, কালেকশন, ASM, জেলা), ফোন দিয়েও খোঁজা, রিসেট।", "My parties: KPI cards (tap to filter), ASM / district / status filters, sort (name, collection, ASM, district), search by phone too, Reset."],

@@ -6,7 +6,7 @@
    Loaded after sales.js (slScope, slTile, slNorm) and sales-entry.js; uses app.js head / entHead / entN / modal. */
 
 Object.assign(ROUTES, {
-  snparty: { t: "নতুন পার্টি", ic: "users", roles: "r", sec: "sales", f: () => vPartyReqSales },
+  snparty: { t: "নতুন পার্টি", ic: "users", roles: "r", sec: "sales", hid: 1, f: () => () => { SL_PV_NEW = true; location.replace("#/sparty"); } },   /* v6.263: a tab of My parties */
   preq: { t: "পার্টি রিকোয়েস্ট", ic: "users", roles: "asb", sec: "dist", f: () => vPartyReqOffice }
 });
 const PR_CO = "Nabiad Distribution Ltd.";
@@ -36,7 +36,7 @@ Object.assign(SbAPI, {
 const prDemoNorm = s => String(s || "").trim().replace(/\s+/g, " ");
 Object.assign(DemoAPI, {
   async prList() { const all = demoStore.party_requests ||= []; return (S.me.role === "sales" ? all.filter(r => r.user_id === S.me.id) : all).map(r => ({ ...r })).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
-  async prGroups() { if (S.me.role !== "sales") return ["Sundry Debtors", "Dhaka Parties", "North Bengal", "Bogra ASM"].map(grp => ({ grp })); const g = (demoStore.sales_groups || []).filter(x => x.user_id === S.me.id).map(x => x.grp); return [...g.map(grp => ({ grp, depth: 0 })), ...g.map(x => ({ grp: x + " · Sub", depth: 1 }))]; },
+  async prGroups() { if (S.me.role !== "sales") return ["Sundry Debtors", "Dhaka Parties", "North Bengal", "Bogra ASM"].map(grp => ({ grp })); const g = (demoStore.sales_groups || []).filter(x => x.user_id === S.me.id).map(x => x.grp); return [...g.map(grp => ({ grp, depth: 0 })), ...g.map(x => ({ grp: x + " · Sub", parent: x, depth: 1 }))]; },
   async prSave(r) { await this.dparties(); const all = demoStore.party_requests ||= [], old = r.id ? all.find(x => x.id === r.id) : null, name = prDemoNorm(r.name);
     if (S.viewAs || (old && (old.status !== "pending" || (S.me.role === "sales" && old.user_id !== S.me.id)))) throw new Error("party_request_locked");
     if (/[<>&"]/.test(name)) throw new Error("party_name_bad");
@@ -146,8 +146,8 @@ const prRow = (r, acts) => `<tr><td>${dmy(String(r.created_at).slice(0, 10))}</t
 const prHead = () => `<thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("পার্টি", "Party")}</th><th>${bi("যিনি চেয়েছেন", "Requested by")}</th><th>${bi("অবস্থা", "Status")}</th><th class="r">${bi("কাজ", "Action")}</th></tr></thead>`;
 
 /* ---------- Sales: request + my requests ---------- */
-async function vPartyReqSales(v) {
-  v.innerHTML = head(bi("নতুন পার্টি", "New party"), `<button class="btn" id="pq-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`);
+async function vPartyReqSales(v, hd) {
+  v.innerHTML = hd || head(bi("নতুন পার্টি", "New party"), `<button class="btn" id="pq-rf" type="button">${ico("refresh")} ${bi("রিফ্রেশ", "Refresh")}</button>`);
   let groups, list = [], editId = null, busy = false;
   try { groups = await API.prGroups(); } catch (e) { v.innerHTML += `<div class="alert rd">${esc(prErr(e))}</div>`; return; }
   if (!groups.length) return slNoGroups(v);

@@ -70,7 +70,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.waitForSelector(".shell .nav a[data-k='shome']");
   let keys = await page.$$eval(".shell .nav a[data-k]", as => as.map(a => a.dataset.k));
   ok(keys.includes("shome") && keys.includes("sparty") && !keys.includes("cheques") && !keys.includes("dash"), `view as sales login shows only Sales pages (${keys.join(",")})`);
-  await page.evaluate(() => { location.hash = "#/sparty"; }); await page.waitForSelector("#sl-b tr");
+  await page.evaluate(() => { localStorage.setItem("nabiad_sl_pv", "list"); location.hash = "#/sparty"; }); await page.waitForSelector("#sl-b tr");
   ok(await page.locator("#sl-b tr").count() === 2, "view as sales login lists only that login's 2 group parties");
   const vb = await page.evaluate(() => { const v = document.querySelector(".va-bar"); return { h: v.getBoundingClientRect().height, svg: Math.max(...[...v.querySelectorAll("svg")].map(x => x.getBoundingClientRect().height)), txt: v.innerText }; });
   ok(vb.h < 160 && vb.svg <= 24, `v6.261: view-as bar stays small, icons 24 px or less (bar ${Math.round(vb.h)} px, icon ${Math.round(vb.svg)} px)`);
@@ -82,7 +82,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']");
   await page.waitForSelector(".shell"); await page.waitForSelector(".dcx-stats");
   keys = await page.$$eval(".shell .nav a[data-k]", as => as.map(a => a.dataset.k));
-  ok(JSON.stringify(keys.sort()) === JSON.stringify(["scol", "shome", "sledger", "snparty", "sorder", "sparty"]), `sales login sidebar has only the Sales pages (home, parties, ledgers, order, collection, new party) (${keys.join(",")})`);
+  ok(JSON.stringify(keys.sort()) === JSON.stringify(["scol", "shome", "sledger", "sorder", "sparty"]), `sales login sidebar has only the Sales pages (home, parties, ledgers, order, collection; New party is a tab of My parties) (${keys.join(",")})`);
   ok(await page.evaluate(() => (S.cheques || []).length === 0 && (S.accounts || []).length === 0), "no cheques or bank accounts are loaded for a sales login");
   ok(await page.locator("#qs").isHidden(), "cheque / account search is hidden");
   const kpi = await page.locator(".dcx-stats").first().innerText();
@@ -96,6 +96,27 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
     ok(on === "shome", `#/${k} sends a sales login back to Sales home`);
   }
 
+  // v6.263: My parties opens on the Tally group view (group -> party ledger, opening / debit / credit / closing)
+  await page.evaluate(() => { localStorage.removeItem("nabiad_sl_pv"); localStorage.removeItem("nabiad_sl_tree"); location.hash = "#/shome"; location.hash = "#/sparty"; });
+  await page.waitForSelector(".sg-t tr.sg-g");
+  ok(await page.locator("[data-slpv='tree'][aria-selected='true']").count() === 1, "My parties opens on the Tally groups tab");
+  ok(/Opening/.test(await page.textContent(".sg-t thead")) && /Closing/.test(await page.textContent(".sg-t thead")), "group view has Opening / Debit / Credit / Closing");
+  const nP = await page.locator(".sg-t tr.sg-p").count();
+  await page.click("#pg-ca"); await page.waitForTimeout(100);
+  ok(await page.locator(".sg-t tr.sg-p").count() === 0 && await page.locator(".sg-t tr.sg-g").count() > 0, "Collapse all hides the party ledgers, groups stay");
+  await page.click(".sg-t tr.sg-g"); await page.waitForTimeout(100);
+  ok(await page.locator(".sg-t tr.sg-p").count() > 0, "tapping a group shows its party ledgers");
+  await page.click("#pg-ea"); await page.waitForTimeout(100);
+  ok(await page.locator(".sg-t tr.sg-p").count() >= nP, `Expand all shows every ledger (${nP})`);
+  ok(await page.locator("#pg-pr").count() === 1 && await page.locator("#pg-xl").count() === 1, "group view has PDF and Excel");
+  await page.click("[data-slpv='list']"); await page.waitForSelector("#sl-b tr");
+  ok(await page.locator("[data-slpv='list'][aria-selected='true']").count() === 1, "Party list tab opens the list");
+  await page.click("[data-slpv='new']"); await page.waitForSelector("#pq-form");
+  ok(await page.locator("[data-slpv='new'][aria-selected='true']").count() === 1 && await page.locator("#pq-ls").count() === 1, "New party is a tab of My parties: form and my requests");
+  await page.evaluate(() => { location.hash = "#/shome"; }); await page.waitForTimeout(300); await page.evaluate(() => { location.hash = "#/snparty"; }); await page.waitForSelector("#pq-form");
+  ok(await page.evaluate(() => location.hash) === "#/sparty" && await page.locator("[data-slpv='new'][aria-selected='true']").count() === 1, "old #/snparty link still opens the New party tab");
+  await page.evaluate(() => { location.hash = "#/shome"; }); await page.waitForTimeout(300); await page.evaluate(() => { location.hash = "#/sparty"; }); await page.waitForSelector("[data-slpv='list'][aria-selected='true']");
+  ok(true, "My parties opens again on the remembered tab (list), not on New party");
   await page.evaluate(() => { location.hash = "#/sparty"; }); await page.waitForSelector("#sl-b tr");
   const rows = await page.$$eval("#sl-b tr", trs => trs.map(t => t.innerText));
   ok(rows.length === 2 && rows.some(r => r.includes("Party R")) && rows.some(r => r.includes("Party A")) && !rows.some(r => r.includes("Party O")), "My parties lists the parties of its groups, not another group");

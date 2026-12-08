@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.263
+
+**My parties: Tally group view (Group → party ledger with opening, debit, credit, closing) and New party as a tab**
+
+- **My parties** opens on a new **Tally groups** tab, laid out like Tally's Group Summary: the login's Party groups and their sub-groups (SM → ASM / RSM / SO) with the party ledgers under them, and for each line **Opening | Debit | Credit | Closing** (Dr / Cr). Totals roll up to every group and a grand total. Default period: this month, 1st to today; the Prev / month / Next navigator changes it.
+- Every group row opens and closes with a tap (remembered on this device); **Expand all** / **Collapse all**; search finds a group or a party and opens its groups; "Zero ledgers" shows ledgers with no balance and no movement (hidden by default, like Tally). Tapping a party opens its ledger with every voucher.
+- **PDF** and **Excel** export exactly what is open on screen (expand all first for every ledger).
+- The old list is the **Party list** tab (KPI cards, filters, sort as in v6.262). **New party** (request form and my requests) moved into My parties as the third tab; the separate sidebar link is gone and the old `#/snparty` link opens that tab.
+- Same numbers as My ledgers / the Admin's Parties page (`sales_ledger_balances`); the group tree comes from `party_request_groups`. No database change.
+
 ## v6.262
 
 **Sales pages polish: Prev / period / Next navigator, foldable Sales home sections, My parties filters, gaps between sections**
