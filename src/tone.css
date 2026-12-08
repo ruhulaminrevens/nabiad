@@ -33,3 +33,5 @@
 
 /* v6.260 every KPI tile carries the coloured bottom bar of the My ledgers / Cheque Posting tiles */
 .dcx-stat{position:relative;overflow:hidden}.dcx-stat::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:var(--c1,var(--pri));opacity:.9}
+#view>.card+.card,#view>.card+.sl-sec{margin-top:14px}
+.tag.am{background:var(--am-soft);color:color-mix(in srgb,var(--am) 72%,var(--txt));border-color:color-mix(in srgb,var(--am) 40%,transparent)}.tag.gr{background:var(--gr-soft);color:var(--gr)}.tag.rd{background:var(--rd-soft);color:var(--rd);border-color:transparent}

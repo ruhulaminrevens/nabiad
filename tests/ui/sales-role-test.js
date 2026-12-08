@@ -102,6 +102,27 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   ok(await page.locator("#sl-b a[href^='https://wa.me/8801711000000']").count() === 2, "phone has a WhatsApp link with the 88 country code");
   await page.fill("#sl-q", "karim"); await page.waitForTimeout(100);
   ok(await page.locator("#sl-b tr").count() === 1, "search narrows the list");
+  // v6.262: KPI cards filter, sort, Reset
+  await page.click("#sl-rs"); await page.waitForTimeout(100);
+  ok(await page.locator(".sl-pf [data-st]").count() === 4, "My parties has 4 KPI cards");
+  await page.click(".sl-pf [data-st='ph']").catch(() => { });
+  await page.selectOption("#sl-st", "nocol"); await page.waitForTimeout(100);
+  ok(await page.locator(".sl-pf [data-st='nocol'].on").count() === 1, "status filter marks its KPI card");
+  await page.click(".sl-pf [data-st='nocol']"); await page.waitForTimeout(100);
+  ok(await page.$eval("#sl-st", e => e.value) === "" && await page.locator("#sl-b tr").count() === 2, "tapping the marked card clears the filter");
+  await page.selectOption("#sl-so", "-name"); await page.waitForTimeout(100);
+  const nm = await page.$$eval("#sl-b tr td:first-child", t => t.map(x => x.innerText));
+  ok(nm[0] === "Party R" && nm[1] === "Party A", `sort Z -> A (${nm.join(",")})`);
+  // v6.262: Sales home sections fold and stay folded
+  await page.evaluate(() => { location.hash = "#/shome"; }); await page.waitForSelector(".sl-sec[data-sec='asm'] .sl-fb");
+  await page.click(".sl-sec[data-sec='asm'] .sl-fb");
+  ok(await page.locator(".sl-sec[data-sec='asm'] .sl-sb").isHidden(), "Sales home section folds");
+  await page.evaluate(() => route()); await page.waitForSelector(".sl-sec[data-sec='asm']");
+  ok(await page.locator(".sl-sec[data-sec='asm'].fold").count() === 1, "folded section stays folded after reload");
+  await page.click(".sl-sec[data-sec='asm'] .sl-fb");
+  ok(await page.locator(".sl-sec[data-sec='asm'] .sl-sb").isVisible(), "section shows again");
+  const gap = await page.$$eval("#view > .card", cs => cs.slice(1).map((c, i) => Math.round(c.getBoundingClientRect().top - cs[i].getBoundingClientRect().bottom)));
+  ok(gap.length >= 3 && gap.every(g => g >= 12), `Sales home sections never touch (${gap.join(",")})`);
 
   // My ledgers: the Tally ledger view under the Sales title
   await page.evaluate(() => { location.hash = "#/sledger"; }); await page.waitForSelector("#pt-out");
