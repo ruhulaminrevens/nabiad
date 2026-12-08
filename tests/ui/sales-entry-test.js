@@ -53,6 +53,24 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   ok(shared, "order share sheet and text summary built");
   await page.click("#so-ls [data-odl]"); await page.waitForTimeout(300);
   ok(await page.evaluate(async () => !(await DemoAPI.ivStore()).orders.some(o => o.party_id === "p-a")), "own Pending order deleted");
+  // v6.259: order Save never reaches the server, page reloads -> the cart comes back; one Save makes one order
+  const nOA = () => page.evaluate(async () => (await DemoAPI.ivStore()).orders.filter(o => o.party_id === "p-a").length);
+  await page.evaluate(() => { const f = DemoAPI.seOrderSave; let n = 1; DemoAPI.seOrderSave = async function (...a) { if (n-- > 0) throw new Error("Failed to fetch"); return f.apply(this, a); }; });
+  await page.fill("#so-pt", "Party A"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
+  await page.fill("#so-it", "Mega"); await page.waitForTimeout(150); await page.keyboard.press("Enter"); await page.fill("#so-qt", "4"); await page.keyboard.press("Enter");
+  await page.click("#so-sv"); await page.waitForTimeout(400);
+  await page.reload(); await page.waitForSelector(".shell"); await page.evaluate(() => { location.hash = "#/sorder"; }); await page.waitForSelector("#so-ls"); await page.waitForTimeout(800);
+  ok(await nOA() === 0 && /did not finish/.test(await page.textContent("#so-er")) && /4 ctn/.test(await page.locator("#so-cn").innerText()), "unsent order is back on the form after a reload");
+  await page.click("#so-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await nOA() === 1, "one Save after the reload makes exactly one order");
+  // the order answer is lost, then a reload -> the order is already there; nothing comes back on the form
+  await page.evaluate(() => { const f = DemoAPI.seOrderSave; let n = 1; DemoAPI.seOrderSave = async function (...a) { const r = await f.apply(this, a); if (n-- > 0) throw new Error("Failed to fetch"); return r; }; });
+  await page.fill("#so-pt", "Party A"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
+  await page.fill("#so-it", "Mega"); await page.waitForTimeout(150); await page.keyboard.press("Enter"); await page.fill("#so-qt", "1"); await page.keyboard.press("Enter");
+  await page.click("#so-sv"); await page.waitForTimeout(400);
+  await page.reload(); await page.waitForSelector(".shell"); await page.evaluate(() => { location.hash = "#/sorder"; }); await page.waitForSelector("#so-ls"); await page.waitForTimeout(800);
+  ok(await nOA() === 2 && !(await page.textContent("#so-er")).trim() && !(await page.locator("#so-cn").innerText()).trim(), "lost answer + reload: the saved order is not put back on the form (no second order)");
+  await page.evaluate(async () => { const s = await DemoAPI.ivStore(); s.orders = s.orders.filter(o => o.party_id !== "p-a"); DemoAPI.save(); });
   // collection with slip
   await page.evaluate(() => { location.hash = "#/scol"; }); await page.waitForSelector("#sc-pt");
   await page.fill("#sc-pt", "Party R"); await page.waitForTimeout(150); await page.keyboard.press("Enter");
@@ -90,6 +108,25 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   ok(await nA() === 2, "lost answer: the first Save reached the database (2 entries for Party A so far)");
   await page.click("#sc-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
   ok(await nA() === 2, "Save again after a lost answer does not create a second collection");
+  // v6.259: the answer is lost AND the page reloads before the retry -> the form comes back with the same id
+  const toScol = async () => { await page.reload(); await page.waitForSelector(".shell"); await page.evaluate(() => { location.hash = "#/scol"; }); await page.waitForSelector("#sc-ls"); await page.waitForTimeout(800); };
+  await page.evaluate(() => { const f = DemoAPI.seColSave; let n = 1; DemoAPI.seColSave = async function (...a) { const r = await f.apply(this, a); if (n-- > 0) throw new Error("Failed to fetch"); return r; }; });
+  await fillA("5000"); await page.click("#sc-sv"); await page.waitForTimeout(400);
+  ok(await nA() === 3, "lost answer before a reload: the first Save reached the database");
+  await toScol();
+  ok(/saved but its slip was not/.test(await page.textContent("#sc-er")) && await page.isVisible("#sc-rs") && await page.inputValue("#sc-am") === "5000", "after the reload the form is back on that collection with Retry slip");
+  await page.click("#sc-rs"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await nA() === 3 && await page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith("nabiad_se_col"))), "Retry slip after the reload: still one entry, and the kept draft is removed");
+  // the Save never reached the server, then a reload -> form restored, one Save makes exactly one entry
+  await page.evaluate(() => { const f = DemoAPI.seColSave; let n = 1; DemoAPI.seColSave = async function (...a) { if (n-- > 0) throw new Error("Failed to fetch"); return f.apply(this, a); }; });
+  await fillA("6000"); await page.click("#sc-sv"); await page.waitForTimeout(400);
+  ok(await nA() === 3, "Save that never reached the server made nothing");
+  await toScol();
+  ok(/did not finish/.test(await page.textContent("#sc-er")) && await page.inputValue("#sc-am") === "6000", "after the reload the unsent collection is back on the form");
+  await page.click("#sc-sv"); await page.waitForSelector("#sa-x"); await page.click("#sa-x"); await page.waitForTimeout(300);
+  ok(await nA() === 4, "one Save after the reload makes exactly one collection");
+  await toScol();
+  ok(!(await page.textContent("#sc-er")).trim() && await page.inputValue("#sc-am") === "", "after success nothing is restored on the next visit");
   await page.evaluate(() => { demoStore.dcols.forEach(c => c.status = "approved"); DemoAPI.save(); }); await page.click("#sc-rf"); await page.waitForTimeout(1500);
   ok(await page.locator("#sc-ls [data-ced]").count() === 0, "approved collection is locked (no Edit / Delete)");
   // Sales home: orders summary, delivery status, month-wise movement
@@ -110,7 +147,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   await page.evaluate(() => API.logout()); await page.goto(base); await page.waitForSelector("[data-demo^='admin']"); await page.click("[data-demo^='admin']"); await page.waitForSelector(".shell");
   await page.evaluate(() => { location.hash = "#/dcol"; }); await page.waitForSelector("#dc-d");
   await page.waitForSelector("#dc-list [data-slip], .dcx-list [data-slip], [data-slip]", { timeout: 8000 }).catch(() => null);
-  const nSlip = await page.locator("[data-slip]").count(); ok(nSlip === 3, `Distribution Collection shows a Slip button on each sales collection with a slip (${nSlip}; Party R + 2 Party A, none doubled)`);
+  const nSlip = await page.locator("[data-slip]").count(); ok(nSlip === 5, `Distribution Collection shows a Slip button on each sales collection with a slip (${nSlip}; Party R + 4 Party A, none doubled)`);
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
   const tg = await page.evaluate(() => { const t = document.querySelector(".dc-tags"), a = t.querySelector(".se-by"), b = t.querySelector("[data-slip]"), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     return { one: Math.abs((ra.top + ra.bottom) / 2 - (rb.top + rb.bottom) / 2) < 4, tagH: ra.height, over: document.documentElement.scrollWidth - innerWidth }; });

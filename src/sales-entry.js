@@ -33,6 +33,13 @@ async function seSaveOnce(table, id, newId, row) {
   const { data, error } = await sb.from(table).update(row).eq("id", id).select(); if (error) throw error; if (!data.length) throw new Error("policy"); return data[0];
 }
 const seKey = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+/* v6.259 send-draft: what Save is sending stays on this phone (localStorage, per login) until the server confirms it,
+   with the same id. After a reload, a closed app or a dead battery the form comes back with that id, so the retry
+   updates the row the first try may have made instead of adding a second one. Removed on success or Clear. */
+const seDraft = (k, v) => { const key = `nabiad_se_${k}_${S.me?.id || ""}`;
+  try { if (v === undefined) { const d = JSON.parse(localStorage.getItem(key) || "null"); return d && Date.now() - d.at < 8 * 864e5 ? d : null; }
+    if (v === null || S.viewAs) return localStorage.removeItem(key);
+    try { localStorage.setItem(key, JSON.stringify({ ...v, at: Date.now() })); } catch { localStorage.setItem(key, JSON.stringify({ ...v, img: null, at: Date.now() })); } } catch { return null; } };
 Object.assign(SbAPI, {
   async seItems() { const { data, error } = await sb.from("inv_items").select("id, name, unit, rate_dist, sort").eq("in_dist", true).eq("active", true).order("sort"); if (error) throw error; return data || []; },
   async seOrders(f, t) { return (await fetchPaged(c => sb.from("inv_orders").select("*", c ? { count: "exact" } : undefined).eq("ch", "dist").gte("date", f).lte("date", t).order("date", { ascending: false }).order("created_at", { ascending: false }).order("id"))).map(ivRow); },
@@ -42,6 +49,7 @@ Object.assign(SbAPI, {
   async seAccounts() { const { data, error } = await sb.rpc("sales_deposit_accounts"); if (error) throw error; return data || []; },
   async seColSave(c) { const row = { date: c.date, party_id: c.party_id, party: c.party, account: c.account, amount: c.amount, remarks: c.remarks || null, status: "pending" };
     return dcRow(await seSaveOnce("dist_collections", c.id, c.newId, row)); },
+  async seColGet(id) { const { data, error } = await sb.from("dist_collections").select("*").eq("id", id).maybeSingle(); if (error) throw error; return data && dcRow(data); },
   async seColDelete(id) { const { data, error } = await sb.from("dist_collections").delete().eq("id", id).select("id"); if (error) throw error; if (!data.length) throw new Error("policy"); },
   /* v6.254: the photo goes to Storage (cheque-photos/slips/<collection>/…), the row keeps only its path and the note;
      an https img is the signed link of the photo already saved (edit without a new photo) and is kept as it is */
@@ -75,6 +83,7 @@ Object.assign(DemoAPI, {
     const row = { date: c.date, party_id: c.party_id, party: c.party, account: c.account, amount: c.amount, remarks: c.remarks || "", status: "pending" };
     if (old) { Object.assign(old, row); this.save(); return dcRow(old); }
     const n = { id: c.newId || crypto.randomUUID(), ...row, asm: (DPARTY || []).find(p => p.id === c.party_id)?.asm || "", user_id: S.me.id, entered_by: S.me.name + " (Sales)", created_at: new Date().toISOString() }; demoStore.dcols.push(n); this.save(); return dcRow(n); },
+  async seColGet(id) { const o = demoStore.dcols.find(x => x.id === id); return o ? dcRow({ ...o }) : null; },
   async seColDelete(id) { const o = demoStore.dcols.find(x => x.id === id); if (S.viewAs || !o || o.status !== "pending" || o.user_id !== S.me.id) throw new Error("sales_collection_locked"); demoStore.dcols = demoStore.dcols.filter(x => x.id !== id); this.save(); },
   async seSlipSave(id, img, note) { (demoStore.slips ||= {})[id] = { img, note }; this.save(); },
   async seSlip(id) { return (demoStore.slips || {})[id] || null; },
@@ -152,7 +161,7 @@ async function vSalesOrder(v) {
     const n = evalAmt(qIn.value); if (isNaN(n) || n <= 0) { err(bi("পরিমাণ দিন", "Enter the quantity")); qIn.focus(); return false; }
     const ex = cart.find(l => l.id === String(it.id)); if (ex) ex.q += n; else cart.push({ id: String(it.id), q: n, r: +it.rate_dist });
     iPick.set(null); iIn.value = ""; qIn.value = ""; drawCart(); iIn.focus(); return true; };
-  const clear = () => { cart = []; party = null; editId = null; newId = crypto.randomUUID(); pPick.set(null); pIn.value = ""; $o("ph").innerHTML = ""; $o("tr").value = ""; $o("rm").value = ""; err(""); $o("h").textContent = bi("নতুন অর্ডার", "New order"); drawCart(); };
+  const clear = () => { seDraft("order", null); cart = []; party = null; editId = null; newId = crypto.randomUUID(); pPick.set(null); pIn.value = ""; $o("ph").innerHTML = ""; $o("tr").value = ""; $o("rm").value = ""; err(""); $o("h").textContent = bi("নতুন অর্ডার", "New order"); drawCart(); };
   qIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addLine(); } });
   $o("ad").onclick = addLine; $o("cl").onclick = clear;
   $o("sv").onclick = async () => {
@@ -160,6 +169,7 @@ async function vSalesOrder(v) {
     if (!party) { err(bi("পার্টি তালিকা থেকে বাছুন", "Pick a party from the list")); return pIn.focus(); }
     if (!cart.length) { err(bi("অন্তত একটি আইটেম যোগ করুন", "Add at least one item")); return iIn.focus(); }
     busy = true; $o("sv").disabled = true;
+    if (!editId) seDraft("order", { id: newId, party_id: party.id, transport: $o("tr").value.trim(), remarks: $o("rm").value.trim(), cart });
     try { const r = await API.seOrderSave({ id: editId, newId, party: party.name, party_id: party.id, transport: $o("tr").value.trim(), remarks: $o("rm").value.trim(), lines: Object.fromEntries(cart.map(l => [l.id, { q: l.q, r: l.r }])) });
       toast(bi(`✔ অর্ডার সেভ হয়েছে — ${r.party} · ${ivQ(r.total_qty)} ctn · ৳ ${money0(r.value)}`, `✔ Order saved — ${r.party} · ${ivQ(r.total_qty)} ctn · ৳ ${money0(r.value)}`));
       clear(); await load(); seAfterSave(bi("অর্ডার সেভ হয়েছে। WhatsApp গ্রুপে শেয়ার করবেন?", "Order saved. Share it to the WhatsApp group?"), () => seShareOrder(r, byItem)); }
@@ -194,6 +204,11 @@ async function vSalesOrder(v) {
   $("#so-q", v).oninput = e => { F.q = e.target.value; draw(); };
   async function load() { try { orders = await API.seOrders(F.f, F.t); } catch (e) { $o("ls").innerHTML = `<div class="alert rd" style="margin:12px">${esc(seErr(e))}</div>`; return; } draw(); }
   drawCart(); await load();
+  /* a Save that never got its answer before the page closed: done already, or put back on the form with the same id */
+  const dr = seDraft("order");
+  if (dr && orders.some(o => o.id === dr.id)) { seDraft("order", null); toast(bi("আগের অর্ডারটি সেভ হয়েছিল, তালিকায় আছে", "Your last order was saved; it is in the list")); }
+  else if (dr && (party = sc.parties.find(p => p.id === dr.party_id) || null)) { newId = dr.id; pIn.value = party.name; pPick.set && pPick.set({ value: party.name }); $o("tr").value = dr.transport || ""; $o("rm").value = dr.remarks || "";
+    cart = (dr.cart || []).filter(l => byItem.has(l.id)); drawCart(); err(bi("আগের Save শেষ হয়নি: অর্ডারটি ফর্মে ফিরিয়ে আনা হয়েছে। দেখে আবার Save চাপুন, দুবার হবে না।", "The last Save did not finish: the order is back on the form. Check it and tap Save again; it will not be saved twice.")); }
 }
 /* after a save: one tap to share */
 function seAfterSave(msg, share) {
@@ -256,7 +271,7 @@ async function vSalesCol(v) {
   const prev = () => { $c("prev").innerHTML = img ? `<img src="${esc(img)}" alt="${bi("স্লিপ", "Slip")}" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line)">` : ""; $c("imx").classList.toggle("hide", !img); };
   const pick = async e => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { img = await seShrink(f); imgKey = seKey(); prev(); } catch { toast(bi("ছবি পড়া যায়নি", "Could not read the image"), "err"); } };
   $c("cam").onchange = pick; $c("file").onchange = pick; $c("imx").onclick = () => { img = null; imgKey = null; prev(); };
-  const clear = () => { party = null; editId = null; newId = crypto.randomUUID(); img = null; imgKey = null; saved = null; $c("rw").classList.add("hide"); pPick.set(null); $c("pt").value = ""; $c("ph").innerHTML = ""; $c("am").value = ""; setAcc(null); $c("rm").value = ""; $c("note").value = ""; $c("d").value = today(); err(""); prev(); $c("h").textContent = bi("নতুন কালেকশন", "New collection"); };
+  const clear = () => { seDraft("col", null); party = null; editId = null; newId = crypto.randomUUID(); img = null; imgKey = null; saved = null; $c("rw").classList.add("hide"); pPick.set(null); $c("pt").value = ""; $c("ph").innerHTML = ""; $c("am").value = ""; setAcc(null); $c("rm").value = ""; $c("note").value = ""; $c("d").value = today(); err(""); prev(); $c("h").textContent = bi("নতুন কালেকশন", "New collection"); };
   $c("cl").onclick = clear;
   $c("sv").onclick = async () => {
     if (busy) return; err("");
@@ -265,6 +280,7 @@ async function vSalesCol(v) {
     const account = acc?.code || accs.find(a => norm(a.code) === norm($c("ac").value.trim()))?.code || ""; if (!account) { err(bi("কোন অ্যাকাউন্টে জমা হয়েছে বাছুন", "Choose the account it was deposited into")); return $c("ac").focus(); }
     const note = $c("note").value.trim(); if (account !== "Cash" && !img && !note && !ask(bi("স্লিপের ছবি বা নোট নেই। তবুও সেভ করবেন?", "No slip photo or note. Save anyway?"))) return;
     busy = true; $c("sv").disabled = true;
+    if (!editId) seDraft("col", { id: newId, date: $c("d").value || today(), party_id: party.id, account, amount, remarks: $c("rm").value.trim(), note, img, imgKey });
     try { const r = await API.seColSave({ id: editId, newId, date: $c("d").value || today(), party_id: party.id, party: party.name, account, amount, remarks: $c("rm").value.trim() });
       /* the collection exists from here on: any retry (Save again or Retry slip) works on this same id, never a new one */
       editId = r.id; saved = r;
@@ -312,6 +328,16 @@ async function vSalesCol(v) {
     draw();
   }
   await load();
+  /* a Save that never got its answer before the page closed (see seDraft) */
+  const dr = seDraft("col");
+  if (dr) { let row = null; try { row = await API.seColGet(dr.id); } catch { }
+    const p = sc.parties.find(x => x.id === dr.party_id);
+    if (row && (row.status !== "pending" || (!dr.img && !dr.note) || slips.has(row.id))) { seDraft("col", null); if (row.status === "pending") toast(bi("আগের কালেকশনটি সেভ হয়েছিল, তালিকায় আছে", "Your last collection was saved; it is in the list")); }
+    else if (p) { party = p; pPick.set({ value: p.name }); $c("pt").value = p.name; $c("d").value = dr.date; $c("am").value = dr.amount; setAcc(dr.account); $c("rm").value = dr.remarks || ""; $c("note").value = dr.note || ""; img = dr.img || null; imgKey = dr.imgKey || null; newId = dr.id; prev();
+      if (row) { saved = row; editId = row.id; $c("h").textContent = bi("কালেকশন এডিট", "Edit collection") + " · " + dmy(row.date); $c("rw").classList.remove("hide");
+        err(bi(`আগের কালেকশনটি সেভ হয়েছিল, স্লিপ যায়নি${dr.img ? "" : " (ছবি এই ফোনে রাখা যায়নি, আবার বাছুন)"}। নতুন করে দেবেন না, "স্লিপ আবার পাঠান" চাপুন।`, `Your last collection was saved but its slip was not${dr.img ? "" : " (the photo could not be kept on this phone; pick it again)"}. Do not enter it again; tap "Retry slip upload".`)); }
+      else err(bi("আগের Save শেষ হয়নি: কালেকশনটি ফর্মে ফিরিয়ে আনা হয়েছে। দেখে আবার Save চাপুন, দুবার হবে না।", "The last Save did not finish: the collection is back on the form. Check it and tap Save again; it will not be saved twice.")); }
+    else seDraft("col", null); }
 }
 
 // Staff side: deposit slip a salesperson attached to a collection (Distribution Collection list).
