@@ -142,8 +142,8 @@ const prNewBtn = () => `<button class="btn sm pri pr-newbtn" type="button" data-
 });
 
 const prRow = (r, acts) => `<tr><td>${dmy(String(r.created_at).slice(0, 10))}</td><td><b>${esc(r.name)}</b><div class="mut xs">${esc([r.grp, r.district, r.phone].filter(Boolean).join(" · "))}</div>${r.decision_note ? `<div class="mut xs">${bi("অফিস", "Office")}: ${esc(r.decision_note)}</div>` : ""}${r.tally_status === "failed" && r.tally_error ? `<div class="xs" style="color:var(--rd)">${esc(r.tally_error)}</div>` : ""}</td>
-  <td>${esc(r.requested_by || "—")}</td><td>${prTag(r)}</td><td class="nowrap">${acts}</td></tr>`;
-const prHead = () => `<thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("পার্টি", "Party")}</th><th>${bi("যিনি চেয়েছেন", "Requested by")}</th><th>${bi("অবস্থা", "Status")}</th><th></th></tr></thead>`;
+  <td>${esc(r.requested_by || "—")}</td><td>${prTag(r)}</td><td class="r">${acts ? `<div class="pr-act">${acts}</div>` : ""}</td></tr>`;
+const prHead = () => `<thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("পার্টি", "Party")}</th><th>${bi("যিনি চেয়েছেন", "Requested by")}</th><th>${bi("অবস্থা", "Status")}</th><th class="r">${bi("কাজ", "Action")}</th></tr></thead>`;
 
 /* ---------- Sales: request + my requests ---------- */
 async function vPartyReqSales(v) {
@@ -203,7 +203,7 @@ async function vPartyReqOffice(v) {
     if (S.me.role !== "admin") { $o("sw").innerHTML = set.create_enabled ? "" : `<div class="alert am">${bi("Tally তে ledger তৈরি এখন বন্ধ: approve করা পার্টি app এ তৈরি হবে, Tally তে যাবে Admin চালু করলে।", "Creating ledgers in Tally is off: approved parties are made in the app and go to Tally once the Admin switches it on.")}</div>`; return; }
     $o("sw").innerHTML = `<div class="card row" style="gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>${bi("Approve করা পার্টি Tally তে ledger হিসেবে তৈরি", "Create approved parties as Tally ledgers")}</b>
       <div class="mut xs">${bi("Bridge (Tally PC) ledger বানাবে, আবার পড়ে মিলিয়ে দেখবে আর posting map এ যোগ করবে। Bridge এর নিজের config এও party_ledger_create_enabled চালু থাকতে হবে।", "The Bridge (Tally PC) creates the ledger, reads it back and adds it to the posting map. party_ledger_create_enabled must be on in the Bridge config too.")}${set.updated_by ? ` · ${esc(set.updated_by)}` : ""}</div></div>
-      <label class="sw"><input type="checkbox" id="po-on" ${set.create_enabled ? "checked" : ""} ${isAdm ? "" : "disabled"}><span></span></label><b class="${set.create_enabled ? "" : "mut"}">${set.create_enabled ? bi("চালু", "On") : bi("বন্ধ", "Off")}</b></div>`;
+      <label class="sw"><input type="checkbox" id="po-on" ${set.create_enabled ? "checked" : ""} ${isAdm ? "" : "disabled"}><i></i></label><b class="${set.create_enabled ? "" : "mut"}">${set.create_enabled ? bi("চালু", "On") : bi("বন্ধ", "Off")}</b></div>`;
     const t = $o("on"); if (t) t.onchange = async () => { const on = t.checked;
       if (!ask(on ? bi("Approve করা পার্টিগুলো এখন থেকে Tally তে ledger হিসেবে তৈরি হবে। চালু করবেন?", "Approved parties will now be created as ledgers in Tally. Switch on?") : bi("Tally তে ledger তৈরি বন্ধ করবেন?", "Switch off creating ledgers in Tally?"))) { t.checked = !on; return; }
       try { await API.prSetCreate(on); set.create_enabled = on; toast(on ? bi("✔ চালু হয়েছে", "✔ Switched on") : bi("✔ বন্ধ হয়েছে", "✔ Switched off")); sw(); } catch (e) { t.checked = !on; toast(prErr(e), "err"); } };

@@ -1415,6 +1415,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.260", d: "2026-12-08", items: [
+    ["Sales অর্ডার ও কালেকশন তালিকা: From / To তারিখ এখন পাশাপাশি এক লাইনে, সাথে \"এই মাস / গত মাস / এই বছর / আজ\" বাটন (My ledgers এর মতো)।", "Sales order and collection lists: From / To dates now sit side by side, with This month / Last month / This year / Today chips (like My ledgers)."],
+    ["সব KPI কার্ডের নিচে রঙিন দাগ (Cheque Posting / My ledgers এর মতো)। ফর্মের উপরের ছোট লেখা আর কেটে যায় না।", "Every KPI card has the coloured bottom bar (as in Cheque Posting / My ledgers). The short line under form titles is no longer cut off."],
+    ["Party requests: \"Tally তে ledger তৈরি\" চালু/বন্ধ সুইচ এখন দেখা যায় (আগে শুধু On/Off লেখা ছিল); Approve / Reject বাটন \"কাজ\" কলামে গোছানো।", "Party requests: the \"Create ledgers in Tally\" on/off switch is visible again (only the On/Off word showed); Approve / Reject sit tidily in an Action column."],
+  ] },
   { v: "6.259", d: "2026-12-08", items: [
     ["Sales অর্ডার ও কালেকশন: Save চলার মধ্যে পেজ রিফ্রেশ হলে, app বন্ধ হলে বা নেট কেটে গেলেও এন্ট্রি হারায় না, দুবারও হয় না। আবার খুললে ফর্ম একই এন্ট্রি নিয়ে ফিরে আসে: সেভ হয়ে থাকলে শুধু স্লিপ পাঠাতে বলে, না হলে একবার Save চাপলেই হয়।", "Sales orders and collections: a reload, a closed app or a lost connection during Save no longer loses or doubles the entry. On the next visit the form comes back with the same entry: if it was saved you only send the slip, otherwise one Save finishes it."],
     ["মুছে ফেলা বা বদলানো স্লিপের পুরোনো ছবি প্রতি সপ্তাহের Storage backup-এর পর নিজে থেকে মুছে যায় (আগে backup-এ থেকে যায়)।", "Old photos of deleted or replaced slips are removed automatically after each weekly Storage backup (they stay in that backup)."],

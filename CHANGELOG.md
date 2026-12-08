@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.260
+
+**Sales pages polish: date range like My ledgers, coloured KPI bars, visible Party requests switch**
+
+- Sales **Order** and **Collection entry** lists: From and To sit side by side with labels, plus quick chips This month / Last month / This year / Today (the active one is highlighted), as on My ledgers. They used to stack and take two rows.
+- Every KPI tile (`.dcx-stat`, used on Sales home, Order, Collection, New party, Party requests and the office Collection pages) carries the 3 px coloured bottom bar of the Cheque Posting / My ledgers tiles.
+- Entry form headers: the line under the title wraps to two lines instead of being cut with "…".
+- **Party requests** (office): the "Create approved parties as Tally ledgers" switch was invisible (wrong inner element for `.sw`), only the On/Off word showed; it is a real switch again. Edit / Approve / Reject sit together in a right-aligned **Action** column. Sales "My requests" uses the same layout.
+- No database change.
+
 ## v6.259
 
 **Sales: no lost or doubled entry after a reload; unused slip photos cleaned up**

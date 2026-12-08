@@ -30,3 +30,6 @@
 .cb-date-stats>div:nth-child(4n+4),.cs-metrics>.card:nth-child(4n+4),.ksum .kc:nth-child(4n+4),.cp-activity-stats>div:nth-child(4n+4){--tn:var(--vi)}
 .cb-date-stats>div,.cs-metrics>.card,.ksum .kc,.cp-activity-stats>div{background:linear-gradient(135deg,color-mix(in srgb,var(--tn) 12%,var(--surface)),color-mix(in srgb,var(--tn) 4%,var(--surface)));border:1px solid color-mix(in srgb,var(--tn) 28%,var(--line))}
 .cb-date-stats dt,.cs-metrics dt,.cs-metrics .card>span,.ksum .kc>span,.cp-activity-stats dt{color:color-mix(in srgb,var(--tn) 62%,var(--txt));font-weight:650}
+
+/* v6.260 every KPI tile carries the coloured bottom bar of the My ledgers / Cheque Posting tiles */
+.dcx-stat{position:relative;overflow:hidden}.dcx-stat::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:var(--c1,var(--pri));opacity:.9}
