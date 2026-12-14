@@ -1,5 +1,7 @@
 # Project checkpoint
 
+- **2026-12-14 RAR AI Project OS v3.1.0 pilot (task `pos-v310-pilot`, REVIEW):** branch `claude/project-thread-dxgxed` from `main` `169b317` (v6.263). Managed template synced to v3.1.0 (verified release ZIP), Performance Engine + roadmap opted in, no app/database/workflow change. Local repo CI suite PASS; engine readiness 24 %; 4x CPU start-up long task breaches 400 ms intermittently. Reports: `docs/rar-os/pilot-v3.1.0/`. Production gate held.
+
 - Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
 - Updated UTC: 2026-12-02 04:30
 - Milestone 2 (UI/UX + BI): U1–U3 merged (v6.214–v6.218). Finance Command Center in PR #214 (v6.219–v6.221, not merged); see `tasks/cc-finance-command-center.md`, decisions D-M2-01 and D-CC-01.

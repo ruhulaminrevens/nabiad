@@ -45,3 +45,6 @@ Record only approved durable decisions. Include date UTC, ID, decision, rational
 - N. Zaman Chem. → Savar sales are internal trading and are eliminated in consolidation.
 - OD/CC limits are entered in the app by Admin. The owner will map each Cash & Bank Tally ledger to an app account; the Accounts page then shows the Tally closing balance in small text under the app balance (balances need the CC-2 Bridge export).
 - Owner: Ruhul. Evidence: project thread 2026-12-02 04:40 UTC.
+
+## D-POS-01 (2026-12-14, proposed in pilot PR, needs owner approval)
+Adopt RAR AI Project OS v3.1.0 managed files; keep manifest schema 1; opt in to the Performance Engine (`.rar-ai/performance.json`) and roadmap (`.rar-ai/roadmap.json`). The 5 previously unlocked managed files were proven identical to earlier template blobs before their hashes were recorded. Technique classifications are agent-proposed until the owner confirms them.
