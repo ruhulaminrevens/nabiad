@@ -28,8 +28,13 @@
     ".claude/skills/ui-designer/SKILL.md": "5034072351850b5f5e666a4a5dd4a502e98d12696eccc1e0c530a85cad5859a4",
     ".claude/skills/ux-designer/SKILL.md": "7df14174028c393555fe2bf2a2f5849f8126bdba2c416103bf31a1e84f71f658",
     ".rar-ai/DESIGN_GUIDE.md": "c018596739377d12bbad65070fa0994388a09d2c0f0aff378012f71d59973c3e",
+    ".rar-ai/PROMPTS.md": "c457e118b91e50191f286792ae346a5b31ddf4640848ebf4a97d5e9a21823e8d",
+    ".rar-ai/PROTOCOL.md": "e6820c1c2d56e78bed0cb2259e8d0394cc264d053efc8becde3ddf6bc09b679e",
     ".rar-ai/ROLE_PLAYBOOK.md": "8a0e8cc7f5c8c94444e59e85aa8ddf9f4d56a2bf23811ac1dac37a019f474d35",
     ".rar-ai/TASK_TEMPLATE.md": "5b2aff1a44b3eaa4d3fcd5bba32410798b189a00ca12d43b03cd0ff213f41eb6",
-    ".rar-ai/USAGE_OPTIMIZATION.md": "156c99907faa4b791fbdd8e94613df9df91fd73ce938a1428896be5f68c81ba6"
+    ".rar-ai/USAGE_OPTIMIZATION.md": "156c99907faa4b791fbdd8e94613df9df91fd73ce938a1428896be5f68c81ba6",
+    "AGENTS.md": "db92cf784c00e94528daa149b19e1ed6d45f51b5a29942f2e7ff9a0822df08d6",
+    "CLAUDE.md": "360104be8ac40a22015c7e3570daf9a47dc31cc5c8eb1a5bd051db66c85c57c4",
+    "GEMINI.md": "8ff74f124995d1c63b5b8f56af41da028a123cba6ef5192c91abf9f67d92d7fc"
   }
 }
