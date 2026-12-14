@@ -28,7 +28,7 @@
 | App files (`src/`, `index.html`, `sw.js`, `config.js`), `database/`, `.github/` | unchanged (`git diff --stat 169b317 HEAD` on those paths is empty) |
 | Pages build | `scripts/build-pages.sh` excludes `.rar-ai`, `.agents`, `.claude`, `docs`, agent files → nothing new is deployed |
 | Existing project rules | AGENTS/CLAUDE/GEMINI now point to the framework selectively; project-specific rules in `.rar-ai/PROJECT_STATE.md` / `DECISIONS.md` untouched and still authoritative |
-| `doctor` | 79/B (2026-12-01, kit 2.1.0) → **81/B**; `framework` and `sync` now PASS. Remaining: `secrets` FAIL (5 heuristic hits, all test fixtures/vendor, see report 3), validation never run on main (now configured) |
+| `doctor` | 79/B (2026-12-01, kit 2.1.0) → 81/B after sync → **85/B** at the pilot head (`framework`, `sync`, validation configured and run all PASS). Remaining: `secrets` FAIL on 5 heuristic hits, all test fixtures/vendor (report 3) |
 | Branch name | harness requires `claude/project-thread-dxgxed` on the remote; the protocol's `ai/<task>` name is used locally (engine benchmarks require it) |
 
 ## Rollback

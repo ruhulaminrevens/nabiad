@@ -41,7 +41,7 @@ App code at every run below is identical to `main` `169b317` (the pilot changes 
 | Command | Result |
 |---|---|
 | `validate --custom --run` (10 reviewed checks) | PASS 10/10 at `6eb3333` and `55a4061` (first run at `ddffd14` failed only because Bridge test output exceeded the engine's 64 KiB capture cap; fixed with `unittest -b`) |
-| `doctor` | 81/100, B |
+| `doctor` | 81/100 B after sync; 85/100 B at pilot head |
 | `sync` | 39 SAME after apply |
 | `roadmap validate` | valid, 12 nodes, 10 edges |
 | `performance benchmark browser-routes-1x` | PASS |
