@@ -50,6 +50,7 @@
       "-m",
       "unittest",
       "discover",
+      "-b",
       "-s",
       "tools/tally-bridge",
       "-p",
