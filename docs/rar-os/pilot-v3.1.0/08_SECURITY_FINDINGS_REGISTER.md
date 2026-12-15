@@ -1,21 +1,21 @@
 # Security Findings Disposition Register (pilot closure, 2026-12-15)
 
-Source: Project OS v3.1.0 `security` (heuristic, tracked files) and `scan`. Every finding is listed; **none is suppressed and no gate rule or allowlist was changed.** The engine's security status therefore **stays FAIL** (any `high` → FAIL by design). Dispositions are the implementing agent's evidence-based proposal for owner decision; values are never printed.
+Source: Project OS v3.1.0 `security` (heuristic, tracked files) and `scan`. Totals at the closure head: **5 high, 125 review** (103 baseline + 22 pilot evidence logs). Every finding is listed; **none is suppressed and no gate rule or allowlist was changed.** The engine's security status therefore **stays FAIL** (any `high` → FAIL by design). Dispositions are the implementing agent's evidence-based proposal for owner decision; values are never printed.
 
 Method per item: read the matched line with the value masked, classify the shape, and for review items run a PII pattern check on the whole file (Bangladesh mobile `01[3-9]` + 8 digits, non-test email addresses, 13–17 digit numbers).
 
 ## A. HIGH findings (5) — rule `potential-credential`
 | # | Location | What matched (masked shape) | Disposition | Evidence |
 |---:|---|---|---|---|
-| H1 | `tests/ui/mfa-gate-test.js:43` | `secret: "SEC…"` (15 chars) | FALSE POSITIVE | the literal placeholder `"SECRET"` returned by a fake MFA `enroll()` in a mocked Supabase client; test 27/27 PASS |
-| H2 | `tools/tally-bridge/test_overview.py:27` | `asian_and_in…` (32 chars) | FALSE POSITIVE | test method name `test_south_asian_and_international_grouping`; the engine regex is case-insensitive, so `ASIA` (AWS temp-key prefix) matches `asian…` → engine defect D2 |
-| H3 | `tools/tally-bridge/test_sync_reliability.py:171` | `Bearer calle…` (15 chars) | FALSE POSITIVE | fake header `Bearer caller-…` sent to an in-process mock server |
+| H1 | `tests/ui/mfa-gate-test.js:43` | key named `secret` with a 6-letter quoted placeholder (15 chars matched) | FALSE POSITIVE | the literal placeholder `"SECRET"` returned by a fake MFA `enroll()` in a mocked Supabase client; test 27/27 PASS |
+| H2 | `tools/tally-bridge/test_overview.py:27` | part of a test method name (32 chars) | FALSE POSITIVE | a test method about South-Asian and international number grouping (name not repeated here because it re-triggers the rule); the engine regex is case-insensitive, so `ASIA` (AWS temp-key prefix) matches `asian…` → engine defect D2 |
+| H3 | `tools/tally-bridge/test_sync_reliability.py:171` | `Bearer` + a 9-char fake caller id | FALSE POSITIVE | fake header `Bearer caller-…` sent to an in-process mock server |
 | H4 | `tools/tally-bridge/test_sync_reliability.py:173` | same | FALSE POSITIVE | assertion on the same fake header |
-| H5 | `vendor/html2canvas.min.js:20` | `AKIAqgCy…` (260 chars) | FALSE POSITIVE | base64 data inside the minified third-party library; real AWS keys are upper-case `AKIA` + 16 chars; case-insensitive match → engine defect D2 |
+| H5 | `vendor/html2canvas.min.js:20` | 4-letter AWS-like prefix inside base64 data (260 chars) | FALSE POSITIVE | base64 data inside the minified third-party library; real AWS keys are upper-case `AKIA` + 16 chars; case-insensitive match → engine defect D2 |
 
 Result: 0 real credentials. The 2026-12-01 full-history search (only the public publishable key) is not repeated here.
 
-## B. REVIEW findings (103) — rule `sensitive-path-review` (file **name** matches a sensitive keyword)
+## B. REVIEW findings at the 2026-12-14 baseline (103) — rule `sensitive-path-review` (file **name** matches a sensitive keyword)
 | Disposition | Count |
 |---|---:|
 | ACCEPTED: schema code (migrations) | 54 |
@@ -136,3 +136,32 @@ Other content hits checked and cleared: a numeric amount limit in `schema_cashbo
 | 101 | `d958a562985cc773` | `tools/perf-staging/writer.sql` | `.sql` | ACCEPTED: test/tool code | Bridge or perf tool code/test; phone values are placeholders (last 8 digits all zero) where present. |
 | 102 | `512541079f589909` | `tools/tally-bridge/party_ledger.py` | `_ledger.` | ACCEPTED: test/tool code | Bridge or perf tool code/test; phone values are placeholders (last 8 digits all zero) where present. |
 | 103 | `7c4d6429ee1acc0d` | `tools/tally-bridge/test_party_ledger.py` | `_ledger.` | ACCEPTED: test/tool code | Bridge or perf tool code/test; phone values are placeholders (last 8 digits all zero) where present. |
+
+## C. REVIEW findings added by this pilot's own evidence files (22)
+
+These appear because the pilot committed benchmark run logs (`.log`). Each file holds only timing numbers printed by `tools/perf-browser-bench.py` (route names, milliseconds, PASS/FAIL); checked: credential regex clean, PII pattern scan clean. Disposition: ACCEPTED: benchmark evidence. They were kept under their original extension rather than renamed, so the scanner keeps seeing them.
+
+| # | path_id | Path | Disposition |
+|---:|---|---|---|
+| C1 | `11f40ee72fb88d39` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-1x-run1.log` | ACCEPTED: benchmark evidence |
+| C2 | `35fdf2ceb260912b` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run1.log` | ACCEPTED: benchmark evidence |
+| C3 | `4dff4b236597d04f` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run2.log` | ACCEPTED: benchmark evidence |
+| C4 | `f5886a9cb1df37dd` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run3.log` | ACCEPTED: benchmark evidence |
+| C5 | `96e4955896acdb23` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run4.log` | ACCEPTED: benchmark evidence |
+| C6 | `3ed99bb13b2b1ad4` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run5.log` | ACCEPTED: benchmark evidence |
+| C7 | `de92a1f4b965b1dd` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run6.log` | ACCEPTED: benchmark evidence |
+| C8 | `2b886493584e245a` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-14-direct-4x-run7.log` | ACCEPTED: benchmark evidence |
+| C9 | `5bcb0efd45c052fe` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run01.log` | ACCEPTED: benchmark evidence |
+| C10 | `f5921fea1b7f834a` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run02.log` | ACCEPTED: benchmark evidence |
+| C11 | `64350991b612bcf4` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run03.log` | ACCEPTED: benchmark evidence |
+| C12 | `f615cfa10b02220c` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run04.log` | ACCEPTED: benchmark evidence |
+| C13 | `33c5342243d90620` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run05.log` | ACCEPTED: benchmark evidence |
+| C14 | `6aeb8bd331404b8d` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run06.log` | ACCEPTED: benchmark evidence |
+| C15 | `d7798ec2c323e161` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run07.log` | ACCEPTED: benchmark evidence |
+| C16 | `58a0b3d934cc0ee3` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run08.log` | ACCEPTED: benchmark evidence |
+| C17 | `3ba5637c5bb9ecfc` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run09.log` | ACCEPTED: benchmark evidence |
+| C18 | `937a3c558560c5ba` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-controlled-4x-run10.log` | ACCEPTED: benchmark evidence |
+| C19 | `5f0ef4f6c5d854c3` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run1.log` | ACCEPTED: benchmark evidence |
+| C20 | `1489b22d931448b7` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run2.log` | ACCEPTED: benchmark evidence |
+| C21 | `02a6e7e49397318c` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run3.log` | ACCEPTED: benchmark evidence |
+| C22 | `154c6948683140aa` | `docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run4.log` | ACCEPTED: benchmark evidence |
