@@ -5,19 +5,30 @@
   "acceptance": "AC-PERF-1 all 31 techniques classified with evidence state; benchmark receipts preserved incl. failures; controlled repeat on one environment",
   "scope": "Project OS managed files, .rar-ai records, docs/rar-os; no app/database/workflow change",
   "owner": "Claude (pilot agent) for owner Ruhul",
-  "state": "ACTIVE",
+  "state": "DONE",
   "base": "11fc8d8b745cf50fe586295d2b61d8c8e3d153f4",
   "branch": "ai/pos-v310-pilot",
-  "updated": "2026-12-15T03:09:56.982984+00:00",
+  "updated": "2026-12-15T03:10:26.152826+00:00",
   "history": [
     {
       "utc": "2026-12-15T03:09:56.982984+00:00",
       "state": "ACTIVE",
       "summary": "Task started"
+    },
+    {
+      "utc": "2026-12-15T03:10:26.152826+00:00",
+      "state": "DONE",
+      "summary": "Done: readiness 5/21 (24%); 7 engine receipts kept (2 FAIL cause undetermined, 5 PASS); direct 4x runs 17, 1 FAIL (417 ms); regression compare PASS 1x -0.2%, 4x +3.5%; classifications await owner approval",
+      "head": "d1c282d41dc1"
     }
   ],
   "scope_paths": [
     "."
   ],
-  "owner_required": false
+  "owner_required": false,
+  "observed_head": "d1c282d41dc1ddc1f60bd622e8a6bd29aaafd459",
+  "observed_dirty": false,
+  "summary": "Done: readiness 5/21 (24%); 7 engine receipts kept (2 FAIL cause undetermined, 5 PASS); direct 4x runs 17, 1 FAIL (417 ms); regression compare PASS 1x -0.2%, 4x +3.5%; classifications await owner approval",
+  "next": "Owner approves or edits .rar-ai/performance.json rows",
+  "handoff": "LOCAL_ONLY_UNTIL_COMMIT_PUSH_REMOTE_VERIFY"
 }
