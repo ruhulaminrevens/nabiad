@@ -1,0 +1,8 @@
+TRACE PASS 0  | cpu x1, repeat 5; start-up long tasks (ms): [81] | dsum           21     23 / tallydash      22     44 / browser bench OK
+TRACE PASS 0  | cpu x1, repeat 5; start-up long tasks (ms): [63] | dsum           24     26 / tallydash      21     28 / browser bench OK
+TRACE PASS 0  | cpu x1, repeat 5; start-up long tasks (ms): [80] | dsum           26     31 / tallydash      24     40 / browser bench OK
+TRACE PASS 0  | cpu x1, repeat 5; start-up long tasks (ms): [87] | dsum           21     25 / tallydash      25     46 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [70, 82, 134, 268, 79] | dsum           61    118 / tallydash     127    183 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [72, 113, 246, 111, 50] | dsum           76    124 / tallydash     165    256 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [73, 146, 321, 167] | dsum           77     91 / tallydash     152    210 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [87, 126, 237, 68] | dsum           67     73 / tallydash      81    225 / browser bench OK

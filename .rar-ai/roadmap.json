@@ -7,7 +7,7 @@
     "default_branch": "main",
     "risk_tier": "high"
   },
-  "revision": 2,
+  "revision": 3,
   "milestones": [
     {
       "id": "M1",
@@ -64,8 +64,12 @@
         "AC-ADOPT-2"
       ],
       "weight": 5,
-      "task_ref": "pos-v310-pilot",
-      "owner": "Claude (pilot)"
+      "task_ref": "pilot-adopt",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null
     },
     {
       "id": "P0-AUDIT",
@@ -80,8 +84,12 @@
         "AC-AUDIT-1"
       ],
       "weight": 5,
-      "task_ref": "pos-v310-pilot",
-      "owner": "Claude (pilot)"
+      "task_ref": "pilot-audit",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null
     },
     {
       "id": "P0-PERF",
@@ -96,8 +104,12 @@
         "AC-PERF-1"
       ],
       "weight": 5,
-      "task_ref": "pos-v310-pilot",
-      "owner": "Claude (pilot)"
+      "task_ref": "pilot-perf",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null
     },
     {
       "id": "P0-ACCEPT",
@@ -113,13 +125,14 @@
         "AC-ACCEPT-1"
       ],
       "weight": 3,
-      "task_ref": "pos-v310-pilot",
+      "task_ref": "pilot-accept",
       "owner": "Claude (pilot)",
       "required_gates": [
         "validation",
         "security",
         "owner_review"
-      ]
+      ],
+      "estimate_hours": null
     },
     {
       "id": "R1-READ-PROD-METRICS",
@@ -263,6 +276,13 @@
       "changed_utc": "2026-12-14T18:40:00Z",
       "summary": "Pilot M1 nodes and M2 readiness roadmap R1-R8",
       "denominator_weight_before": 0,
+      "denominator_weight_after": 75
+    },
+    {
+      "revision": 3,
+      "changed_utc": "2026-12-15T03:15:00Z",
+      "summary": "Bind pilot nodes to supported task-state records (pilot-adopt/audit/perf/accept) and validation gate",
+      "denominator_weight_before": 75,
       "denominator_weight_after": 75
     }
   ]

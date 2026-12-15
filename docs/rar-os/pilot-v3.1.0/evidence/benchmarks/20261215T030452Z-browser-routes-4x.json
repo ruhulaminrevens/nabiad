@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "kind": "RAR_PERFORMANCE_RECEIPT",
+  "benchmark": "browser-routes-4x",
+  "utc": "2026-12-15T03:04:52+00:00",
+  "head": "bda81c69e0b8ad0f4c80389ff72a3f0503bb40fc",
+  "branch": "ai/pos-v310-pilot",
+  "argv_digest": "64d351699d52608a7dddac8323d251911336d8dd1a9d6fd70c6fd69a2a6ddf98",
+  "plan_digest": "f6cde92b04bca3ec4adafc35473cd91560382d8ac32d06a8d117a06fc32d8673",
+  "environment": {
+    "host_id": "5bce98f73f3ed0c8",
+    "platform": "Linux-6.18.44-fc-v1782-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.13.18"
+  },
+  "repeats": 3,
+  "execution": "PASS",
+  "samples_ms": [
+    26997.925,
+    27247.983,
+    26750.932
+  ],
+  "stats": {
+    "p50_ms": 26997.925,
+    "p95_ms": 27247.983,
+    "min_ms": 26750.932,
+    "max_ms": 27247.983,
+    "mean_ms": 26998.947
+  },
+  "reason": "",
+  "lab_only": true,
+  "budgets": [
+    {
+      "statistic": "p95",
+      "max_ms": 90000,
+      "status": "PASS",
+      "observed_ms": 27247.983
+    }
+  ],
+  "status": "PASS"
+}
