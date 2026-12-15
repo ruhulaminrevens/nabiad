@@ -1,6 +1,6 @@
 # Task pos-v310-pilot — RAR AI Project OS v3.1.0 pilot adoption
 
-- State: REVIEW (stopped at the production approval gate)
+- State: REVIEW (stopped at the production approval gate). Superseded for engine purposes by `.rar-ai/task-state/pilot-adopt|pilot-audit|pilot-perf|pilot-accept.json` (created 2026-12-15 with task-start/checkpoint).
 - Owner / agent / device alias: Ruhul (owner) / Claude (cloud session) / cloud container
 - Repository / target branch: `ruhulaminrevens/nabiad` / `main` (merge needs owner approval; merge deploys Pages)
 - Task branch / base SHA: local `ai/pos-v310-pilot`, pushed as `claude/project-thread-dxgxed` / base `169b317` (v6.263)

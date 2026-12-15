@@ -46,6 +46,19 @@ App code at every run below is identical to `main` `169b317` (the pilot changes 
 | `roadmap validate` | valid, 12 nodes, 10 edges |
 | `performance benchmark browser-routes-1x` | PASS |
 | `performance benchmark browser-routes-4x` | **FAIL** (start-up long task > 400 ms in at least one repeat) |
-| Direct `tools/perf-browser-bench.py --cpu 4`, 8 runs | 7 PASS, 1 FAIL (417 ms) |
+| Direct `tools/perf-browser-bench.py --cpu 4`, 7 runs (corrected 2026-12-15; earlier text said 8) | 6 PASS, 1 FAIL (417 ms) |
 
 Not run: remote GitHub Actions on this branch (will run on the PR), external SAST/dependency scanners, axe accessibility, real devices, production or staging load tests.
+
+## Addendum 2026-12-15 (closure)
+| Command | Result |
+|---|---|
+| Controlled 4x series, 10 runs | 10/10 PASS (worst task 220–323 ms) |
+| Minimal-environment 4x, 4 runs / engine trusted runner 4x, 4 runs | 8/8 PASS |
+| Engine `browser-routes-4x` | 1 FAIL (02:58, cause not recorded by engine), then 2 PASS |
+| Engine `browser-routes-1x` | 2 PASS |
+| `performance compare` 1x / 4x | PASS (−0.2 % / +3.5 %) |
+| `validate --custom --run` after each task-start and checkpoint commit | 10/10 PASS each time (8 runs) |
+| `progress` | **STOP** (engine defect D1, see `10_ISSUE36_FEEDBACK.md`) |
+
+App code is still identical to `main` `169b317`; the browser/DB/UI suite from 2026-12-14 was not re-run because no app, test or dependency file changed since (verified with `git diff --stat 169b317 HEAD -- src index.html sw.js config.js database tests tools .github` = empty). GitHub Actions re-runs the full CI on every push to the PR.

@@ -1,6 +1,7 @@
 # Project checkpoint
 
 - **2026-12-14 RAR AI Project OS v3.1.0 pilot (task `pos-v310-pilot`, REVIEW):** branch `claude/project-thread-dxgxed` from `main` `169b317` (v6.263). Managed template synced to v3.1.0 (verified release ZIP), Performance Engine + roadmap opted in, no app/database/workflow change. Local repo CI suite PASS; engine readiness 24 %; 4x CPU start-up long task breaches 400 ms intermittently. Reports: `docs/rar-os/pilot-v3.1.0/`. Production gate held.
+- **2026-12-15 pilot closure (conditional owner approval for isolated reconciliation only; main merge and deploy NOT authorised):** security gate stays FAIL (5 false-positive highs, 1 legitimate low finding R-1 open); benchmark failures preserved, 1 breach in 25 direct 4x runs; task records pilot-adopt/audit/perf DONE, pilot-accept REVIEW; engine defects D1–D4 sent to Project OS Issue #36; owner decisions in `docs/rar-os/pilot-v3.1.0/11_OWNER_DECISIONS_AND_BLOCKERS.md`.
 
 - Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
 - Updated UTC: 2026-12-02 04:30

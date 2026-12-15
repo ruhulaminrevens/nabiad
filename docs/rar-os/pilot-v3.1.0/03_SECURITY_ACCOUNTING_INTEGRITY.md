@@ -3,6 +3,9 @@
 Scope: repository only (static review + local tests with synthetic data). **No production database, Supabase project, Tally or live site was accessed.**
 
 ## Secret and security scans (Project OS v3.1.0)
+
+> **2026-12-15 reconciliation:** the engine security status is **FAIL** and stays FAIL (any high finding fails, by design; nothing was suppressed). The earlier acceptance line "PASS (triaged)" was wrong wording: the *triage* is complete, the *gate* is not passed. Per-finding dispositions: [08_SECURITY_FINDINGS_REGISTER.md](08_SECURITY_FINDINGS_REGISTER.md) (5 high = false positives, 102 review accepted, **1 legitimate low finding open**).
+
 | Scan | Result | Triage (values never printed) |
 |---|---|---|
 | `scan` (tracked files) | high 1, review 90 | high = `tests/ui/mfa-gate-test.js:43`, a mock TOTP placeholder in a fake client → false positive. 90 review = file-name matches (SQL/design files) |

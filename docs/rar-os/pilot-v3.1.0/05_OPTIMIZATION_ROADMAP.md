@@ -1,15 +1,16 @@
-# 6. Prioritized Optimization Roadmap (target: 50–60 concurrent users)
+# 6. Prioritized Optimization Roadmap — R1–R8 readiness preparation (target 50–60 concurrent users)
 
-Machine-readable copy: `.rar-ai/roadmap.json` revision 2 (milestone M2). Rule: **measure first, then the smallest reversible change, then re-measure.** Nothing below is approved by this pilot.
+Machine copy: `.rar-ai/roadmap.json` revision 3 (milestone M2). Rule: measure first, smallest reversible change, re-measure. **Nothing below is authorised or executed by the pilot.** Each item is ready to start as its own task branch once the named approval exists.
 
-| Pri | ID | Action | Why (evidence) | Needs |
-|---|---|---|---|---|
-| 1 | R1 | Read `perf_summary(7)`, top 10 `pg_stat_statements`, cron run times (read-only, ~5 min) | turns 9 NOT_MEASURED rows into evidence at zero cost | owner, signed-in read-only |
-| 2 | R2 | Staging concurrency 30/45/60 clients with Bridge writer (`tools/perf-staging/conc.sh`); pass line p95 ≤ 1.5 s for everyday reads, no 8 s timeouts | only tested up to 20 clients (p95 1.9 s) | separate staging approval, never production |
-| 3 | R3 | `statement_timeout` for `authenticated` role after testing the Bridge role is unaffected | one slow explorer query can slow 60 users; PERF-12 PENDING | owner yes + backup + Bridge idle |
-| 4 | R4 | Cut start-up cost: per-file `?v=` versions or role-based lazy load of `tally.js`/`reconcile.js`/`inv.js` | 4x CPU start-up long task now breaches 400 ms intermittently (was 229 ms); JS ~588 KB gz > 450 KB trigger; every release re-downloads all files | owner decision on approach |
-| 5 | R5 | Budget rule before the next release (`style.css` 59,963/60,000 B, `sales.js` 10,693/11,000, `parties.js` 15,293/16,000) | next feature will fail CI or raise a budget | owner rule |
-| 6 | R6 | Self-host / subset Hind Siliguri + Inter | render-blocking third-party CSS (PERF-21/29) | small app change + CSP update |
-| 7 | R8 | Real low-end Android + slow network start-up and offline check | PERF-31 not measured on a real device | owner device |
-| 8 | R7 | Project OS issue: engine misses `spa` trait for plain-JS SPAs | 19 techniques wrongly N/A by default | framework repo |
-| — | backlog | Unit tests for debounce (PERF-04) and Tally single-flight cache (PERF-03); move `tests/db` into an argv check so PERF-07/17 can be VERIFIED by the engine | cheap evidence gains | normal PR |
+| Pri | ID | Prepared plan | Entry / approval | Pass line (acceptance) | Rollback |
+|---|---|---|---|---|---|
+| 1 | R1 Read-only production metrics | Owner runs, in the Supabase SQL editor as a read-only session: `select * from perf_summary(7);`; top 10 of `pg_stat_statements` by mean and by total time; last 20 `cron.job_run_details` for `tally_snapshot_refresh`. Paste numbers only (no rows of business data) into the thread | owner access; no writes | numbers recorded in `docs/performance/`; turns PERF-06/17/27/31 inputs into evidence | n/a (read-only) |
+| 2 | R2 Staging concurrency 30 / 45 / 60 | Reuse `tools/perf-staging/conc.sh` on a disposable PostgreSQL copy with synthetic rows at production shape; mix ≈ 80 % sales/staff small-table reads, 2–3 admin explorers, Bridge-like writer on | staging approval; never production; no paid compute without a quote | everyday reads p95 ≤ 1.5 s, no 8 s timeouts, writer batch p95 ≤ 150 ms | drop the staging database |
+| 3 | R3 `authenticated` statement_timeout | Prove first on staging that the Bridge's role is separate and unaffected; then `alter role authenticated set statement_timeout = '15s'` as a migration file with rollback line `alter role authenticated reset statement_timeout` | owner yes + fresh `offsite_backup_runs` ok + Bridge idle | no RPC > 15 s; Bridge sync unaffected for one full cycle | reset line in the migration header |
+| 4 | R4 Start-up JS and role-based lazy load | Step 1: per-file `?v=` hashes so a release re-downloads only changed files. Step 2: load `tally.js`, `reconcile.js`, `inv.js` only when an admin route needs them (keep load order, keep offline shell pre-cache list in `sw.js` in sync) | owner decision; normal PR + full UI suite | 4x CPU worst start-up long task ≤ 300 ms in 10/10 controlled runs; route p95 ≤ 600 ms; ui-smoke 0 problems; offline start still works | revert PR (no data change) |
+| 5 | R5 Budget headroom | Agree a rule: a release that needs a budget raise must remove at least as many bytes elsewhere, or raise with written reason in `check-perf-budget.py` | owner rule | CI budget step stays green without silent raises | n/a |
+| 6 | R6 Self-hosted / subset fonts | Self-host Hind Siliguri + Inter (OFL licence) as WOFF2 subsets with `font-display: swap`; remove `fonts.googleapis.com` from CSP and `index.html`; add files to the SW pre-cache | small app change, licence check | no third-party request at start-up; Bangla text renders identically in ui-smoke screenshots | revert PR |
+| 7 | R7 Plain-JS SPA detection feedback | Recorded as D4 in Issue #36; NABIAD keeps its explicit config meanwhile | none | engine detects `spa` for NABIAD after a future kit release | n/a |
+| 8 | R8 Real low-end Android + slow network | Owner's low-end phone, Chrome, "Slow 4G" or real 3G: cold start, warm start, offline start, one Outbox save offline then online | owner device | cold start ≤ 5 s, warm ≤ 2 s, offline start works, Outbox flushes once | n/a |
+
+Backlog (normal PRs): unit tests for search debounce (PERF-04) and the Tally single-flight cache (PERF-03); run `tests/db` through an argv check so PERF-07/17 can be VERIFIED by the engine.

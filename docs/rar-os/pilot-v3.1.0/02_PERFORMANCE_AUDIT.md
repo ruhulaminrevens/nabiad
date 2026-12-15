@@ -1,5 +1,15 @@
 # 3. Performance Audit Report (Performance Audit & Readiness Engine, 31 techniques)
 
+## Corrections and closure (2026-12-15) — read first
+1. **Run count:** the first report mixed counts. Correct record for 2026-12-14: **7 direct 4x runs** (1 FAIL at 417 ms, 6 PASS) **plus 1 engine benchmark run** (receipt FAIL). The "8 runs, 7 PASS" line in the old regression evidence was wrong.
+2. **Controlled repeat (2026-12-15, same container, 4 vCPU Xeon 2.30 GHz, nothing else running):** 10 sequential direct runs, `--cpu 4 --repeat 7`: **10/10 PASS**, worst start-up long task 220, 243, 247, 249, 254, 255, 265, 272, 310, 323 ms (median ≈ 254 ms). 4 more runs with the engine's minimal environment and 4 through the engine's own trusted runner: 8/8 PASS (max 371 ms). Total direct runs: **1 breach in 25** (4 %).
+3. **Engine receipts (all preserved in `evidence/benchmarks/`):** `browser-routes-4x` 2 FAIL (2026-12-14 18:18 and 2026-12-15 02:58 UTC) + 2 PASS (03:04, 03:08); `browser-routes-1x` 3 PASS. **The cause of the 2 FAIL receipts cannot be determined:** the engine keeps no output for a failed run (Issue #36 D3). A threshold breach is the most likely cause but is not proven.
+4. **Why the Command Center showed NOT_MEASURED for PERF-31 while a benchmark FAILED:** the engine evaluates a technique only from the *latest* receipt's statistics; a failed receipt has none, so it is shown as NOT_MEASURED and the overall status stays REVIEW (D3). With the latest receipts now PASS, PERF-31 has valid benchmark evidence; the two FAIL receipts remain part of the record and are reported here, not hidden.
+5. **Regression compare** (same host fingerprint): 1x p50 −0.2 %, 4x p50 +3.5 % (threshold 15 %) → PASS.
+6. **Classifications** are agent-proposed; see `09_PERFORMANCE_OVERRIDES_FOR_APPROVAL.md`. Exact-HEAD figures: `12_EXACT_HEAD_EVIDENCE.md`.
+
+---
+
 Engine: Project OS v3.1.0 `performance audit` at commit `55a4061`, after `validate --custom --run` passed 10/10 checks at that commit. Full engine table: [02b_ENGINE_PERFORMANCE_REPORT.md](02b_ENGINE_PERFORMANCE_REPORT.md).
 
 > **Who classified:** the engine labels overrides "Owner:". In this pilot they were **proposed by the implementing agent** in `.rar-ai/performance.json`, each with a reason, and need Ruhul's review. Change any row there; the engine re-computes.
@@ -49,7 +59,7 @@ The default run treated 19 techniques as not applicable because the engine did n
 | 28 | Load balancing | N/A | managed hosting |
 | 29 | Fonts | PENDING | Hind Siliguri + Inter from Google (R6) |
 | 30 | RUM | **VERIFIED** | `perf_samples` code path, `tests/unit/perf-samples-test.js` |
-| 31 | Low-end device | NOT_MEASURED, **benchmark FAILED** | see below |
+| 31 | Low-end device | 2026-12-14: NOT_MEASURED with a FAILED receipt; 2026-12-15: see corrections (latest receipts PASS) | 4x CPU lab only; no real phone/network |
 
 ## Measured lab baseline (synthetic demo data, headless Chromium, service worker blocked, no network)
 `tools/perf-browser-bench.py` (existing repo tool), page switch hash change → content ready, ms:
@@ -67,7 +77,7 @@ The default run treated 19 techniques as not applicable because the engine did n
 | dsum | 22 / 37 | 84 / 105 | 96 |
 | tallydash | 24 / 38 | 170 / 251 | 92 |
 
-All routes stay under the repo's 600 ms p95 limit. **Start-up long task at 4x CPU:** worst task per run 417, 221, 352, 281, 237, 355, 253 ms (7 direct runs) and ≥1 failing run inside the engine benchmark → the repo's 400 ms limit is breached intermittently (baseline 2026-11-26 was 229 ms at v6.177). This is the first measured regression signal and feeds R4.
+All routes stay under the repo's 600 ms p95 limit. **Start-up long task at 4x CPU (2026-12-14):** worst task per run 417, 221, 352, 281, 237, 355, 253 ms (7 direct runs, 1 FAIL) plus 1 engine run (FAIL, cause not recorded). Baseline 2026-11-26 (v6.177, 2 runs) was 229 / 173 ms. With the 2026-12-15 controlled series the breach rate is 1 in 25 direct runs; treat it as a watch item near the limit, feeding R4.
 
 Engine receipts (local, `.git/rar-performance/`, not committed): `browser-routes-1x` PASS, p50 21,340 ms / p95 21,414 ms for the whole bench run (budget 60,000); `browser-routes-4x` FAIL (non-zero exit = threshold breach). Regression compare needs a second receipt (NOT_MEASURED).
 
