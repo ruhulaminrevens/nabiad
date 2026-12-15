@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "pilot-adopt",
+  "goal": "Verify RAR AI Project OS v3.1.0 release and sync managed template into NABIAD (work done 2026-12-14, commits 5b24a50 and 026dfc3; this record was created on 2026-12-15)",
+  "acceptance": "AC-ADOPT-1 release ZIP equals tag tree and SHA-256 matches; AC-ADOPT-2 sync applied with 0 conflicts, managed files only",
+  "scope": "Project OS managed files, .rar-ai records, docs/rar-os; no app/database/workflow change",
+  "owner": "Claude (pilot agent) for owner Ruhul",
+  "state": "ACTIVE",
+  "base": "a6a929f0d8d547db3d27049100b382a4bb6ae206",
+  "branch": "ai/pos-v310-pilot",
+  "updated": "2026-12-15T03:08:48.955590+00:00",
+  "history": [
+    {
+      "utc": "2026-12-15T03:08:48.955590+00:00",
+      "state": "ACTIVE",
+      "summary": "Task started"
+    }
+  ],
+  "scope_paths": [
+    "."
+  ],
+  "owner_required": false
+}
