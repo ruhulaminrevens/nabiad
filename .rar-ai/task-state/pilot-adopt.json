@@ -5,19 +5,30 @@
   "acceptance": "AC-ADOPT-1 release ZIP equals tag tree and SHA-256 matches; AC-ADOPT-2 sync applied with 0 conflicts, managed files only",
   "scope": "Project OS managed files, .rar-ai records, docs/rar-os; no app/database/workflow change",
   "owner": "Claude (pilot agent) for owner Ruhul",
-  "state": "ACTIVE",
+  "state": "DONE",
   "base": "a6a929f0d8d547db3d27049100b382a4bb6ae206",
   "branch": "ai/pos-v310-pilot",
-  "updated": "2026-12-15T03:08:48.955590+00:00",
+  "updated": "2026-12-15T03:09:17.185893+00:00",
   "history": [
     {
       "utc": "2026-12-15T03:08:48.955590+00:00",
       "state": "ACTIVE",
       "summary": "Task started"
+    },
+    {
+      "utc": "2026-12-15T03:09:17.185893+00:00",
+      "state": "DONE",
+      "summary": "Done 2026-12-14: tag v3.1.0 -> 2e9ae1a, SHA-256 b6ef052b...fbf94, ZIP==tag tree; sync 20 UPDATE/4 CREATE/0 CONFLICT at 026dfc3; evidence docs/rar-os/pilot-v3.1.0/01_ADOPTION_COMPATIBILITY.md",
+      "head": "ed7ec4b1767c"
     }
   ],
   "scope_paths": [
     "."
   ],
-  "owner_required": false
+  "owner_required": false,
+  "observed_head": "ed7ec4b1767cff6dd5204864626ea83da8fb37df",
+  "observed_dirty": false,
+  "summary": "Done 2026-12-14: tag v3.1.0 -> 2e9ae1a, SHA-256 b6ef052b...fbf94, ZIP==tag tree; sync 20 UPDATE/4 CREATE/0 CONFLICT at 026dfc3; evidence docs/rar-os/pilot-v3.1.0/01_ADOPTION_COMPATIBILITY.md",
+  "next": "None; pilot-audit next",
+  "handoff": "LOCAL_ONLY_UNTIL_COMMIT_PUSH_REMOTE_VERIFY"
 }
