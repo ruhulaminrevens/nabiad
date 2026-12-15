@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "pilot-audit",
+  "goal": "Baseline engineering, security, RLS, accounting and UI audit (work done 2026-12-14 at 026dfc3..bda81c6, closed 2026-12-15; record created 2026-12-15)",
+  "acceptance": "AC-AUDIT-1 every high and review security finding has an evidence-based disposition; repo CI suite run locally",
+  "scope": "Project OS managed files, .rar-ai records, docs/rar-os; no app/database/workflow change",
+  "owner": "Claude (pilot agent) for owner Ruhul",
+  "state": "ACTIVE",
+  "base": "39168d81b40d52da794cda992a171a28965e4c76",
+  "branch": "ai/pos-v310-pilot",
+  "updated": "2026-12-15T03:09:17.458496+00:00",
+  "history": [
+    {
+      "utc": "2026-12-15T03:09:17.458496+00:00",
+      "state": "ACTIVE",
+      "summary": "Task started"
+    }
+  ],
+  "scope_paths": [
+    "."
+  ],
+  "owner_required": false
+}
