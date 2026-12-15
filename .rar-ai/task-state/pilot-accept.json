@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "pilot-accept",
+  "goal": "Pilot acceptance closure: reconcile evidence, regenerate Command Center, reviewable PR #268 (record created 2026-12-15)",
+  "acceptance": "AC-ACCEPT-1 reports reconciled with engine output at exact HEAD; owner review recorded; production gate held",
+  "scope": "Project OS managed files, .rar-ai records, docs/rar-os; no app/database/workflow change",
+  "owner": "Claude (pilot agent) for owner Ruhul",
+  "state": "ACTIVE",
+  "base": "42cddd4a8dde26644fa47a43e06536f333cb9ad9",
+  "branch": "ai/pos-v310-pilot",
+  "updated": "2026-12-15T03:10:26.438843+00:00",
+  "history": [
+    {
+      "utc": "2026-12-15T03:10:26.438843+00:00",
+      "state": "ACTIVE",
+      "summary": "Task started"
+    }
+  ],
+  "scope_paths": [
+    "."
+  ],
+  "owner_required": false
+}
