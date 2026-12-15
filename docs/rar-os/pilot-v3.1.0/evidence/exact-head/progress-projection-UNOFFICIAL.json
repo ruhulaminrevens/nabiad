@@ -1,0 +1,1065 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-15T03:15:15Z",
+  "project": {
+    "id": "nabiad",
+    "name": "NABIAD Smart Finance Suite",
+    "repository": "ruhulaminrevens/nabiad",
+    "default_branch": "main",
+    "risk_tier": "high"
+  },
+  "revision": 3,
+  "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+  "branch": "ai/pos-v310-pilot",
+  "dirty": false,
+  "max_age_seconds": 86400,
+  "weights": {
+    "eligible_planned_weight": 75,
+    "verified_weight": 15,
+    "in_progress_weight": 3,
+    "blocked_weight": 52,
+    "unverified_or_stale_weight": 5,
+    "not_applicable_weight": 0,
+    "verified_completion_percent": 20.0
+  },
+  "status_counts": {
+    "NOT_STARTED": 2,
+    "ACTIVE": 0,
+    "BLOCKED": 6,
+    "REVIEW": 1,
+    "VERIFIED_DONE": 3,
+    "STALE": 0,
+    "UNKNOWN": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "nodes": [
+    {
+      "id": "P0-ADOPT",
+      "title": "Verify v3.1.0 release and sync managed template",
+      "domain": 20,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [],
+      "acceptance_ids": [
+        "AC-ADOPT-1",
+        "AC-ADOPT-2"
+      ],
+      "weight": 5,
+      "task_ref": "pilot-adopt",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null,
+      "status": "VERIFIED_DONE",
+      "status_reason": "Task DONE with all required gates PASS on clean exact HEAD",
+      "depth": 0,
+      "unmet_dependencies": [],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": [
+        {
+          "check_id": "validation",
+          "status": "PASS",
+          "reason": "Verified on exact HEAD",
+          "source": "local_git_validation"
+        }
+      ]
+    },
+    {
+      "id": "P0-AUDIT",
+      "title": "Baseline engineering, security and UI audit",
+      "domain": 14,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [
+        "P0-ADOPT"
+      ],
+      "acceptance_ids": [
+        "AC-AUDIT-1"
+      ],
+      "weight": 5,
+      "task_ref": "pilot-audit",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null,
+      "status": "VERIFIED_DONE",
+      "status_reason": "Task DONE with all required gates PASS on clean exact HEAD",
+      "depth": 1,
+      "unmet_dependencies": [],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": [
+        {
+          "check_id": "validation",
+          "status": "PASS",
+          "reason": "Verified on exact HEAD",
+          "source": "local_git_validation"
+        }
+      ]
+    },
+    {
+      "id": "P0-PERF",
+      "title": "Performance Engine opt-in, 31-technique classification, lab benchmarks",
+      "domain": 16,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [
+        "P0-ADOPT"
+      ],
+      "acceptance_ids": [
+        "AC-PERF-1"
+      ],
+      "weight": 5,
+      "task_ref": "pilot-perf",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null,
+      "status": "VERIFIED_DONE",
+      "status_reason": "Task DONE with all required gates PASS on clean exact HEAD",
+      "depth": 1,
+      "unmet_dependencies": [],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": [
+        {
+          "check_id": "validation",
+          "status": "PASS",
+          "reason": "Verified on exact HEAD",
+          "source": "local_git_validation"
+        }
+      ]
+    },
+    {
+      "id": "P0-ACCEPT",
+      "title": "Pilot acceptance report and reviewable PR",
+      "domain": 19,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [
+        "P0-AUDIT",
+        "P0-PERF"
+      ],
+      "acceptance_ids": [
+        "AC-ACCEPT-1"
+      ],
+      "weight": 3,
+      "task_ref": "pilot-accept",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation",
+        "security",
+        "owner_review"
+      ],
+      "estimate_hours": null,
+      "status": "REVIEW",
+      "status_reason": "Task in REVIEW; pending required gate verification",
+      "depth": 2,
+      "unmet_dependencies": [],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": [
+        {
+          "check_id": "validation",
+          "status": "PASS",
+          "reason": "Verified on exact HEAD",
+          "source": "local_git_validation"
+        },
+        {
+          "check_id": "security",
+          "status": "MISSING",
+          "reason": "Required gate 'security' has no observed evidence",
+          "source": "none"
+        },
+        {
+          "check_id": "owner_review",
+          "status": "MISSING",
+          "reason": "Required gate 'owner_review' has no observed evidence",
+          "source": "none"
+        }
+      ]
+    },
+    {
+      "id": "R1-READ-PROD-METRICS",
+      "title": "Owner reads perf_summary(7), pg_stat_statements top 10, cron run times (read-only)",
+      "domain": 18,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "P0-ACCEPT"
+      ],
+      "acceptance_ids": [
+        "AC-R1"
+      ],
+      "weight": 8,
+      "owner": "Ruhul",
+      "blocker_note": "Needs owner's signed-in read-only access",
+      "status": "BLOCKED",
+      "status_reason": "Needs owner's signed-in read-only access",
+      "depth": 3,
+      "unmet_dependencies": [
+        "P0-ACCEPT"
+      ],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": []
+    },
+    {
+      "id": "R2-CONCURRENCY-60",
+      "title": "Staging concurrency test 30/45/60 clients with Bridge writer",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "acceptance_ids": [
+        "AC-R2"
+      ],
+      "weight": 13,
+      "blocker_note": "Needs separate staging approval; never production",
+      "status": "BLOCKED",
+      "status_reason": "Needs separate staging approval; never production",
+      "depth": 4,
+      "unmet_dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "direct_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "transitive_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "R3-AUTH-STMT-TIMEOUT",
+      "title": "statement_timeout for authenticated role after Bridge-role test",
+      "domain": 11,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "acceptance_ids": [
+        "AC-R3"
+      ],
+      "weight": 8,
+      "required_gates": [
+        "validation",
+        "security",
+        "owner_review",
+        "backup"
+      ],
+      "blocker_note": "SQL on production needs owner yes + backup + Bridge idle",
+      "status": "BLOCKED",
+      "status_reason": "SQL on production needs owner yes + backup + Bridge idle",
+      "depth": 4,
+      "unmet_dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "direct_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "transitive_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "R4-STARTUP-WEIGHT",
+      "title": "Cut start-up download and long task: per-file versions or role-based lazy load",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "acceptance_ids": [
+        "AC-R4"
+      ],
+      "weight": 13,
+      "status": "BLOCKED",
+      "status_reason": "Blocked by upstream dependency: R1-READ-PROD-METRICS",
+      "depth": 4,
+      "unmet_dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "direct_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "transitive_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "R5-BUDGET-HEADROOM",
+      "title": "Agree budget rule for style.css/sales.js/parties.js before next release",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [],
+      "acceptance_ids": [
+        "AC-R5"
+      ],
+      "weight": 3,
+      "status": "NOT_STARTED",
+      "status_reason": "No task activity or observed evidence yet",
+      "depth": 0,
+      "unmet_dependencies": [],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": []
+    },
+    {
+      "id": "R6-FONTS-THIRD-PARTY",
+      "title": "Self-host or subset Hind Siliguri/Inter (remove render-blocking third-party CSS)",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "acceptance_ids": [
+        "AC-R6"
+      ],
+      "weight": 5,
+      "status": "BLOCKED",
+      "status_reason": "Blocked by upstream dependency: R4-STARTUP-WEIGHT",
+      "depth": 5,
+      "unmet_dependencies": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "direct_blockers": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "transitive_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "R7-ENGINE-SPA-TRAIT",
+      "title": "Report Project OS issue: engine misses spa trait for plain-JS SPA",
+      "domain": 8,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [],
+      "acceptance_ids": [
+        "AC-R7"
+      ],
+      "weight": 2,
+      "status": "NOT_STARTED",
+      "status_reason": "No task activity or observed evidence yet",
+      "depth": 0,
+      "unmet_dependencies": [],
+      "direct_blockers": [],
+      "transitive_blockers": [],
+      "evidence": []
+    },
+    {
+      "id": "R8-REAL-DEVICE",
+      "title": "Real low-end Android + slow network check of start-up and offline",
+      "domain": 14,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "acceptance_ids": [
+        "AC-R8"
+      ],
+      "weight": 5,
+      "owner": "Ruhul",
+      "status": "BLOCKED",
+      "status_reason": "Blocked by upstream dependency: R4-STARTUP-WEIGHT",
+      "depth": 5,
+      "unmet_dependencies": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "direct_blockers": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "transitive_blockers": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "evidence": []
+    }
+  ],
+  "views": {
+    "milestones": [
+      {
+        "id": "M1",
+        "title": "Project OS v3.1.0 pilot adoption",
+        "order": 1,
+        "description": "Adopt v3.1.0 on an isolated branch, audit, establish evidence-bound baseline.",
+        "target_scope": "Managed Project OS files, .rar-ai evidence records, docs/rar-os pilot reports",
+        "exclusions": [
+          "Application code changes",
+          "Production database or Tally writes",
+          "Deployment"
+        ],
+        "node_ids": [
+          "P0-ADOPT",
+          "P0-AUDIT",
+          "P0-PERF",
+          "P0-ACCEPT"
+        ],
+        "node_count": 4,
+        "verified_count": 3,
+        "blocked_count": 0,
+        "planned_weight": 18,
+        "verified_weight": 15,
+        "verified_percent": 83.3
+      },
+      {
+        "id": "M2",
+        "title": "50-60 user readiness",
+        "order": 2,
+        "description": "Measure and close the gaps for 50-60 concurrent users found by the pilot audit.",
+        "target_scope": "Owner-approved, separately scoped tasks R1-R8",
+        "exclusions": [
+          "Unapproved SQL on production",
+          "Unapproved paid compute or region move"
+        ],
+        "node_ids": [
+          "R1-READ-PROD-METRICS",
+          "R2-CONCURRENCY-60",
+          "R3-AUTH-STMT-TIMEOUT",
+          "R4-STARTUP-WEIGHT",
+          "R5-BUDGET-HEADROOM",
+          "R6-FONTS-THIRD-PARTY",
+          "R7-ENGINE-SPA-TRAIT",
+          "R8-REAL-DEVICE"
+        ],
+        "node_count": 8,
+        "verified_count": 0,
+        "blocked_count": 6,
+        "planned_weight": 57,
+        "verified_weight": 0,
+        "verified_percent": 0.0
+      }
+    ],
+    "sprints": [
+      {
+        "id": "S1",
+        "title": "Pilot sprint",
+        "milestone_id": "M1",
+        "goal": "Verified adoption, audit and reports",
+        "order": 1,
+        "status": "ACTIVE",
+        "node_ids": [
+          "P0-ADOPT",
+          "P0-AUDIT",
+          "P0-PERF",
+          "P0-ACCEPT"
+        ],
+        "node_count": 4,
+        "verified_count": 3,
+        "blocked_count": 0,
+        "planned_weight": 18,
+        "verified_weight": 15,
+        "verified_percent": 83.3
+      },
+      {
+        "id": "S2",
+        "title": "Readiness sprint",
+        "milestone_id": "M2",
+        "goal": "Measure first (R1-R2), then smallest fixes",
+        "order": 2,
+        "status": "PLANNED",
+        "node_ids": [
+          "R1-READ-PROD-METRICS",
+          "R2-CONCURRENCY-60",
+          "R3-AUTH-STMT-TIMEOUT",
+          "R4-STARTUP-WEIGHT",
+          "R5-BUDGET-HEADROOM",
+          "R6-FONTS-THIRD-PARTY",
+          "R7-ENGINE-SPA-TRAIT",
+          "R8-REAL-DEVICE"
+        ],
+        "node_count": 8,
+        "verified_count": 0,
+        "blocked_count": 6,
+        "planned_weight": 57,
+        "verified_weight": 0,
+        "verified_percent": 0.0
+      }
+    ],
+    "kanban": {
+      "NOT_STARTED": [
+        "R5-BUDGET-HEADROOM",
+        "R7-ENGINE-SPA-TRAIT"
+      ],
+      "ACTIVE": [],
+      "BLOCKED": [
+        "R1-READ-PROD-METRICS",
+        "R2-CONCURRENCY-60",
+        "R3-AUTH-STMT-TIMEOUT",
+        "R4-STARTUP-WEIGHT",
+        "R6-FONTS-THIRD-PARTY",
+        "R8-REAL-DEVICE"
+      ],
+      "REVIEW": [
+        "P0-ACCEPT"
+      ],
+      "VERIFIED_DONE": [
+        "P0-ADOPT",
+        "P0-AUDIT",
+        "P0-PERF"
+      ],
+      "STALE_OR_UNKNOWN": []
+    },
+    "timeline": [
+      {
+        "stage": 0,
+        "label": "Dependency Stage 1",
+        "nodes": [
+          {
+            "id": "P0-ADOPT",
+            "title": "Verify v3.1.0 release and sync managed template",
+            "domain": 20,
+            "milestone_id": "M1",
+            "sprint_id": "S1",
+            "dependencies": [],
+            "acceptance_ids": [
+              "AC-ADOPT-1",
+              "AC-ADOPT-2"
+            ],
+            "weight": 5,
+            "task_ref": "pilot-adopt",
+            "owner": "Claude (pilot)",
+            "required_gates": [
+              "validation"
+            ],
+            "estimate_hours": null,
+            "status": "VERIFIED_DONE",
+            "status_reason": "Task DONE with all required gates PASS on clean exact HEAD",
+            "depth": 0,
+            "unmet_dependencies": [],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": [
+              {
+                "check_id": "validation",
+                "status": "PASS",
+                "reason": "Verified on exact HEAD",
+                "source": "local_git_validation"
+              }
+            ]
+          },
+          {
+            "id": "R5-BUDGET-HEADROOM",
+            "title": "Agree budget rule for style.css/sales.js/parties.js before next release",
+            "domain": 16,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [],
+            "acceptance_ids": [
+              "AC-R5"
+            ],
+            "weight": 3,
+            "status": "NOT_STARTED",
+            "status_reason": "No task activity or observed evidence yet",
+            "depth": 0,
+            "unmet_dependencies": [],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": []
+          },
+          {
+            "id": "R7-ENGINE-SPA-TRAIT",
+            "title": "Report Project OS issue: engine misses spa trait for plain-JS SPA",
+            "domain": 8,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [],
+            "acceptance_ids": [
+              "AC-R7"
+            ],
+            "weight": 2,
+            "status": "NOT_STARTED",
+            "status_reason": "No task activity or observed evidence yet",
+            "depth": 0,
+            "unmet_dependencies": [],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "stage": 1,
+        "label": "Dependency Stage 2",
+        "nodes": [
+          {
+            "id": "P0-AUDIT",
+            "title": "Baseline engineering, security and UI audit",
+            "domain": 14,
+            "milestone_id": "M1",
+            "sprint_id": "S1",
+            "dependencies": [
+              "P0-ADOPT"
+            ],
+            "acceptance_ids": [
+              "AC-AUDIT-1"
+            ],
+            "weight": 5,
+            "task_ref": "pilot-audit",
+            "owner": "Claude (pilot)",
+            "required_gates": [
+              "validation"
+            ],
+            "estimate_hours": null,
+            "status": "VERIFIED_DONE",
+            "status_reason": "Task DONE with all required gates PASS on clean exact HEAD",
+            "depth": 1,
+            "unmet_dependencies": [],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": [
+              {
+                "check_id": "validation",
+                "status": "PASS",
+                "reason": "Verified on exact HEAD",
+                "source": "local_git_validation"
+              }
+            ]
+          },
+          {
+            "id": "P0-PERF",
+            "title": "Performance Engine opt-in, 31-technique classification, lab benchmarks",
+            "domain": 16,
+            "milestone_id": "M1",
+            "sprint_id": "S1",
+            "dependencies": [
+              "P0-ADOPT"
+            ],
+            "acceptance_ids": [
+              "AC-PERF-1"
+            ],
+            "weight": 5,
+            "task_ref": "pilot-perf",
+            "owner": "Claude (pilot)",
+            "required_gates": [
+              "validation"
+            ],
+            "estimate_hours": null,
+            "status": "VERIFIED_DONE",
+            "status_reason": "Task DONE with all required gates PASS on clean exact HEAD",
+            "depth": 1,
+            "unmet_dependencies": [],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": [
+              {
+                "check_id": "validation",
+                "status": "PASS",
+                "reason": "Verified on exact HEAD",
+                "source": "local_git_validation"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": 2,
+        "label": "Dependency Stage 3",
+        "nodes": [
+          {
+            "id": "P0-ACCEPT",
+            "title": "Pilot acceptance report and reviewable PR",
+            "domain": 19,
+            "milestone_id": "M1",
+            "sprint_id": "S1",
+            "dependencies": [
+              "P0-AUDIT",
+              "P0-PERF"
+            ],
+            "acceptance_ids": [
+              "AC-ACCEPT-1"
+            ],
+            "weight": 3,
+            "task_ref": "pilot-accept",
+            "owner": "Claude (pilot)",
+            "required_gates": [
+              "validation",
+              "security",
+              "owner_review"
+            ],
+            "estimate_hours": null,
+            "status": "REVIEW",
+            "status_reason": "Task in REVIEW; pending required gate verification",
+            "depth": 2,
+            "unmet_dependencies": [],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": [
+              {
+                "check_id": "validation",
+                "status": "PASS",
+                "reason": "Verified on exact HEAD",
+                "source": "local_git_validation"
+              },
+              {
+                "check_id": "security",
+                "status": "MISSING",
+                "reason": "Required gate 'security' has no observed evidence",
+                "source": "none"
+              },
+              {
+                "check_id": "owner_review",
+                "status": "MISSING",
+                "reason": "Required gate 'owner_review' has no observed evidence",
+                "source": "none"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "stage": 3,
+        "label": "Dependency Stage 4",
+        "nodes": [
+          {
+            "id": "R1-READ-PROD-METRICS",
+            "title": "Owner reads perf_summary(7), pg_stat_statements top 10, cron run times (read-only)",
+            "domain": 18,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [
+              "P0-ACCEPT"
+            ],
+            "acceptance_ids": [
+              "AC-R1"
+            ],
+            "weight": 8,
+            "owner": "Ruhul",
+            "blocker_note": "Needs owner's signed-in read-only access",
+            "status": "BLOCKED",
+            "status_reason": "Needs owner's signed-in read-only access",
+            "depth": 3,
+            "unmet_dependencies": [
+              "P0-ACCEPT"
+            ],
+            "direct_blockers": [],
+            "transitive_blockers": [],
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "stage": 4,
+        "label": "Dependency Stage 5",
+        "nodes": [
+          {
+            "id": "R2-CONCURRENCY-60",
+            "title": "Staging concurrency test 30/45/60 clients with Bridge writer",
+            "domain": 16,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "acceptance_ids": [
+              "AC-R2"
+            ],
+            "weight": 13,
+            "blocker_note": "Needs separate staging approval; never production",
+            "status": "BLOCKED",
+            "status_reason": "Needs separate staging approval; never production",
+            "depth": 4,
+            "unmet_dependencies": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "direct_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "transitive_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "evidence": []
+          },
+          {
+            "id": "R3-AUTH-STMT-TIMEOUT",
+            "title": "statement_timeout for authenticated role after Bridge-role test",
+            "domain": 11,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "acceptance_ids": [
+              "AC-R3"
+            ],
+            "weight": 8,
+            "required_gates": [
+              "validation",
+              "security",
+              "owner_review",
+              "backup"
+            ],
+            "blocker_note": "SQL on production needs owner yes + backup + Bridge idle",
+            "status": "BLOCKED",
+            "status_reason": "SQL on production needs owner yes + backup + Bridge idle",
+            "depth": 4,
+            "unmet_dependencies": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "direct_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "transitive_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "evidence": []
+          },
+          {
+            "id": "R4-STARTUP-WEIGHT",
+            "title": "Cut start-up download and long task: per-file versions or role-based lazy load",
+            "domain": 16,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "acceptance_ids": [
+              "AC-R4"
+            ],
+            "weight": 13,
+            "status": "BLOCKED",
+            "status_reason": "Blocked by upstream dependency: R1-READ-PROD-METRICS",
+            "depth": 4,
+            "unmet_dependencies": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "direct_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "transitive_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "stage": 5,
+        "label": "Dependency Stage 6",
+        "nodes": [
+          {
+            "id": "R6-FONTS-THIRD-PARTY",
+            "title": "Self-host or subset Hind Siliguri/Inter (remove render-blocking third-party CSS)",
+            "domain": 16,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [
+              "R4-STARTUP-WEIGHT"
+            ],
+            "acceptance_ids": [
+              "AC-R6"
+            ],
+            "weight": 5,
+            "status": "BLOCKED",
+            "status_reason": "Blocked by upstream dependency: R4-STARTUP-WEIGHT",
+            "depth": 5,
+            "unmet_dependencies": [
+              "R4-STARTUP-WEIGHT"
+            ],
+            "direct_blockers": [
+              "R4-STARTUP-WEIGHT"
+            ],
+            "transitive_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "evidence": []
+          },
+          {
+            "id": "R8-REAL-DEVICE",
+            "title": "Real low-end Android + slow network check of start-up and offline",
+            "domain": 14,
+            "milestone_id": "M2",
+            "sprint_id": "S2",
+            "dependencies": [
+              "R4-STARTUP-WEIGHT"
+            ],
+            "acceptance_ids": [
+              "AC-R8"
+            ],
+            "weight": 5,
+            "owner": "Ruhul",
+            "status": "BLOCKED",
+            "status_reason": "Blocked by upstream dependency: R4-STARTUP-WEIGHT",
+            "depth": 5,
+            "unmet_dependencies": [
+              "R4-STARTUP-WEIGHT"
+            ],
+            "direct_blockers": [
+              "R4-STARTUP-WEIGHT"
+            ],
+            "transitive_blockers": [
+              "R1-READ-PROD-METRICS"
+            ],
+            "evidence": []
+          }
+        ]
+      }
+    ],
+    "blockers": [
+      {
+        "node_id": "R1-READ-PROD-METRICS",
+        "title": "Owner reads perf_summary(7), pg_stat_statements top 10, cron run times (read-only)",
+        "status": "BLOCKED",
+        "reason": "Needs owner's signed-in read-only access",
+        "direct_blockers": [],
+        "transitive_blockers": [],
+        "blocker_note": "Needs owner's signed-in read-only access"
+      },
+      {
+        "node_id": "R2-CONCURRENCY-60",
+        "title": "Staging concurrency test 30/45/60 clients with Bridge writer",
+        "status": "BLOCKED",
+        "reason": "Needs separate staging approval; never production",
+        "direct_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "transitive_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "blocker_note": "Needs separate staging approval; never production"
+      },
+      {
+        "node_id": "R3-AUTH-STMT-TIMEOUT",
+        "title": "statement_timeout for authenticated role after Bridge-role test",
+        "status": "BLOCKED",
+        "reason": "SQL on production needs owner yes + backup + Bridge idle",
+        "direct_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "transitive_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "blocker_note": "SQL on production needs owner yes + backup + Bridge idle"
+      },
+      {
+        "node_id": "R4-STARTUP-WEIGHT",
+        "title": "Cut start-up download and long task: per-file versions or role-based lazy load",
+        "status": "BLOCKED",
+        "reason": "Blocked by upstream dependency: R1-READ-PROD-METRICS",
+        "direct_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "transitive_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "blocker_note": null
+      },
+      {
+        "node_id": "R6-FONTS-THIRD-PARTY",
+        "title": "Self-host or subset Hind Siliguri/Inter (remove render-blocking third-party CSS)",
+        "status": "BLOCKED",
+        "reason": "Blocked by upstream dependency: R4-STARTUP-WEIGHT",
+        "direct_blockers": [
+          "R4-STARTUP-WEIGHT"
+        ],
+        "transitive_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "blocker_note": null
+      },
+      {
+        "node_id": "R8-REAL-DEVICE",
+        "title": "Real low-end Android + slow network check of start-up and offline",
+        "status": "BLOCKED",
+        "reason": "Blocked by upstream dependency: R4-STARTUP-WEIGHT",
+        "direct_blockers": [
+          "R4-STARTUP-WEIGHT"
+        ],
+        "transitive_blockers": [
+          "R1-READ-PROD-METRICS"
+        ],
+        "blocker_note": null
+      }
+    ],
+    "note": "Milestones, sprints, Kanban, and dependency timeline are read-only projections of the single roadmap + observed evidence model; no calendar dates fabricated."
+  },
+  "ready_frontier": {
+    "ready_nodes": [
+      "P0-ACCEPT",
+      "R5-BUDGET-HEADROOM",
+      "R7-ENGINE-SPA-TRAIT"
+    ],
+    "scope_overlaps": [],
+    "note": "Parallel execution requires isolated branches and non-overlapping scopes under single-writer coordination."
+  },
+  "critical_path": {
+    "available": false,
+    "reason": "Missing explicit estimate_hours on 12 node(s); no schedule fabricated",
+    "missing_estimates": [
+      "P0-ACCEPT",
+      "P0-ADOPT",
+      "P0-AUDIT",
+      "P0-PERF",
+      "R1-READ-PROD-METRICS",
+      "R2-CONCURRENCY-60",
+      "R3-AUTH-STMT-TIMEOUT",
+      "R4-STARTUP-WEIGHT",
+      "R5-BUDGET-HEADROOM",
+      "R6-FONTS-THIRD-PARTY",
+      "R7-ENGINE-SPA-TRAIT",
+      "R8-REAL-DEVICE"
+    ],
+    "path": [],
+    "total_estimate_hours": null
+  },
+  "release_gates": {
+    "gates": [
+      {
+        "gate": "validation",
+        "status": "PASS",
+        "reason": "Observed PASS on clean exact HEAD"
+      },
+      {
+        "gate": "security",
+        "status": "MISSING",
+        "reason": "No observed evidence for mandatory gate"
+      },
+      {
+        "gate": "independent_review",
+        "status": "MISSING",
+        "reason": "No observed evidence for mandatory gate"
+      }
+    ],
+    "all_mandatory_gates_pass": false,
+    "release_authorized": false,
+    "note": "Completion percentage never waives mandatory release gates; explicit independent review and owner authorization are always required."
+  },
+  "revision_history": [
+    {
+      "revision": 1,
+      "changed_utc": "2026-12-14T18:23:57Z",
+      "summary": "Initial opt-in roadmap v1 baseline",
+      "denominator_weight_before": 0,
+      "denominator_weight_after": 0
+    },
+    {
+      "revision": 2,
+      "changed_utc": "2026-12-14T18:40:00Z",
+      "summary": "Pilot M1 nodes and M2 readiness roadmap R1-R8",
+      "denominator_weight_before": 0,
+      "denominator_weight_after": 75
+    },
+    {
+      "revision": 3,
+      "changed_utc": "2026-12-15T03:15:00Z",
+      "summary": "Bind pilot nodes to supported task-state records (pilot-adopt/audit/perf/accept) and validation gate",
+      "denominator_weight_before": 75,
+      "denominator_weight_after": 75
+    }
+  ]
+}

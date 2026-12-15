@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "status": "REVIEW",
+  "configured": true,
+  "profile": "financial-tally",
+  "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+  "summary": {
+    "total": 31,
+    "applicable": 21,
+    "verified": 6,
+    "pending": 7,
+    "not_measured": 8,
+    "not_applicable": 10,
+    "readiness_percent": 29
+  },
+  "budgets": [
+    {
+      "benchmark": "browser-routes-1x",
+      "statistic": "p95",
+      "max_ms": 60000,
+      "status": "PASS",
+      "observed_ms": 21072.0,
+      "receipt": "20261215T030620Z-browser-routes-1x.json"
+    },
+    {
+      "benchmark": "browser-routes-4x",
+      "statistic": "p95",
+      "max_ms": 90000,
+      "status": "PASS",
+      "observed_ms": 28575.734,
+      "receipt": "20261215T030812Z-browser-routes-4x.json"
+    }
+  ],
+  "regressions": [
+    {
+      "status": "PASS",
+      "metric": "p50_ms",
+      "before_ms": 21017.095,
+      "after_ms": 20978.327,
+      "change_percent": -0.184,
+      "threshold_percent": 15,
+      "before": "20261215T025810Z-browser-routes-1x.json",
+      "after": "20261215T030620Z-browser-routes-1x.json",
+      "note": "Lab timings vary with host load; repeat before concluding a regression.",
+      "benchmark": "browser-routes-1x"
+    },
+    {
+      "status": "PASS",
+      "metric": "p50_ms",
+      "before_ms": 26997.925,
+      "after_ms": 27933.324,
+      "change_percent": 3.465,
+      "threshold_percent": 15,
+      "before": "20261215T030452Z-browser-routes-4x.json",
+      "after": "20261215T030812Z-browser-routes-4x.json",
+      "note": "Lab timings vary with host load; repeat before concluding a regression.",
+      "benchmark": "browser-routes-4x"
+    }
+  ],
+  "release_authorized": false,
+  "kind": "RAR_PERFORMANCE_STATUS",
+  "next": [
+    {
+      "id": "PERF-08",
+      "name": "Fix N+1 Queries",
+      "status": "NOT_MEASURED",
+      "priority_score": 8,
+      "impact": "high",
+      "effort": "medium",
+      "risk": "medium",
+      "opportunities": 2,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 1
+    },
+    {
+      "id": "PERF-12",
+      "name": "API Timeouts",
+      "status": "PENDING",
+      "priority_score": 7,
+      "impact": "high",
+      "effort": "low",
+      "risk": "low",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 2
+    },
+    {
+      "id": "PERF-04",
+      "name": "Search Debouncing",
+      "status": "NOT_MEASURED",
+      "priority_score": 5,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "low",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 3
+    },
+    {
+      "id": "PERF-17",
+      "name": "Database Indexing",
+      "status": "NOT_MEASURED",
+      "priority_score": 5,
+      "impact": "high",
+      "effort": "medium",
+      "risk": "high",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 4
+    },
+    {
+      "id": "PERF-24",
+      "name": "Selective Database Queries",
+      "status": "PENDING",
+      "priority_score": 5,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "medium",
+      "opportunities": 39,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 5
+    }
+  ],
+  "note": "Summary of `performance audit`. Readiness = verified / applicable techniques; not a production performance claim."
+}

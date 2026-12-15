@@ -1,0 +1,221 @@
+{
+  "profile": "financial-tally",
+  "commands": [
+    [
+      "node",
+      "tests/unit/fetch-paged-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/slip-storage-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/save-once-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/perf-samples-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/security-outbox-test.js"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-version.py"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-backup-tables.py"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-migrations.py"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-perf-budget.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-b",
+      "-s",
+      "tools/tally-bridge",
+      "-p",
+      "test_*.py"
+    ]
+  ],
+  "configured_custom_checks": [
+    [
+      "node",
+      "tests/unit/fetch-paged-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/slip-storage-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/save-once-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/perf-samples-test.js"
+    ],
+    [
+      "node",
+      "tests/unit/security-outbox-test.js"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-version.py"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-backup-tables.py"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-migrations.py"
+    ],
+    [
+      "python3",
+      "-I",
+      "scripts/check-perf-budget.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-b",
+      "-s",
+      "tools/tally-bridge",
+      "-p",
+      "test_*.py"
+    ]
+  ],
+  "custom_enabled": true,
+  "note": "Execute only trusted project checks; custom checks need --custom --run."
+}
+Check 1: PASS (raw output withheld; 642 bytes captured)
+Check 2: PASS (raw output withheld; 417 bytes captured)
+Check 3: PASS (raw output withheld; 345 bytes captured)
+Check 4: PASS (raw output withheld; 517 bytes captured)
+Check 5: PASS (raw output withheld; 896 bytes captured)
+Check 6: PASS (raw output withheld; 29 bytes captured)
+Check 7: PASS (raw output withheld; 98 bytes captured)
+Check 8: PASS (raw output withheld; 52 bytes captured)
+Check 9: PASS (raw output withheld; 1162 bytes captured)
+Check 10: PASS (raw output withheld; 284 bytes captured)
+{
+  "utc": "2026-12-15T03:15:07.963535+00:00",
+  "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+  "branch": "ai/pos-v310-pilot",
+  "clean": true,
+  "passed": true,
+  "checks": [
+    {
+      "command": [
+        "node",
+        "tests/unit/fetch-paged-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/slip-storage-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/save-once-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/perf-samples-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/security-outbox-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-version.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-backup-tables.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-migrations.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-perf-budget.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-b",
+        "-s",
+        "tools/tally-bridge",
+        "-p",
+        "test_*.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    }
+  ]
+}

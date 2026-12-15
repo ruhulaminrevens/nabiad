@@ -1,0 +1,961 @@
+{
+  "schema": 1,
+  "status": "FAIL",
+  "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+  "coverage": {
+    "tracked": 397,
+    "scanned": 353,
+    "skipped": 44,
+    "bytes": 7535093,
+    "truncated": false
+  },
+  "high": 5,
+  "review": 125,
+  "findings": [
+    {
+      "path_id": "a075ef9bc15b71c2",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "9cbd7dae417f63c0",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d6949500bf57b2ea",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "b5e03047bb22df1e",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "45fc716a04ef2db9",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "dc909224ad327dab",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3b0f50dec87ec6df",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "08d8d7cfa4619876",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ca6d1eef0adb03a7",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "2fce0cfa6b15f0db",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "27fb7e799f10bdcd",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "fc530baae5ad167d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ce10fbd751fe192d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "30d3708c7acc9101",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "9b71dd0f59ee3f9c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "cd05bef33fd0d470",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "995ba980606b8f7d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "52e12b258969d22e",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "85260aac5c92ad20",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "b33d36b0c53a24e7",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "4d8cb4a64738507a",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "949b75345047f784",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ee668cacecbc46c8",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "be27123e23620045",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "8fc937ab0af8dda2",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ac5e2d804619717f",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "260190626b908a4a",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "710c67369a65cbe4",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "aee77238745ab595",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "33392c4da06a1dd7",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "20a5a0f1663e83bf",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "cebd709492ee5801",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "cc8316307395ce3c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "daa772227a476bde",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "5ee1ef96c8af6090",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f0fa420773225279",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "0ea3ceb452ea1d6a",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "8e5e7ccbfbbbdc6d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f837e42f4540dd4e",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3af0afb7120ab003",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ebd8df6df44223be",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "44b5c561766eaa83",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "269a6201eab59202",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "64b377fb7cf9dbfb",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "66633cebb62b757d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "21f30140e183abb6",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "b2443529edbf0182",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "1131a909166d40bd",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "399c670547441bdd",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "a2ae351e77456001",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "c7b8e1f61dad744f",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "581b72841c157e4c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "37f475e7bf2592d8",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "a732f0c6192c2710",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d35ce574f83fdfa9",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "e1bf5d0867306fcf",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ab681021a1333555",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "87962f8d07d5a3d1",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "277d7b60d83aa7db",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "11f40ee72fb88d39",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "35fdf2ceb260912b",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "4dff4b236597d04f",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f5886a9cb1df37dd",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "96e4955896acdb23",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3ed99bb13b2b1ad4",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "de92a1f4b965b1dd",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "2b886493584e245a",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "5bcb0efd45c052fe",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f5921fea1b7f834a",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "64350991b612bcf4",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f615cfa10b02220c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "33c5342243d90620",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "6aeb8bd331404b8d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d7798ec2c323e161",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "58a0b3d934cc0ee3",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3ba5637c5bb9ecfc",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "937a3c558560c5ba",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "5f0ef4f6c5d854c3",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "1489b22d931448b7",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "02a6e7e49397318c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "154c6948683140aa",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "75ea27f4cb90eda6",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f27e4b8de5acd6cd",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "b0f213e4d9624540",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d43d6e6bd23b3f17",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d4db2498133bca3a",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "a9b919a510f7c3c6",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3c39fb79790173e7",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ab5eacdadbb977de",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "f5613bb1cca28b0b",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "32b435b860e2d8f5",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "367cb3c2d88dec59",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "8b2c74190cb7e0a5",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "aef98436720693fb",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "a91473f2fd34a869",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "1b6d37323dab235f",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3c2c458a6cf1fecb",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d9494e63dfaac8d6",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "7fc71d2510c254b0",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "cf549aa85c008263",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "559139c35b3adf20",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "c426b8f9485c403c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "750cf190c8544df4",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "885dfa044417536e",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "ba0765476bbbf442",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "5c23aacb510e199c",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "6d7f5fd8d3753cc1",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "7929fed1e47402bb",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "b71f3fcc48b409ab",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "c3069486707135e1",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "3963d63b3dd74aad",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "c37e51c398ee74e4",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "cb6d95b17fd2ad19",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "98411030370197f1",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "638d6d4a2fec0ddb",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "374c35abc3dfe8b7",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d943f2de53b8bc84",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d4bb6bc581b1fb81",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "aa3dddabd50ef78e",
+      "path": "tests/ui/mfa-gate-test.js",
+      "line": 43,
+      "kind": "potential-credential",
+      "severity": "high"
+    },
+    {
+      "path_id": "3aeb21b1d7df901e",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d6f00b0b9a6126fb",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "785469faa1e28822",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "42e92641b412ad95",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "d958a562985cc773",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "512541079f589909",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "92685603bc0dbe0c",
+      "path": "tools/tally-bridge/test_overview.py",
+      "line": 27,
+      "kind": "potential-credential",
+      "severity": "high"
+    },
+    {
+      "path_id": "7c4d6429ee1acc0d",
+      "path": null,
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "severity": "review"
+    },
+    {
+      "path_id": "c0af192a4221d8c2",
+      "path": "tools/tally-bridge/test_sync_reliability.py",
+      "line": 171,
+      "kind": "potential-credential",
+      "severity": "high"
+    },
+    {
+      "path_id": "c0af192a4221d8c2",
+      "path": "tools/tally-bridge/test_sync_reliability.py",
+      "line": 173,
+      "kind": "potential-credential",
+      "severity": "high"
+    },
+    {
+      "path_id": "676bf4bfa1cc4d4b",
+      "path": "vendor/html2canvas.min.js",
+      "line": 20,
+      "kind": "potential-credential",
+      "severity": "high"
+    }
+  ],
+  "findings_truncated": false,
+  "external_tools": [
+    {
+      "tool": "bandit",
+      "available": false,
+      "status": "NOT_RUN",
+      "reason": "Separate reviewed tool, lockfile/network policy and approval required"
+    },
+    {
+      "tool": "semgrep",
+      "available": false,
+      "status": "NOT_RUN",
+      "reason": "Separate reviewed tool, lockfile/network policy and approval required"
+    },
+    {
+      "tool": "pip-audit",
+      "available": false,
+      "status": "NOT_RUN",
+      "reason": "Separate reviewed tool, lockfile/network policy and approval required"
+    },
+    {
+      "tool": "npm",
+      "available": true,
+      "status": "NOT_RUN",
+      "reason": "Separate reviewed tool, lockfile/network policy and approval required"
+    },
+    {
+      "tool": "composer",
+      "available": true,
+      "status": "NOT_RUN",
+      "reason": "Separate reviewed tool, lockfile/network policy and approval required"
+    }
+  ],
+  "full_security_gate": "NOT_RUN",
+  "note": "Heuristic tracked working-tree scan only; no history, dependency vulnerability database or complete SAST/PII guarantee. Values withheld."
+}

@@ -1,0 +1,150 @@
+{
+  "root": "<container path redacted>",
+  "version": "3.1.0",
+  "score": 88,
+  "grade": "B",
+  "git": {
+    "branch": "ai/pos-v310-pilot",
+    "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+    "dirty": false
+  },
+  "summary": {
+    "PASS": 14,
+    "WARN": 0,
+    "FAIL": 1,
+    "INFO": 1
+  },
+  "checks": [
+    {
+      "id": "python",
+      "label": "Python runtime",
+      "status": "PASS",
+      "detail": "3.13.18",
+      "fix": "Use Python 3.11 or newer",
+      "weight": 1
+    },
+    {
+      "id": "git",
+      "label": "Git repository root",
+      "status": "PASS",
+      "detail": "ai/pos-v310-pilot @ 87a1bbde3702",
+      "fix": "",
+      "weight": 3
+    },
+    {
+      "id": "branch",
+      "label": "Task branch",
+      "status": "PASS",
+      "detail": "ai/pos-v310-pilot",
+      "fix": "git switch -c ai/<task>-<slug> before changing files",
+      "weight": 1
+    },
+    {
+      "id": "clean",
+      "label": "Clean worktree",
+      "status": "PASS",
+      "detail": "nothing to commit",
+      "fix": "Commit or stash before handover",
+      "weight": 1
+    },
+    {
+      "id": "manifest",
+      "label": "Project manifest",
+      "status": "PASS",
+      "detail": "profile=financial-tally risk=high",
+      "fix": "",
+      "weight": 3
+    },
+    {
+      "id": "agents",
+      "label": "AI entry point (AGENTS.md)",
+      "status": "PASS",
+      "detail": "AGENTS.md",
+      "fix": "adopt --apply or restore AGENTS.md",
+      "weight": 2
+    },
+    {
+      "id": "state",
+      "label": "Project state record",
+      "status": "PASS",
+      "detail": ".rar-ai/PROJECT_STATE.md",
+      "fix": "adopt --apply or restore .rar-ai/PROJECT_STATE.md",
+      "weight": 2
+    },
+    {
+      "id": "protocol",
+      "label": "Safety protocol",
+      "status": "PASS",
+      "detail": ".rar-ai/PROTOCOL.md",
+      "fix": "adopt --apply or restore .rar-ai/PROTOCOL.md",
+      "weight": 1
+    },
+    {
+      "id": "framework",
+      "label": "Engineering framework",
+      "status": "PASS",
+      "detail": ".rar-ai/ENGINEERING_FRAMEWORK.md",
+      "fix": "sync --preview, then sync --apply on a clean ai/ branch",
+      "weight": 1
+    },
+    {
+      "id": "sync",
+      "label": "Template sync",
+      "status": "PASS",
+      "detail": "same=39",
+      "fix": "",
+      "weight": 2
+    },
+    {
+      "id": "task",
+      "label": "Active task",
+      "status": "INFO",
+      "detail": "pilot-accept · REVIEW",
+      "fix": "",
+      "weight": 0
+    },
+    {
+      "id": "tests",
+      "label": "Validation configured",
+      "status": "PASS",
+      "detail": "built-in or custom checks",
+      "fix": "Add tests/ or reviewed custom checks in project.json",
+      "weight": 2
+    },
+    {
+      "id": "evidence",
+      "label": "Validation evidence",
+      "status": "PASS",
+      "detail": "passing at current commit",
+      "fix": "validate --run",
+      "weight": 2
+    },
+    {
+      "id": "ci",
+      "label": "Remote CI workflow",
+      "status": "PASS",
+      "detail": ".github/workflows",
+      "fix": "Add a GitHub Actions workflow",
+      "weight": 1
+    },
+    {
+      "id": "gitignore",
+      "label": ".env ignored",
+      "status": "PASS",
+      "detail": ".gitignore covers .env",
+      "fix": "Add .env and .env.* to .gitignore",
+      "weight": 1
+    },
+    {
+      "id": "secrets",
+      "label": "Secret scan",
+      "status": "FAIL",
+      "detail": "high=1 review=94",
+      "fix": "python rar.py --root <project> scan",
+      "weight": 3
+    }
+  ],
+  "next_actions": [
+    "python rar.py --root <project> scan"
+  ]
+}

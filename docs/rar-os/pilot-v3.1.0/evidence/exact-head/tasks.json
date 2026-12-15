@@ -1,0 +1,44 @@
+{
+  "tasks": [
+    {
+      "id": "pilot-accept",
+      "state": "REVIEW",
+      "goal": "Pilot acceptance closure: reconcile evidence, regenerate Command Center, reviewable PR #268 (record created 2026-12-15)",
+      "owner": "Claude (pilot agent) for owner Ruhul",
+      "branch": "ai/pos-v310-pilot",
+      "updated": "2026-12-15T03:10:55.974844+00:00",
+      "active": true
+    },
+    {
+      "id": "pilot-perf",
+      "state": "DONE",
+      "goal": "Performance Engine opt-in, 31-technique classification and lab benchmarks (work done 2026-12-14 at ddffd14/6eb3333, controlled repeats 2026-12-15; record created 2026-12-15)",
+      "owner": "Claude (pilot agent) for owner Ruhul",
+      "branch": "ai/pos-v310-pilot",
+      "updated": "2026-12-15T03:10:26.152826+00:00",
+      "active": false
+    },
+    {
+      "id": "pilot-audit",
+      "state": "DONE",
+      "goal": "Baseline engineering, security, RLS, accounting and UI audit (work done 2026-12-14 at 026dfc3..bda81c6, closed 2026-12-15; record created 2026-12-15)",
+      "owner": "Claude (pilot agent) for owner Ruhul",
+      "branch": "ai/pos-v310-pilot",
+      "updated": "2026-12-15T03:09:46.083009+00:00",
+      "active": false
+    },
+    {
+      "id": "pilot-adopt",
+      "state": "DONE",
+      "goal": "Verify RAR AI Project OS v3.1.0 release and sync managed template into NABIAD (work done 2026-12-14, commits 5b24a50 and 026dfc3; this record was created on 2026-12-15)",
+      "owner": "Claude (pilot agent) for owner Ruhul",
+      "branch": "ai/pos-v310-pilot",
+      "updated": "2026-12-15T03:09:17.185893+00:00",
+      "active": false
+    }
+  ],
+  "counts": {
+    "REVIEW": 1,
+    "DONE": 3
+  }
+}

@@ -1,0 +1,953 @@
+{
+  "schema": 1,
+  "kind": "RAR_PERFORMANCE_AUDIT",
+  "status": "REVIEW",
+  "configured": true,
+  "profile": "financial-tally",
+  "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+  "dirty": false,
+  "traits": [
+    "db",
+    "images",
+    "web"
+  ],
+  "summary": {
+    "total": 31,
+    "applicable": 21,
+    "verified": 6,
+    "pending": 7,
+    "not_measured": 8,
+    "not_applicable": 10,
+    "readiness_percent": 29
+  },
+  "techniques": [
+    {
+      "id": "PERF-01",
+      "name": "Skeleton Loading Screens",
+      "slug": "skeleton-loading",
+      "status": "VERIFIED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "docs/rar-os/pilot-v3.1.0/command-center.html",
+        "src/cash.js",
+        "tools/perf-browser-bench.py",
+        "tools/perf-startup.js"
+      ],
+      "opportunities": 0,
+      "evidence": [
+        {
+          "ref": "benchmark:browser-routes-1x",
+          "state": "VALID"
+        }
+      ],
+      "impact": 2,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-02",
+      "name": "Modern Image Formats",
+      "slug": "modern-image-formats",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: No content images; only PWA manifest/touch icons, which must be PNG",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 1,
+      "evidence": [],
+      "impact": 3,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-03",
+      "name": "API Request Deduplication",
+      "slug": "api-request-deduplication",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "database/migration-manifest.json",
+        "database/migrations/schema_distribution_posting_queue.sql",
+        "database/migrations/schema_tally_posting_reliability_v1.sql",
+        "docs/rar-os/pilot-v3.1.0/command-center.html",
+        "src/tally.js"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-04",
+      "name": "Search Debouncing",
+      "slug": "search-debouncing",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "scripts/check-perf-budget.py"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-05",
+      "name": "Pagination",
+      "slug": "pagination",
+      "status": "VERIFIED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "database/migrations/schema_tally_dashboard_v2.sql",
+        "database/migrations/schema_tally_explorer.sql",
+        "database/migrations/schema_tally_explorer_ledger.sql",
+        "database/migrations/schema_tally_perf_v4.sql",
+        "docs/rar-os/pilot-v3.1.0/command-center.html"
+      ],
+      "opportunities": 0,
+      "evidence": [
+        {
+          "ref": "tests/unit/fetch-paged-test.js",
+          "state": "VALID"
+        }
+      ],
+      "impact": 3,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-06",
+      "name": "CDN Integration",
+      "slug": "cdn-integration",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "docs/rar-os/pilot-v3.1.0/command-center.html",
+        "sw.js",
+        "tools/perf-capture.js"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-07",
+      "name": "Background Job Queues",
+      "slug": "background-job-queues",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        ".github/workflows/checks.yml",
+        "database/migration-manifest.json",
+        "database/migrations/schema_cashbank_collection_posting.sql",
+        "database/migrations/schema_distribution_posting_queue.sql",
+        "database/migrations/schema_party_requests.sql"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 3,
+      "effort": 3,
+      "risk": 3
+    },
+    {
+      "id": "PERF-08",
+      "name": "Fix N+1 Queries",
+      "slug": "fix-n-plus-one-queries",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [],
+      "opportunities": 2,
+      "evidence": [],
+      "impact": 3,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-09",
+      "name": "Response Compression",
+      "slug": "response-compression",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: No own server: GitHub Pages and Supabase compress responses",
+      "implementation": "DETECTED",
+      "signal_paths": [
+        "scripts/check-perf-budget.py"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-10",
+      "name": "Redis Caching",
+      "slug": "redis-caching",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: No own server; Postgres snapshot tables plus client cache cover the need",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 3,
+      "risk": 3
+    },
+    {
+      "id": "PERF-11",
+      "name": "Dependency Optimization",
+      "slug": "dependency-optimization",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 1,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-12",
+      "name": "API Timeouts",
+      "slug": "api-timeouts",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [
+        ".github/workflows/build-bridge-windows.yml",
+        ".github/workflows/checks.yml",
+        ".github/workflows/offsite-backup.yml",
+        ".github/workflows/offsite-storage-backup.yml",
+        ".github/workflows/pages.yml"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 3,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-13",
+      "name": "AI Response Streaming",
+      "slug": "ai-response-streaming",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: No AI features in the app",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-14",
+      "name": "Optimistic UI Updates",
+      "slug": "optimistic-ui-updates",
+      "status": "VERIFIED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "docs/rar-os/pilot-v3.1.0/command-center.html"
+      ],
+      "opportunities": 0,
+      "evidence": [
+        {
+          "ref": "tests/unit/security-outbox-test.js",
+          "state": "VALID"
+        }
+      ],
+      "impact": 1,
+      "effort": 2,
+      "risk": 3
+    },
+    {
+      "id": "PERF-15",
+      "name": "Lazy Loading",
+      "slug": "lazy-loading",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-16",
+      "name": "Parallel Requests",
+      "slug": "parallel-requests",
+      "status": "VERIFIED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "docs/rar-os/pilot-v3.1.0/command-center.html",
+        "src/audit.js",
+        "src/cash.js",
+        "src/cashbook.js",
+        "src/collection.js"
+      ],
+      "opportunities": 0,
+      "evidence": [
+        {
+          "ref": "tests/unit/fetch-paged-test.js",
+          "state": "VALID"
+        }
+      ],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-17",
+      "name": "Database Indexing",
+      "slug": "database-indexing",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "database/migrations/schema.sql",
+        "database/migrations/schema_cash_group_names.sql",
+        "database/migrations/schema_cashbank_reconcile.sql",
+        "database/migrations/schema_distribution_posting_queue.sql",
+        "database/migrations/schema_ic_reconcile_v2.sql"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 3,
+      "effort": 2,
+      "risk": 3
+    },
+    {
+      "id": "PERF-18",
+      "name": "OpenTelemetry",
+      "slug": "opentelemetry",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: Static PWA + managed Supabase; in-app RUM (perf_samples) used instead",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 1,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-19",
+      "name": "Server Location Optimization",
+      "slug": "server-location-optimization",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 1,
+      "effort": 3,
+      "risk": 3
+    },
+    {
+      "id": "PERF-20",
+      "name": "Server-Side or Build-Time Rendering",
+      "slug": "ssr-or-build-time-rendering",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: Signed-in offline-first PWA with no public SEO pages; SSR would break offline start",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 3,
+      "risk": 2
+    },
+    {
+      "id": "PERF-21",
+      "name": "Third-Party Script Optimization",
+      "slug": "third-party-script-optimization",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 1,
+      "risk": 2
+    },
+    {
+      "id": "PERF-22",
+      "name": "JavaScript Code Splitting",
+      "slug": "javascript-code-splitting",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-23",
+      "name": "List Virtualization",
+      "slug": "list-virtualization",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: Lists are server-paged or summarised; bench p95 page switch under 50 ms at 1x",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-24",
+      "name": "Selective Database Queries",
+      "slug": "selective-database-queries",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [
+        "database/evidence/catalog.sql",
+        "database/migration-manifest.json",
+        "database/migrations/schema.sql",
+        "database/migrations/schema_admin_restore.sql",
+        "database/migrations/schema_app_brand.sql"
+      ],
+      "opportunities": 39,
+      "evidence": [],
+      "impact": 2,
+      "effort": 1,
+      "risk": 2
+    },
+    {
+      "id": "PERF-25",
+      "name": "Database Connection Pooling",
+      "slug": "database-connection-pooling",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: Browser talks to PostgREST; Supabase manages DB pooling",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 2,
+      "risk": 3
+    },
+    {
+      "id": "PERF-26",
+      "name": "Prevent Unnecessary Re-renders",
+      "slug": "prevent-unnecessary-re-renders",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: No React; quietReload redraws only on change (guarded by check-perf-budget.py)",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 1,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-27",
+      "name": "Browser Caching",
+      "slug": "browser-caching",
+      "status": "NOT_MEASURED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "database/migrations/schema_admin_restore.sql",
+        "database/migrations/schema_cashbank_collection_posting.sql",
+        "database/migrations/schema_group_bi.sql",
+        "database/migrations/schema_group_pl.sql",
+        "database/migrations/schema_ic_reconcile_v2.sql"
+      ],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 2,
+      "effort": 1,
+      "risk": 2
+    },
+    {
+      "id": "PERF-28",
+      "name": "Load Balancing",
+      "slug": "load-balancing",
+      "status": "NOT_APPLICABLE",
+      "applicability": "NOT_APPLICABLE",
+      "reason": "Owner: Managed hosting (Pages, Supabase); no own servers",
+      "implementation": "NONE",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 1,
+      "effort": 3,
+      "risk": 3
+    },
+    {
+      "id": "PERF-29",
+      "name": "Font Optimization",
+      "slug": "font-optimization",
+      "status": "PENDING",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or planned",
+      "implementation": "PLANNED",
+      "signal_paths": [],
+      "opportunities": 0,
+      "evidence": [],
+      "impact": 1,
+      "effort": 1,
+      "risk": 1
+    },
+    {
+      "id": "PERF-30",
+      "name": "Real User Monitoring (RUM)",
+      "slug": "real-user-monitoring",
+      "status": "VERIFIED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "src/audit.js",
+        "src/cash.js",
+        "src/cashbook.js",
+        "src/collection.js",
+        "src/inv.js"
+      ],
+      "opportunities": 0,
+      "evidence": [
+        {
+          "ref": "tests/unit/perf-samples-test.js",
+          "state": "VALID"
+        }
+      ],
+      "impact": 2,
+      "effort": 2,
+      "risk": 2
+    },
+    {
+      "id": "PERF-31",
+      "name": "Low-End Device & Network Testing",
+      "slug": "low-end-device-network-testing",
+      "status": "VERIFIED",
+      "applicability": "APPLICABLE",
+      "reason": "Owner declared applicable or implemented",
+      "implementation": "CLAIMED",
+      "signal_paths": [
+        "tools/perf-browser-bench.py",
+        "tools/perf-startup.js"
+      ],
+      "opportunities": 0,
+      "evidence": [
+        {
+          "ref": "benchmark:browser-routes-4x",
+          "state": "VALID"
+        }
+      ],
+      "impact": 2,
+      "effort": 2,
+      "risk": 1
+    }
+  ],
+  "roadmap": [
+    {
+      "id": "PERF-08",
+      "name": "Fix N+1 Queries",
+      "status": "NOT_MEASURED",
+      "priority_score": 8,
+      "impact": "high",
+      "effort": "medium",
+      "risk": "medium",
+      "opportunities": 2,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 1
+    },
+    {
+      "id": "PERF-12",
+      "name": "API Timeouts",
+      "status": "PENDING",
+      "priority_score": 7,
+      "impact": "high",
+      "effort": "low",
+      "risk": "low",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 2
+    },
+    {
+      "id": "PERF-04",
+      "name": "Search Debouncing",
+      "status": "NOT_MEASURED",
+      "priority_score": 5,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "low",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 3
+    },
+    {
+      "id": "PERF-17",
+      "name": "Database Indexing",
+      "status": "NOT_MEASURED",
+      "priority_score": 5,
+      "impact": "high",
+      "effort": "medium",
+      "risk": "high",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 4
+    },
+    {
+      "id": "PERF-24",
+      "name": "Selective Database Queries",
+      "status": "PENDING",
+      "priority_score": 5,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "medium",
+      "opportunities": 39,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 5
+    },
+    {
+      "id": "PERF-07",
+      "name": "Background Job Queues",
+      "status": "NOT_MEASURED",
+      "priority_score": 4,
+      "impact": "high",
+      "effort": "high",
+      "risk": "high",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 6
+    },
+    {
+      "id": "PERF-15",
+      "name": "Lazy Loading",
+      "status": "PENDING",
+      "priority_score": 4,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "low",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 7
+    },
+    {
+      "id": "PERF-27",
+      "name": "Browser Caching",
+      "status": "NOT_MEASURED",
+      "priority_score": 4,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "medium",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 8
+    },
+    {
+      "id": "PERF-03",
+      "name": "API Request Deduplication",
+      "status": "NOT_MEASURED",
+      "priority_score": 3,
+      "impact": "medium",
+      "effort": "medium",
+      "risk": "medium",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 9
+    },
+    {
+      "id": "PERF-06",
+      "name": "CDN Integration",
+      "status": "NOT_MEASURED",
+      "priority_score": 3,
+      "impact": "medium",
+      "effort": "medium",
+      "risk": "medium",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 10
+    },
+    {
+      "id": "PERF-21",
+      "name": "Third-Party Script Optimization",
+      "status": "PENDING",
+      "priority_score": 3,
+      "impact": "medium",
+      "effort": "low",
+      "risk": "medium",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 11
+    },
+    {
+      "id": "PERF-22",
+      "name": "JavaScript Code Splitting",
+      "status": "PENDING",
+      "priority_score": 2,
+      "impact": "medium",
+      "effort": "medium",
+      "risk": "medium",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 12
+    },
+    {
+      "id": "PERF-29",
+      "name": "Font Optimization",
+      "status": "PENDING",
+      "priority_score": 1,
+      "impact": "low",
+      "effort": "low",
+      "risk": "low",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 13
+    },
+    {
+      "id": "PERF-11",
+      "name": "Dependency Optimization",
+      "status": "NOT_MEASURED",
+      "priority_score": 0,
+      "impact": "low",
+      "effort": "medium",
+      "risk": "medium",
+      "opportunities": 0,
+      "action": "Record a test or benchmark that proves the existing implementation",
+      "priority": 14
+    },
+    {
+      "id": "PERF-19",
+      "name": "Server Location Optimization",
+      "status": "PENDING",
+      "priority_score": -3,
+      "impact": "low",
+      "effort": "high",
+      "risk": "high",
+      "opportunities": 0,
+      "action": "Measure a baseline, then make the smallest reversible change and re-measure",
+      "priority": 15
+    }
+  ],
+  "findings": {
+    "select-star": {
+      "count": 39,
+      "locations": [
+        {
+          "path": "database/migrations/schema_bank_tally_draft_refresh.sql",
+          "line": 19
+        },
+        {
+          "path": "database/migrations/schema_bank_tally_draft_refresh.sql",
+          "line": 45
+        },
+        {
+          "path": "database/migrations/schema_cashbank_reconcile.sql",
+          "line": 121
+        },
+        {
+          "path": "database/migrations/schema_cashbank_reconcile.sql",
+          "line": 163
+        },
+        {
+          "path": "database/migrations/schema_cashbank_reconcile.sql",
+          "line": 319
+        },
+        {
+          "path": "database/migrations/schema_cheque_verification.sql",
+          "line": 71
+        },
+        {
+          "path": "database/migrations/schema_group_pl.sql",
+          "line": 133
+        },
+        {
+          "path": "database/migrations/schema_ic_reconcile_v2.sql",
+          "line": 33
+        },
+        {
+          "path": "database/migrations/schema_ic_reconcile_v2.sql",
+          "line": 177
+        },
+        {
+          "path": "database/migrations/schema_module_access.sql",
+          "line": 83
+        },
+        {
+          "path": "database/migrations/schema_perf_samples.sql",
+          "line": 16
+        },
+        {
+          "path": "database/migrations/schema_sales_entry.sql",
+          "line": 47
+        },
+        {
+          "path": "database/migrations/schema_sales_ledger_login.sql",
+          "line": 31
+        },
+        {
+          "path": "database/migrations/schema_sales_ledger_login.sql",
+          "line": 177
+        },
+        {
+          "path": "database/migrations/schema_tally_dashboard_v2.sql",
+          "line": 78
+        },
+        {
+          "path": "database/migrations/schema_tally_dashboard_v2.sql",
+          "line": 97
+        },
+        {
+          "path": "database/migrations/schema_tally_dashboard_v2.sql",
+          "line": 98
+        },
+        {
+          "path": "database/migrations/schema_tally_dashboard_v2.sql",
+          "line": 135
+        },
+        {
+          "path": "database/migrations/schema_tally_dashboard_v2.sql",
+          "line": 175
+        },
+        {
+          "path": "database/migrations/schema_tally_explorer.sql",
+          "line": 34
+        }
+      ]
+    },
+    "query-in-loop": {
+      "count": 2,
+      "locations": [
+        {
+          "path": "tools/perf-staging/bench.py",
+          "line": 20
+        },
+        {
+          "path": "tools/perf-staging/bench.py",
+          "line": 22
+        }
+      ]
+    },
+    "blocking-third-party-script": {
+      "count": 0,
+      "locations": []
+    },
+    "image-without-lazy": {
+      "count": 0,
+      "locations": []
+    },
+    "large-image": {
+      "count": 1,
+      "locations": [
+        {
+          "path": "docs/screenshots/tally/tally-ui-v3-ph_overview.png"
+        }
+      ]
+    },
+    "large-script": {
+      "count": 0,
+      "locations": []
+    }
+  },
+  "budgets": [
+    {
+      "benchmark": "browser-routes-1x",
+      "statistic": "p95",
+      "max_ms": 60000,
+      "status": "PASS",
+      "observed_ms": 21072.0,
+      "receipt": "20261215T030620Z-browser-routes-1x.json"
+    },
+    {
+      "benchmark": "browser-routes-4x",
+      "statistic": "p95",
+      "max_ms": 90000,
+      "status": "PASS",
+      "observed_ms": 28575.734,
+      "receipt": "20261215T030812Z-browser-routes-4x.json"
+    }
+  ],
+  "regressions": [
+    {
+      "status": "PASS",
+      "metric": "p50_ms",
+      "before_ms": 21017.095,
+      "after_ms": 20978.327,
+      "change_percent": -0.184,
+      "threshold_percent": 15,
+      "before": "20261215T025810Z-browser-routes-1x.json",
+      "after": "20261215T030620Z-browser-routes-1x.json",
+      "note": "Lab timings vary with host load; repeat before concluding a regression.",
+      "benchmark": "browser-routes-1x"
+    },
+    {
+      "status": "PASS",
+      "metric": "p50_ms",
+      "before_ms": 26997.925,
+      "after_ms": 27933.324,
+      "change_percent": 3.465,
+      "threshold_percent": 15,
+      "before": "20261215T030452Z-browser-routes-4x.json",
+      "after": "20261215T030812Z-browser-routes-4x.json",
+      "note": "Lab timings vary with host load; repeat before concluding a regression.",
+      "benchmark": "browser-routes-4x"
+    }
+  ],
+  "scan": {
+    "files_scanned": 198,
+    "bytes_scanned": 2990050,
+    "truncated": false
+  },
+  "skill_discovery": {
+    "suggested": true,
+    "command": "python rar.py --root <project> find-skills --task \"performance optimization\" --kind performance --gap",
+    "generic_query": "accounting performance optimization",
+    "external_search": "NOT_RUN"
+  },
+  "network": false,
+  "writes": false,
+  "release_authorized": false,
+  "note": "Static detection is a hint, not proof. VERIFIED needs current passing test evidence or a current passing local benchmark receipt. Lab timings are not real-user, production or load-test results; database, network, browser and production metrics need separate authorized access and evidence."
+}
