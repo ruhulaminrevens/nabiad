@@ -1,0 +1,289 @@
+{
+  "schema": 1,
+  "project": {
+    "id": "nabiad",
+    "name": "NABIAD Smart Finance Suite",
+    "repository": "ruhulaminrevens/nabiad",
+    "default_branch": "main",
+    "risk_tier": "high"
+  },
+  "revision": 3,
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Project OS v3.1.0 pilot adoption",
+      "order": 1,
+      "description": "Adopt v3.1.0 on an isolated branch, audit, establish evidence-bound baseline.",
+      "target_scope": "Managed Project OS files, .rar-ai evidence records, docs/rar-os pilot reports",
+      "exclusions": [
+        "Application code changes",
+        "Production database or Tally writes",
+        "Deployment"
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "50-60 user readiness",
+      "order": 2,
+      "description": "Measure and close the gaps for 50-60 concurrent users found by the pilot audit.",
+      "target_scope": "Owner-approved, separately scoped tasks R1-R8",
+      "exclusions": [
+        "Unapproved SQL on production",
+        "Unapproved paid compute or region move"
+      ]
+    }
+  ],
+  "sprints": [
+    {
+      "id": "S1",
+      "title": "Pilot sprint",
+      "milestone_id": "M1",
+      "goal": "Verified adoption, audit and reports",
+      "order": 1,
+      "status": "ACTIVE"
+    },
+    {
+      "id": "S2",
+      "title": "Readiness sprint",
+      "milestone_id": "M2",
+      "goal": "Measure first (R1-R2), then smallest fixes",
+      "order": 2,
+      "status": "PLANNED"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "P0-ADOPT",
+      "title": "Verify v3.1.0 release and sync managed template",
+      "domain": 20,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [],
+      "acceptance_ids": [
+        "AC-ADOPT-1",
+        "AC-ADOPT-2"
+      ],
+      "weight": 5,
+      "task_ref": "pilot-adopt",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null
+    },
+    {
+      "id": "P0-AUDIT",
+      "title": "Baseline engineering, security and UI audit",
+      "domain": 14,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [
+        "P0-ADOPT"
+      ],
+      "acceptance_ids": [
+        "AC-AUDIT-1"
+      ],
+      "weight": 5,
+      "task_ref": "pilot-audit",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null
+    },
+    {
+      "id": "P0-PERF",
+      "title": "Performance Engine opt-in, 31-technique classification, lab benchmarks",
+      "domain": 16,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [
+        "P0-ADOPT"
+      ],
+      "acceptance_ids": [
+        "AC-PERF-1"
+      ],
+      "weight": 5,
+      "task_ref": "pilot-perf",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation"
+      ],
+      "estimate_hours": null
+    },
+    {
+      "id": "P0-ACCEPT",
+      "title": "Pilot acceptance report and reviewable PR",
+      "domain": 19,
+      "milestone_id": "M1",
+      "sprint_id": "S1",
+      "dependencies": [
+        "P0-AUDIT",
+        "P0-PERF"
+      ],
+      "acceptance_ids": [
+        "AC-ACCEPT-1"
+      ],
+      "weight": 3,
+      "task_ref": "pilot-accept",
+      "owner": "Claude (pilot)",
+      "required_gates": [
+        "validation",
+        "security",
+        "owner_review"
+      ],
+      "estimate_hours": null
+    },
+    {
+      "id": "R1-READ-PROD-METRICS",
+      "title": "Owner reads perf_summary(7), pg_stat_statements top 10, cron run times (read-only)",
+      "domain": 18,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "P0-ACCEPT"
+      ],
+      "acceptance_ids": [
+        "AC-R1"
+      ],
+      "weight": 8,
+      "owner": "Ruhul",
+      "blocker_note": "Needs owner's signed-in read-only access"
+    },
+    {
+      "id": "R2-CONCURRENCY-60",
+      "title": "Staging concurrency test 30/45/60 clients with Bridge writer",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "acceptance_ids": [
+        "AC-R2"
+      ],
+      "weight": 13,
+      "blocker_note": "Needs separate staging approval; never production"
+    },
+    {
+      "id": "R3-AUTH-STMT-TIMEOUT",
+      "title": "statement_timeout for authenticated role after Bridge-role test",
+      "domain": 11,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "acceptance_ids": [
+        "AC-R3"
+      ],
+      "weight": 8,
+      "required_gates": [
+        "validation",
+        "security",
+        "owner_review",
+        "backup"
+      ],
+      "blocker_note": "SQL on production needs owner yes + backup + Bridge idle"
+    },
+    {
+      "id": "R4-STARTUP-WEIGHT",
+      "title": "Cut start-up download and long task: per-file versions or role-based lazy load",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R1-READ-PROD-METRICS"
+      ],
+      "acceptance_ids": [
+        "AC-R4"
+      ],
+      "weight": 13
+    },
+    {
+      "id": "R5-BUDGET-HEADROOM",
+      "title": "Agree budget rule for style.css/sales.js/parties.js before next release",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [],
+      "acceptance_ids": [
+        "AC-R5"
+      ],
+      "weight": 3
+    },
+    {
+      "id": "R6-FONTS-THIRD-PARTY",
+      "title": "Self-host or subset Hind Siliguri/Inter (remove render-blocking third-party CSS)",
+      "domain": 16,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "acceptance_ids": [
+        "AC-R6"
+      ],
+      "weight": 5
+    },
+    {
+      "id": "R7-ENGINE-SPA-TRAIT",
+      "title": "Report Project OS issue: engine misses spa trait for plain-JS SPA",
+      "domain": 8,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [],
+      "acceptance_ids": [
+        "AC-R7"
+      ],
+      "weight": 2
+    },
+    {
+      "id": "R8-REAL-DEVICE",
+      "title": "Real low-end Android + slow network check of start-up and offline",
+      "domain": 14,
+      "milestone_id": "M2",
+      "sprint_id": "S2",
+      "dependencies": [
+        "R4-STARTUP-WEIGHT"
+      ],
+      "acceptance_ids": [
+        "AC-R8"
+      ],
+      "weight": 5,
+      "owner": "Ruhul"
+    }
+  ],
+  "required_gates": [
+    "validation",
+    "security",
+    "independent_review"
+  ],
+  "exclusions": [
+    "Automatic production deploy",
+    "Unreviewed release authorization"
+  ],
+  "revision_history": [
+    {
+      "revision": 1,
+      "changed_utc": "2026-12-14T18:23:57Z",
+      "summary": "Initial opt-in roadmap v1 baseline",
+      "denominator_weight_before": 0,
+      "denominator_weight_after": 0
+    },
+    {
+      "revision": 2,
+      "changed_utc": "2026-12-14T18:40:00Z",
+      "summary": "Pilot M1 nodes and M2 readiness roadmap R1-R8",
+      "denominator_weight_before": 0,
+      "denominator_weight_after": 75
+    },
+    {
+      "revision": 3,
+      "changed_utc": "2026-12-15T03:15:00Z",
+      "summary": "Bind pilot nodes to supported task-state records (pilot-adopt/audit/perf/accept) and validation gate",
+      "denominator_weight_before": 75,
+      "denominator_weight_after": 75
+    }
+  ]
+}

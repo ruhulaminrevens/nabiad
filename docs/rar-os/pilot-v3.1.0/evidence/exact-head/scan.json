@@ -1,0 +1,578 @@
+{
+  "files_scanned": 397,
+  "findings": [
+    {
+      "path": "database/evidence/catalog.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_admin_restore.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_app_brand.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_app_brand_theme.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_bank_tally_draft_refresh.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_books_staff_insert.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cash_group_names.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cash_ledger_created_at.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cash_tally.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cash_tally_report_ledger.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cashbank_collection_posting.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cashbank_reconcile.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cashbook_cancel.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cashbook_ledger_tally.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cashbook_tally_edits.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cashbook_workflow.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cheque_edit_window.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_cheque_verification.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_db_slim.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_distribution_posted_lock.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_distribution_posting_automatic.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_distribution_posting_cancel.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_distribution_posting_correction_auto.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_distribution_posting_queue.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_distribution_posting_review.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_group_bi.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_group_pl.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_ic_reconcile_v2.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_mfa_required_admin.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_module_access.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_offsite_backup_runs.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_party_requests.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_perf_samples.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_sales_entry.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_sales_ledger_login.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_sales_role.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_sales_scope.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_security_hardening_v1.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_bridge.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_dashboard.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_dashboard_v2.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_explorer.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_explorer_ledger.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_ledger_balances.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_perf_v3.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_perf_v4.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_posting_reliability_v1.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_refresh_settle.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_tally_snapshot_skip_unchanged.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_v2.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_v3.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_v4.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_v5.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_v6.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "database/migrations/schema_view_as_audit.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "docs/design/UI_TOKENS.md",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run1.log",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run2.log",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run3.log",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "docs/rar-os/pilot-v3.1.0/evidence/benchmarks/2026-12-15-minimal-env-4x-run4.log",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/app-brand-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/bank-draft-refresh-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/cashbank-posting-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/cashbank-reconcile-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/cashbook-ledger-tally-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/db-slim-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/distribution-posted-lock-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/distribution-posting-cancel-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/distribution-posting-correction-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/group-bi-stub.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/group-bi-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/group-pl-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/ic-reconcile-v2-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/party-request-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/perf-samples-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/reconcile-stub.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/sales-entry-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/sales-phase2-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/sales-role-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/sales-scope-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/security-hardening-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/supabase-stub.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/tally-ledger-balances-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/tally-posting-reliability-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/tally-refresh-settle-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/tally-snapshot-skip-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/tally-stub.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/db/view-as-audit-test.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tests/ui/mfa-gate-test.js",
+      "line": 43,
+      "kind": "credential-assignment",
+      "severity": "high"
+    },
+    {
+      "path": "tools/perf-staging/load.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tools/perf-staging/reads.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tools/perf-staging/schema.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tools/perf-staging/seed-ledgers.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    },
+    {
+      "path": "tools/perf-staging/writer.sql",
+      "line": 0,
+      "kind": "sensitive-filename",
+      "severity": "review"
+    }
+  ],
+  "high": 1,
+  "review": 94,
+  "note": "Values are never printed. Rotate any real credential; deleting it from HEAD does not remove it from history."
+}

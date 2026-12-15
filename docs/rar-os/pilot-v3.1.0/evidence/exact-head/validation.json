@@ -1,0 +1,100 @@
+{
+  "utc": "2026-12-15T03:15:07.963535+00:00",
+  "head": "87a1bbde3702d0f6238625f715ba8187654802cb",
+  "branch": "ai/pos-v310-pilot",
+  "clean": true,
+  "passed": true,
+  "checks": [
+    {
+      "command": [
+        "node",
+        "tests/unit/fetch-paged-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/slip-storage-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/save-once-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/perf-samples-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "node",
+        "tests/unit/security-outbox-test.js"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-version.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-backup-tables.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-migrations.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "scripts/check-perf-budget.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-b",
+        "-s",
+        "tools/tally-bridge",
+        "-p",
+        "test_*.py"
+      ],
+      "status": "PASS",
+      "exit": 0
+    }
+  ]
+}

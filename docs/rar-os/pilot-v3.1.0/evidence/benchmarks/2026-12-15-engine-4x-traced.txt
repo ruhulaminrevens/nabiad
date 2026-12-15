@@ -1,0 +1,4 @@
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [97, 138, 282, 90] | dsum          100    144 / tallydash     218    264 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [67, 72, 126, 242, 79] | dsum           69     92 / tallydash     155    191 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [54, 73, 159, 243, 64] | dsum          118    130 / tallydash     211    286 / browser bench OK
+TRACE PASS 0  | cpu x4, repeat 5; start-up long tasks (ms): [95, 210] | dsum           77     99 / tallydash     179    184 / browser bench OK

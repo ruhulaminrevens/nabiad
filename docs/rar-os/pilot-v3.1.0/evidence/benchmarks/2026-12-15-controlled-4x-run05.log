@@ -1,0 +1,13 @@
+cpu x4, repeat 7; start-up long tasks (ms): [62, 71, 58, 125, 272]
+route         p50    p95  (ms, hash change -> content ready)
+dash           25     31
+entry          61    128
+cheques        60    118
+closing        49    104
+cash          118    143
+register       57    130
+ivdash         95    183
+dcol          121    226
+dsum           84     93
+tallydash     155    236
+browser bench OK

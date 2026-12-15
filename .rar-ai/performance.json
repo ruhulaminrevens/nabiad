@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "regression_threshold_percent": 15,
+  "max_evidence_age_days": 30,
+  "benchmarks": [
+    {"id": "browser-routes-1x", "argv": ["python", "tools/perf-browser-bench.py", "--cpu", "1", "--repeat", "5"], "repeats": 3, "timeout": 300},
+    {"id": "browser-routes-4x", "argv": ["python", "tools/perf-browser-bench.py", "--cpu", "4", "--repeat", "5"], "repeats": 3, "timeout": 300}
+  ],
+  "budgets": [
+    {"benchmark": "browser-routes-1x", "statistic": "p95", "max_ms": 60000},
+    {"benchmark": "browser-routes-4x", "statistic": "p95", "max_ms": 90000}
+  ],
+  "techniques": {
+    "PERF-01": {"applicability": "applicable", "implementation": "implemented", "reason": "Route skeletons (.skel); bench times hash change until skeleton is gone", "evidence": ["benchmark:browser-routes-1x"]},
+    "PERF-02": {"applicability": "not_applicable", "reason": "No content images; only PWA manifest/touch icons, which must be PNG"},
+    "PERF-03": {"applicability": "applicable", "implementation": "implemented", "reason": "Tally reads single-flight + bounded per-user cache (tdRpc); no unit test yet"},
+    "PERF-04": {"applicability": "applicable", "implementation": "implemented", "reason": "Debounced search in parties, reconcile, tally, collection, cash; no unit test yet"},
+    "PERF-05": {"applicability": "applicable", "implementation": "implemented", "reason": "fetchPaged bounded pages, same rows and order", "evidence": ["tests/unit/fetch-paged-test.js"]},
+    "PERF-06": {"applicability": "applicable", "implementation": "implemented", "reason": "GitHub Pages CDN for public static files; live headers not measured here"},
+    "PERF-07": {"applicability": "applicable", "implementation": "implemented", "reason": "pg_cron snapshot refresh and Tally posting queue; covered by tests/db (bash runner, outside validate)"},
+    "PERF-08": {"applicability": "applicable", "implementation": "implemented", "reason": "App aggregates via RPC; the 2 static hits are in tools/perf-staging/bench.py, not app code"},
+    "PERF-09": {"applicability": "not_applicable", "reason": "No own server: GitHub Pages and Supabase compress responses"},
+    "PERF-10": {"applicability": "not_applicable", "reason": "No own server; Postgres snapshot tables plus client cache cover the need"},
+    "PERF-11": {"applicability": "applicable", "implementation": "implemented", "reason": "No npm runtime deps; xlsx/exceljs/html2canvas/OCR load on demand; CI gzip budgets"},
+    "PERF-12": {"applicability": "applicable", "implementation": "planned", "reason": "Admin role statement_timeout 8s and client abort exist; authenticated role timeout not set (R3)"},
+    "PERF-13": {"applicability": "not_applicable", "reason": "No AI features in the app"},
+    "PERF-14": {"applicability": "applicable", "implementation": "implemented", "reason": "Offline Outbox saves locally first and flushes atomically per user", "evidence": ["tests/unit/security-outbox-test.js"]},
+    "PERF-15": {"applicability": "applicable", "implementation": "planned", "reason": "Heavy vendor libs lazy; all 18 app scripts still load for every role (R4)"},
+    "PERF-16": {"applicability": "applicable", "implementation": "implemented", "reason": "fetchPaged requests extra pages in parallel (fewer round trips)", "evidence": ["tests/unit/fetch-paged-test.js"]},
+    "PERF-17": {"applicability": "applicable", "implementation": "implemented", "reason": "Indexes + RLS initplan rewrite (PERF_PLAN); production query stats not read in pilot"},
+    "PERF-18": {"applicability": "not_applicable", "reason": "Static PWA + managed Supabase; in-app RUM (perf_samples) used instead"},
+    "PERF-19": {"applicability": "applicable", "implementation": "planned", "reason": "Supabase in Tokyo; Singapore move is an owner cost/downtime decision"},
+    "PERF-20": {"applicability": "not_applicable", "reason": "Signed-in offline-first PWA with no public SEO pages; SSR would break offline start"},
+    "PERF-21": {"applicability": "applicable", "implementation": "planned", "reason": "Google Fonts stylesheet is render-blocking third party (display=swap set)"},
+    "PERF-22": {"applicability": "applicable", "implementation": "planned", "reason": "No code splitting; total JS gzip above repo 450 KB trigger (R4)"},
+    "PERF-23": {"applicability": "not_applicable", "reason": "Lists are server-paged or summarised; bench p95 page switch under 50 ms at 1x"},
+    "PERF-24": {"applicability": "applicable", "implementation": "planned", "reason": "A few select(*) on small tables; low priority"},
+    "PERF-25": {"applicability": "not_applicable", "reason": "Browser talks to PostgREST; Supabase manages DB pooling"},
+    "PERF-26": {"applicability": "not_applicable", "reason": "No React; quietReload redraws only on change (guarded by check-perf-budget.py)"},
+    "PERF-27": {"applicability": "applicable", "implementation": "implemented", "reason": "Versioned service-worker cache; nav-cache UI test is browser-only (outside validate)"},
+    "PERF-28": {"applicability": "not_applicable", "reason": "Managed hosting (Pages, Supabase); no own servers"},
+    "PERF-29": {"applicability": "applicable", "implementation": "planned", "reason": "Two Google font families (Hind Siliguri, Inter) via third-party CSS"},
+    "PERF-30": {"applicability": "applicable", "implementation": "implemented", "reason": "perf_samples RUM + perf_summary(7)", "evidence": ["tests/unit/perf-samples-test.js"]},
+    "PERF-31": {"applicability": "applicable", "implementation": "implemented", "reason": "4x CPU throttle lab bench; no real phone or slow network test", "evidence": ["benchmark:browser-routes-4x"]}
+  }
+}

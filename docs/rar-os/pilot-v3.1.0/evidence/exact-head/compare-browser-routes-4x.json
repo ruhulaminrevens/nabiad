@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "metric": "p50_ms",
+  "before_ms": 26997.925,
+  "after_ms": 27933.324,
+  "change_percent": 3.465,
+  "threshold_percent": 15,
+  "before": "20261215T030452Z-browser-routes-4x.json",
+  "after": "20261215T030812Z-browser-routes-4x.json",
+  "note": "Lab timings vary with host load; repeat before concluding a regression.",
+  "benchmark": "browser-routes-4x"
+}

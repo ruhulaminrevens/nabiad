@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "pilot-accept",
+  "goal": "Pilot acceptance closure: reconcile evidence, regenerate Command Center, reviewable PR #268 (record created 2026-12-15)",
+  "acceptance": "AC-ACCEPT-1 reports reconciled with engine output at exact HEAD; owner review recorded; production gate held",
+  "scope": "Project OS managed files, .rar-ai records, docs/rar-os; no app/database/workflow change",
+  "owner": "Claude (pilot agent) for owner Ruhul",
+  "state": "REVIEW",
+  "base": "42cddd4a8dde26644fa47a43e06536f333cb9ad9",
+  "branch": "ai/pos-v310-pilot",
+  "updated": "2026-12-15T03:10:55.974844+00:00",
+  "history": [
+    {
+      "utc": "2026-12-15T03:10:26.438843+00:00",
+      "state": "ACTIVE",
+      "summary": "Task started"
+    },
+    {
+      "utc": "2026-12-15T03:10:55.974844+00:00",
+      "state": "REVIEW",
+      "summary": "Closure evidence prepared; waiting for owner review of PR #268, performance.json classifications and the open schema.sql email finding. Security gate stays FAIL (unsuppressed heuristic) until owner decision",
+      "head": "e2b340a60540"
+    }
+  ],
+  "scope_paths": [
+    "."
+  ],
+  "owner_required": false,
+  "observed_head": "e2b340a6054073043744c71e07f1c18a900e7073",
+  "observed_dirty": false,
+  "summary": "Closure evidence prepared; waiting for owner review of PR #268, performance.json classifications and the open schema.sql email finding. Security gate stays FAIL (unsuppressed heuristic) until owner decision",
+  "next": "Owner review; no merge or deploy without explicit approval",
+  "handoff": "LOCAL_ONLY_UNTIL_COMMIT_PUSH_REMOTE_VERIFY"
+}
