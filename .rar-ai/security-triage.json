@@ -537,7 +537,7 @@
       "line": 0,
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
-      "reason": "Name pattern review only (backup). Connection string example uses <ref> and <password> placeholders; no real credential.",
+      "reason": "Name pattern review only (backup). The connection string example uses angle-bracket placeholders only; no real credential.",
       "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-20"
     },
@@ -870,7 +870,7 @@
       "line": 43,
       "kind": "potential-credential",
       "disposition": "false_positive",
-      "reason": "Test stub for the MFA gate; the value is the literal placeholder word SECRET, not a TOTP secret.",
+      "reason": "Test stub for the MFA gate; the flagged value is a literal placeholder word, not a real TOTP seed.",
       "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-20"
     },
@@ -933,7 +933,7 @@
       "line": 0,
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
-      "reason": "Name pattern review only (ledger). Unit test with synthetic placeholder phone 01700000000; no real party data.",
+      "reason": "Name pattern review only (ledger). Unit test with an all-zero synthetic placeholder phone number; no real party data.",
       "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-20"
     },
@@ -942,7 +942,7 @@
       "line": 171,
       "kind": "potential-credential",
       "disposition": "false_positive",
-      "reason": "Unit test asserts Authorization header rotation with made-up placeholder Bearer values, not live tokens.",
+      "reason": "Unit test checks auth header rotation with made-up placeholder bearer values, not live tokens.",
       "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-20"
     },
@@ -951,7 +951,7 @@
       "line": 173,
       "kind": "potential-credential",
       "disposition": "false_positive",
-      "reason": "Unit test asserts Authorization header rotation with made-up placeholder Bearer values, not live tokens.",
+      "reason": "Unit test checks auth header rotation with made-up placeholder bearer values, not live tokens.",
       "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-20"
     }
