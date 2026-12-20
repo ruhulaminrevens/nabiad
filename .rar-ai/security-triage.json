@@ -1,0 +1,964 @@
+{
+  "schema": 1,
+  "dispositions": [
+    {
+      "path_id": "a075ef9bc15b71c2",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "9cbd7dae417f63c0",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d6949500bf57b2ea",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Catalog inspection queries; no data rows, keys or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "b5e03047bb22df1e",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "accepted_risk",
+      "reason": "Name pattern review. File holds two real admin email addresses already in public history (pilot item R-1); no keys. Removal is a separate migration-hygiene change.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "45fc716a04ef2db9",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "dc909224ad327dab",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "3b0f50dec87ec6df",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "08d8d7cfa4619876",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ca6d1eef0adb03a7",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "2fce0cfa6b15f0db",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "27fb7e799f10bdcd",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "fc530baae5ad167d",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ce10fbd751fe192d",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "30d3708c7acc9101",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "9b71dd0f59ee3f9c",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "cd05bef33fd0d470",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "995ba980606b8f7d",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "52e12b258969d22e",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "85260aac5c92ad20",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "b33d36b0c53a24e7",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "4d8cb4a64738507a",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "949b75345047f784",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ee668cacecbc46c8",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "be27123e23620045",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "8fc937ab0af8dda2",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ac5e2d804619717f",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "260190626b908a4a",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "710c67369a65cbe4",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "aee77238745ab595",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "33392c4da06a1dd7",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "20a5a0f1663e83bf",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "cebd709492ee5801",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "cc8316307395ce3c",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "daa772227a476bde",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "5ee1ef96c8af6090",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "f0fa420773225279",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "0ea3ceb452ea1d6a",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "8e5e7ccbfbbbdc6d",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "f837e42f4540dd4e",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "3af0afb7120ab003",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ebd8df6df44223be",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "44b5c561766eaa83",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "269a6201eab59202",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "64b377fb7cf9dbfb",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "66633cebb62b757d",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "21f30140e183abb6",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "b2443529edbf0182",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "1131a909166d40bd",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "399c670547441bdd",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "a2ae351e77456001",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "c7b8e1f61dad744f",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "581b72841c157e4c",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "37f475e7bf2592d8",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "a732f0c6192c2710",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d35ce574f83fdfa9",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "e1bf5d0867306fcf",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ab681021a1333555",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "87962f8d07d5a3d1",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Schema migration DDL/functions; checked for keys, connection strings, emails and phone numbers: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "277d7b60d83aa7db",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (tokens = design tokens). Colour and spacing values, not credentials.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "75ea27f4cb90eda6",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Connection string example uses <ref> and <password> placeholders; no real credential.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "f27e4b8de5acd6cd",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "b0f213e4d9624540",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d43d6e6bd23b3f17",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d4db2498133bca3a",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "a9b919a510f7c3c6",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (backup). Backup script reads credentials from CI secrets or environment; none stored in the file.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "3c39fb79790173e7",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ab5eacdadbb977de",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "f5613bb1cca28b0b",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "32b435b860e2d8f5",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "367cb3c2d88dec59",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "8b2c74190cb7e0a5",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "aef98436720693fb",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "a91473f2fd34a869",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "1b6d37323dab235f",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "3c2c458a6cf1fecb",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d9494e63dfaac8d6",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "7fc71d2510c254b0",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "cf549aa85c008263",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "559139c35b3adf20",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "c426b8f9485c403c",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "750cf190c8544df4",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "885dfa044417536e",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "ba0765476bbbf442",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "5c23aacb510e199c",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "6d7f5fd8d3753cc1",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "7929fed1e47402bb",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "b71f3fcc48b409ab",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "c3069486707135e1",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "3963d63b3dd74aad",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "c37e51c398ee74e4",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "cb6d95b17fd2ad19",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "98411030370197f1",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "638d6d4a2fec0ddb",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Database test script with synthetic data; only reserved test domains (example.test, test.local), no keys.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "374c35abc3dfe8b7",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (fixtures). Synthetic demo data; checked for emails, phone numbers and keys: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d943f2de53b8bc84",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (fixtures). Synthetic demo data; checked for emails, phone numbers and keys: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d4bb6bc581b1fb81",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (fixtures). Synthetic demo data; checked for emails, phone numbers and keys: none.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "aa3dddabd50ef78e",
+      "line": 43,
+      "kind": "potential-credential",
+      "disposition": "false_positive",
+      "reason": "Test stub for the MFA gate; the value is the literal placeholder word SECRET, not a TOTP secret.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "3aeb21b1d7df901e",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Staging load-test schema and generated synthetic rows; no keys or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d6f00b0b9a6126fb",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Staging load-test schema and generated synthetic rows; no keys or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "785469faa1e28822",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Staging load-test schema and generated synthetic rows; no keys or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "42e92641b412ad95",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Staging load-test schema and generated synthetic rows; no keys or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "d958a562985cc773",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Staging load-test schema and generated synthetic rows; no keys or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "512541079f589909",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (ledger). Bridge code; no stored credentials or personal data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "7c4d6429ee1acc0d",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (ledger). Unit test with synthetic placeholder phone 01700000000; no real party data.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "c0af192a4221d8c2",
+      "line": 171,
+      "kind": "potential-credential",
+      "disposition": "false_positive",
+      "reason": "Unit test asserts Authorization header rotation with made-up placeholder Bearer values, not live tokens.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "c0af192a4221d8c2",
+      "line": 173,
+      "kind": "potential-credential",
+      "disposition": "false_positive",
+      "reason": "Unit test asserts Authorization header rotation with made-up placeholder Bearer values, not live tokens.",
+      "reviewer": "Claude (implementing agent), owner-approved",
+      "reviewed_date": "2026-12-20"
+    }
+  ],
+  "owner_signoff": {
+    "by": "Ruhul (repository owner)",
+    "date": "2026-12-20",
+    "findings_sha256": "884ba67f50cd65a1dc35cf11fae13b7f9e58467661fe8974c54ae8d052542d74"
+  }
+}
