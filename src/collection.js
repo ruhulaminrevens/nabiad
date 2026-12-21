@@ -104,6 +104,18 @@ Object.assign(SbAPI, {
     if (error) throw error;
     if (data !== true) throw new Error(bi("সম্পন্ন হিসেবে রাখা যায়নি", "Could not mark the Cash & Bank action complete"));
   },
+  /* v6.265: a party's Distribution ledger for Tally posting (schema_distribution_party_ledger_map.sql) */
+  async dcolLedgerChoices(partyId) {
+    const { data, error } = await sb.rpc("distribution_party_ledger_choices", { p_party_id: partyId });
+    if (error?.code === "PGRST202") throw new Error(bi("আগে database update (migration 56) চালাতে হবে।", "Run the database update (migration 56) first."));
+    if (error) throw error;
+    return data || [];
+  },
+  async dcolMapLedger(partyId, ledger) {
+    const { data, error } = await sb.rpc("set_distribution_party_ledger", { p_party_id: partyId, p_ledger: ledger });
+    if (error) throw error;
+    return data;
+  },
   async dcolStatus(ids, st, note) { const { data, error } = await sb.rpc("dist_set_status", { ids, st, note: note || null }); if (error) throw error; return data; }
 });
 Object.assign(DemoAPI, {
@@ -398,7 +410,9 @@ async function vDcol(v) {
     const ok = tone === "ok", chip = `<span class="tps ${tone}" title="${esc(title + (number ? " · " + number : ""))}">${ok ? "" : mark}<span${ok && !label ? ' class="sr-only"' : ""}>Tally${label ? " · " + esc(label) : ""}</span>${number ? `<b>#${esc(number)}</b>` : ""}</span>`;
     const action = ["manual_pending", "cancel_queued", "cancel_review"].includes(status.posting_status)
       ? `<button type="button" class="btn sm" data-tally-complete="${esc(r.id)}">${bi("Tally-তে সম্পন্ন", "Mark Tally action complete")}</button>`
-      : "";
+      : status.posting_status === "review" && /ledger mapping/i.test(why) && S.me.role === "admin"
+        ? `<button type="button" class="btn sm" data-tally-map="${esc(r.id)}">${ico("link")} ${bi("Ledger map করুন", "Map ledger")}</button>`
+        : "";
     // The row shows the short reason; Tally's full answer (counts, error text) stays in the tooltip.
     const short = why.replace(/\s*\(reply=[\s\S]*$/, "");
     return chip + (why ? `<span class="tpr" title="${esc(why)}">${esc(short)}</span>` : "") + action + cashbankStatus(r);
@@ -485,6 +499,9 @@ async function vDcol(v) {
           button.disabled = false;
         }
       };
+    });
+    $$("[data-tally-map]", list).forEach(button => {
+      button.onclick = () => { const r = rows.find(x => x.id === button.dataset.tallyMap); if (r) dcMapLedgerModal(r, load); };
     });
     $$("[data-cb-complete]", list).forEach(button => {
       button.onclick = async () => {
@@ -593,7 +610,12 @@ async function dcRegisterVisual(el, format) {
    authorizes the Bridge to update the same voucher. Anything else in Tally posting (queued, being verified,
    an update in progress or stopped, cancelled) stays locked. */
 const DC_EDITABLE_POSTING = ["posted", "correction_needed", "correction_queued"];
-const dcEditablePosting = (r, st) => r.status === "approved" && !!st && DC_EDITABLE_POSTING.includes(st.posting_status);
+/* v6.265: never sent to Tally and stopped (review, or pending / cancelled again): free to edit; any never-sent row
+   (also still queued) may be deleted once cancelled. A queued row stays locked: the Bridge takes it within seconds.
+   The database still refuses it if the Bridge reserved the send in the meantime. */
+const DC_UNSENT_POSTING = ["idle", "queued", "review"];
+const DC_STOPPED_UNSENT = ["idle", "review"];
+const dcEditablePosting = (r, st) => !!st && (DC_STOPPED_UNSENT.includes(st.posting_status) || (r.status === "approved" && DC_EDITABLE_POSTING.includes(st.posting_status)));
 
 /* Returns { st } when the edit may go ahead (st = the posting row, or null when not in Tally posting), or
    { blocked } with the posting row when it is locked, or true when the status cannot be checked (after telling the user). */
@@ -602,7 +624,7 @@ async function dcPostingCheck(r) {
   let st;
   try { st = await API.dcolPostingStatus([r.id]); } catch (e) { toast(bi("Tally posting অবস্থা যাচাই করা যায়নি, তাই এডিট বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Tally posting status, so editing is blocked. Try again later."), "err"); return { blocked: true }; }
   if (!st || !st.length) return { st: null };
-  if (dcEditablePosting(r, st[0])) return { st: st[0] };
+  if (dcEditablePosting(r, st[0])) return { st: DC_STOPPED_UNSENT.includes(st[0].posting_status) ? null : st[0] }; // never sent: a plain edit, no Tally update
   toast(["correction_pending", "correction_review"].includes(st[0].posting_status)
     ? bi("এই collection-এর Tally update চলছে বা থেমে আছে। আগে Tally-তে voucher দেখে নিন, তারপর এডিট করুন।", "A Tally update for this collection is in progress or stopped. Check the voucher in Tally before editing.")
     : bi("এই collection এখন Tally posting-এ আছে (পাঠানো, যাচাই বা বাতিলের অপেক্ষায়), তাই এখন এডিট করা যাবে না।", "This collection is in Tally posting right now (queued, verifying or cancelled), so it cannot be edited."), "err");
@@ -649,9 +671,35 @@ async function dcCorrectionModal(id, after) {
 
 /* A cancelled collection whose Tally voucher is no longer active (cancelled in Tally, or the manual Tally
    action marked complete) may be deleted by the Admin; the posting record stays as the audit trail. */
-const dcTallySettled = (r, st) => r.status === "cancelled" && !!st && (st.posting_status === "tally_cancelled" || st.posting_status === "manual_complete");
+const dcTallySettled = (r, st) => r.status === "cancelled" && !!st && ["tally_cancelled", "manual_complete", ...DC_UNSENT_POSTING].includes(st.posting_status);
 /* No Cash & Bank voucher, or it is no longer active. */
 const dcCashbankSettled = (r, st) => !st || (r.status === "cancelled" && ["tally_cancelled", "manual_complete"].includes(st.posting_status));
+
+/* v6.265: choose the party's ledger in Nabiad Distribution Ltd. (Tally) for a collection that stopped with
+   "A distinct Distribution party ledger mapping is required". Saving lets the Bridge try the collection again. */
+async function dcMapLedgerModal(r, after) {
+  if (!r.party_id) return toast(bi("এই collection-এ তালিকার party নেই। আগে Edit করে তালিকা থেকে party বাছুন।", "This collection has no party from the list. Edit it and pick the party from the list first."), "err");
+  let choices;
+  try { choices = await API.dcolLedgerChoices(r.party_id); } catch (e) { return toast(dcErr(e), "err"); }
+  const pick = choices.find(c => c.current) || choices.find(c => c.exact);
+  modal(`<h2>${bi("Tally ledger map করুন", "Map Tally ledger")}</h2>
+    <p class="mut xs">${bi("এই party-র collection Nabiad Distribution Ltd.-এর কোন ledger-এ credit হবে তা বাছুন। Save করলে Bridge এক মিনিটের মধ্যে আবার post করার চেষ্টা করবে (Bridge 1.8.2 লাগবে)।", "Choose the ledger in Nabiad Distribution Ltd. that this party's collections credit. After Save the Bridge tries to post again within a minute (needs Bridge 1.8.2).")}</p>
+    <div class="fgrid"><div class="s4"><label class="f">${bi("পার্টি", "Party")}</label><div class="b">${esc(r.party)}</div></div>
+    <div class="s4"><label class="f">Tally ledger (Nabiad Distribution Ltd.)</label><input class="in" id="dm-l" list="dm-dl" autocomplete="off" value="${esc(pick?.name || "")}"></div></div>
+    ${pick?.exact ? `<div class="hint">${bi("একই নামের ledger Tally-তে আছে।", "A ledger with the same name is in Tally.")}</div>` : choices.length ? "" : `<div class="hint rd">${bi("Tally ledger তালিকা খালি। আগে Tally sync চলতে দিন।", "The Tally ledger list is empty. Let the Tally sync run first.")}</div>`}
+    <datalist id="dm-dl">${choices.map(c => `<option value="${esc(c.name)}">${esc(c.parent || "")}</option>`).join("")}</datalist><div class="hint rd" id="dm-err"></div>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="dm-ok">${ico("save")} ${bi("সেভ", "Save")}</button><button class="btn" id="dm-x">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => {
+    $("#dm-x", root).onclick = close;
+    $("#dm-ok", root).onclick = async () => {
+      const b = $("#dm-ok", root), ledger = $("#dm-l", root).value.trim();
+      if (!ledger) return $("#dm-err", root).textContent = bi("Ledger বাছুন", "Pick a ledger");
+      b.disabled = true;
+      try { await API.dcolMapLedger(r.party_id, ledger); close(); toast(bi("✔ Ledger map হয়েছে। Bridge আবার post করার চেষ্টা করবে।", "✔ Ledger mapped. The Bridge will try to post again.")); after && after(); }
+      catch (e) { $("#dm-err", root).textContent = dcErr(e); }
+      finally { b.disabled = false; }
+    };
+  });
+}
 
 function dcEditModal(r, after) {
   modal(`<h2>কালেকশন এডিট</h2><div class="fgrid">

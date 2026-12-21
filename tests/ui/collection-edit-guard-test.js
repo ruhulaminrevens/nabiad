@@ -91,6 +91,8 @@ const CASES = [
     { buttons: ["posted-1", "free-1"], modal: true, updated: ["dist_collections:free-1"], review: false, approved: [] }],
   ["queued collection has no edit button", [st("posted-1", "queued")], null,
     { buttons: ["free-1"], modal: false, updated: [], review: false, approved: [] }],
+  ["v6.265: never sent, stopped in review (new party ledger): can be edited", [st("posted-1", "review"), st("posted-1", "review"), st("posted-1", "review")], "posted-1",
+    { buttons: ["posted-1", "free-1"], modal: true, updated: ["dist_collections:posted-1"], review: false, approved: [] }],
   ["Tally update in progress: no edit button", [st("posted-1", "correction_pending")], null,
     { buttons: ["free-1"], modal: false, updated: [], review: false, approved: [] }],
   ["status check fails at click: edit blocked", [[], "error"], "posted-1",

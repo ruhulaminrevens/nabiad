@@ -1417,6 +1417,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.265", d: "2026-12-21", items: [
+    ["নতুন পার্টির কালেকশন আর \"Tally · যাচাই দরকার — party ledger mapping\" এ আটকে থাকবে না: Bridge 1.8.2 পার্টির হুবহু একই নামের Tally ledger নিজেই নেয়। নাম আলাদা হলে Admin \"Ledger map করুন\" বোতামে ledger বেছে দিতে পারেন।", "A new party's collection no longer stops at \"Tally · Review needed — party ledger mapping\": Bridge 1.8.2 takes the Tally ledger with exactly the party's name. If the names differ, the Admin picks the ledger with the \"Map ledger\" button."],
+    ["Tally-তে এখনও না পাঠানো কালেকশন এডিট করা যায়, আর Cancel করার পর মুছে ফেলা যায়। আবার Approve করলে নতুন করে post হয়।", "A collection not yet sent to Tally can be edited, and deleted after Cancel. Approving it again posts it afresh."]
+  ] },
   { v: "6.264", d: "2026-12-21", items: [
     ["পুরো অ্যাপে Apple-এর মতো মসৃণ অনুভূতি: পাতা বদলালে নতুন পাতা সাথে সাথে উপরে থেকে শুরু হয় আর অংশগুলো একটার পর একটা নরমভাবে ভেসে ওঠে। নিচের কার্ডগুলো স্ক্রল করে কাছে এলে ধীরে ফুটে ওঠে।", "Apple-style smoothness across the app: a new page starts at the top at once and its parts glide in one after another. Cards further down fade and rise in as you scroll to them."],
     ["কম্পিউটারে মাউসের চাকা দিয়ে স্ক্রল এখন ট্র্যাকপ্যাডের মতো মসৃণ। উপরের বার স্ক্রল করলে হালকা ছায়া পায়। ডায়ালগ ও শিট নরম স্প্রিং-এ খোলে, থিম বদলালে বোতাম থেকে গোল করে নতুন রং ছড়িয়ে পড়ে।", "On a computer the mouse wheel now scrolls as smoothly as a trackpad. The top bar gets a soft shadow while scrolling. Dialogs and sheets open with a soft spring, and switching theme spreads the new colours in a circle from the button."],

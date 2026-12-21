@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.265
+
+**New party collections post to Tally by themselves; a collection stuck in "Review needed" can be mapped, edited and deleted (Bridge 1.8.2, migration 56)**
+
+- **Cause** (2026-12-20, a new party made on the Parties page): the Bridge knew a party's Distribution ledger only from `distribution_party_ledgers` in `config.json` on the Tally PC. A party made on the Parties page, or a New party request whose ledger was already in Tally, never got a line there, so its approved collection stopped with "A distinct Distribution party ledger mapping is required". In the app that row could not be edited (refused as "being sent to Tally" although nothing was sent), the cancelled copy had no Delete button, and approving it again kept the first approval's snapshot, so the Bridge could never reserve it.
+- **Bridge 1.8.2**: when a party is not in `config.json`, the Bridge asks the app (`distribution_party_ledger_for`): the Admin's choice, else the one *Nabiad Distribution Ltd.* ledger with exactly the party's name (case and outer spaces ignored; never a guess between two). `config.json` still comes first, and the ledger is still checked in TallyPrime before anything is sent.
+- **Map ledger** (Admin): a collection in review for the ledger mapping has a **Map ledger** button. Pick the party's ledger (the same-name ledger is filled in); Save clears the reason and the Bridge tries again within a minute. One ledger cannot be mapped to two parties.
+- A collection **never sent to Tally** (waiting, in review, or pending / cancelled again) can be **edited**, and **deleted** once cancelled. Its posting snapshot follows the edit, and approving it again replaces the old snapshot and review reason. Posted rows keep every rule they had (Admin edit → Tally update approval; Cancel → Tally cancel).
+- Pending or cancelled rows that were never sent no longer show a "Tally · Review needed" chip.
+- Database: `database/migrations/schema_distribution_party_ledger_map.sql` (order 56). Run it in the SQL Editor after the merge, backup first. Until it runs the app works as before and Map ledger says the database update is needed.
+
 ## v6.264
 
 **Apple-style smooth scrolling and screen transitions across the whole app**

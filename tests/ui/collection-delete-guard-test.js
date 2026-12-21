@@ -79,6 +79,8 @@ const CASES = [
   ["posted after the page loaded: delete blocked", { statusAtLoad: [], statusAtClick: POSTED }, "posted-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: [] }],
   ["cancelled, manual Tally action complete: can be deleted", { statusAtLoad: VOID("manual_complete"), statusAtClick: VOID("manual_complete") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: ["dist_collections:void-1"] }],
   ["cancelled, voucher cancelled in Tally: can be deleted", { statusAtLoad: VOID("tally_cancelled"), statusAtClick: VOID("tally_cancelled") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: ["dist_collections:void-1"] }],
+  ["v6.265: cancelled, never sent (idle): can be deleted", { statusAtLoad: VOID("idle"), statusAtClick: VOID("idle") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: ["dist_collections:void-1"] }],
+  ["v6.265: cancelled, never sent, old review status: can be deleted", { statusAtLoad: VOID("review"), statusAtClick: VOID("review") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: ["dist_collections:void-1"] }],
   ["cancelled, Tally cancel still pending: no delete button", { statusAtLoad: VOID("cancel_pending"), statusAtClick: VOID("cancel_pending") }, null, { buttons: ["posted-1", "free-1"], deleted: [] }],
   ["Tally cancel became pending after load: delete blocked", { statusAtLoad: [], statusAtClick: VOID("cancel_queued") }, "void-1", { buttons: ["posted-1", "free-1", "void-1"], deleted: [] }],
 ];

@@ -115,6 +115,11 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
   psql -q -v ON_ERROR_STOP=1 -d "$db8" -f "database/migrations/$f.sql"
 done
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/tally-posting-reliability-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# New party ledger mapping, never-sent edit / re-approve / delete (same database, after the Phase G checks)
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -c "create table if not exists public.tally_ledgers (company text, name text, parent text, primary key (company, name))"
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_distribution_party_ledger_map.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_distribution_party_ledger_map.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/party-ledger-map-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 
 # App brand (own throw-away database)
