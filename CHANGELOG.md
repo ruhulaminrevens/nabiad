@@ -14,6 +14,17 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Pending or cancelled rows that were never sent no longer show a "Tally · Review needed" chip.
 - Database: `database/migrations/schema_distribution_party_ledger_map.sql` (order 56). Run it in the SQL Editor after the merge, backup first. Until it runs the app works as before and Map ledger says the database update is needed.
 
+## v6.264
+
+**Apple-style smooth scrolling and screen transitions across the whole app**
+
+- New `src/motion.js` + `src/motion.css` (loaded on every page; 2.8 KB + 1.3 KB gz, budgeted).
+- **Page change**: the new page jumps to the top at once (before, a long page smooth-scrolled back up after the new page loaded), then its parts rise in one after another (opacity + transform only, about half a second).
+- **Scroll reveal**: cards below the first screen fade and rise in as they come into view, like apple.com. Only on page open, never on a data refresh. Printing and picture / PDF export show everything at once.
+- **Smooth mouse wheel** on desktop: a mouse wheel's big steps glide like a trackpad. Trackpads, touch, keyboard, inner scroll areas (tables, lists, sidebar, dialogs) keep the browser's own scrolling.
+- **Polish**: soft shadow under the glass top bar while scrolled; dialogs, command palette and phone sheets open with a soft spring; theme switch spreads in a circle from the button (View Transitions, where supported).
+- All of it is off with the device's Reduce motion or Settings → Motion & animations → Reduced motion. No database change, no change to numbers or posting.
+
 ## v6.263
 
 **My parties: Tally group view (Group → party ledger with opening, debit, credit, closing) and New party as a tab**
