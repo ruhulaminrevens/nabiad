@@ -1,0 +1,49 @@
+/* NABIAD Smart Finance Suite · Motion (v6.264), with src/motion.js
+ * Apple-style easing and timing for page change, scroll reveal, dialogs and press feedback.
+ * Token-only (no hex colours). Only opacity and transform animate, so the GPU does the work.
+ * Reduced motion (device setting or Settings → reduce motion) turns all of it off. */
+:root {
+  --ease-apple: cubic-bezier(.22, 1, .36, 1);      /* long, soft ease-out */
+  --ease-spring: cubic-bezier(.32, 1.25, .54, 1);  /* tiny overshoot for dialogs and sheets */
+  --dur-page: .56s;
+}
+
+/* page change: each top-level part of the new page rises in, one after another */
+#view.mo-pg > :not(.mo-rv) { animation: moIn var(--dur-page) var(--ease-apple) both; }
+#view.mo-pg > :nth-child(2):not(.mo-rv) { animation-delay: .045s; }
+#view.mo-pg > :nth-child(3):not(.mo-rv) { animation-delay: .09s; }
+#view.mo-pg > :nth-child(4):not(.mo-rv) { animation-delay: .135s; }
+#view.mo-pg > :nth-child(5):not(.mo-rv) { animation-delay: .18s; }
+#view.mo-pg > :nth-child(n+6):not(.mo-rv) { animation-delay: .22s; }
+@keyframes moIn { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.995); } }
+
+/* scroll reveal: cards below the first screen wait, then glide in when they come into view */
+#view .mo-rv:not(.mo-rv-in) { opacity: 0; }
+#view .mo-rv.mo-rv-in { animation: moRv .7s var(--ease-apple) var(--mo-d, 0ms) both; }
+@keyframes moRv { from { opacity: 0; transform: translate3d(0, 28px, 0); } }
+
+/* top bar: glass gets a soft edge once the page moves under it */
+.topbar { transition: box-shadow .3s var(--ease-apple), background-color .3s var(--ease-apple); }
+.mo-scrolled .topbar { box-shadow: 0 1px 0 var(--line), 0 8px 24px color-mix(in srgb, var(--txt) 7%, transparent); background: color-mix(in srgb, var(--surface) 72%, transparent); }
+
+/* dialogs, sheets, command palette: spring in */
+.modal { animation: moPop .42s var(--ease-spring); }
+.pal .box { animation: moPop .36s var(--ease-spring); }
+.sheet2 .box { animation: moUp .46s var(--ease-apple); }
+@keyframes moPop { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.965); } }
+@keyframes moUp { from { transform: translate3d(0, 100%, 0); } }
+
+/* press feedback: quick, soft, like iOS */
+.btn, .iconbtn, .chip, .tgl { transition-timing-function: var(--ease-apple); }
+.nav a, .mnav :is(a, button) .mi { transition: background-color .25s var(--ease-apple), color .25s var(--ease-apple), transform .25s var(--ease-apple); }
+
+/* theme switch: new theme opens as a circle from the button */
+.mo-vt::view-transition-old(root), .mo-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.mo-vt::view-transition-new(root) { animation: moCircle .6s var(--ease-apple); }
+@keyframes moCircle { from { clip-path: circle(0 at var(--mo-x, 50%) var(--mo-y, 0)); } to { clip-path: circle(var(--mo-r, 150vmax) at var(--mo-x, 50%) var(--mo-y, 0)); } }
+
+@media print { #view .mo-rv { opacity: 1 !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  #view.mo-pg > *, #view .mo-rv, .modal, .pal .box, .sheet2 .box { animation: none !important; opacity: 1; }
+}
+:root[data-reduced-motion="true"] :is(#view.mo-pg > *, #view .mo-rv, .modal, .pal .box, .sheet2 .box) { animation: none; opacity: 1; }

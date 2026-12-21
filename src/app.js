@@ -86,7 +86,7 @@ function modal(html, onMount) {
   panel.focus({ preventScroll: true });
   onMount && onMount(root, close); return close;
 }
-function loadScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[data-s="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.dataset.s = src; s.onload = res; s.onerror = () => rej(new Error("Load failed: " + src)); document.head.appendChild(s); }); }
+function loadScript(src) { if (/html2canvas/.test(src)) window.NMotion?.settle(); return new Promise((res, rej) => { if (document.querySelector(`script[data-s="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.dataset.s = src; s.onload = res; s.onerror = () => rej(new Error("Load failed: " + src)); document.head.appendChild(s); }); }
 /* ---------- v6.41: profile pictures ---------- */
 const AVA_RX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 /* v6.237: brand (logo, name, tagline) set by the Admin; cached on the device so it shows at once */
@@ -1202,7 +1202,7 @@ function shell() {
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
   { let m = false; try { m = localStorage.getItem("nabiad_side") === "min"; } catch { } sideMin(m, false); }
-  $("#theme").onclick = () => setTheme(getTheme() === "dark" ? "light" : "dark");
+  $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); };
   $("#qs").onclick = palette; $("#bell").onclick = () => { const d = dueList(); if (d.length) dueModal(d); else location.hash = "#/rem"; }; updateBell();
   if ($("#sync")) { $("#sync").onclick = () => navigator.onLine ? Outbox.flush() : toast("ইন্টারনেট নেই — নেট এলে নিজে থেকে সিঙ্ক হবে", "err"); syncBadge(); }
   $("#lang").onclick = () => setLang(LANG === "bn" ? "en" : "bn");
@@ -1273,12 +1273,14 @@ async function route() {
   requestAnimationFrame(() => { try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { } });
   const cr = $("#crumb"); if (cr) cr.textContent = ROUTES[k].t;
   document.title = tr(ROUTES[k].t) + " · " + brandFull() + " " + appVer(); { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
+  window.NMotion?.pageStart();   /* v6.264: new page starts at the top at once (no long smooth scroll back up) */
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
   perfWatch(k, v, tok);
   try { const c = await ROUTES[k].f()(v) || null; if (tok !== ROUTE_TOK) { try { c && c(); } catch { } return; } cleanup = c; }
   catch (e) { console.error(e); if (tok !== ROUTE_TOK) return; v.innerHTML = `<div class="alert rd">${bi("ত্রুটি", "Error")}: ${esc(e.message || e)}</div>`; }
-  window.scrollTo(0, 0);
+  try { window.scrollTo({ top: 0, behavior: "instant" }); } catch { window.scrollTo(0, 0); }
+  window.NMotion?.pageIn(v);   /* v6.264: Apple-style page entrance + scroll reveal (src/motion.js) */
 }
 let ROUTE_TOK = 0;
 /* v6.213 speed samples (owner's choice 2026-12-01): time from a page change until the page shows content (no skeleton, next paint),
@@ -1415,6 +1417,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.264", d: "2026-12-21", items: [
+    ["পুরো অ্যাপে Apple-এর মতো মসৃণ অনুভূতি: পাতা বদলালে নতুন পাতা সাথে সাথে উপরে থেকে শুরু হয় আর অংশগুলো একটার পর একটা নরমভাবে ভেসে ওঠে। নিচের কার্ডগুলো স্ক্রল করে কাছে এলে ধীরে ফুটে ওঠে।", "Apple-style smoothness across the app: a new page starts at the top at once and its parts glide in one after another. Cards further down fade and rise in as you scroll to them."],
+    ["কম্পিউটারে মাউসের চাকা দিয়ে স্ক্রল এখন ট্র্যাকপ্যাডের মতো মসৃণ। উপরের বার স্ক্রল করলে হালকা ছায়া পায়। ডায়ালগ ও শিট নরম স্প্রিং-এ খোলে, থিম বদলালে বোতাম থেকে গোল করে নতুন রং ছড়িয়ে পড়ে।", "On a computer the mouse wheel now scrolls as smoothly as a trackpad. The top bar gets a soft shadow while scrolling. Dialogs and sheets open with a soft spring, and switching theme spreads the new colours in a circle from the button."],
+    ["Settings → মোশন ও অ্যানিমেশন → \"কম মোশন\" বা ফোনের Reduce motion চালু থাকলে এসব বন্ধ থাকে। কোনো হিসাব বা ডাটা বদলায়নি।", "All of it is off when Settings → Motion & animations → \"Reduced motion\" or the device's Reduce motion is on. No numbers or data changed."]
+  ] },
   { v: "6.263", d: "2026-12-09", items: [
     ["আমার পার্টি: নতুন \"Tally গ্রুপ\" ভিউ, Tally র Group Summary র মতো: গ্রুপ → সাব-গ্রুপ → পার্টি লেজার, প্রতিটির Opening, Debit, Credit, Closing। চলতি মাসের ১ তারিখ থেকে আজ পর্যন্ত। প্রতিটি গ্রুপ চাপলে খোলে / বন্ধ হয়, \"সব খুলুন / সব বন্ধ\", খোঁজা, PDF ও Excel।", "My parties: new \"Tally groups\" view, like Tally's Group Summary: group → sub-group → party ledger, each with Opening, Debit, Credit, Closing, this month 1st to today. Tap a group to open / close it, \"Expand all / Collapse all\", search, PDF and Excel."],
     ["\"নতুন পার্টি\" এখন আমার পার্টি পাতার একটি ট্যাব (ফর্ম + আমার রিকোয়েস্ট)।", "\"New party\" is now a tab of My parties (form + my requests)."]
@@ -1640,9 +1647,9 @@ function whatsNew() {
   const sec = (r, i) => `<section class="wn-rel${i ? "" : " now"}"><div class="wn-h"><b>v${esc(vFmt(r.v))}</b><span class="mut xs">${esc(r.d)}</span>${i ? "" : `<span class="pill">${bi("বর্তমান", "Current")}</span>`}</div><ul>${r.items.map(([bn, en]) => `<li>${esc(bi(bn, en))}</li>`).join("")}</ul></section>`;
   modal(`<h2>${bi("কী নতুন", "What's new")}</h2><div class="modal-body wn">${RELEASE_NOTES.map(sec).join("")}<p class="mut xs">${bi("পুরো তালিকা: README ও CHANGELOG", "Full list: README and CHANGELOG")}</p></div><div class="modal-actions"><button class="btn" id="wn-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#wn-x", root).onclick = close; });
 }
-function maybeWhatsNew() {
+function maybeWhatsNew() {   /* v6.264: never pops up inside an Admin "view as" preview (it belongs to the Admin, and it covered the Exit button) */
   let seen = null; try { seen = localStorage.getItem(WN_KEY); } catch { return; }
-  if (seen === RELEASE_NOTES[0].v || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
+  if (seen === RELEASE_NOTES[0].v || S.viewAs || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
   whatsNew();
 }
 document.addEventListener("keydown", e => {
@@ -1733,7 +1740,7 @@ function loginView(language = "en") {
     ${DEMO ? "" : `<form id="lf"><label class="f">ইমেইল</label><input class="in" id="em" type="email" autocomplete="username" required>
     <label class="f" style="margin-top:14px">পাসওয়ার্ড</label><input class="in" id="pw" type="password" autocomplete="current-password" required>
     <button class="btn pri lg" style="width:100%;margin-top:20px" id="lb">লগইন</button><div class="hint" id="le"></div></form>`}${demoBox}${isStandalone() ? "" : `<button class="inst-link" id="lg-inst" type="button">${ico("dl")} ${LANG === "en" ? "Install the app — Android · iPhone · Windows" : "অ্যাপ ইনস্টল করুন — Android · iPhone · Windows"}</button>`}</div></div></div>`;
-  $("#theme").onclick = () => setTheme(getTheme() === "dark" ? "light" : "dark"); $("#lg-inst") && ($("#lg-inst").onclick = installModal);
+  $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); }; $("#lg-inst") && ($("#lg-inst").onclick = installModal);
   $("#lang").onclick = () => loginView(LANG === "bn" ? "en" : "bn");
   const done = async u => {
     LANG = savedAppLanguage();
