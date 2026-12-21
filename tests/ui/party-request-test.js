@@ -92,6 +92,33 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
   ok((await page.locator("#po-ls").innerText()).includes("Waiting for Tally"), "approved row shows the Tally state");
   await page.evaluate(() => { demoStore.pr_create = true; DemoAPI.save(); }); await page.click("#po-rf"); await page.waitForTimeout(400);
   ok(!(await page.textContent("#po-sw")).trim(), "Tally creation on: no warning, no card");
+  // v6.266: the office adds, edits and deletes parties on this page
+  ok(await page.locator("#po-new").count() === 1, "v6.266: New party button in the header");
+  await page.click("#po-new"); await page.waitForSelector("#pe-bn");
+  const gopts = await page.$$eval("#pe-gp option", o => o.map(x => x.value).filter(Boolean));
+  ok(gopts.join("|") === "Sundry Debtors|Dhaka Parties|North Bengal|Bogra ASM", `office group list = Sundry Debtors branch as a tree (${gopts.join(", ")})`);
+  await page.fill("#pe-bn", "Office Store"); await page.fill("#pe-ad", "Shop 4, Rail Gate, Bogra Sadar, Bogra"); await page.fill("#pe-ph", "01811000000");
+  await page.selectOption("#pe-gp", "Bogra ASM"); await page.click("#pe-ap"); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const r = demoStore.party_requests.find(x => x.name.startsWith("Office Store")); return r && r.status === "approved" && r.tally_status === "queued" && r.grp === "Bogra ASM" && demoStore.dparties.some(p => p.id === r.party_id); }), "New party → Save & approve: app party made, ledger queued for Tally");
+  ok(await page.locator("#pe-bn").count() === 0, "modal closes after Save & approve");
+  await page.click("#po-st [data-st='approved']"); await page.evaluate(() => { demoStore.party_requests.find(x => x.name.startsWith("Office Store")).tally_status = "created"; DemoAPI.save(); });
+  await page.waitForTimeout(9000);
+  ok((await page.locator("#po-ls tr:has-text('Office Store')").innerText()).includes("Created in Tally"), "page follows the Tally state by itself (no Refresh click)");
+  await page.click("#po-new"); await page.waitForSelector("#pe-bn");
+  await page.fill("#pe-bn", "Draft Store"); await page.fill("#pe-ad", "Mohakhali, Dhaka"); await page.fill("#pe-ph", "01511000000"); await page.selectOption("#pe-gp", "Dhaka Parties");
+  await page.click("#pe-sv"); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => demoStore.party_requests.some(x => x.name.startsWith("Draft Store") && x.status === "pending")), "New party → Save as Pending");
+  await page.click("#po-st [data-st='pending']"); await page.waitForTimeout(200);
+  const rd = "#po-ls tr:has-text('Draft Store')";
+  ok(await page.locator(`${rd} [data-dl]`).count() === 1, "Pending row has Delete");
+  await page.click(`${rd} [data-dl]`); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !demoStore.party_requests.some(x => x.name.startsWith("Draft Store"))), "Pending request deleted");
+  await page.evaluate(() => { demoStore.party_requests.push({ id: "rej-1", company: "Nabiad Distribution Ltd.", name: "Old Store-Uttara", grp: "Dhaka Parties", asm: "Dhaka Parties", address: "Sector 4, Uttara, Dhaka", phone: "01711222333", status: "rejected", decision_note: "wrong area", user_id: "x", requested_by: "Demo", created_at: new Date().toISOString(), tally_attempts: 0 }); DemoAPI.save(); });
+  await page.click("#po-rf"); await page.waitForTimeout(300); await page.click("#po-st [data-st='rejected']"); await page.waitForTimeout(200);
+  const rr = "#po-ls tr:has-text('Old Store-Uttara')";
+  ok(await page.locator(`${rr} [data-ed]`).count() === 1, "Rejected row has Edit and send again");
+  await page.click(`${rr} [data-ed]`); await page.waitForSelector("#pe-nm"); await page.fill("#pe-nm", "Old Store-Uttara 7"); await page.click("#pe-sv"); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => { const a = demoStore.party_requests.filter(x => x.name.startsWith("Old Store")); return a.length === 1 && a[0].status === "pending" && a[0].name === "Old Store-Uttara 7" && a[0].id !== "rej-1"; }), "rejected request sent again as a new Pending, the rejected one removed");
   // sales sees the outcome
   await page.evaluate(() => API.logout()); await page.goto(base); await page.waitForSelector("[data-demo^='sales']"); await page.click("[data-demo^='sales']"); await page.waitForSelector(".shell");
   await page.evaluate(() => { location.hash = "#/snparty"; }); await page.waitForSelector("#pq-ls"); await page.waitForTimeout(400);
