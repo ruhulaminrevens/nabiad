@@ -104,7 +104,7 @@ Object.assign(SbAPI, {
     if (error) throw error;
     if (data !== true) throw new Error(bi("সম্পন্ন হিসেবে রাখা যায়নি", "Could not mark the Cash & Bank action complete"));
   },
-  /* v6.264: a party's Distribution ledger for Tally posting (schema_distribution_party_ledger_map.sql) */
+  /* v6.265: a party's Distribution ledger for Tally posting (schema_distribution_party_ledger_map.sql) */
   async dcolLedgerChoices(partyId) {
     const { data, error } = await sb.rpc("distribution_party_ledger_choices", { p_party_id: partyId });
     if (error?.code === "PGRST202") throw new Error(bi("আগে database update (migration 56) চালাতে হবে।", "Run the database update (migration 56) first."));
@@ -610,7 +610,7 @@ async function dcRegisterVisual(el, format) {
    authorizes the Bridge to update the same voucher. Anything else in Tally posting (queued, being verified,
    an update in progress or stopped, cancelled) stays locked. */
 const DC_EDITABLE_POSTING = ["posted", "correction_needed", "correction_queued"];
-/* v6.264: never sent to Tally (waiting, review, or pending / cancelled again): free to edit, and to delete once cancelled.
+/* v6.265: never sent to Tally (waiting, review, or pending / cancelled again): free to edit, and to delete once cancelled.
    The database still refuses it if the Bridge reserved the send in the meantime. */
 const DC_UNSENT_POSTING = ["idle", "queued", "review"];
 const dcEditablePosting = (r, st) => !!st && (DC_UNSENT_POSTING.includes(st.posting_status) || (r.status === "approved" && DC_EDITABLE_POSTING.includes(st.posting_status)));
@@ -673,7 +673,7 @@ const dcTallySettled = (r, st) => r.status === "cancelled" && !!st && ["tally_ca
 /* No Cash & Bank voucher, or it is no longer active. */
 const dcCashbankSettled = (r, st) => !st || (r.status === "cancelled" && ["tally_cancelled", "manual_complete"].includes(st.posting_status));
 
-/* v6.264: choose the party's ledger in Nabiad Distribution Ltd. (Tally) for a collection that stopped with
+/* v6.265: choose the party's ledger in Nabiad Distribution Ltd. (Tally) for a collection that stopped with
    "A distinct Distribution party ledger mapping is required". Saving lets the Bridge try the collection again. */
 async function dcMapLedgerModal(r, after) {
   if (!r.party_id) return toast(bi("এই collection-এ তালিকার party নেই। আগে Edit করে তালিকা থেকে party বাছুন।", "This collection has no party from the list. Edit it and pick the party from the list first."), "err");

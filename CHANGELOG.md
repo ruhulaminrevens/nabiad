@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.264
+## v6.265
 
 **New party collections post to Tally by themselves; a collection stuck in "Review needed" can be mapped, edited and deleted (Bridge 1.8.2, migration 56)**
 
