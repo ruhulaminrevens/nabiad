@@ -610,10 +610,12 @@ async function dcRegisterVisual(el, format) {
    authorizes the Bridge to update the same voucher. Anything else in Tally posting (queued, being verified,
    an update in progress or stopped, cancelled) stays locked. */
 const DC_EDITABLE_POSTING = ["posted", "correction_needed", "correction_queued"];
-/* v6.265: never sent to Tally (waiting, review, or pending / cancelled again): free to edit, and to delete once cancelled.
+/* v6.265: never sent to Tally and stopped (review, or pending / cancelled again): free to edit; any never-sent row
+   (also still queued) may be deleted once cancelled. A queued row stays locked: the Bridge takes it within seconds.
    The database still refuses it if the Bridge reserved the send in the meantime. */
 const DC_UNSENT_POSTING = ["idle", "queued", "review"];
-const dcEditablePosting = (r, st) => !!st && (DC_UNSENT_POSTING.includes(st.posting_status) || (r.status === "approved" && DC_EDITABLE_POSTING.includes(st.posting_status)));
+const DC_STOPPED_UNSENT = ["idle", "review"];
+const dcEditablePosting = (r, st) => !!st && (DC_STOPPED_UNSENT.includes(st.posting_status) || (r.status === "approved" && DC_EDITABLE_POSTING.includes(st.posting_status)));
 
 /* Returns { st } when the edit may go ahead (st = the posting row, or null when not in Tally posting), or
    { blocked } with the posting row when it is locked, or true when the status cannot be checked (after telling the user). */
@@ -622,7 +624,7 @@ async function dcPostingCheck(r) {
   let st;
   try { st = await API.dcolPostingStatus([r.id]); } catch (e) { toast(bi("Tally posting অবস্থা যাচাই করা যায়নি, তাই এডিট বন্ধ। পরে আবার চেষ্টা করুন।", "Could not check the Tally posting status, so editing is blocked. Try again later."), "err"); return { blocked: true }; }
   if (!st || !st.length) return { st: null };
-  if (dcEditablePosting(r, st[0])) return { st: st[0] };
+  if (dcEditablePosting(r, st[0])) return { st: DC_STOPPED_UNSENT.includes(st[0].posting_status) ? null : st[0] }; // never sent: a plain edit, no Tally update
   toast(["correction_pending", "correction_review"].includes(st[0].posting_status)
     ? bi("এই collection-এর Tally update চলছে বা থেমে আছে। আগে Tally-তে voucher দেখে নিন, তারপর এডিট করুন।", "A Tally update for this collection is in progress or stopped. Check the voucher in Tally before editing.")
     : bi("এই collection এখন Tally posting-এ আছে (পাঠানো, যাচাই বা বাতিলের অপেক্ষায়), তাই এখন এডিট করা যাবে না।", "This collection is in Tally posting right now (queued, verifying or cancelled), so it cannot be edited."), "err");
