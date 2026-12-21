@@ -1,9 +1,10 @@
 """UI building blocks for NABIAD DATA BRIDGE: design tokens, theme, English/Bangla strings, Toast, inline Alert,
 Accordion, status Pill and the product tour (coach marks). No sync logic here."""
-from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QRect, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import (QAbstractAnimation, QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRect, QRectF, Qt, QTimer,
+                            QVariantAnimation, Signal)
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import (QFrame, QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton,
-                               QSizePolicy, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractScrollArea, QFrame, QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QHBoxLayout, QLabel,
+                               QPlainTextEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
 # ------------------------------------------------------------------ design tokens
 SP = dict(xs=4, sm=8, md=12, lg=16, xl=24)            # spacing scale (px)
@@ -29,7 +30,9 @@ QMainWindow, #page, QStackedWidget {{ background:{p['bg']}; }}
 #brandsub {{ color:{p['muted']}; font-size:10px; letter-spacing:2px; }}
 QPushButton#nav {{ text-align:left; padding:10px 14px; border:0; border-radius:{RADIUS['sm']}px; background:transparent; color:{p['muted']}; margin:0; }}
 QPushButton#nav:hover {{ background:{p['card']}; color:{p['ink']}; }}
-QPushButton#nav:checked {{ background:{p['indigo']}; color:white; font-weight:600; }}
+QPushButton#nav:checked {{ background:transparent; color:white; font-weight:600; }}
+QPushButton#nav:checked:hover {{ background:transparent; }}
+#navpill {{ border-radius:{RADIUS['sm']}px; background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 {p['indigo']},stop:1 {p['violet']}); }}
 #card, QFrame#panel {{ background:{p['card']}; border:1px solid {p['line']}; border-radius:{RADIUS['md']}px; }}
 #hero {{ border-radius:{RADIUS['lg']}px; border:1px solid {p['line']};
         background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {p['hero1']},stop:0.55 {p['hero2']},stop:1 {p['hero3']}); }}
@@ -39,7 +42,7 @@ QPushButton#nav:checked {{ background:{p['indigo']}; color:white; font-weight:60
 #cardtitle {{ color:{p['muted']}; font-size:{FS['label']}px; letter-spacing:.3px; }}
 #cardvalue {{ font-size:{FS['kpi']}px; font-weight:700; }}
 #h2 {{ font-size:{FS['h2']}px; font-weight:600; }}
-QPushButton {{ background:{p['card']}; border:1px solid {p['line']}; border-radius:{RADIUS['sm']}px; padding:8px 14px; margin:0 2px; }}
+QPushButton {{ background:{p['card']}; border:1px solid {p['line']}; border-radius:{RADIUS['sm']}px; padding:8px 14px; margin:0 2px; min-height:18px; }}
 QPushButton:hover {{ border-color:{p['sky']}; }}
 QPushButton:pressed {{ background:{p['input']}; }}
 QPushButton:disabled {{ color:{p['muted']}; background:{p['bg']}; }}
@@ -52,6 +55,8 @@ QPushButton#ghost {{ background:transparent; border:0; color:{p['muted']}; }}
 QPushButton#ghost:hover {{ color:{p['ink']}; }}
 QPushButton:focus, QLineEdit:focus, QComboBox:focus {{ border:2px solid {p['sky']}; }}
 QLineEdit, QComboBox, QPlainTextEdit {{ background:{p['input']}; border:1px solid {p['line']}; border-radius:{RADIUS['sm']}px; padding:7px 9px; selection-background-color:{p['indigo']}; }}
+QLineEdit, QComboBox {{ min-height:20px; }}
+QComboBox {{ min-width:180px; }}
 QComboBox QAbstractItemView {{ background:{p['card']}; selection-background-color:{p['indigo']}; border:1px solid {p['line']}; }}
 QPlainTextEdit#log {{ background:{p['log']}; font-family:Consolas,'Cascadia Mono',monospace; font-size:12px; }}
 QTableWidget {{ background:{p['card']}; border:1px solid {p['line']}; border-radius:10px; gridline-color:{p['line']}; alternate-background-color:{p['input']}; }}
@@ -62,7 +67,11 @@ QProgressBar::chunk {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 {p[
 QCheckBox::indicator, QTableWidget::indicator {{ width:16px; height:16px; border-radius:4px; border:1px solid {p['line']}; background:{p['input']}; }}
 QCheckBox::indicator:checked, QTableWidget::indicator:checked {{ background:{p['indigo']}; border-color:{p['indigo']}; }}
 QScrollBar:vertical {{ background:transparent; width:10px; }} QScrollBar::handle:vertical {{ background:{p['line']}; border-radius:5px; min-height:30px; }}
-QScrollBar::add-line, QScrollBar::sub-line {{ height:0; }}
+QScrollBar::handle:vertical:hover {{ background:{p['muted']}; }}
+QScrollBar:horizontal {{ background:transparent; height:10px; }} QScrollBar::handle:horizontal {{ background:{p['line']}; border-radius:5px; min-width:30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height:0; width:0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background:transparent; }}
+QScrollArea, QScrollArea > QWidget > QWidget#page {{ background:{p['bg']}; }}
 QToolTip {{ background:{p['card']}; color:{p['ink']}; border:1px solid {p['line']}; padding:6px; }}
 QFrame#acc {{ background:{p['card']}; border:1px solid {p['line']}; border-radius:{RADIUS['md']}px; }}
 QPushButton#acchead {{ text-align:left; background:transparent; border:0; padding:12px 14px; font-weight:600; font-size:{FS['h2']}px; margin:0; }}
@@ -173,6 +182,7 @@ STR = {
     "col.name": ("Company", "কোম্পানি"), "col.stage": ("Stage", "ধাপ"), "col.detail": ("Detail", "বিবরণ"),
     "set.theme": ("Theme", "থিম"), "set.lang": ("Language", "ভাষা"), "set.tray": ("Keep running in the system tray when the window is closed", "window বন্ধ করলে system tray-তে চালু থাকুক"),
     "set.startup": ("Start this app when I sign in to Windows", "Windows-এ sign in করলে এই অ্যাপ চালু হোক"),
+    "set.motion": ("Smooth scrolling and screen transitions", "মসৃণ scrolling আর screen transition"),
     "set.toasts": ("Show desktop notifications", "ডেস্কটপ নোটিফিকেশন দেখান"),
     "sec.ctrl": ("Sync control", "সিঙ্ক নিয়ন্ত্রণ"), "sec.curop": ("Current operation", "বর্তমান কাজ"), "sec.costatus": ("Company sync status", "কোম্পানি-ভিত্তিক সিঙ্ক অবস্থা"),
     "sec.pipeline": ("Data pipeline", "ডেটা পাইপলাইন"),
@@ -596,3 +606,111 @@ class Tour(QWidget):
     def resizeEvent(self, e):
         if self.isVisible():
             self._place()
+
+
+# ------------------------------------------------------------------ motion (smooth scrolling, page transitions, nav pill)
+MOTION = {"on": True}     # Settings → "Smooth scrolling and animations"; off = instant, like before 1.8.3
+
+
+def set_motion(on):
+    MOTION["on"] = bool(on)
+
+
+class SmoothScroll(QObject):
+    """A mouse-wheel notch glides to its target with an ease-out curve instead of jumping (the feel of a Mac/web page).
+    Touchpads already send smooth pixel steps and are left alone; at the top/bottom edge the wheel goes on to the outer page."""
+    def __init__(self, area, px=120, ms=420):
+        super().__init__(area)
+        self.area = area
+        self.lines = isinstance(area, QPlainTextEdit)        # its scroll bar counts lines, not pixels
+        self.px = 3 if self.lines else px
+        self.anim = QPropertyAnimation(area.verticalScrollBar(), b"value", self)
+        self.anim.setDuration(ms); self.anim.setEasingCurve(QEasingCurve.OutCubic)
+        self.target = None
+        area.viewport().installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        if ev.type() != QEvent.Wheel or not MOTION["on"] or ev.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier):
+            return False
+        if not ev.pixelDelta().isNull() and ev.phase() != Qt.NoScrollPhase:
+            return False                                    # touchpad: already smooth
+        dy = ev.angleDelta().y()
+        if not dy:
+            return False
+        bar = self.area.verticalScrollBar()
+        running = self.anim.state() == QAbstractAnimation.Running
+        base = self.target if running and self.target is not None else bar.value()
+        target = max(bar.minimum(), min(bar.maximum(), int(round(base - dy / 120 * self.px))))
+        if target == bar.value() and not running:
+            return False                                    # at the edge: let the outer page scroll
+        self.target = target
+        self.anim.stop(); self.anim.setStartValue(bar.value()); self.anim.setEndValue(target); self.anim.start()
+        return True
+
+
+def smooth_scroll_all(root):
+    """Give every scrollable area under root (pages, tables, logs) smooth wheel scrolling, once."""
+    from PySide6.QtWidgets import QAbstractItemView
+    for a in root.findChildren(QAbstractScrollArea):
+        if getattr(a, "_smooth", None) is None:
+            if isinstance(a, QAbstractItemView):
+                a.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel); a.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
+                a.verticalScrollBar().setSingleStep(24)
+            a._smooth = SmoothScroll(a)
+
+
+class PageTransition(QWidget):
+    """Screen change: the old screen fades back while the new one rises 18 px into place (about 0.3 s, ease-out).
+    Drawn from two snapshots on a layer above the pages, so the real widgets never move and clicks go straight through."""
+    def __init__(self, parent, p=DARK, ms=320):
+        super().__init__(parent)
+        self.p = p; self.old = self.new = None; self.k = 0.0; self.dir = 1
+        self.setAttribute(Qt.WA_TransparentForMouseEvents); self.hide()
+        self.anim = QVariantAnimation(self); self.anim.setStartValue(0.0); self.anim.setEndValue(1.0)
+        self.anim.setDuration(ms); self.anim.setEasingCurve(QEasingCurve.OutCubic)
+        self.anim.valueChanged.connect(self._step); self.anim.finished.connect(self._done)
+
+    def begin(self, target, old_pixmap, direction=1):
+        """Cover target with its current look at once; call reveal() with the new look once the next page is laid out."""
+        self.anim.stop()
+        self.old, self.new, self.k, self.dir = old_pixmap, None, 0.0, 1 if direction >= 0 else -1
+        self.setGeometry(QRect(target.mapTo(self.parentWidget(), QPoint(0, 0)), target.size()))
+        self.show(); self.raise_(); self.update()
+
+    def reveal(self, new_pixmap):
+        self.new = new_pixmap; self.anim.start()
+
+    def _step(self, v):
+        self.k = float(v); self.update()
+
+    def _done(self):
+        self.hide(); self.old = self.new = None
+
+    def paintEvent(self, _):
+        if self.old is None:
+            return
+        g = QPainter(self); g.setRenderHint(QPainter.SmoothPixmapTransform)
+        g.fillRect(self.rect(), QColor(self.p["bg"]))
+        k = self.k
+        g.setOpacity(max(0.0, 1.0 - k * 1.6)); g.drawPixmap(0, int(-8 * k * self.dir), self.old)
+        if self.new is not None:
+            g.setOpacity(min(1.0, k * 1.25)); g.drawPixmap(0, int(18 * (1 - k) * self.dir), self.new)
+
+
+class NavPill(QFrame):
+    """The highlight behind the selected sidebar item; it glides to the new item instead of jumping."""
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("navpill"); self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.anim = QPropertyAnimation(self, b"geometry", self); self.anim.setDuration(300); self.anim.setEasingCurve(QEasingCurve.OutCubic)
+        self.lower()
+
+    def move_to(self, w, animate=True):
+        r = w.geometry()
+        if r.height() <= 0:
+            return
+        self.show(); self.lower()
+        if animate and MOTION["on"] and self.geometry().height() > 0 and self.isVisible():
+            self.anim.stop(); self.anim.setStartValue(self.geometry()); self.anim.setEndValue(r); self.anim.start()
+        else:
+            self.anim.stop(); self.setGeometry(r)
