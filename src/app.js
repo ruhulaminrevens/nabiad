@@ -1647,9 +1647,9 @@ function whatsNew() {
   const sec = (r, i) => `<section class="wn-rel${i ? "" : " now"}"><div class="wn-h"><b>v${esc(vFmt(r.v))}</b><span class="mut xs">${esc(r.d)}</span>${i ? "" : `<span class="pill">${bi("বর্তমান", "Current")}</span>`}</div><ul>${r.items.map(([bn, en]) => `<li>${esc(bi(bn, en))}</li>`).join("")}</ul></section>`;
   modal(`<h2>${bi("কী নতুন", "What's new")}</h2><div class="modal-body wn">${RELEASE_NOTES.map(sec).join("")}<p class="mut xs">${bi("পুরো তালিকা: README ও CHANGELOG", "Full list: README and CHANGELOG")}</p></div><div class="modal-actions"><button class="btn" id="wn-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#wn-x", root).onclick = close; });
 }
-function maybeWhatsNew() {
+function maybeWhatsNew() {   /* v6.264: never pops up inside an Admin "view as" preview (it belongs to the Admin, and it covered the Exit button) */
   let seen = null; try { seen = localStorage.getItem(WN_KEY); } catch { return; }
-  if (seen === RELEASE_NOTES[0].v || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
+  if (seen === RELEASE_NOTES[0].v || S.viewAs || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
   whatsNew();
 }
 document.addEventListener("keydown", e => {
