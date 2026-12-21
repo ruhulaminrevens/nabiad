@@ -1417,6 +1417,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.266", d: "2026-12-21", items: [
+    ["অ্যাডমিন সারসংক্ষেপ থেকে আলাদা ট্যাবে RAR-AI খুলুন।", "Admins can open RAR-AI in a separate tab from Overview."]
+  ] },
   { v: "6.265", d: "2026-12-21", items: [
     ["নতুন পার্টির কালেকশন আর \"Tally · যাচাই দরকার — party ledger mapping\" এ আটকে থাকবে না: Bridge 1.8.2 পার্টির হুবহু একই নামের Tally ledger নিজেই নেয়। নাম আলাদা হলে Admin \"Ledger map করুন\" বোতামে ledger বেছে দিতে পারেন।", "A new party's collection no longer stops at \"Tally · Review needed — party ledger mapping\": Bridge 1.8.2 takes the Tally ledger with exactly the party's name. If the names differ, the Admin picks the ledger with the \"Map ledger\" button."],
     ["Tally-তে এখনও না পাঠানো কালেকশন এডিট করা যায়, আর Cancel করার পর মুছে ফেলা যায়। আবার Approve করলে নতুন করে post হয়।", "A collection not yet sent to Tally can be edited, and deleted after Cancel. Approving it again posts it afresh."]
@@ -4481,6 +4484,7 @@ async function vAdmin(v) {
       <div class="adm-nav-wrap"><button class="btn adm-nav-toggle" id="adm-nav-toggle" type="button" aria-expanded="false" aria-controls="adm-nav">${ico("list")} ${esc(pages.get(navOf(tab)).label)}</button>
       <nav id="adm-nav" class="card adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${nav}</nav></div>
       <div class="adm-main"><header class="adm-sh t-${TONE[navKey]}"><span class="adm-shi">${ico(cur.icon)}</span><div class="adm-sht"><span class="adm-eb">${bi("অ্যাডমিন", "Admin")}${tab === "home" ? "" : " · " + esc(group)}</span><h2>${esc(cur.label)}</h2><p>${esc(DESC[navKey] || "")}</p></div><div class="adm-pulse" id="adm-pulse"></div></header>${subs}
+      ${tab === "home" && !DEMO && !S.viewAs && S.me?.active === true && S.me.role === "admin" ? `<p><a class="btn sm" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer">RAR-AI ↗</a> <small>${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}</small></p>` : ""}
       <div id="ad" class="adm-content" tabindex="-1"></div></div></div>`;
     const out = $("#ad", v), navToggle = $("#adm-nav-toggle", v);
     /* section header status chips + nav badges, from the per-visit snapshot (never blocks the page) */
