@@ -289,6 +289,23 @@ def process_queued_collection(
     return verified
 
 
+def fill_party_ledger(rpc: Callable[[str, dict], object], party_ledgers: dict[UUID, str], party_id: UUID) -> None:
+    """Bridge 1.8.2: a party missing from distribution_party_ledgers in config.json gets its ledger from the app:
+    the Admin's choice (Map ledger) or else the one Distribution ledger with the party's exact name
+    (distribution_party_ledger_for, schema_distribution_party_ledger_map.sql). config.json still comes first, and the
+    ledger is still checked in TallyPrime before anything is sent. An older database (no function) changes nothing."""
+    from urllib.error import HTTPError
+
+    if party_ledgers.get(party_id):
+        return
+    try:
+        name = rpc("distribution_party_ledger_for", {"p_party_id": str(party_id)})
+    except HTTPError:
+        return
+    if isinstance(name, str) and name.strip() and name.strip().casefold() != DEBIT_LEDGER.casefold():
+        party_ledgers[party_id] = name.strip()
+
+
 def run_distribution_pilot(
     *,
     collection_id: UUID,
@@ -315,6 +332,7 @@ def run_distribution_pilot(
     if snapshot["id"] != str(collection_id):
         raise RuntimeError("The posting queue returned a different collection")
     party_id = UUID(snapshot["party_id"])
+    fill_party_ledger(rpc, party_ledgers, party_id)
     if not party_ledgers.get(party_id):
         raise ValueError("A distinct Distribution party ledger mapping is required")
     if get_ledgers is None:
@@ -444,6 +462,9 @@ def run_distribution_correction(
     row = rpc("get_distribution_posting_correction", identity)
     if row is None:
         return None
+    for side in ("before", "after"):
+        if (row.get(side) or {}).get("party_id"):
+            fill_party_ledger(rpc, party_ledgers, UUID(row[side]["party_id"]))
     ledgers = fetch_ledgers(cfg, DISTRIBUTION_COMPANY, lambda _message: None)
     available = {ledger["name"] for ledger in ledgers}
 

@@ -1415,6 +1415,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.264", d: "2026-12-21", items: [
+    ["নতুন পার্টির কালেকশন আর \"Tally · যাচাই দরকার — party ledger mapping\" এ আটকে থাকবে না: Bridge 1.8.2 পার্টির হুবহু একই নামের Tally ledger নিজেই নেয়। নাম আলাদা হলে Admin \"Ledger map করুন\" বোতামে ledger বেছে দিতে পারেন।", "A new party's collection no longer stops at \"Tally · Review needed — party ledger mapping\": Bridge 1.8.2 takes the Tally ledger with exactly the party's name. If the names differ, the Admin picks the ledger with the \"Map ledger\" button."],
+    ["Tally-তে এখনও না পাঠানো কালেকশন এডিট করা যায়, আর Cancel করার পর মুছে ফেলা যায়। আবার Approve করলে নতুন করে post হয়।", "A collection not yet sent to Tally can be edited, and deleted after Cancel. Approving it again posts it afresh."]
+  ] },
   { v: "6.263", d: "2026-12-09", items: [
     ["আমার পার্টি: নতুন \"Tally গ্রুপ\" ভিউ, Tally র Group Summary র মতো: গ্রুপ → সাব-গ্রুপ → পার্টি লেজার, প্রতিটির Opening, Debit, Credit, Closing। চলতি মাসের ১ তারিখ থেকে আজ পর্যন্ত। প্রতিটি গ্রুপ চাপলে খোলে / বন্ধ হয়, \"সব খুলুন / সব বন্ধ\", খোঁজা, PDF ও Excel।", "My parties: new \"Tally groups\" view, like Tally's Group Summary: group → sub-group → party ledger, each with Opening, Debit, Credit, Closing, this month 1st to today. Tap a group to open / close it, \"Expand all / Collapse all\", search, PDF and Excel."],
     ["\"নতুন পার্টি\" এখন আমার পার্টি পাতার একটি ট্যাব (ফর্ম + আমার রিকোয়েস্ট)।", "\"New party\" is now a tab of My parties (form + my requests)."]

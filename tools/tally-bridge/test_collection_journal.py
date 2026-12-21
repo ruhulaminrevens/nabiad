@@ -231,6 +231,65 @@ class CollectionJournalTests(unittest.TestCase):
             lookup.assert_not_called()
 
 
+    def _pilot_snapshot(self, journal):
+        return {
+            "id": str(self.input["collection_id"]), "party_id": str(self.input["party_id"]),
+            "created_at": self.input["created_at"].isoformat(),
+            "approved_at": self.input["approved_at"].isoformat(),
+            "eligible_from": self.input["eligible_from"].isoformat(),
+            "date": journal.voucher_date.isoformat(), "amount": str(journal.amount),
+        }
+
+    def test_pilot_takes_a_missing_party_ledger_from_the_app(self):
+        """1.8.2: a new party missing from config.json gets its ledger from distribution_party_ledger_for."""
+        journal = prepare_collection_journal(**self.input)
+        verified = VerifiedJournal(journal, "guid", "42")
+        cfg = {"supabase_url": "https://example.invalid", "tally_url": "mock"}
+        ledgers = {}
+        args = dict(collection_id=self.input["collection_id"], cfg=cfg,
+                    auth_headers={"Authorization": "mock"}, party_ledgers=ledgers)
+        with (
+            patch("bridge.http_json", side_effect=[self._pilot_snapshot(journal), journal.credit_ledger, True, True]) as rpc,
+            patch("bridge.fetch_ledgers", return_value=[{"name": journal.debit_ledger}, {"name": journal.credit_ledger}]),
+            patch("collection_journal.lookup_collection_journal", side_effect=[[], [verified]]),
+            patch("collection_journal.send_collection_journal"),
+        ):
+            self.assertEqual(run_distribution_pilot(**args), verified)
+            self.assertEqual(
+                [call.args[1].rsplit("/", 1)[-1] for call in rpc.call_args_list],
+                ["get_distribution_posting_pilot", "distribution_party_ledger_for",
+                 "reserve_distribution_collection_send", "confirm_distribution_collection_send"],
+            )
+            self.assertEqual(rpc.call_args_list[1].args[3], {"p_party_id": str(self.input["party_id"])})
+        self.assertEqual(ledgers, {self.input["party_id"]: journal.credit_ledger})
+
+    def test_pilot_without_any_ledger_still_stops_for_review(self):
+        from urllib.error import HTTPError
+
+        journal = prepare_collection_journal(**self.input)
+        cfg = {"supabase_url": "https://example.invalid", "tally_url": "mock"}
+        for answer in (None, "", "Nabiad-Cash & Bank", HTTPError("u", 404, "missing", {}, None)):
+            with self.subTest(answer=answer), patch("bridge.http_json", side_effect=[self._pilot_snapshot(journal), answer]), \
+                    patch("collection_journal.send_collection_journal") as send:
+                with self.assertRaisesRegex(ValueError, "party ledger mapping is required"):
+                    run_distribution_pilot(collection_id=self.input["collection_id"], cfg=cfg,
+                                           auth_headers={"Authorization": "mock"}, party_ledgers={})
+                send.assert_not_called()
+
+    def test_config_mapping_comes_first(self):
+        journal = prepare_collection_journal(**self.input)
+        verified = VerifiedJournal(journal, "guid", "42")
+        cfg = {"supabase_url": "https://example.invalid", "tally_url": "mock"}
+        with (
+            patch("bridge.http_json", side_effect=[self._pilot_snapshot(journal), True, True]) as rpc,
+            patch("bridge.fetch_ledgers", return_value=[{"name": journal.debit_ledger}, {"name": journal.credit_ledger}]),
+            patch("collection_journal.lookup_collection_journal", side_effect=[[], [verified]]),
+            patch("collection_journal.send_collection_journal"),
+        ):
+            run_distribution_pilot(collection_id=self.input["collection_id"], cfg=cfg,
+                                   auth_headers={"Authorization": "mock"}, party_ledgers=dict(self.input["party_ledgers"]))
+            self.assertNotIn("distribution_party_ledger_for", [c.args[1].rsplit("/", 1)[-1] for c in rpc.call_args_list])
+
     def test_pilot_uses_scoped_rpcs_and_existing_bridge_headers(self):
         journal = prepare_collection_journal(**self.input)
         verified = VerifiedJournal(journal, "guid", "42")
