@@ -1417,6 +1417,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.266", d: "2026-12-21", items: [
+    ["Party requests পেজ থেকেই অফিস নতুন পার্টি যোগ করতে পারে: \"নতুন পার্টি\" → \"সেভ ও Approve\" দিলে পার্টি app এ তৈরি হয় আর Bridge এক মিনিটের মধ্যে Tally তে ledger বানায়। পেজ নিজেই Tally অবস্থা দেখায়।", "The office adds new parties right on Party requests: New party → Save & approve makes the party in the app, and the Bridge makes the Tally ledger within a minute. The page follows the Tally state by itself."],
+    ["Pending রিকোয়েস্ট এডিট, Approve, বাতিল বা মুছে ফেলা যায়; বাতিল হওয়া রিকোয়েস্ট এডিট করে আবার পাঠানো যায়। গ্রুপ লিস্টে শুধু Sundry Debtors এর গ্রুপ, গাছের মতো সাজানো।", "Pending requests can be edited, approved, rejected or deleted; a rejected one can be edited and sent again. The group list shows only the Sundry Debtors branch, as a tree."]
+  ] },
   { v: "6.265", d: "2026-12-21", items: [
     ["নতুন পার্টির কালেকশন আর \"Tally · যাচাই দরকার — party ledger mapping\" এ আটকে থাকবে না: Bridge 1.8.2 পার্টির হুবহু একই নামের Tally ledger নিজেই নেয়। নাম আলাদা হলে Admin \"Ledger map করুন\" বোতামে ledger বেছে দিতে পারেন।", "A new party's collection no longer stops at \"Tally · Review needed — party ledger mapping\": Bridge 1.8.2 takes the Tally ledger with exactly the party's name. If the names differ, the Admin picks the ledger with the \"Map ledger\" button."],
     ["Tally-তে এখনও না পাঠানো কালেকশন এডিট করা যায়, আর Cancel করার পর মুছে ফেলা যায়। আবার Approve করলে নতুন করে post হয়।", "A collection not yet sent to Tally can be edited, and deleted after Cancel. Approving it again posts it afresh."]

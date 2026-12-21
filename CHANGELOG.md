@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.266
+
+**Party requests: the office adds, edits and deletes parties there, and an approved party's ledger is made in Tally by itself**
+
+- **New party** button on Collection → Party requests (Admin / Staff). The same smart form as the sales popup (business name, address, proprietor, phone, ledger name filled from name + address, Under group). **Save as Pending** keeps it for later; **Save & approve** makes the app party at once and queues the ledger, and the Bridge (1.8.0 or later, already on the Tally PC) creates it in *Nabiad Distribution Ltd.* within about a minute. A ledger that Tally already has is linked, never made twice.
+- **Pending** rows: Edit, Approve, Reject, and now **Delete**. **Rejected** rows: **Edit and send again** (saved as a new Pending request; the rejected one is removed) and Delete. Approved rows stay locked as before (Send again on a Tally failure).
+- After an approval the page **follows the Tally state by itself** (every 8 s while a ledger waits, only on this page) and shows a toast when the ledger is ready or failed.
+- The office group list shows only **Sundry Debtors and its sub-groups**, as an indented tree (all groups if that branch is missing).
+- No database change, no Bridge change: the rules in `schema_party_requests.sql` (54) already allow Admin / Staff to add, edit and delete Pending requests.
+
 ## v6.265
 
 **New party collections post to Tally by themselves; a collection stuck in "Review needed" can be mapped, edited and deleted (Bridge 1.8.2, migration 56)**
