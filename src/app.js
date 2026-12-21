@@ -4484,7 +4484,7 @@ async function vAdmin(v) {
       <div class="adm-nav-wrap"><button class="btn adm-nav-toggle" id="adm-nav-toggle" type="button" aria-expanded="false" aria-controls="adm-nav">${ico("list")} ${esc(pages.get(navOf(tab)).label)}</button>
       <nav id="adm-nav" class="card adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${nav}</nav></div>
       <div class="adm-main"><header class="adm-sh t-${TONE[navKey]}"><span class="adm-shi">${ico(cur.icon)}</span><div class="adm-sht"><span class="adm-eb">${bi("অ্যাডমিন", "Admin")}${tab === "home" ? "" : " · " + esc(group)}</span><h2>${esc(cur.label)}</h2><p>${esc(DESC[navKey] || "")}</p></div><div class="adm-pulse" id="adm-pulse"></div></header>${subs}
-      ${tab === "home" && !DEMO && !S.viewAs && S.me?.active === true && S.me.role === "admin" ? `<p><a class="btn sm" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer">RAR-AI ↗</a> <small>${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}</small></p>` : ""}
+      ${tab === "home" && !DEMO && !S.viewAs && S.me?.id && S.me.active !== false && S.me.role === "admin" ? `<p><a class="btn sm" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer">RAR-AI ↗</a> <small>${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}</small></p>` : ""}
       <div id="ad" class="adm-content" tabindex="-1"></div></div></div>`;
     const out = $("#ad", v), navToggle = $("#adm-nav-toggle", v);
     /* section header status chips + nav badges, from the per-visit snapshot (never blocks the page) */
