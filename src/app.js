@@ -1417,6 +1417,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.267", d: "2026-12-21", items: [
+    ["অ্যাডমিন সারসংক্ষেপ থেকে আলাদা ট্যাবে RAR-AI খুলুন।", "Admins can open RAR-AI in a separate tab from Overview."]
+  ] },
   { v: "6.266", d: "2026-12-21", items: [
     ["Party requests পেজ থেকেই অফিস নতুন পার্টি যোগ করতে পারে: \"নতুন পার্টি\" → \"সেভ ও Approve\" দিলে পার্টি app এ তৈরি হয় আর Bridge এক মিনিটের মধ্যে Tally তে ledger বানায়। পেজ নিজেই Tally অবস্থা দেখায়।", "The office adds new parties right on Party requests: New party → Save & approve makes the party in the app, and the Bridge makes the Tally ledger within a minute. The page follows the Tally state by itself."],
     ["Pending রিকোয়েস্ট এডিট, Approve, বাতিল বা মুছে ফেলা যায়; বাতিল হওয়া রিকোয়েস্ট এডিট করে আবার পাঠানো যায়। গ্রুপ লিস্টে শুধু Sundry Debtors এর গ্রুপ, গাছের মতো সাজানো।", "Pending requests can be edited, approved, rejected or deleted; a rejected one can be edited and sent again. The group list shows only the Sundry Debtors branch, as a tree."]
@@ -4485,6 +4488,7 @@ async function vAdmin(v) {
       <div class="adm-nav-wrap"><button class="btn adm-nav-toggle" id="adm-nav-toggle" type="button" aria-expanded="false" aria-controls="adm-nav">${ico("list")} ${esc(pages.get(navOf(tab)).label)}</button>
       <nav id="adm-nav" class="card adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${nav}</nav></div>
       <div class="adm-main"><header class="adm-sh t-${TONE[navKey]}"><span class="adm-shi">${ico(cur.icon)}</span><div class="adm-sht"><span class="adm-eb">${bi("অ্যাডমিন", "Admin")}${tab === "home" ? "" : " · " + esc(group)}</span><h2>${esc(cur.label)}</h2><p>${esc(DESC[navKey] || "")}</p></div><div class="adm-pulse" id="adm-pulse"></div></header>${subs}
+      ${tab === "home" && !DEMO && !S.viewAs && S.me?.id && S.me.active !== false && S.me.role === "admin" ? `<p><a class="btn sm" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer">RAR-AI ↗</a> <small>${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}</small></p>` : ""}
       <div id="ad" class="adm-content" tabindex="-1"></div></div></div>`;
     const out = $("#ad", v), navToggle = $("#adm-nav-toggle", v);
     /* section header status chips + nav badges, from the per-visit snapshot (never blocks the page) */
