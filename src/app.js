@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.273", d: "2026-12-23", items: [
+    ["RAR-AI bot এখন দিনে একবারই পুরো স্বাগতম জানায়। দিনের মধ্যে আবার খুললে আগের chat যেখানে ছিল সেখান থেকেই চলে।", "The RAR-AI bot now gives its full welcome once a day. Open it again the same day and the chat simply goes on where it was."]
+  ] },
   { v: "6.272", d: "2026-12-23", items: [
     ["RAR-AI bot-এর chat এখন phone-এর message-এর মতো: রঙিন bubble, গোছানো সময়, টাকার অঙ্ক মোটা, উত্তর লেখার সময় typing dots আর মসৃণ scroll।", "The RAR-AI bot's chat now looks like phone messages: coloured bubbles, tidy times, bold amounts, typing dots and smooth scrolling."],
     ["PC-তে নিচের প্রশ্নগুলো এখন mouse দিয়ে টেনে, চাকা ঘুরিয়ে বা তীর চেপে সরানো যায়।", "On a PC the suggested questions can be dragged with the mouse, moved with the wheel or with the arrows."]

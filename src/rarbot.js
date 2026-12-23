@@ -458,7 +458,7 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
      with the next line or when the internet is back. Nothing of a live chat is written to this device. */
   const Keep = {
     on: null, tail: Promise.resolve(),          // on: the user whose chat is loaded
-    meta: m => Object.fromEntries(["v", "src", "link", "draft", "done"].filter(k => m[k] && m[k] !== "wait").map(k => [k, m[k]])),
+    meta: m => Object.fromEntries(["v", "src", "link", "draft", "done", "hi"].filter(k => m[k] && m[k] !== "wait").map(k => [k, m[k]])),
     async load(id) {
       if (DEMO) return store.get("localStorage", logKey()) || [];
       const { data, error } = await sb.from("bot_messages").select("id,who,body,meta,at").eq("user_id", id).order("seq", { ascending: false }).limit(100);
@@ -700,7 +700,8 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
   };
 
   /* ---------- 4. moving, opening, closing ---------- */
-  async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) { feel("wink"); add({ t }); } }
+  /* one welcome a day, on whichever device the chat is opened first: hi marks it in the chat itself */
+  async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); if (msgs.some(m => m.hi && iso(new Date(m.at)) === today())) { feel("wink"); return; } busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) { feel("wink"); add({ t, hi: 1 }); } }
   function go(m, focus) { V.stop(); mode = m; tipOn = false; if (m === "chat") greet(); if (m === "chat") { unread = 0; fresh = true; drawnKey = ""; } draw(); if (focus && m === "chat" && matchMedia("(pointer:fine)").matches) el("q").focus(); if (focus && m === "idle") bot.focus({ preventScroll: true }); }
   let d = null, tapAt = 0;
   bot.addEventListener("pointerdown", e => { if (e.button) return; const a = area(); d = { x: e.clientX, y: e.clientY, l: bot.offsetLeft, t: bot.offsetTop - a.t, a, go: false }; bot.setPointerCapture(e.pointerId); });
