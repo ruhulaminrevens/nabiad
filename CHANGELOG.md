@@ -10,6 +10,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Cash questions: working days without a Cash Book, drafts not closed, and the dates when the counted cash is short or over, with the amount. Same sum as the Cash Review page. Days without receipt or payment lines are listed as "cannot be checked", not as a difference.
 - A month by name ("নভেম্বর মাসে", "in November") now means that month, for every subject.
 - "I will update the collection in the afternoon" is understood as a plan: the bot agrees and drafts a reminder, saved only on Approve.
+- Fixed: turning on "reduce motion" on the phone or PC could let an icon that was already moving finish its animation.
 - Before the first entry of the day the greeting shows yesterday's approved collection, not "৳ 0".
 
 ## v6.269
