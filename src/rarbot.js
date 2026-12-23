@@ -42,6 +42,14 @@
       if (d && future && d < t) d = real(++y, i + 1, m[1]);
       if (d) return one(d, dmy(d));
     }
+    /* a month by name: "নভেম্বর মাসে", "in November" */
+    if (!future) for (let i = 0; i < 12; i++) {
+      const bn = i === 4 ? "মে(র|তে)?( |$)" : MON[i][0], en = "jan(uary)? feb(ruary)? mar(ch)? apr(il)? (in_)may|may(?=_(month|মাস|20)) june? july? aug(ust)? sept?(ember)? oct(ober)? nov(ember)? dec(ember)?".split(" ")[i].replace(/_/g, " ");
+      if (!new RegExp(NC(`(^| )(?:${bn}|(?:${en})(?= |$))`)).test(q)) continue;
+      let y = +(q.match(/\b20\d\d\b/) || [t.slice(0, 4)])[0]; if (!/\b20\d\d\b/.test(q) && `${y}-${pad(i + 1)}-01` > t) y--;
+      const from = `${y}-${pad(i + 1)}-01`, end = iso(new Date(y, i + 1, 0)), name = new Date(y, i, 1).toLocaleDateString(lg === "en" ? "en-GB" : "bn-BD", { month: "long" });
+      return { from, to: end < t ? end : t, label: T(`${name} ${y}-এ`, `in ${name} ${y}`) };
+    }
     if (rx("আজ|\\btoday\\b|\\baj(ker?)?\\b").test(q)) return one(t, T("আজ", "today"));
     if (rx("গতকাল|\\byesterday\\b|\\bgotokal\\b").test(q) || (!future && has(q, "কাল", "কালকে", "কালকের"))) return one(addDays(t, -1), T("গতকাল", "yesterday"));
     if (rx("সপ্তাহ|\\bweek\\b|7 (দিন|days?)").test(q)) return { from: addDays(t, -6), to: t, label: T("গত ৭ দিনে", "the last 7 days") };
@@ -74,6 +82,39 @@
     }
     if (rows.length > 1) t += "\n" + [...rows].sort((a, b) => map[b.code].total - map[a.code].total).slice(0, 4).map(a => `${a.code}: ${tk(map[a.code].total)}`).join("\n") + (rows.length > 4 ? T(`\nআরও ${rows.length - 4}টা অ্যাকাউন্ট আছে।`, `\nand ${rows.length - 4} more accounts.`) : "");
     return { t, src: T(`ব্যাংক ক্লোজিং ${dmy(d)}`, `Bank closing ${dmy(d)}`), link };
+  }
+
+  /* Cash Book: working days without one, drafts, and days when the counted cash differs. Same sum as the Cash Review page:
+     opening + receipts - payments + withdrawn from bank - deposited in bank. */
+  async function aCash(q) {
+    const link = page("cashchk", "cashsum"), t0 = today(), last = [S.lastBook, S.lastCash].filter(Boolean).sort().pop();
+    if (!link) return { t: T("Cash-এর হিসাব দেখার অনুমতি আপনার নেই।", "You do not have access to the cash figures.") };
+    if (!last) return { t: T("এখনো কোনো দিনের Cash খাতা ফাইনাল করা নেই।", "No Cash Book day has been closed yet."), link };
+    const w = when(q) || { from: last.slice(0, 7) + "-01", to: t0, label: "" }, asks = rx("pending|পেন্ডিং|বাকি|\\bbaki|ভুল|\\bdiff|পার্থক্য|অমিল|মিল|গরমিল|কম|বেশি|\\bshort|\\bmismatch|\\bwrong|\\bmissing").test(q);
+    const [old, books] = await Promise.all([API.cashRange(w.from, w.to), API.cbRange(w.from, w.to)]), by = new Map(old.map(r => [r.date, r])); books.forEach(b => by.set(b.date, { ...b, book: true }));
+    const days = [...by.values()].sort((a, b) => a.date.localeCompare(b.date)), num = n => n == null ? null : Number(n), src = `Cash ${w.from === w.to ? dmy(w.from) : dmy(w.from) + " – " + dmy(w.to)}`;
+    if (!asks && days.length) {
+      const d = days[days.length - 1], c = num(d.cash_in_hand);
+      return { t: (c == null ? T(`${dmy(d.date)} তারিখের Cash খাতায় গোনা নগদ লেখা নেই।`, `The Cash Book for ${dmy(d.date)} has no counted cash.`) : T(`${dmy(d.date)} তারিখে গোনা নগদ ${tk(c)}।`, `Counted cash on ${dmy(d.date)}: ${tk(c)}.`)) + (d.date === last && last < addDays(t0, -1) ? T(" এর পরের কোনো Cash খাতা নেই, তাই এটা আজকের নগদ নয়।", " There is no later Cash Book, so this is not today's cash.") : ""), src, link };
+    }
+    const bad = [], empty = [], draft = [], none = [];
+    for (const d of days) {
+      if (d.status !== "final") draft.push(d.date);
+      const items = d.book ? cbGroup(d).items : cashItems(d.items), tot = cashTotals(items), c = num(d.cash_in_hand);
+      if (!Object.keys(items).length) { empty.push(d.date); continue; }   /* nothing entered: a difference would mean nothing */
+      if (c == null) continue;
+      const diff = Math.round((c - (Number(d.opening_cash) + tot.r - tot.p + (+items.bank_in?.a || 0) - (+items.bank_out?.a || 0))) * 100) / 100; if (diff) bad.push([d.date, diff]);
+    }
+    for (let d = w.from; d <= w.to && d < t0; d = addDays(d, 1)) if (!isFri(d) && !by.has(d)) none.push(d);
+    const spans = l => { const o = []; l.forEach(d => { const p = o[o.length - 1]; let n = p && addDays(p[1], 1); if (n && isFri(n) && n !== d) n = addDays(n, 1); p && n === d ? p[1] = d : o.push([d, d]); }); return o.map(([a, b]) => a === b ? dmy(a) : T(`${dmy(a)} থেকে ${dmy(b)}`, `${dmy(a)} to ${dmy(b)}`)).join(", "); };
+    const out = [];
+    if (none.length) out.push(T(`Cash খাতা নেই ${none.length} দিনের (শুক্রবার বাদে): ${spans(none)}।`, `No Cash Book for ${none.length} day${none.length > 1 ? "s" : ""} (Fridays left out): ${spans(none)}.`));
+    if (draft.length) out.push(T(`ফাইনাল করা বাকি: ${spans(draft)}।`, `Not closed yet: ${spans(draft)}.`));
+    if (bad.length) out.push(T(`গোনা নগদ হিসাবের সাথে মেলেনি ${bad.length} দিন:`, `Counted cash differs on ${bad.length} day${bad.length > 1 ? "s" : ""}:`) + "\n" + bad.slice(0, 15).map(([d, n]) => `• ${dmy(d)}: ${tk(Math.abs(n))} ${n < 0 ? T("কম", "short") : T("বেশি", "over")}`).join("\n") + (bad.length > 15 ? T(`\nআরও ${bad.length - 15} দিন আছে।`, `\nand ${bad.length - 15} more.`) : ""));
+    if (empty.length) out.push(T(`খাতায় জমা-খরচের কোনো লাইন নেই, তাই মেলানো যায়নি: ${spans(empty)}।`, `No receipt or payment lines, so these cannot be checked: ${spans(empty)}.`));
+    if (!out.length) out.push(T("সব Cash খাতা করা আছে, নগদও মিলেছে।", "Every Cash Book is done and the cash matches."));
+    if (w.to < t0 && workGap(last, t0) > 0) out.push(T(`শেষ Cash খাতা ${dmy(last)}, আজ পর্যন্ত ${workGap(last, t0)} কর্মদিবস বাকি।`, `The last Cash Book is ${dmy(last)}; ${workGap(last, t0)} working days are pending up to today.`));
+    return { t: (w.label ? T(`${w.label} Cash-এর অবস্থা:`, `Cash ${w.label}:`) + "\n" : "") + out.join("\n"), src, link };
   }
 
   /* which bank or cash account the collections went into */
@@ -121,7 +162,7 @@
     const party = [...new Set(rows.map(r => r.party))].find(p => { const n = clean(p); return n.length > 3 && q.includes(n); });
     if (party) rows = rows.filter(r => r.party === party);
     const of = s => rows.filter(r => r.status === s), ok = of("approved"), pe = of("pending"), who = (my ? T("আপনার এন্ট্রি: ", "Your entries: ") : "") + (party ? party + ": " : "");
-    if (!ok.length && !pe.length) return { t: who + T(`${w.label} কোনো কালেকশন নেই।`, `no collection ${w.label}.`), src, link };
+    if (!ok.length && !pe.length) return { t: who + (w.from === today() ? T("আজ এখনো কোনো কালেকশন এন্ট্রি হয়নি।", "no collection entered yet today.") : T(`${w.label} কোনো কালেকশন নেই।`, `no collection ${w.label}.`)), src, link };
     let t = who + T(`${w.label} Approved কালেকশন ${tk(sumAmt(ok))} (${ok.length}টা)।`, `approved collection ${w.label} is ${tk(sumAmt(ok))} (${ok.length}).`);
     if (pe.length) t += T(` Approve বাকি ${pe.length}টা, মোট ${tk(sumAmt(pe))}।`, ` ${pe.length} still wait for approval, ${tk(sumAmt(pe))} in total.`);
     if (!party) {
@@ -164,8 +205,8 @@
     try {
       if (S.me.role === "staff") t += "\n" + (await aMine()).t;
       else {
-        const rows = (await API.dcolRange(today(), today())), ok = rows.filter(r => r.status === "approved"), wait = rows.filter(r => r.status === "pending"), pe = S.cheques.filter(c => c.status === "Pending"), n = dueList().length + sysAlerts().length;
-        t += "\n" + T(`আজ Approved কালেকশন ${tk(sumAmt(ok))}${wait.length ? `, Approve বাকি ${wait.length}টা` : ""}। Pending চেক ${pe.length}টা।`, `Approved collection today: ${tk(sumAmt(ok))}${wait.length ? `, ${wait.length} waiting for approval` : ""}. Pending cheques: ${pe.length}.`) + (n ? T(` ${n}টা বিষয় দেখা দরকার।`, ` ${n} thing${n > 1 ? "s need" : " needs"} a look.`) : "");
+        const y = addDays(today(), -1), two = await API.dcolRange(y, today()), rows = two.filter(r => r.date === today()), prev = two.filter(r => r.date === y && r.status === "approved"), ok = rows.filter(r => r.status === "approved"), wait = rows.filter(r => r.status === "pending"), pe = S.cheques.filter(c => c.status === "Pending"), n = dueList().length + sysAlerts().length;
+        t += "\n" + (rows.length ? "" : T(`আজ এখনো কোনো কালেকশন এন্ট্রি হয়নি, গতকাল Approved ছিল ${tk(sumAmt(prev))}। `, `No collection entered yet today; approved yesterday: ${tk(sumAmt(prev))}. `)) + T(`${rows.length ? `আজ Approved কালেকশন ${tk(sumAmt(ok))}` : ""}${wait.length ? `, Approve বাকি ${wait.length}টা` : ""}${rows.length ? "। " : ""}Pending চেক ${pe.length}টা।`, `${rows.length ? `Approved collection today: ${tk(sumAmt(ok))}` : ""}${wait.length ? `, ${wait.length} waiting for approval` : ""}${rows.length ? ". " : ""}Pending cheques: ${pe.length}.`) + (n ? T(` ${n}টা বিষয় দেখা দরকার।`, ` ${n} thing${n > 1 ? "s need" : " needs"} a look.`) : "");
       }
     } catch (e) { console.warn("rarbot brief", e); }
     return t;
@@ -207,9 +248,24 @@
   const page = (...ks) => ks.find(k => allowed().includes(k)) || null;
   const pname = k => lg === "en" ? tr(ROUTES[k].t) : ROUTES[k].t;
   const NAV = [["rem", "রিমাইন্ডার|\\breminder"], ["dcol", "কালেকশন এন্ট্রি|collection entry"], ["drep", "কালেকশন রিপোর্ট|collection report"], ["dsum", "কালেকশন|\\bcollection"], ["closing", "ক্লোজিং|\\bclosing"], ["entry", "চেক পোস্টিং|চেক এন্ট্রি|cheque (posting|entry)"], ["books", "চেক বই|cheque book"], ["status", "চেক স্ট্যাটাস|cheque status"], ["cheques", "চেক|\\bcheque|\\bcheck"], ["crep", "ব্যাংক|\\bbank"], ["cashsum", "ক্যাশ সামারি|cash summary"], ["cash", "ক্যাশ|\\bcash"], ["accounts", "অ্যাকাউন্ট|একাউন্ট|\\baccounts?"], ["dparty", "পার্টি|\\bpart(y|ies)"], ["pl", "লাভ|\\bprofit"], ["settings", "সেটিং|\\bsetting"], ["dash", "ড্যাশবোর্ড|হোম|\\bdashboard|\\bhome"]];
-  const TOPIC = { dash: "att", closing: "bank", crep: "bank", reports: "bank", accounts: "bank", entry: "chq", status: "chq", cheques: "chq", books: "chq", dcol: "col", dsum: "col", drep: "col", rem: "rem" };
-  const RUN = { dep: aDeposit, bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention, todo: aTodo };
-  const canDo = () => T("আমি এগুলো পারি:\n• ব্যাংক ব্যালেন্স, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলা\n• কোনো পেজ খুলে দেওয়া\n• রিমাইন্ডারের খসড়া করা, আপনি Approve করলে সেভ হয়", "I can:\n• tell you bank balances, cheques, collections and reminders\n• open a page\n• draft a reminder, saved once you press Approve");
+  const TOPIC = { dash: "att", closing: "bank", crep: "bank", reports: "bank", accounts: "bank", entry: "chq", status: "chq", cheques: "chq", books: "chq", dcol: "col", dsum: "col", drep: "col", rem: "rem", cash: "cash", cashchk: "cash", cashsum: "cash", cashrep: "cash" };
+  const RUN = { cash: aCash, dep: aDeposit, bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention, todo: aTodo };
+  const canDo = () => T("আমি এগুলো পারি:\n• ব্যাংক ব্যালেন্স, Cash খাতা, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলা\n• কোনো পেজ খুলে দেওয়া\n• রিমাইন্ডারের খসড়া করা, আপনি Approve করলে সেভ হয়", "I can:\n• tell you bank balances, the Cash Book, cheques, collections and reminders\n• open a page\n• draft a reminder, saved once you press Approve");
+
+  /* "আমি collection টা বিকেলে update করবো" tells a plan, it asks nothing: agree and offer a reminder. The draft is saved only on Approve. */
+  function planned(raw) {
+    if (/[?？]/.test(raw)) return null;
+    const WILL = "(করবো|করব|দিবো|দিব|দেবো|দেব|পাঠাবো|পাঠাব|লিখবো|লিখব|বসাবো|বসাব|তুলবো|তুলব|আনবো|আনব|যাবো|যাব|মিলাবো|মিলাব|দেখবো|দেখব|ফেলবো|ফেলব|রাখবো|রাখব|korbo|dibo|debo|pathabo|dekhbo)";
+    const part = raw.split(/[।!\n…]+|\.{2,}|\.\s/).map(s => s.trim()).filter(Boolean).find(s => { const c = clean(s); return (rx(`(^| )${WILL}$`).test(c) || /\bi('ll| will| am going to) /i.test(s)) && !rx("(^| )(কি|কী|কত|কবে|কখন|কোথায়|কোন|কোনটা|কীভাবে|কিভাবে|কেন|how|what|when|why|which|ki|kivabe)( |$)").test(c); });
+    if (!part) return null;
+    const timed = when(part, true) || rx("ভোর|সকাল|দুপুর|বিকেল|বিকাল|সন্ধ্যা|রাত|\\bbikel|\\bsokal|\\bmorning|\\bafternoon|\\bevening|\\btonight|tomorrow|কাল|পরশু|\\d ?(টা|ta|am|pm)|(মিনিট|ঘণ্টা|ঘন্টা) পর").test(clean(part));
+    const hi = T(`ঠিক আছে, ${S.me.name}।`, `All right, ${S.me.name}.`);
+    if (!timed) return { t: hi + T(" মনে করিয়ে দিতে হলে সময়টা বলুন, যেমন: বিকেল ৪টায় করবো।", " If you want a reminder, tell me the time, for example: I will do it at 4 pm.") };
+    const r = parseReminder(part);
+    r.title = r.title.replace(rx("^(আমি|আমরা|ami|i'll|i will|i am going to)\\s+"), "").replace(rx("\\s+(করবো|করব|korbo)$"), NC(" করা")).replace(rx("\\s+(দিবো|দিব|দেবো|দেব)$"), NC(" দেওয়া")).trim();
+    if (!r.title) return { t: hi };
+    return { t: hi + "\n" + T(`তখন মনে করিয়ে দেব? খসড়া:\n${r.title}\n${at(r.due)}\nApprove চাপলে সেভ হবে।`, `Shall I remind you then? Draft:\n${r.title}\n${at(r.due)}\nPress Approve to save it.`), draft: r };
+  }
 
   async function answer(raw) {
     const q = clean(raw); lg = isBn(raw) ? "bn" : LANG;
@@ -225,16 +281,17 @@
       if (k && !allowed().includes(k)) return { t: T("এই পেজ দেখার অনুমতি আপনার নেই।", "You do not have access to this page.") };
       if (k) return { t: T(`${pname(k)} পেজ খুলছি।`, `Opening ${pname(k)}.`), go: k };
     }
+    const plan = planned(raw); if (plan) return plan;
     const here = rx("এই (পেজ|পাতা|পৃষ্ঠা|page)|এখানে|কোথায় আছি|this page|where am i|what.?s here").test(q);
     if (here) {
-      const k = TOPIC[CUR], r = k ? await RUN[k](k === "col" ? "" : clean(k === "chq" ? "pending" : "")) : { t: T("এই পেজের হিসাব আমি এখনো পড়তে শিখিনি।", "I cannot read this page's figures yet.") };
+      const k = TOPIC[CUR], r = k ? await RUN[k](k === "chq" || k === "cash" ? "pending" : "") : { t: T("এই পেজের হিসাব আমি এখনো পড়তে শিখিনি।", "I cannot read this page's figures yet.") };
       topic = k || topic; return { ...r, t: T(`আপনি ${pname(CUR)} পেজে আছেন।`, `You are on ${pname(CUR)}.`) + "\n" + r.t, link: null };
     }
     if (rx("আমি কে|আমার নাম|আমাকে চেনো|আমাকে চিনো|\\bwho am i\\b|\\bmy name\\b").test(q)) return { t: T(`আপনি ${S.me.name}, এই app-এ আপনার role ${roleName()}। আমি শুধু আপনার নিজের chat দেখি, অন্য কারও না।`, `You are ${S.me.name}, signed in as ${roleName()}. I only see your own chat, nobody else's.`) };
     if (rx("^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)").test(q)) return { t: T(`আপনাকেও ধন্যবাদ, ${S.me.name}। আর কিছু লাগলে বলুন।`, `You are welcome, ${S.me.name}. Anything else?`) };
     if (rx("(কেমন|kemon) (আছ|ach)|how are you").test(q)) return { t: T(`ভালো আছি, ${S.me.name}। বলুন, কোন কাজটা আগে দেখব?`, `I am fine, ${S.me.name}. What shall we look at first?`) };
     if (rx("আমার (আজকের )?(কাজ|এন্ট্রি|entry|kaj)|আমি আজ|আজ আমি|\\bmy (work|entries|tasks?|day)\\b|what did i|amar (ajker )?(kaj|entry)").test(q)) return aMine();
-    let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col"
+    let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col" : rx("ক্যাশ|নগদ|\\bcash\\b").test(q) ? "cash"
       : rx("ব্যাংক|ব্যালেন্স|ব্যালান্স|\\bbank|\\bbalance|ক্লোজিং|\\bclosing").test(q) || BANKS.some(([p]) => rx(p).test(q)) || S.accounts.some(a => q.replace(/[\s-]/g, "").includes(a.code.toLowerCase().replace(/[\s-]/g, ""))) ? "bank"
       : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : rx("জরুরি|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null;
     if (!k && topic && q.split(" ").length <= 8 && (when(q) || CST.some(([, p]) => rx(p).test(q)))) k = topic;
