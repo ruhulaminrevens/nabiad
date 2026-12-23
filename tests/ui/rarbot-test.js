@@ -26,6 +26,8 @@ const FAKE_SR = () => {
     start() { this.live = true; window.__sr.push(this); }
     abort() { if (this.live) { this.live = false; setTimeout(() => this.onend && this.onend(), 0); } }
     hear(t) { const r = [{ transcript: t }]; r.isFinal = true; this.onresult({ results: [r] }); this.live = false; this.onend(); }
+    stop() { this.stopped = true; if (this.live) { this.live = false; setTimeout(() => this.onend && this.onend(), 0); } }
+    part(t) { const r = [{ transcript: t }]; r.isFinal = false; this.onresult({ results: [r] }); }
     fail(e) { this.onerror({ error: e }); this.live = false; this.onend(); }
   };
   window.RARBOT_TTS = { speak: async t => { (window.__said ||= []).push(t); }, stop() { } };
@@ -81,6 +83,12 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       t = await ask("Pending চেক কয়টা?"); ok(t.includes("2টা") && t.includes("৳ 75,000") && t.includes("1টা পুরনো"), `${tag}: pending cheques`, t);
       t = await ask("চেক ১০০২০২"); ok(t.includes("৳ 25,000"), `${tag}: cheque by number in Bangla digits`, t);
       t = await ask("how much collection yesterday?"); ok(t.includes("৳ 99,000") && t.includes("Approved") | t.includes("অনুমোদিত") | t.includes("Approved"), `${tag}: English question`, t);
+      t = await ask("কোন ব্যাংক এ কত টাকা deposit hoyesilo আজ?"); ok(t.includes("৳ 2,27,000 (3টা)") && t.includes("DBBL-10: ৳ 2,27,000") && t.includes("Approve বাকি ৳ 40,000"), `${tag}: deposits by account, not balances`, t);
+      { const y = await page.evaluate(() => dmy(addDays(today(), -1)).replace(/-/g, ".")); t = await ask(`শুধু ${y} এর টা বলুন`); ok(t.includes("DBBL-10: ৳ 99,000") && !t.includes("জানি না"), `${tag}: "only that date" keeps the subject`, t); }
+      t = await ask("ব্যাংক ব্যালেন্স কত?"); ok(t.includes(last.split("-").reverse().join("-") + " তারিখের ক্লোজিং") && t.includes("আজকের ব্যালেন্স নয়"), `${tag}: an old closing is not passed off as today's balance`, t);
+      await page.evaluate(() => { LANG = "en"; }); t = await ask("ব্যাংক ব্যালেন্স কত?"); ok(!/That is|closing before|less than|more than/.test(t), `${tag}: one answer, one language`, t);
+      t = await ask("Hi 👋 আজকের কাজের একটা todo লিস্ট বানান"); ok(t.startsWith("আজকের todo list:\n1. ") && !/closing pending|Missing cheque|pending for/.test(t) && await page.evaluate(() => LANG) === "en", `${tag}: a Bangla to-do list on the English interface is all Bangla`, t);
+      await page.evaluate(() => { LANG = "bn"; });
       t = await ask("<img src=x onerror=window.__x=1>"); ok(!await page.evaluate(() => window.__x), `${tag}: typed markup stays text`);
       /* 4. reminder: draft first, saved only by Approve, once */
       const rem = () => page.evaluate(() => (JSON.parse(localStorage.getItem("nabiad_demo_v1")).reminders || []).map(r => ({ t: r.title, due: r.due_at, f: r.for_role })));
@@ -90,6 +98,19 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       await page.locator("#log .bt.pri").dblclick(); await page.waitForTimeout(200);
       const r = await rem(), due = new Date(r[0]?.due), tm = new Date(); tm.setDate(tm.getDate() + 1);
       ok(r.length === 1 && r[0].f === "me" && due.getHours() === 16 && due.getDate() === tm.getDate(), `${tag}: one reminder saved, tomorrow 4 pm`, r);
+      /* 4b. hold the send button to talk */
+      {
+        const b = page.locator("#send"), n = await page.locator("#log .m").count(), box = await b.boundingBox(), at = [box.x + box.width / 2, box.y + box.height / 2], val = () => page.locator("#q").inputValue(), runs = () => page.evaluate(() => __sr.length);
+        const r0 = await runs(); await b.click(); ok(await runs() === r0 && await page.locator("#hint").isVisible() && await page.locator("#log .m").count() === n, `${tag}: a tap on an empty box only explains itself`);
+        await page.mouse.move(...at); await page.mouse.down(); await page.waitForTimeout(450); ok(await runs() === r0 + 1 && await page.evaluate(() => __sr.at(-1).live && __sr.at(-1).lang === "bn-BD"), `${tag}: holding starts the mic in Bangla`);
+        await page.evaluate(() => __sr.at(-1).part("আজকের")); ok(await val() === "আজকের", `${tag}: words appear while speaking`);
+        await page.evaluate(() => __sr.at(-1).hear("আজকের কালেকশন")); await page.waitForTimeout(250); ok(await runs() === r0 + 2, `${tag}: a pause does not end it while held`);
+        await page.evaluate(() => __sr.at(-1).part("কত")); await page.mouse.up(); await page.waitForTimeout(200);
+        ok(await val() === "আজকের কালেকশন কত" && await page.evaluate(() => !__sr.some(x => x.live)) && await page.locator("#log .m").count() === n, `${tag}: letting go stops the mic, keeps the text, sends nothing`, await val());
+        await b.click(); await page.waitForTimeout(400); ok(await val() === "" && await page.locator("#log .m").count() === n + 2 && (await page.locator("#log .m").nth(n).innerText()).startsWith("আজকের কালেকশন কত"), `${tag}: the next tap sends it`);
+        await page.mouse.move(...at); await page.mouse.down(); await page.waitForTimeout(450); await page.evaluate(() => __sr.at(-1).fail("not-allowed")); await page.mouse.up(); await page.waitForTimeout(200); const h = await page.locator("#hint").innerText(); ok(h.includes("Mic") && !await page.evaluate(() => __sr.some(x => x.live)), `${tag}: refused mic is explained`, h);
+        await page.evaluate(() => { __sr = []; });
+      }
       /* 5. opens a page */
       await ask("রিমাইন্ডার পেজ খোলো"); await page.waitForTimeout(300); ok(await page.evaluate(() => location.hash) === "#/rem" && await chat.isVisible(), `${tag}: opens a page and stays open`);
       /* 6. voice: minimise, speak, everything is in the chat */

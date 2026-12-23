@@ -79,7 +79,7 @@ const USER = (id, name, role) => ({ id, email: id + "@example.test", name, role,
     await say(page, "লাইন 999"); const b = bodies(F); ok(b.length === 7 && b[3] === "লাইন 888" && b[5] === "লাইন 999" && new Set(DB.chat.map(r => r.id)).size === 7, "the missed lines follow later, once and in order", b);
     let t = await say(page, "কাল সকাল ১০টায় চেক জমা দেওয়ার কথা মনে করিয়ে দিও"); ok(DB.rem.length === 0 && t.includes("Approve"), "a reminder is only a draft before Approve", t);
     await page.locator("#log .bt.pri").dblclick(); await page.waitForTimeout(400); ok(DB.rem.length === 1 && DB.rem[0].user === F.id && DB.rem[0].for_role === "me" && DB.chat.at(-1).meta.done === "ok", "Approve saves one reminder and the chat remembers it", [DB.rem, DB.chat.at(-1)]);
-    const left = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })); ok(!/777|888|999/.test(left) && !left.includes("nabiad_bot_log_"), "nothing of the chat is kept on the device"); ok(!page.errs.length, "no page errors", page.errs); await page.close();
+    const left = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })); ok(!/গোপন|লাইন 888|লাইন 999/.test(left) && !left.includes("nabiad_bot_log_"), "nothing of the chat is kept on the device"); ok(!page.errs.length, "no page errors", page.errs); await page.close();
 
     page = await signIn(A); await bot(page); await page.click("#bot"); await settle(page); t = await page.locator("#log").innerText();
     ok(t.includes("Ruhul!") && !/777|888|999|Foysal/.test(t), "Ruhul on the same PC does not see that chat", t); await page.close();

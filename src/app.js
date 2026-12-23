@@ -1418,6 +1418,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.269", d: "2026-12-23", items: [
+    ["RAR-AI bot: chat-এর Send বাটন চেপে ধরে কথা বললে লেখা হয়ে আসে। ছেড়ে দিলে থামে, আবার চাপলে যায়।", "RAR-AI bot: hold the Send button in the chat and speak; your words are written in the box. Let go to stop, tap to send."],
+    ["\"কোন ব্যাংকে কত deposit\" জিজ্ঞেস করলে bot কালেকশনের জমা অ্যাকাউন্ট ধরে বলে, আর ব্যাংক ব্যালেন্সের সাথে কোন তারিখের ক্লোজিং সেটাও বলে।", "Asked which bank got how much, the bot lists collection deposits by account; a bank balance now says which closing it is from."]
+  ] },
   { v: "6.268", d: "2026-12-23", items: [
     ["RAR-AI bot (beta): টেনে যেকোনো জায়গায় নেওয়া যায়, চাপলে chat খোলে, ছোট করলে voice mode। ব্যাংক, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলে। প্রত্যেকের chat শুধু তার নিজের।", "RAR-AI bot (beta): drag it anywhere, press to chat, minimise for voice. It answers from bank, cheque, collection and reminder data. Each person's chat is private to them."]
   ] },

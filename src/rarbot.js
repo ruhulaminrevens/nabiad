@@ -65,7 +65,8 @@
     const picked = !!(code.length || alias || holder.length);
     if (picked) label = code.length || holder.length ? rows[0].holder : alias[1];
     const sum = rows.reduce((s, a) => s + (map[a.code].total || 0), 0), block = rows.reduce((s, a) => s + (map[a.code].block || 0), 0);
-    let t = T(`${label} ব্যালেন্স ${tk(sum)}।`, `${label}: ${tk(sum)}.`);
+    let t = T(`${dmy(d)} তারিখের ক্লোজিং অনুযায়ী ${label} ব্যালেন্স ${tk(sum)}।`, `${label} at the ${dmy(d)} closing: ${tk(sum)}.`);
+    if (!w && d < addDays(today(), -1)) t += T(" এর পরের কোনো ক্লোজিং সেভ করা নেই, তাই এটা আজকের ব্যালেন্স নয়।", " No later closing is saved, so this is not today's balance.");
     if (block) t += T(` এর মধ্যে ব্লক ${tk(block)}।`, ` Of this, ${tk(block)} is blocked.`);
     if (!picked) {
       const prev = await API.prevBalances(d);
@@ -74,6 +75,23 @@
     if (rows.length > 1) t += "\n" + [...rows].sort((a, b) => map[b.code].total - map[a.code].total).slice(0, 4).map(a => `${a.code}: ${tk(map[a.code].total)}`).join("\n") + (rows.length > 4 ? T(`\nআরও ${rows.length - 4}টা অ্যাকাউন্ট আছে।`, `\nand ${rows.length - 4} more accounts.`) : "");
     return { t, src: T(`ব্যাংক ক্লোজিং ${dmy(d)}`, `Bank closing ${dmy(d)}`), link };
   }
+
+  /* which bank or cash account the collections went into */
+  async function aDeposit(q) {
+    const w = when(q) || shownDay() || { from: today(), to: today(), label: T("আজ", "today") }, link = page("dsum", "dcol"), src = T("কালেকশন", "Collections") + ` ${w.from === w.to ? dmy(w.from) : dmy(w.from) + " – " + dmy(w.to)}`;
+    let rows = (await API.dcolRange(w.from, w.to)).filter(r => r.status === "approved" || r.status === "pending"); if (mineOnly(q)) rows = rows.filter(isMine);
+    const flat = q.replace(/[\s-]/g, ""), one = rows.filter(r => r.account && flat.includes(r.account.toLowerCase().replace(/[\s-]/g, ""))), alias = BANKS.find(([p]) => rx(p).test(q));
+    if (one.length) rows = one; else if (alias) rows = rows.filter(r => { const a = S.accounts.find(x => x.code === r.account); return [r.account, a?.bank].some(s => String(s || "").toUpperCase().startsWith(alias[1])); });
+    const name = alias && !one.length ? alias[1] + ": " : "";
+    if (!rows.length) return { t: name + T(`${w.label} কালেকশনের কোনো টাকা জমা নেই।`, `no collection money deposited ${w.label}.`), src, link };
+    const by = {}; rows.forEach(r => { const x = by[r.account || T("অ্যাকাউন্ট লেখা নেই", "No account given")] ||= { s: 0, n: 0 }; x.s += r.amount; x.n++; });
+    const list = Object.entries(by).sort((a, b) => b[1].s - a[1].s), pe = rows.filter(r => r.status === "pending");
+    let t = name + T(`${w.label} কালেকশনের জমা ${tk(sumAmt(rows))} (${rows.length}টা)।`, `collection deposits ${w.label}: ${tk(sumAmt(rows))} (${rows.length}).`);
+    if (pe.length) t += T(` এর মধ্যে Approve বাকি ${tk(sumAmt(pe))}।`, ` Of this, ${tk(sumAmt(pe))} waits for approval.`);
+    return { t: t + "\n" + list.slice(0, 12).map(([a, x]) => `${a}: ${tk(x.s)} (${x.n}${T("টা", "")})`).join("\n") + (list.length > 12 ? T(`\nআরও ${list.length - 12}টা অ্যাকাউন্ট আছে।`, `\nand ${list.length - 12} more accounts.`) : ""), src, link };
+  }
+  /* Collection Entry shows one day at a time: a question without a date is about that day */
+  function shownDay() { const d = CUR === "dcol" && document.querySelector("#view input[type=date]")?.value; return d && /^\d{4}-\d\d-\d\d$/.test(d) ? { from: d, to: d, label: d === today() ? T("আজ", "today") : dmy(d) } : null; }
 
   /* a staff member's "my" means the rows they entered; Admin and Boss look after everyone's */
   const isMine = r => (r.uid || r.user_id) ? (r.uid || r.user_id) === S.me.id : (r.by || r.entered_by) === S.me.name;
@@ -97,7 +115,7 @@
   }
 
   async function aCollection(q) {
-    const w = when(q) || { from: today(), to: today(), label: T("আজ", "today") }, link = page("dsum", "dcol");
+    const w = when(q) || shownDay() || { from: today(), to: today(), label: T("আজ", "today") }, link = page("dsum", "dcol");
     let rows = await API.dcolRange(w.from, w.to); const my = mineOnly(q); if (my) rows = rows.filter(isMine);
     const src = T("কালেকশন", "Collections") + ` ${w.from === w.to ? dmy(w.from) : dmy(w.from) + " – " + dmy(w.to)}`;
     const party = [...new Set(rows.map(r => r.party))].find(p => { const n = clean(p); return n.length > 3 && q.includes(n); });
@@ -120,15 +138,22 @@
     return { t: T(`${l.length}টা রিমাইন্ডার আছে${due ? `, ${due}টার সময় হয়ে গেছে` : ""}।`, `${l.length} open reminder${l.length > 1 ? "s" : ""}${due ? `, ${due} due now` : ""}.`) + "\n" + l.slice(0, 5).map(r => `${at(remDue(r))}: ${r.title}`).join("\n"), src, link };
   }
 
+  /* the app words its alerts in the interface language: ask for them in the language of the answer */
+  function alerts() { const was = LANG; try { LANG = lg; return sysAlerts().map(a => lg === "en" ? tr(a.t) : a.t); } finally { LANG = was; } }
+  function aTodo() {
+    const later = (S.reminders || []).filter(r => !r.done && remDue(r) > new Date() && iso(new Date(remDue(r))) === today()).sort((a, b) => remDue(a) - remDue(b));
+    const o = [...dueList().map(r => r.title), ...later.map(r => `${at(remDue(r)).split(", ").pop()}: ${r.title}`), ...alerts()];
+    return { t: o.length ? T("আজকের todo list:", "Today's to-do list:") + "\n" + o.slice(0, 10).map((x, i) => `${i + 1}. ${x}`).join("\n") : T("আজকের জন্য কোনো কাজ বাকি নেই।", "Nothing left to do today."), src: T("সতর্কতা ও রিমাইন্ডার", "Alerts and reminders"), link: page("rem") };
+  }
   function aAttention() {
-    const o = [...dueList().map(r => r.title), ...sysAlerts().map(a => lg === "en" ? tr(a.t) : a.t)];
+    const o = [...dueList().map(r => r.title), ...alerts()];
     return { t: o.length ? T("এগুলো দেখা দরকার:", "These need attention:") + "\n" + o.slice(0, 6).map(x => "• " + x).join("\n") : T("জরুরি কিছু নেই, সব ঠিক আছে।", "Nothing urgent. All good."), src: T("সতর্কতা ও রিমাইন্ডার", "Alerts and reminders"), link: page("rem") };
   }
 
   const ROLE = { admin: ["অ্যাডমিন", "Admin"], boss: ["বস", "Boss"], staff: ["স্টাফ", "Staff"] };
   const roleName = () => T(...(ROLE[S.me.role] || [S.me.role, S.me.role]));
   async function aMine() {
-    const t = today(), ch = S.cheques.filter(c => isMine(c) && String(c.at || "").length && iso(new Date(c.at)) === t), co = (await API.dcolRange(t, t)).filter(isMine), o = [...dueList().map(r => r.title), ...sysAlerts().map(a => lg === "en" ? tr(a.t) : a.t)];
+    const t = today(), ch = S.cheques.filter(c => isMine(c) && String(c.at || "").length && iso(new Date(c.at)) === t), co = (await API.dcolRange(t, t)).filter(isMine), o = [...dueList().map(r => r.title), ...alerts()];
     const done = [ch.length && T(`চেক ${ch.length}টা (${tk(sumAmt(ch))})`, `${ch.length} cheque${ch.length > 1 ? "s" : ""} (${tk(sumAmt(ch))})`), co.length && T(`কালেকশন ${co.length}টা (${tk(sumAmt(co))})`, `${co.length} collection${co.length > 1 ? "s" : ""} (${tk(sumAmt(co))})`)].filter(Boolean);
     return { t: (done.length ? T("আজ আপনার এন্ট্রি: ", "Your entries today: ") + done.join(", ") + T("।", ".") : T("আজ আপনার নামে কোনো চেক বা কালেকশন এন্ট্রি নেই।", "You have no cheque or collection entries today.")) + "\n" + (o.length ? T("এগুলো বাকি:", "Still to do:") + "\n" + o.slice(0, 5).map(x => "• " + x).join("\n") : T("আর কোনো কাজ বাকি দেখছি না।", "I see nothing else left to do.")), src: T("আজকের এন্ট্রি ও সতর্কতা", "Today's entries and alerts"), link: page("rem") };
   }
@@ -183,7 +208,7 @@
   const pname = k => lg === "en" ? tr(ROUTES[k].t) : ROUTES[k].t;
   const NAV = [["rem", "রিমাইন্ডার|\\breminder"], ["dcol", "কালেকশন এন্ট্রি|collection entry"], ["drep", "কালেকশন রিপোর্ট|collection report"], ["dsum", "কালেকশন|\\bcollection"], ["closing", "ক্লোজিং|\\bclosing"], ["entry", "চেক পোস্টিং|চেক এন্ট্রি|cheque (posting|entry)"], ["books", "চেক বই|cheque book"], ["status", "চেক স্ট্যাটাস|cheque status"], ["cheques", "চেক|\\bcheque|\\bcheck"], ["crep", "ব্যাংক|\\bbank"], ["cashsum", "ক্যাশ সামারি|cash summary"], ["cash", "ক্যাশ|\\bcash"], ["accounts", "অ্যাকাউন্ট|একাউন্ট|\\baccounts?"], ["dparty", "পার্টি|\\bpart(y|ies)"], ["pl", "লাভ|\\bprofit"], ["settings", "সেটিং|\\bsetting"], ["dash", "ড্যাশবোর্ড|হোম|\\bdashboard|\\bhome"]];
   const TOPIC = { dash: "att", closing: "bank", crep: "bank", reports: "bank", accounts: "bank", entry: "chq", status: "chq", cheques: "chq", books: "chq", dcol: "col", dsum: "col", drep: "col", rem: "rem" };
-  const RUN = { bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention };
+  const RUN = { dep: aDeposit, bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention, todo: aTodo };
   const canDo = () => T("আমি এগুলো পারি:\n• ব্যাংক ব্যালেন্স, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলা\n• কোনো পেজ খুলে দেওয়া\n• রিমাইন্ডারের খসড়া করা, আপনি Approve করলে সেভ হয়", "I can:\n• tell you bank balances, cheques, collections and reminders\n• open a page\n• draft a reminder, saved once you press Approve");
 
   async function answer(raw) {
@@ -209,10 +234,10 @@
     if (rx("^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)").test(q)) return { t: T(`আপনাকেও ধন্যবাদ, ${S.me.name}। আর কিছু লাগলে বলুন।`, `You are welcome, ${S.me.name}. Anything else?`) };
     if (rx("(কেমন|kemon) (আছ|ach)|how are you").test(q)) return { t: T(`ভালো আছি, ${S.me.name}। বলুন, কোন কাজটা আগে দেখব?`, `I am fine, ${S.me.name}. What shall we look at first?`) };
     if (rx("আমার (আজকের )?(কাজ|এন্ট্রি|entry|kaj)|আমি আজ|আজ আমি|\\bmy (work|entries|tasks?|day)\\b|what did i|amar (ajker )?(kaj|entry)").test(q)) return aMine();
-    let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col"
+    let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col"
       : rx("ব্যাংক|ব্যালেন্স|ব্যালান্স|\\bbank|\\bbalance|ক্লোজিং|\\bclosing").test(q) || BANKS.some(([p]) => rx(p).test(q)) || S.accounts.some(a => q.replace(/[\s-]/g, "").includes(a.code.toLowerCase().replace(/[\s-]/g, ""))) ? "bank"
-      : rx("জরুরি|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention|to.?do").test(q) ? "att" : null;
-    if (!k && topic && q.split(" ").length <= 4 && (when(q) || CST.some(([, p]) => rx(p).test(q)))) k = topic;
+      : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : rx("জরুরি|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null;
+    if (!k && topic && q.split(" ").length <= 8 && (when(q) || CST.some(([, p]) => rx(p).test(q)))) k = topic;
     if (k) { topic = k; return RUN[k](q); }
     if (rx("^(hi|hello|hey|হাই|হ্যালো|হেলো|সালাম|আসসালামু|assalam|salam)").test(q)) return { t: `${daypart()}, ${S.me.name}! ` + T("বলুন, কী দেখব?", "What shall I look at?") };
     if (rx("কী পারো|কি পারো|কী পারেন|সাহায্য|\\bhelp\\b|what can you do").test(q)) return { t: canDo() };
@@ -220,7 +245,7 @@
   }
 
   /* ---------- 2. view ---------- */
-  const W = 76, H = 84, IC = { min: "M5 18h14", x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7" };
+  const W = 76, H = 84, IC = { min: "M5 18h14", x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
   const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
   const host = document.createElement("div"); host.id = "rarbot"; host.hidden = true;
   const root = host.attachShadow({ mode: "open" });
@@ -254,7 +279,8 @@
 .bt:disabled{opacity:.6;cursor:default}
 #chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}#chips button{flex:none;border:1px solid var(--line);background:var(--surface2);border-radius:99px;min-height:36px;padding:0 12px;font-size:13px}
 #f{display:flex;margin:0 12px 12px;border:1px solid var(--mut);border-radius:24px;background:var(--surface);padding:3px 3px 3px 14px}
-#f input{flex:1;border:0;background:none;outline:0;font-size:16px}#f:focus-within{outline:2px solid var(--pri)}#f button{width:40px;height:40px;border:0;border-radius:50%;background:#4f46e5;color:#fff;display:grid;place-items:center;flex:none}
+#f input{flex:1;border:0;background:none;outline:0;font-size:16px}#f:focus-within{outline:2px solid var(--pri)}#f button{width:40px;height:40px;border:0;border-radius:50%;background:#4f46e5;color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 16px 6px;font-size:13px;color:var(--mut)}
 #voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
 #tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;width:190px;pointer-events:none}
@@ -263,7 +289,8 @@
 </style><div id="w"><div id="tip"></div>
 <section id="chat" hidden><div class="hd"><b><span id="who"></span><small id="ctx"></small></b><button class="ic" id="min" type="button">${svg(IC.min)}</button><button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
 <div id="log" role="log" aria-live="polite" tabindex="0"></div><div id="chips"></div>
-<form id="f"><input id="q" autocomplete="off" maxlength="300" enterkeyhint="send"><button id="send">${svg(IC.up)}</button></form></section>
+<div id="hint" role="status" hidden></div>
+<form id="f"><input id="q" autocomplete="off" maxlength="1000" enterkeyhint="send"><button id="send">${svg(IC.up)}</button></form></section>
 <section id="voice" hidden><b id="st" role="status"></b><p id="cap"></p><div><button class="bt" id="open" type="button"></button><button class="bt" id="vl" type="button"></button><button class="bt" id="again" type="button"></button><button class="bt" id="off" type="button"></button></div></section>
 <button id="bot" type="button"><span class="ring"></span><span class="ring"></span>
 <svg viewBox="0 0 100 110" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c3cbe6"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1a2fa8"/><stop offset="1" stop-color="#3f6bff"/></linearGradient></defs>
@@ -354,13 +381,14 @@
     bot.classList.toggle("live", mode === "voice" && V.on); voice.classList.toggle("on", V.on); el("n").hidden = !unread; el("n").textContent = unread;
     bot.setAttribute("aria-expanded", mode === "chat"); bot.setAttribute("aria-label", bi("RAR-AI bot। চাপলে chat খোলে, arrow key দিয়ে সরানো যায়।", "RAR-AI bot. Press to open the chat, use the arrow keys to move it."));
     chat.setAttribute("aria-label", "RAR-AI chat"); voice.setAttribute("aria-label", "RAR-AI voice");
-    lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
-    el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
+    const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
+    lg = was; el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
     el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
-    for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")], ["send", bi("পাঠান", "Send")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+    for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
     el("vl").setAttribute("aria-label", V.lang === "bn" ? "শুনছে বাংলায়, English-এ বদলান" : "Listening in English, switch to Bangla");
+    Hold.face();
     if (mode === "chat") {
       const key = LANG + JSON.stringify(msgs) + busy;
       if (key !== drawnKey) {
@@ -374,9 +402,12 @@
   }
   function add(m) { m = { at: new Date().toISOString(), ...m }; msgs.push(m); Keep.put(m); if (msgs.length > 100) msgs.shift(); if (mode !== "chat") unread++; draw(); return m; }
 
+  /* one answer at a time: each has its own language (lg) and subject (topic) */
+  let turn = Promise.resolve();
+  const inTurn = f => { const p = turn.then(f); turn = p.catch(() => { }); return p; };
   async function send(text, byVoice) {
     const who = uid; add({ me: 1, t: text, v: byVoice ? 1 : 0 }); busy++; draw();
-    let r; try { r = await answer(text); } catch (e) { console.error("rarbot", e); r = { t: bi("হিসাবটা পড়া যায়নি। একটু পরে আবার চেষ্টা করুন।", "I could not read the figures. Please try again.") }; }
+    let r; try { r = await inTurn(() => answer(text)); } catch (e) { console.error("rarbot", e); r = { t: bi("হিসাবটা পড়া যায়নি। একটু পরে আবার চেষ্টা করুন।", "I could not read the figures. Please try again.") }; }
     busy--; if (uid !== who) return null;
     const { go: to, ...m } = r; add({ ...m, v: byVoice ? 1 : 0 });
     if (to) { if (DIRTY) add({ t: bi("এই পেজে সেভ না করা লেখা আছে, তাই আমি পেজ বদলাইনি।", "This page has unsaved changes, so I did not leave it."), link: to }); else location.hash = "#/" + to; }
@@ -405,7 +436,7 @@
       if (!this.can()) { this.show(bi("Voice নেই", "No voice"), bi("এই browser কথা শুনতে পারে না। Chrome বা Edge-এ চেষ্টা করুন, অথবা chat-এ লিখুন।", "This browser cannot listen. Try Chrome or Edge, or type in the chat.")); return draw(); }
       this.on = true; this.heard = Date.now(); draw(); this.listen(++this.run);
     },
-    stop() { this.on = false; this.run++; const r = this.rec; this.rec = null; try { r?.abort(); } catch { } try { window.speechSynthesis?.cancel(); window.RARBOT_TTS?.stop(); } catch { } bot.classList.remove("say"); },
+    stop() { Hold.drop(); this.on = false; this.run++; const r = this.rec; this.rec = null; try { r?.abort(); } catch { } try { window.speechSynthesis?.cancel(); window.RARBOT_TTS?.stop(); } catch { } bot.classList.remove("say"); },
     pause(cap) { this.stop(); this.show(bi("Mic বন্ধ আছে", "Mic is off"), cap); draw(); },
     listen(id) {
       if (id !== this.run) return;
@@ -441,8 +472,49 @@
   };
   try { window.speechSynthesis?.getVoices(); } catch { }
 
+  /* ---------- 3b. hold the send button to talk ---------- */
+  /* Held down: speech is written into the box. Let go: the mic stops and the text stays, to be read or corrected. A tap sends it.
+     Speech is never sent by itself. Phones end a sentence at a pause, so listening starts again for as long as the button is held. */
+  const Hold = {
+    down: false, live: false, rec: null, timer: 0, id: 0, note: 0,
+    hint(t, ms) { clearTimeout(this.note); el("hint").textContent = t || ""; el("hint").hidden = !t; if (t && ms) this.note = setTimeout(() => this.hint(""), ms); },
+    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চেপে ধরে কথা বলুন", "Hold to talk"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); },
+    press() { this.down = true; this.timer = setTimeout(() => { this.timer = 0; this.start(); }, 350); },
+    start() {
+      this.drop(true);
+      if (!V.can()) return this.hint(bi("এই browser কথা শুনতে পারে না। Chrome-এ চেষ্টা করুন।", "This browser cannot listen. Try Chrome."), 6000);
+      this.live = true; this.face(); this.hint(bi("শুনছি… ছেড়ে দিলে থামবে। কথা লেখায় বদলাতে browser-এর voice service ব্যবহার হয়।", "Listening… let go to stop. Your browser's voice service turns speech into text.")); this.listen(this.id);
+    },
+    listen(id) {
+      const r = this.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)(), before = el("q").value.trim(); let err = "";
+      r.lang = V.lang === "bn" ? "bn-BD" : "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+      r.onstart = () => { if (id === this.id && !this.down) try { r.stop(); } catch { } };   /* let go before the mic was ready */
+      r.onresult = e => { if (id !== this.id) return; let t = ""; for (const x of e.results) t += x[0].transcript; const q = el("q"); q.value = (before + " " + t.trim()).trim().slice(0, 1000); q.scrollLeft = q.scrollWidth; this.face(); };
+      r.onerror = e => { err = e.error; };
+      r.onend = () => {
+        if (id !== this.id) return; this.rec = null;
+        if (this.down && (!err || err === "no-speech")) return void setTimeout(() => { if (id === this.id) this.down ? this.listen(id) : this.end(""); }, 150);
+        this.end(err);
+      };
+      try { r.start(); } catch (e) { this.end("start"); }
+    },
+    end(err) {
+      this.live = false; this.rec = null; this.id++; this.face(); const full = !!el("q").value.trim();
+      this.hint(["not-allowed", "service-not-allowed"].includes(err) ? bi("Mic-এর অনুমতি নেই। Browser-এর settings থেকে এই site-এর mic চালু করে আবার চেপে ধরুন।", "The mic is not allowed. Allow it for this site in the browser, then hold again.")
+        : err === "audio-capture" ? bi("কোনো mic পাওয়া যায়নি।", "No mic was found.") : err && !["no-speech", "aborted"].includes(err) ? bi("Voice service কাজ করছে না। একটু পরে চেষ্টা করুন।", "The voice service is not working. Try again later.")
+        : full ? bi("লেখাটা দেখে নিন, তারপর চাপলে যাবে।", "Check the text, then tap to send.") : bi("কিছু শুনিনি। চেপে ধরে রেখে কথা বলুন।", "I heard nothing. Keep holding while you speak."), 6000);
+    },
+    /* true when this release ended a recording (or a hold), so it is not a tap */
+    release() {
+      if (!this.down) return false; this.down = false; if (this.timer) { clearTimeout(this.timer); this.timer = 0; return false; }
+      if (this.live) { if (this.rec) try { this.rec.stop(); } catch { } const id = this.id; setTimeout(() => { if (id === this.id && this.live) { const r = this.rec; this.end(""); try { r?.abort(); } catch { } } }, 2500); }
+      return true;
+    },
+    drop(keep) { clearTimeout(this.timer); this.timer = 0; if (!keep) this.down = false; this.id++; const r = this.rec; this.rec = null; const was = this.live; this.live = false; try { r?.abort(); } catch { } if (was) { this.face(); this.hint(""); } }
+  };
+
   /* ---------- 4. moving, opening, closing ---------- */
-  async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); busy++; draw(); const t = await welcome(msgs.length > 0); busy--; if (uid === who) add({ t }); }
+  async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) add({ t }); }
   function go(m, focus) { V.stop(); mode = m; tipOn = false; if (m === "chat") greet(); if (m === "chat") unread = 0; draw(); if (focus && m === "chat" && matchMedia("(pointer:fine)").matches) el("q").focus(); if (focus && m === "idle") bot.focus({ preventScroll: true }); }
   let d = null, tapAt = 0;
   bot.addEventListener("pointerdown", e => { if (e.button) return; const a = area(); d = { x: e.clientX, y: e.clientY, l: bot.offsetLeft, t: bot.offsetTop - a.t, a, go: false }; bot.setPointerCapture(e.pointerId); });
@@ -460,7 +532,14 @@
   chat.addEventListener("keydown", e => { if (e.key === "Escape") go("idle", true); });
   el("min").onclick = () => V.start(); el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
   el("vl").onclick = () => { V.lang = V.lang === "bn" ? "en" : "bn"; store.set("localStorage", "nabiad_bot_lang", V.lang); V.on ? V.start() : draw(); };
-  el("f").addEventListener("submit", e => { e.preventDefault(); const v = el("q").value.trim(); if (v) { el("q").value = ""; send(v); } });
+  el("f").addEventListener("submit", e => { e.preventDefault(); const v = el("q").value.trim(); Hold.drop(); if (v) { el("q").value = ""; Hold.hint(""); Hold.face(); send(v); } else Hold.hint(bi("চেপে ধরে রেখে কথা বলুন, অথবা এখানে লিখুন।", "Hold the button and speak, or type here."), 5000); });
+  { const b = el("send"); let held = 0;
+    b.addEventListener("mousedown", e => e.preventDefault());        /* keep the keyboard open: closing it would move the button from under the finger */
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    b.addEventListener("pointerdown", e => { if (e.button) return; held = 0; try { b.setPointerCapture(e.pointerId); } catch { } Hold.press(); });
+    for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => { if (Hold.release()) held = Date.now(); });
+    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } }); }
+  el("q").addEventListener("input", () => { if (Hold.live) Hold.drop(); Hold.face(); });
   addEventListener("resize", place); window.visualViewport?.addEventListener("resize", place); window.visualViewport?.addEventListener("scroll", place);
   document.addEventListener("visibilitychange", () => { if (document.hidden && V.on) V.pause(bi("App থেকে বের হওয়ায় mic বন্ধ করেছি।", "You left the app, so I turned the mic off.")); });
   addEventListener("hashchange", () => setTimeout(draw, 0)); addEventListener("nabiad:motion-change", draw);

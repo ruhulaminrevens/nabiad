@@ -1,5 +1,5 @@
 # Task rar-ai-bot-test-copy — RAR-AI floating bot (v6.268, ready for a live release)
-- State: REVIEW (draft PR #276). Not merged, not deployed, migration not applied.
+- State: LIVE. Migration applied by the owner 2026-12-23 ~03:55 UTC after backup #67; PR #276 merged as `ba35078` (v6.268). Next: v6.269 (branch `ai/rar-ai-bot-hold-to-talk`), hold Send to talk and clearer answers; its merge needs the owner's go-ahead.
 - Repository / target branch: `ruhulaminrevens/nabiad` / `main`
 - Task branch / base SHA: `ai/rar-ai-bot-test-copy` / `249b162`
 - Scope: `src/rarbot.js`, `loadBot()` in `src/app.js`, `database/migrations/schema_bot_chat.sql` (order 57), tests, CI steps, version 6.268.

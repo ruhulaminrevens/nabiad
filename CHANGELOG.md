@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.269
+
+**RAR-AI bot: hold Send to talk, deposits by bank, clearer answers**
+
+- Hold the **Send** button and speak: the words are written into the box. Let go and the mic stops; the text stays to be checked, and a tap sends it. Speech is never sent by itself. The button shows a mic while the box is empty.
+- "Which bank got how much deposit?" lists the collection deposits by account. On Collection Entry a question without a date is about the day the page shows.
+- A bank balance says which closing it comes from, and says so when no later closing is saved.
+- A follow-up such as "only 11.12.2026" keeps the subject of the question before it.
+- "Make a to-do list" gives a numbered list: due reminders, today's later reminders, then alerts.
+- Fixed: one answer could mix Bangla and English (also alerts on the English interface).
+
 ## v6.268
 
 **RAR-AI bot (beta) for Admin, Boss and Staff**
