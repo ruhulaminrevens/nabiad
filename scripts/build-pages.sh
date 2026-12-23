@@ -29,7 +29,7 @@ for u in $(grep -oE '"src": *"[^"]+"' manifest.json | sed -E 's/.*"src": *"//; s
   [ -e "$OUT/$u" ] || { echo "missing (manifest.json): $u"; fail=1; }
 done
 # 5. nothing from outside the allowlist
-for x in database docs tests tools scripts .rar-ai .github .agents .claude AGENTS.md CLAUDE.md GEMINI.md README.md CHANGELOG.md; do
+for x in supabase database docs tests tools scripts .rar-ai .github .agents .claude AGENTS.md CLAUDE.md GEMINI.md README.md CHANGELOG.md; do
   [ ! -e "$OUT/$x" ] || { echo "must not be published: $x"; fail=1; }
 done
 [ "$fail" = 0 ] || { echo "Pages build check FAILED"; exit 1; }

@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.277
+
+**RAR-AI bot: asks RAR-AI what its own rules cannot answer**
+
+- New Edge Function `rar-ai-ask` (`supabase/functions/`): checks the session, 2FA and role, keeps amounts, numbers and party names in, holds the RAR-AI key and sends only the question. Not deployed by a merge; without it the bot answers as before. Steps: `docs/guides/rar-ai-ask.md`.
+- The first time, the bot asks before a question goes to an AI. The note an answer came from is shown under it.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.276
 
 **RAR-AI bot: answers in Bangla, more room for messages**

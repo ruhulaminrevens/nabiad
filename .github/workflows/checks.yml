@@ -42,6 +42,8 @@ jobs:
         run: node tests/unit/perf-samples-test.js
       - name: Security & Outbox safety
         run: node tests/unit/security-outbox-test.js
+      - name: RAR-AI question door (Edge Function rar-ai-ask; fake Supabase and RAR-AI)
+        run: node tests/unit/rar-ai-ask-test.mjs
       - name: Shell syntax
         run: for f in scripts/backup/*.sh tests/db/run.sh; do bash -n "$f"; done
       - name: Version strings agree (index.html vs sw.js)

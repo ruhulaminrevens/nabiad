@@ -1418,6 +1418,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.277", d: "2026-12-24", items: [
+    ["RAR-AI bot যা নিজে জানে না, এখন RAR-AI-কে জিজ্ঞেস করতে পারে। উত্তরের নিচে কোন note থেকে এসেছে তা লেখা থাকে। Admin চালু করলে কাজ করবে।", "What the RAR-AI bot does not know itself, it can now ask RAR-AI. The note an answer comes from is shown under it. It works once the Admin turns it on."],
+    ["টাকা, নম্বর বা party-র নাম থাকলে প্রশ্ন app-এর বাইরে যায় না।", "A question with an amount, a number or a party name never leaves the app."]
+  ] },
   { v: "6.276", d: "2026-12-23", items: [
     ["RAR-AI bot এখন সব সময় বাংলায় উত্তর দেয়, প্রশ্ন English-এ হলেও। \"English-এ বলো\" বললে সব English-এ বলবে, \"বাংলায় বলো\" বললে আবার বাংলায়।", "The RAR-AI bot now always answers in Bangla, also to a question in English. Say \"English-এ বলো\" for English, and \"বাংলায় বলো\" for Bangla again."],
     ["Chat-এর উপরের আর নিচের অংশ পুরো চওড়া আর নিচু, তাই message বেশি দেখা যায়।", "The chat's header and text box are full width and lower, so more of the messages shows."],
