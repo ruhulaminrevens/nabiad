@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* RAR-AI floating bot test. Demo mode only: no network, no real data, SpeechRecognition is a fake.
- * Checks: never loaded in the live configuration; drag, placement and keyboard; answers match figures computed separately from the
+/* RAR-AI floating bot test. Demo mode (the live mode is in rarbot-live-test.js): no network, no real data, SpeechRecognition is a fake.
+ * Checks: not loaded on the live login page; drag, placement and keyboard; answers match figures computed separately from the
  * demo rows; the bot saves nothing before Approve and exactly one reminder after it; voice lines are written into the chat;
  * the mic stops when the chat opens, the app locks or permission is refused; other roles.
  */
@@ -36,7 +36,7 @@ async function open(browser, base, viewport, role = "admin", extra = {}) {
   await ctx.addInitScript(SEED); await ctx.addInitScript(FAKE_SR); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await ctx.newPage(); page.errs = []; page.on("pageerror", e => page.errs.push(e.message));
   await page.goto(base); await page.waitForSelector("[data-demo]"); await page.waitForTimeout(150); await page.evaluate(() => localStorage.setItem(WN_KEY, RELEASE_NOTES[0].v));
-  page.beforeLogin = await page.evaluate(() => document.getElementById("rarbot")?.hidden);
+  page.beforeLogin = await page.evaluate(() => !document.getElementById("rarbot"));
   await page.click(`[data-demo^='${role}']`); await page.waitForSelector(".shell"); await page.waitForTimeout(300);
   return page;
 }
@@ -46,18 +46,18 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
 (async () => {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`, browser = await chromium.launch();
   try {
-    /* 1. live configuration: the file is never requested */
+    /* 1. live login page: the file is not requested */
     {
       const ctx = await browser.newContext({ serviceWorkers: "block" }), page = await ctx.newPage(), hit = [];
       page.on("request", r => { if (/rarbot/.test(r.url())) hit.push(r.url()); });
       await ctx.route(/supabase\.co|fonts\./, r => r.abort());
       await ctx.route(/config\.js/, r => r.fulfill({ contentType: "application/javascript", body: 'window.NABIAD_CONFIG={SUPABASE_URL:"https://example.supabase.co",SUPABASE_ANON_KEY:"x",START_DATE:"2026-11-14"};' }));
       await page.goto(base); await page.waitForTimeout(1500);
-      ok(!hit.length && !await page.$("#rarbot"), "live configuration: the bot file is not loaded", hit); await ctx.close();
+      ok(!hit.length && !await page.$("#rarbot"), "live login page: the bot file is not loaded", hit); await ctx.close();
     }
     for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 780 }]) {
       const tag = vp.width + "px", page = await open(browser, base, vp), bot = page.locator("#bot"), chat = page.locator("#chat"), voice = page.locator("#voice");
-      ok(page.beforeLogin === true, `${tag}: hidden before sign-in`); ok(await bot.isVisible(), `${tag}: shown after sign-in`);
+      ok(page.beforeLogin === true, `${tag}: not loaded before sign-in`); ok(await bot.isVisible(), `${tag}: shown after sign-in`);
       const ask = async q => { const n = await page.locator("#log .m").count(); await page.fill("#q", q); await page.keyboard.press("Enter"); await page.waitForFunction(k => { const m = document.getElementById("rarbot").shadowRoot.querySelectorAll("#log .m"); return m.length >= k && !m[m.length - 1].textContent.startsWith("…"); }, n + 2); return (await page.locator("#log .m").last().innerText()).replace(/\u00A0/g, " "); };
       /* 2. drag to six places; the chat opens beside the bot each time */
       const bad = [];

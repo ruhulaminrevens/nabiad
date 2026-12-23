@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.268
+
+**RAR-AI bot (beta) for Admin, Boss and Staff**
+
+- A draggable robot: press for a small chat, minimise the chat for voice mode; every spoken line is written into the chat. It greets the signed-in user by name.
+- Rule-based answers from the app's own data (bank closing, cheques, collections, reminders, alerts, the open page), with the user's own access. No AI model is connected and no figures leave the app. Voice typing uses the browser's speech service, which may send the audio to the browser maker.
+- The only thing it can save is a reminder for the user, after a press on **Approve**.
+- Each person's chat is stored in `bot_messages` and can be read only by that person; the Admin does not see it in the app. It is left out of the Full Data export.
+- Database: `database/migrations/schema_bot_chat.sql` (order 57). Until it is applied the bot does not show and nothing else changes. Not shown to sales logins or in "view as user".
+
 ## v6.266
 
 **Party requests: the office adds, edits and deletes parties there, and an approved party's ledger is made in Tally by itself**

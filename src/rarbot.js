@@ -1,8 +1,10 @@
-/* RAR-AI floating bot (test copy). Loaded by app.js in DEMO mode only, so the live app never downloads it.
+/* RAR-AI floating bot. Loaded by app.js after an office user signs in (Admin, Boss, Staff); in the live app it shows only
+   when database/migrations/schema_bot_chat.sql is applied.
    A draggable robot: click = small chat beside it, minimise the chat = voice mode, and every spoken line is written into the chat.
    Answers come from rules and this app's own data (S, API); no AI model is called and no finance data leaves the app.
    Every figure is computed here from those rows. The bot only drafts: a change is saved after a press on Approve, never by voice.
-   It is personal: it greets the signed-in user by name, its brief follows that user's role, and each user has their own chat (kept by user id).
+   It is personal: it greets the signed-in user by name, its brief follows that user's role, and each user has their own chat
+   (live: table bot_messages, readable only by its owner and never stored on the device; demo: this browser, by user id).
    Voice typing uses the browser's own SpeechRecognition, which may send the audio to the browser maker's service. */
 "use strict";
 (() => {
@@ -214,7 +216,7 @@
     if (k) { topic = k; return RUN[k](q); }
     if (rx("^(hi|hello|hey|হাই|হ্যালো|হেলো|সালাম|আসসালামু|assalam|salam)").test(q)) return { t: `${daypart()}, ${S.me.name}! ` + T("বলুন, কী দেখব?", "What shall I look at?") };
     if (rx("কী পারো|কি পারো|কী পারেন|সাহায্য|\\bhelp\\b|what can you do").test(q)) return { t: canDo() };
-    return { t: T("এই প্রশ্নের উত্তর এখনো জানি না। এটা test version, RAR-AI-এর আসল AI এখানে যোগ হয়নি।\n", "I cannot answer that yet. This is the test version, without RAR-AI's own AI model.\n") + canDo() };
+    return { t: T("এই প্রশ্নের উত্তর এখনো জানি না। RAR-AI-এর আসল AI এখানে এখনো যোগ হয়নি।\n", "I cannot answer that yet. RAR-AI's own AI model is not connected here yet.\n") + canDo() };
   }
 
   /* ---------- 2. view ---------- */
@@ -279,6 +281,40 @@
   { const p = store.get("localStorage", "nabiad_bot_pos"); if (p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) { pos = p; moved = true; } }
   const logKey = () => "nabiad_bot_log_" + uid;
 
+  /* ---------- 3a. where the chat is kept ---------- */
+  /* Live rows go to the server one after another, so they keep their order. m.un = not on the server yet; it is tried again
+     with the next line or when the internet is back. Nothing of a live chat is written to this device. */
+  const Keep = {
+    on: null, tail: Promise.resolve(),          // on: the user whose chat is loaded
+    meta: m => Object.fromEntries(["v", "src", "link", "draft", "done"].filter(k => m[k] && m[k] !== "wait").map(k => [k, m[k]])),
+    async load(id) {
+      if (DEMO) return store.get("localStorage", logKey()) || [];
+      const { data, error } = await sb.from("bot_messages").select("id,who,body,meta,at").eq("user_id", id).order("seq", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data.reverse().map(r => ({ ...r.meta, id: r.id, me: r.who === "me" ? 1 : 0, t: r.body, at: r.at }));
+    },
+    put(m) {
+      if (DEMO) return; m.id = crypto.randomUUID(); m.un = 1; this.flush();
+    },
+    flush() {
+      const who = uid, list = msgs;
+      this.tail = this.tail.then(async () => {
+        for (const m of list.filter(x => x.un)) {
+          if (uid !== who || S.me?.id !== who) return;
+          const meta = this.meta(m), { error } = await sb.from("bot_messages").upsert({ id: m.id, who: m.me ? "me" : "bot", body: m.t.slice(0, 6000), meta }, { onConflict: "id", ignoreDuplicates: true });
+          if (error) throw error;
+          m.un = 0; if (JSON.stringify(meta) !== JSON.stringify(this.meta(m))) this.mark(m);
+        }
+      }).catch(e => console.warn("rarbot chat", e.message || e)).then(() => { if (uid === who) draw(); });
+    },
+    /* a draft was approved or discarded */
+    mark(m) {
+      if (DEMO || m.un || !m.id) return; const who = uid;
+      this.tail = this.tail.then(async () => { if (uid !== who) return; const { error } = await sb.from("bot_messages").update({ meta: this.meta(m) }).eq("id", m.id); if (error) throw error; }).catch(e => console.warn("rarbot chat", e.message || e));
+    }
+  };
+  const clock = s => { const d = new Date(s); if (isNaN(d)) return s; const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); return iso(d) === today() ? t : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${t}`; };
+
   function area() { const v = window.visualViewport, w = document.documentElement.clientWidth; return v && v.scale === 1 && innerHeight - v.height > 120 ? { w, h: v.height, t: v.offsetTop, kb: true } : { w, h: innerHeight, t: 0, kb: false }; }
   function place() {
     const { w, h, t: top, kb } = area(), full = kb && mode === "chat", x = 8 + pos.x * (w - W - 16), y = 8 + pos.y * (h - H - 16);
@@ -298,12 +334,12 @@
   function bubble(m) {
     const d = document.createElement("div"); d.className = "m" + (m.me ? " me" : ""); d.lang = isBn(m.t) ? "bn" : "en";
     d.append(m.t); const s = document.createElement("small");
-    s.textContent = [m.v && bi("Voice থেকে", "By voice"), m.src, m.at].filter(Boolean).join(" · "); d.append(s);
+    s.textContent = [m.v && bi("Voice থেকে", "By voice"), m.src, m.at && clock(m.at), m.un && !navigator.onLine && bi("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); d.append(s);
     const ac = document.createElement("div"); ac.className = "ac";
     const btn = (label, fn, cls = "") => { const b = document.createElement("button"); b.type = "button"; b.className = "bt " + cls; b.textContent = label; if (fn) b.onclick = fn; else b.disabled = true; ac.append(b); };
     if (m.draft) {
       if (m.done === "ok") btn(bi("✓ সেভ হয়েছে", "✓ Saved")); else if (m.done === "no") btn(bi("বাতিল করা হয়েছে", "Discarded")); else if (m.done === "wait") btn(bi("সেভ হচ্ছে…", "Saving…"));
-      else { btn("Approve", () => approve(m), "pri"); btn(bi("বাতিল", "Discard"), () => { m.done = "no"; draw(); }); }
+      else { btn("Approve", () => approve(m), "pri"); btn(bi("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
     }
     const to = m.draft && m.done === "ok" ? "rem" : m.link;
     if (to && ROUTES[to] && allowed().includes(to)) btn(bi(`${ROUTES[to].t} খুলুন`, `Open ${tr(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
@@ -320,7 +356,7 @@
     chat.setAttribute("aria-label", "RAR-AI chat"); voice.setAttribute("aria-label", "RAR-AI voice");
     lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
     el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
-    el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + bi(" · test version", " · test version");
+    el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
     for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")], ["send", bi("পাঠান", "Send")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
@@ -334,9 +370,9 @@
       const c = el("chips"), staff = S.me.role === "staff", qs = bi([staff ? "আমার আজকের কাজ?" : "কোন কাজ জরুরি?", "এই পেজে কী আছে?", "ব্যাংক ব্যালেন্স কত?", "আজকের কালেকশন কত?", "Pending চেক কয়টা?"], [staff ? "My work today?" : "Anything urgent?", "What's on this page?", "Bank balance?", "Today's collection?", "Pending cheques?"]);
       if (c.dataset.l !== LANG + uid) { c.dataset.l = LANG + uid; c.textContent = ""; qs.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => send(q); c.append(b); }); }
     }
-    place(); store.set("localStorage", logKey(), msgs);
+    place(); if (DEMO && Keep.on === uid) store.set("localStorage", logKey(), msgs);
   }
-  function add(m) { msgs.push({ at: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), ...m }); if (msgs.length > 100) msgs.shift(); if (mode !== "chat") unread++; draw(); return msgs.at(-1); }
+  function add(m) { m = { at: new Date().toISOString(), ...m }; msgs.push(m); Keep.put(m); if (msgs.length > 100) msgs.shift(); if (mode !== "chat") unread++; draw(); return m; }
 
   async function send(text, byVoice) {
     const who = uid; add({ me: 1, t: text, v: byVoice ? 1 : 0 }); busy++; draw();
@@ -351,10 +387,12 @@
     if (m.done || !msgs.includes(m)) return; const who = uid; m.done = "wait"; draw();
     try {
       if (new Date(m.draft.due) <= new Date()) throw new Error(bi("এই সময় পেরিয়ে গেছে, নতুন সময় দিয়ে আবার বলুন।", "That time has passed. Please ask again with a new time."));
-      const row = await API.addReminder({ id: crypto.randomUUID(), title: m.draft.title, note: "RAR-AI bot", due_at: m.draft.due, repeat: "none", for_role: "me", snooze_until: null, cheque_id: null, kind: "custom" });
-      (S.reminders ||= []).push(row); S.reminders.sort((a, b) => remDue(a) - remDue(b)); saveCache(); updateBell(); refreshBadges(); m.done = "ok"; draw();
+      const row = await API.addReminder({ id: m.draft.id ||= crypto.randomUUID(), title: m.draft.title, note: "RAR-AI bot", due_at: m.draft.due, repeat: "none", for_role: "me", snooze_until: null, cheque_id: null, kind: "custom" });
+      (S.reminders ||= []).push(row); S.reminders.sort((a, b) => remDue(a) - remDue(b)); saveCache(); updateBell(); refreshBadges(); m.done = "ok"; Keep.mark(m); draw();
       if (CUR === "rem" && !DIRTY) route();
-    } catch (e) { m.done = null; if (uid === who) add({ t: bi("সেভ হয়নি: ", "Not saved: ") + remErrMsg(e) }); }
+    } catch (e) {
+      if (e?.code === "23505") { m.done = "ok"; Keep.mark(m); if (uid === who) draw(); return; }   /* the first try did reach the server */
+      m.done = null; if (uid === who) add({ t: bi("সেভ হয়নি: ", "Not saved: ") + remErrMsg(e) }); }
   }
 
   /* ---------- 3. voice ---------- */
@@ -431,10 +469,23 @@
   function sync() {
     const show = !!(S.me && document.getElementById("view") && !isSales() && !S.viewAs), lock = !!document.getElementById("lockroot"), id = show ? S.me.id : null;
     if (lock && V.on) V.pause(bi("App লক হওয়ায় mic বন্ধ করেছি।", "The app locked, so I turned the mic off."));
-    if (id !== uid) { V.stop(); uid = id; mode = "idle"; unread = 0; topic = null; drawnKey = ""; msgs = (id && store.get("localStorage", logKey())) || []; msgs.forEach(m => { if (m.done === "wait") m.done = null; });
+    if (id !== uid) { V.stop(); uid = id; mode = "idle"; unread = 0; topic = null; drawnKey = ""; msgs = []; Keep.on = null; if (!id) store.set("sessionStorage", "nabiad_bot_hi", null); else openChat(id);
       greeted = store.get("sessionStorage", "nabiad_bot_hi") === id; tipOn = !!id && !greeted; clearTimeout(tipT); if (tipOn) tipT = setTimeout(() => { tipOn = false; draw(); }, 12000); }
-    host.hidden = !show || lock; if (show) draw();
+    host.hidden = !show || lock || Keep.on !== id; if (!host.hidden) draw();
   }
+  /* the bot appears once this user's own chat is here; without the table (or without internet) it stays away */
+  let off = false;
+  async function openChat(id) {
+    if (off) return;
+    try {
+      const l = await Keep.load(id); if (uid !== id) return;
+      msgs = l; msgs.forEach(m => { if (m.done === "wait") m.done = null; }); Keep.on = id; sync();
+    } catch (e) {
+      if (/42P01|42501|PGRST205/.test(e?.code || "")) off = true;   /* not applied, or switched off by the owner */
+      console.warn("rarbot chat", e?.message || e);
+    }
+  }
+  addEventListener("online", () => { if (!uid) return; if (Keep.on === uid) Keep.flush(); else openChat(uid); });
   document.body.append(host);
   new MutationObserver(sync).observe(document.getElementById("app"), { childList: true });
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === "lockroot"))) sync(); }).observe(document.body, { childList: true });
