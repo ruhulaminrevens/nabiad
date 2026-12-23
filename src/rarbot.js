@@ -1,12 +1,4 @@
 /* Built from ruhulaminrevens/RAR-AI integrations/bot. Edit it there. */
-/* RAR-AI floating bot. Loaded by app.js after an office user signs in (Admin, Boss, Staff); in the live app it shows only
-   when database/migrations/schema_bot_chat.sql is applied.
-   A draggable robot: click = small chat beside it, minimise the chat = voice mode, and every spoken line is written into the chat.
-   Answers come from rules and this app's own data (S, API); no AI model is called and no finance data leaves the app.
-   Every figure is computed here from those rows. The bot only drafts: a change is saved after a press on Approve, never by voice.
-   It is personal: it greets the signed-in user by name, its brief follows that user's role, and each user has their own chat
-   (live: table bot_messages, readable only by its owner and never stored on the device; demo: this browser, by user id).
-   Voice typing uses the browser's own SpeechRecognition, which may send the audio to the browser maker's service. */
 "use strict";
 (() => {
   const NC = s => String(s ?? "").normalize("NFC");
@@ -21,15 +13,22 @@
     set(area, k, v) { try { window[area].setItem(k, JSON.stringify(v)); } catch { } }
   };
 
-  /* ---------- 1. answers ---------- */
   let lg = "bn", topic = null;               // language of the current answer; subject of the last one ("and yesterday?")
   const T = (bn, en) => lg === "en" ? en : bn;
+  const reply = v => v ? store.set("localStorage", "nabiad_bot_reply_" + uid, v) : store.get("localStorage", "nabiad_bot_reply_" + uid) === "en" ? "en" : "bn";
+  const EN = "(?:english|ইংরেজি|ইংরেজী|ইংলিশ)", BN = "(?:bangla|বাংলা)", SAY = "বল|উত্তর|কথা|bol|kotha|answer|reply|speak|talk|tell";
+  function tongue(q) {
+    const is = p => rx(p).test(q), say = is(SAY), no = l => is(`${l}\\S*( \\S+){0,2} (না|নয়|na)( |$)|(don t|dont|not|no|stop) ([a-z]+ ){0,3}${l}`);
+    const yes = l => !no(l) && (is(`^((only|full|in|শুধু) )?${l}(তে|য়|ে|y)?( (please|plz|only))?$`) || say && is(`(in|to|only|speak) ${l}|${l}[- ]?(এ|তে|ে|য়|e|te|y|ay)( |$)`)), e = yes(EN), b = yes(BN);
+    if (is("মনে করি|mone kor|remind") || !say && !e && !b || !is(EN + "|" + BN)) return null;
+    return is("mix|মিশ") ? "bn" : e !== b ? e ? "en" : "bn" : no(EN) ? "bn" : no(BN) ? "en" : null;
+  }
+  const more = q => q.split(" ").filter(w => !rx(`${EN}|${BN}|^(${SAY})|^(এ|তে|e|te|এখন|থেকে|এরপর|সব|সবসময়|সাথে|আর|আমা(র|কে)|তুমি|আপনি|শুধু|দা?[িে]?(ও|ন|বে|বেন)|কর(ো|ুন)?|না|নয়|ekhon|theke|sob|amar|sathe|dao|din|koro|na|in|to|only|please|now|on|from|me|with|always|can|you|don|t|do|not|mix|মিশিয়ে)$`).test(w)).length > 1;
   const MON = [["জানু", "jan"], ["ফেব্রু", "feb"], ["মার্চ", "mar"], ["এপ্রিল", "apr"], ["মে", "may"], ["জুন", "jun"], ["জুলাই", "jul"], ["আগস্ট|আগষ্ট", "aug"], ["সেপ্টে", "sep"], ["অক্টো", "oct"], ["নভে", "nov"], ["ডিসে", "dec"]];
   const NUMW = { "এক": 1, "একটা": 1, "দুই": 2, "দুটো": 2, "দুইটা": 2, "তিন": 3, "তিনটা": 3, "চার": 4, "চারটা": 4, "পাঁচ": 5, "পাঁচটা": 5, "ছয়": 6, "ছয়টা": 6, "সাত": 7, "সাতটা": 7, "আট": 8, "আটটা": 8, "নয়": 9, "নয়টা": 9, "দশ": 10, "দশটা": 10, "এগারো": 11, "এগারোটা": 11, "বারো": 12, "বারোটা": 12 };
   const NUMS = Object.fromEntries(Object.entries(NUMW).map(([k, v]) => [NC(k), v]));
   const has = (q, ...w) => { const ws = q.split(" "); return w.some(x => ws.includes(NC(x))); };
 
-  /* which day or range a question is about; null when it names none */
   function when(q, future) {
     const t = today(), one = (d, label) => ({ from: d, to: d, label });
     let m = q.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/);
@@ -43,7 +42,6 @@
       if (d && future && d < t) d = real(++y, i + 1, m[1]);
       if (d) return one(d, dmy(d));
     }
-    /* a month by name: "নভেম্বর মাসে", "in November" */
     if (!future) for (let i = 0; i < 12; i++) {
       const bn = i === 4 ? "মে(র|তে)?( |$)" : MON[i][0], en = "jan(uary)? feb(ruary)? mar(ch)? apr(il)? (in_)may|may(?=_(month|মাস|20)) june? july? aug(ust)? sept?(ember)? oct(ober)? nov(ember)? dec(ember)?".split(" ")[i].replace(/_/g, " ");
       if (!new RegExp(NC(`(^| )(?:${bn}|(?:${en})(?= |$))`)).test(q)) continue;
@@ -85,8 +83,6 @@
     return { t, src: T(`ব্যাংক ক্লোজিং ${dmy(d)}`, `Bank closing ${dmy(d)}`), link };
   }
 
-  /* Cash Book: working days without one, drafts, and days when the counted cash differs. Same sum as the Cash Review page:
-     opening + receipts - payments + withdrawn from bank - deposited in bank. */
   async function aCash(q) {
     const link = page("cashchk", "cashsum"), t0 = today(), last = [S.lastBook, S.lastCash].filter(Boolean).sort().pop();
     if (!link) return { t: T("Cash-এর হিসাব দেখার অনুমতি আপনার নেই।", "You do not have access to the cash figures.") };
@@ -118,7 +114,6 @@
     return { t: (w.label ? T(`${w.label} Cash-এর অবস্থা:`, `Cash ${w.label}:`) + "\n" : "") + out.join("\n"), src, link };
   }
 
-  /* which bank or cash account the collections went into */
   async function aDeposit(q) {
     const w = when(q) || shownDay() || { from: today(), to: today(), label: T("আজ", "today") }, link = page("dsum", "dcol"), src = T("কালেকশন", "Collections") + ` ${w.from === w.to ? dmy(w.from) : dmy(w.from) + " – " + dmy(w.to)}`;
     let rows = (await API.dcolRange(w.from, w.to)).filter(r => r.status === "approved" || r.status === "pending"); if (mineOnly(q)) rows = rows.filter(isMine);
@@ -132,10 +127,8 @@
     if (pe.length) t += T(` এর মধ্যে Approve বাকি ${tk(sumAmt(pe))}।`, ` Of this, ${tk(sumAmt(pe))} waits for approval.`);
     return { t: t + "\n" + list.slice(0, 12).map(([a, x]) => `${a}: ${tk(x.s)} (${x.n}${T("টা", "")})`).join("\n") + (list.length > 12 ? T(`\nআরও ${list.length - 12}টা অ্যাকাউন্ট আছে।`, `\nand ${list.length - 12} more accounts.`) : ""), src, link };
   }
-  /* Collection Entry shows one day at a time: a question without a date is about that day */
   function shownDay() { const d = CUR === "dcol" && document.querySelector("#view input[type=date]")?.value; return d && /^\d{4}-\d\d-\d\d$/.test(d) ? { from: d, to: d, label: d === today() ? T("আজ", "today") : dmy(d) } : null; }
 
-  /* a staff member's "my" means the rows they entered; Admin and Boss look after everyone's */
   const isMine = r => (r.uid || r.user_id) ? (r.uid || r.user_id) === S.me.id : (r.by || r.entered_by) === S.me.name;
   const mineOnly = q => S.me.role === "staff" && rx("আমার|\\bmy\\b|\\bamar\\b").test(q);
 
@@ -180,7 +173,7 @@
     return { t: T(`${l.length}টা রিমাইন্ডার আছে${due ? `, ${due}টার সময় হয়ে গেছে` : ""}।`, `${l.length} open reminder${l.length > 1 ? "s" : ""}${due ? `, ${due} due now` : ""}.`) + "\n" + l.slice(0, 5).map(r => `${at(remDue(r))}: ${r.title}`).join("\n"), src, link };
   }
 
-  /* the app words its alerts in the interface language: ask for them in the language of the answer */
+  const eng = s => { const was = LANG; try { LANG = "en"; return tr(s); } finally { LANG = was; } };
   function alerts() { const was = LANG; try { LANG = lg; return sysAlerts().map(a => lg === "en" ? tr(a.t) : a.t); } finally { LANG = was; } }
   function aTodo() {
     const later = (S.reminders || []).filter(r => !r.done && remDue(r) > new Date() && iso(new Date(remDue(r))) === today()).sort((a, b) => remDue(a) - remDue(b));
@@ -200,9 +193,8 @@
     return { t: (done.length ? T("আজ আপনার এন্ট্রি: ", "Your entries today: ") + done.join(", ") + T("।", ".") : T("আজ আপনার নামে কোনো চেক বা কালেকশন এন্ট্রি নেই।", "You have no cheque or collection entries today.")) + "\n" + (o.length ? T("এগুলো বাকি:", "Still to do:") + "\n" + o.slice(0, 5).map(x => "• " + x).join("\n") : T("আর কোনো কাজ বাকি দেখছি না।", "I see nothing else left to do.")), src: T("আজকের এন্ট্রি ও সতর্কতা", "Today's entries and alerts"), link: page("rem") };
   }
   const daypart = () => { const h = new Date().getHours(); return h < 5 ? T("হ্যালো", "Hello") : h < 12 ? T("শুভ সকাল", "Good morning") : h < 17 ? T("শুভ দুপুর", "Good afternoon") : h < 20 ? T("শুভ সন্ধ্যা", "Good evening") : T("হ্যালো", "Good evening"); };
-  /* first words of a sign-in: the name, then a brief that fits the role */
   async function welcome(back) {
-    lg = LANG; let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি RAR-AI, আপনার নিজের assistant।", "I am RAR-AI, your own assistant."));
+    lg = reply(); let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি RAR-AI, আপনার নিজের assistant।", "I am RAR-AI, your own assistant."));
     try {
       if (S.me.role === "staff") t += "\n" + (await aMine()).t;
       else {
@@ -213,10 +205,8 @@
     return t;
   }
 
-  /* reminder draft: returns { title, due } or null. The hour words also decide am / pm. */
   function parseReminder(raw) {
     const q = clean(raw), now = new Date(); let day = null, h = null, mi = 0, m, exact = null;
-    /* "চারটায়" -> "4 টা"; a bare "একটা" is the article "a", not one o'clock */
     const words = q.split(" ").map(w => { const b = w.replace(rx("(য়|র)$"), ""), n = NUMS[w] ?? NUMS[b]; return n === undefined || w === NC("একটা") ? w : b.endsWith(NC("টা")) ? n + NC(" টা") : String(n); }).join(" ");
     if ((m = words.match(rx("(\\d+) ?(?:টা )?(মিনিট|minutes?|mins?|ঘণ্টা|ঘন্টা|hours?|দিন|days?) ?(পরে|পর|later)"))) || (m = words.match(/\bin (\d+) (minutes?|mins?|hours?|days?)/))) {
       const n = Math.min(+m[1], 1000), d = new Date(now);
@@ -233,7 +223,6 @@
     } else if (part) h = [9, 16, 13][part[1]] + (rx("সন্ধ্যা|evening").test(q) ? 2 : rx("রাত|night").test(q) ? 4 : 0);
     let due = exact;
     if (!due) { due = new Date((day || today()) + "T00:00:00"); due.setHours(h ?? 10, mi, 0, 0); if (h === null && day === today() && due <= now) { due = new Date(now); due.setHours(due.getHours() + 1); } if (due <= now && !day) due.setDate(due.getDate() + 1); }
-    /* title = the sentence without the time and the "remind me" words */
     const W = "(?=$|[\\s,।.!?])", B = "(?:^|(?<=[\\s,।]))";
     const title = NC(raw).replace(rx("(করা|ওয়া|ানো)র\\s+কথা"), "$1 ").replace(rx("^\\s*(please\\s+)?(remind me|set a reminder|add a reminder)( to\\b| for\\b| about\\b)?"), " ")
       .replace(new RegExp(NC(`${B}(আমাকে|আমারে|একটা|একটি|দয়া করে|প্লিজ|please)${W}`), "gi"), " ")
@@ -247,13 +236,12 @@
   }
 
   const page = (...ks) => ks.find(k => allowed().includes(k)) || null;
-  const pname = k => lg === "en" ? tr(ROUTES[k].t) : ROUTES[k].t;
+  const pname = k => lg === "en" ? eng(ROUTES[k].t) : ROUTES[k].t;
   const NAV = [["rem", "রিমাইন্ডার|\\breminder"], ["dcol", "কালেকশন এন্ট্রি|collection entry"], ["drep", "কালেকশন রিপোর্ট|collection report"], ["dsum", "কালেকশন|\\bcollection"], ["closing", "ক্লোজিং|\\bclosing"], ["entry", "চেক পোস্টিং|চেক এন্ট্রি|cheque (posting|entry)"], ["books", "চেক বই|cheque book"], ["status", "চেক স্ট্যাটাস|cheque status"], ["cheques", "চেক|\\bcheque|\\bcheck"], ["crep", "ব্যাংক|\\bbank"], ["cashsum", "ক্যাশ সামারি|cash summary"], ["cash", "ক্যাশ|\\bcash"], ["accounts", "অ্যাকাউন্ট|একাউন্ট|\\baccounts?"], ["dparty", "পার্টি|\\bpart(y|ies)"], ["pl", "লাভ|\\bprofit"], ["settings", "সেটিং|\\bsetting"], ["dash", "ড্যাশবোর্ড|হোম|\\bdashboard|\\bhome"]];
   const TOPIC = { dash: "att", closing: "bank", crep: "bank", reports: "bank", accounts: "bank", entry: "chq", status: "chq", cheques: "chq", books: "chq", dcol: "col", dsum: "col", drep: "col", rem: "rem", cash: "cash", cashchk: "cash", cashsum: "cash", cashrep: "cash" };
   const RUN = { cash: aCash, dep: aDeposit, bank: aBank, chq: aCheque, col: aCollection, rem: aReminders, att: aAttention, todo: aTodo };
   const canDo = () => T("আমি এগুলো পারি:\n• ব্যাংক ব্যালেন্স, Cash খাতা, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলা\n• কোনো পেজ খুলে দেওয়া\n• রিমাইন্ডারের খসড়া করা, আপনি Approve করলে সেভ হয়", "I can:\n• tell you bank balances, the Cash Book, cheques, collections and reminders\n• open a page\n• draft a reminder, saved once you press Approve");
 
-  /* "আমি collection টা বিকেলে update করবো" tells a plan, it asks nothing: agree and offer a reminder. The draft is saved only on Approve. */
   function planned(raw) {
     if (/[?？]/.test(raw)) return null;
     const WILL = "(করবো|করব|দিবো|দিব|দেবো|দেব|পাঠাবো|পাঠাব|লিখবো|লিখব|বসাবো|বসাব|তুলবো|তুলব|আনবো|আনব|যাবো|যাব|মিলাবো|মিলাব|দেখবো|দেখব|ফেলবো|ফেলব|রাখবো|রাখব|korbo|dibo|debo|pathabo|dekhbo)";
@@ -269,7 +257,8 @@
   }
 
   async function answer(raw) {
-    const q = clean(raw); lg = isBn(raw) ? "bn" : LANG;
+    const q = clean(raw), want = tongue(q); if (want) reply(want); lg = reply();
+    if (want && !more(q)) return { t: T("ঠিক আছে, এখন থেকে বাংলায় বলব।", "All right, I will answer in English from now on. To change back, say \"বাংলায় বলো\".") };
     if (rx("মনে করিয়ে|মনে করাবে|মনে করিও|স্মরণ করিয়ে|\\bremind me|mone kor|(রিমাইন্ডার|reminder) ?(দাও|দিন|দিও|সেট|লাগাও|যোগ|বানাও|dao|dio)|(set|add) a reminder").test(q)) {
       const r = parseReminder(raw);
       if (!r.title) return { t: T("কী মনে করাতে হবে সেটাও বলুন। যেমন: কাল সকাল ১০টায় চেক জমা দেওয়ার কথা মনে করিয়ে দিও।", "Tell me what to remind you about. For example: remind me tomorrow at 10 am to deposit the cheque.") };
@@ -308,7 +297,6 @@
     return { t: T("এই প্রশ্নের উত্তর এখনো জানি না। RAR-AI-এর আসল AI এখানে এখনো যোগ হয়নি।\n", "I cannot answer that yet. RAR-AI's own AI model is not connected here yet.\n") + canDo(), mood: "confused" };
   }
 
-  /* ---------- 2. view ---------- */
   /* RAR-AI shared look: integrations/bot/look.js in ruhulaminrevens/RAR-AI */
 const LOOK = (() => {
 const hex = v => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) ? v.toLowerCase() : null;
@@ -318,7 +306,7 @@ const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return to(x.map((v, i) 
 const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const fit = (c, bg, toward, min) => { let t = 0, o = c; while (con(o, bg) < min && t < 1) { t = Math.min(1, t + .03); o = mix(c, toward, t); } return o; };
-const W = 76, H = 84, IC = { min: "M5 18h14", x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
+const W = 76, H = 84, IC = { x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
 const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const ln = (d, w = 4.5) => `<path class="li" d="${d}" stroke-width="${w}"/>`, two = (x, y, r) => `<circle cx="${50 - x}" cy="${y}" r="${r}"/><circle cx="${50 + x}" cy="${y}" r="${r}"/>`;
 const HEART = (x, y) => `<path class="ht" d="M${x} ${y + 7}q-8-6-7-11 2-5 7-1 5-4 7 1 1 5-7 11z"/>`, STAR = x => `<path class="st" d="M${x} 28l2.7 5.6 6.1.8-4.5 4.3 1.2 6.1-5.5-3-5.5 3 1.2-6.1-4.5-4.3 6.1-.8z"/>`;
@@ -377,7 +365,7 @@ inp.type = "color"; own.title = t("নিজের পছন্দের রং"
 preview.onclick = () => { i = (i + 1) % names.length; face(); }; preview.setAttribute("aria-label", t("মুখের expression দেখুন", "See the faces"));
 face(); paint(); return { paint };
 }
-const CSS = `:host{all:initial;font:400 15px/1.55 var(--font);color:var(--txt)}
+const CSS = `:host{all:initial;font:400 14px/1.5 var(--font);color:var(--txt);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 :host([hidden]),[hidden]{display:none!important}
 @media print{:host{display:none!important}}
 *{box-sizing:border-box;min-width:0}button,input,select{font:inherit;color:inherit;margin:0}button{cursor:pointer}
@@ -392,44 +380,43 @@ const CSS = `:host{all:initial;font:400 15px/1.55 var(--font);color:var(--txt)}
 #n{position:absolute;top:0;right:0;min-width:22px;height:22px;border-radius:99px;background:#be123c;color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-weight:600}
 @keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 #chat,#voice{background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh2)}
-#chat{border-radius:20px;display:flex;flex-direction:column;overflow:hidden;--top:58px;--dock:115px}
-.hd,#ft{position:relative;z-index:2;flex:none;border-radius:16px;background:linear-gradient(170deg,color-mix(in srgb,var(--surface) 78%,transparent),color-mix(in srgb,var(--surface) 54%,transparent) 55%,color-mix(in srgb,var(--pri) 9%,color-mix(in srgb,var(--surface) 66%,transparent)));-webkit-backdrop-filter:blur(10px) saturate(1.9);backdrop-filter:blur(10px) saturate(1.9);
+#chat{border-radius:20px;display:flex;flex-direction:column;overflow:hidden;--top:46px;--dock:84px}@media(pointer:coarse){#chat{--top:50px;--dock:92px}}
+.hd,#ft{position:relative;z-index:2;flex:none;background:linear-gradient(170deg,color-mix(in srgb,var(--surface) 78%,transparent),color-mix(in srgb,var(--surface) 54%,transparent) 55%,color-mix(in srgb,var(--pri) 9%,color-mix(in srgb,var(--surface) 66%,transparent)));-webkit-backdrop-filter:blur(10px) saturate(1.9);backdrop-filter:blur(10px) saturate(1.9);
 box-shadow:inset 0 0 0 1px var(--rim),inset 1px 2px 2px -1px var(--hi),inset -1px -2px 3px -1px var(--lo),0 0 0 .5px var(--lo),0 8px 20px -8px rgba(17,23,51,.4),0 2px 5px rgba(17,23,51,.08)}
 #chat{--hi:color-mix(in srgb,#fff 45%,var(--surface));--rim:color-mix(in srgb,#fff 22%,color-mix(in srgb,var(--surface) 60%,transparent));--lo:color-mix(in srgb,var(--txt) 22%,transparent)}
-.hd{display:flex;height:52px;margin:6px 6px 0;align-items:center;gap:10px;padding:4px 2px 4px 8px}
-#ft{margin:0 6px 6px}
+.hd{display:flex;height:var(--top);align-items:center;gap:8px;padding:0 4px 0 10px}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hd,#ft{background:var(--surface)}}@media(prefers-reduced-transparency:reduce){.hd,#ft{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
-.hd b{flex:1;font-weight:600;font-size:14px;line-height:1.3}#who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--pri-soft);display:grid;place-items:center;padding:0;border:0}#av svg{width:30px;height:26px;overflow:hidden}#av .all{animation:none}.hd small{display:block;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ic{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;flex:none}.ic:hover{background:var(--surface2)}
-.ic svg,#f svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#mid{flex:1;min-height:0;position:relative;display:flex;margin:calc(-1*var(--top)) 0 calc(-1*var(--dock))}#look{position:relative;z-index:2;margin:6px 6px 0;border-radius:16px;background:var(--surface)}
-#log{flex:1;overflow-y:auto;-webkit-mask-image:linear-gradient(transparent 6px,#000 46px,#000 calc(100% - 46px),transparent calc(100% - 6px));mask-image:linear-gradient(transparent 6px,#000 46px,#000 calc(100% - 46px),transparent calc(100% - 6px));padding:calc(var(--top) + 4px) 16px calc(var(--dock) + 12px);display:flex;flex-direction:column;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline-offset:-2px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
-.tm{align-self:center;margin:14px 0 6px;font-size:11px;color:var(--mut)}.tm b{font-weight:600}
+.hd b{flex:1;font-weight:600;font-size:13px;line-height:1.3}#who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#av{flex:none;width:32px;height:32px;border-radius:50%;background:var(--pri-soft);display:grid;place-items:center;padding:0;border:0}#av svg{width:27px;height:23px;overflow:hidden}#av .all{animation:none}.hd small{display:block;font-size:11px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:40px;height:40px;border:0;background:none;border-radius:10px;display:grid;place-items:center;flex:none}.ic:hover{background:var(--surface2)}.ic+.ic{margin-left:-8px}#x{color:#ef5b6b}#x:hover{background:none;color:#dc2626}
+.ic svg,#f svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mid{flex:1;min-height:0;position:relative;display:flex;margin:calc(-1*var(--top)) 0 calc(-1*var(--dock))}#look{position:relative;z-index:2;background:var(--surface)}
+#log{flex:1;overflow-y:auto;-webkit-mask-image:linear-gradient(transparent 4px,#000 40px,#000 calc(100% - 40px),transparent calc(100% - 4px));mask-image:linear-gradient(transparent 4px,#000 40px,#000 calc(100% - 40px),transparent calc(100% - 4px));padding:calc(var(--top) + 2px) 14px calc(var(--dock) + 10px);display:flex;flex-direction:column;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline-offset:-2px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+.tm{align-self:center;margin:10px 0 5px;font-size:10.5px;color:var(--mut)}.tm b{font-weight:600}
 .m{max-width:84%;display:flex;flex-direction:column;align-items:flex-start;align-self:flex-start;margin-top:2px;transform-origin:0 100%}.m.me{align-self:flex-end;align-items:flex-end;transform-origin:100% 100%}.m.top{margin-top:8px}
-.bb{position:relative;max-width:100%;padding:7px 13px;border-radius:18px;font-size:14px;line-height:1.42;white-space:pre-line;overflow-wrap:anywhere;background:var(--bub)}
-.me .bb{background:#4f46e5;color:#fff}.bb b{font-weight:600;white-space:nowrap}
+.bb{position:relative;max-width:100%;padding:6px 12px;border-radius:16px;font-size:13px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;background:var(--bub)}
+.me .bb{background:#4f46e5;color:#fff}.bb b{font-weight:600;white-space:nowrap;color:var(--pri-ink)}
 .bb i{font-style:normal;display:block;padding-left:13px;text-indent:-13px}.bb i+i{margin-top:3px}
 .end .bb::after{content:"";position:absolute;left:-5px;bottom:0;width:14px;height:16px;background:var(--bub);clip-path:path("M14 0H5C5 9 4 13 0 16 6 16 11 14 14 11Z")}.end.me .bb::after{left:auto;right:-5px;transform:scaleX(-1);background:#4f46e5}
-.m small{font-size:11px;line-height:1.4;color:var(--mut);margin:3px 6px 0}.m .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m .bt{min-height:38px;border-radius:99px;font-size:13px}
+@media(pointer:coarse){.bb{font-size:13.5px}}.m small{font-size:10.5px;line-height:1.4;color:var(--mut);margin:3px 6px 0}.m .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m .bt{min-height:32px;border-radius:99px;font-size:12.5px}@media(pointer:coarse){.m .bt{min-height:38px}}
 .new{animation:msg .34s cubic-bezier(.2,.9,.3,1.15) both}@keyframes msg{from{opacity:0;transform:translateY(14px) scale(.86)}}
 .dot3{display:flex;gap:4px;padding:5px 0}.dot3 u{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:dot 1.2s ease-in-out infinite}.dot3 u+u{animation-delay:.18s}.dot3 u+u+u{animation-delay:.36s}@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 #down,.nx{position:absolute;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:0 2px 8px rgba(17,23,51,.16);display:grid;place-items:center;padding:0}
 #down{right:12px;bottom:calc(var(--dock) + 8px);width:36px;height:36px}#down svg,.nx svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bt{border:1px solid var(--line);border-radius:10px;background:var(--surface2);min-height:44px;padding:0 14px;font-size:14px}.bt.pri{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600}
 .bt:disabled{opacity:.6;cursor:default}
-#cw{position:relative;padding-top:8px}#chips{display:flex;gap:6px;padding:0 8px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#chips::-webkit-scrollbar{display:none}
-#chips button{flex:none;border:0;background:var(--pri-soft);color:var(--pri-ink);border-radius:99px;min-height:34px;padding:0 13px;font-size:13px;user-select:none;-webkit-user-select:none}#chips button:active{transform:scale(.96)}
-.nx{display:none;top:11px;width:28px;height:28px}#nl{left:6px}#nr{right:6px}@media(hover:hover) and (pointer:fine){#chips{cursor:grab}#chips.grab,#chips.grab button{cursor:grabbing}#cw.l #nl,#cw.r #nr{display:grid}#cw.r #chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l #chips{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l.r #chips{-webkit-mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px))}}
-#f{display:flex;margin:0 8px 8px;border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 80%,transparent),color-mix(in srgb,var(--surface) 80%,transparent));padding:3px 3px 3px 14px;box-shadow:inset 0 2px 4px rgba(17,23,51,.1),0 1px 0 var(--hi);transition:border-color .15s}
-#f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:14px}}#f:focus-within{border-color:var(--pri)}#f button{width:40px;height:40px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 0,#7a73f3,#4f46e5 62%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 8px -2px rgba(55,48,163,.6);color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 16px 6px;font-size:13px;color:var(--mut)}
+#cw{position:relative;padding-top:6px}#chips{display:flex;gap:6px;padding:0 10px 6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;border:0;background:var(--pri-soft);color:var(--pri-ink);border-radius:99px;min-height:26px;padding:0 11px;font-size:12px;user-select:none;-webkit-user-select:none}#chips button:active{transform:scale(.96)}
+.nx{display:none;top:7px;width:24px;height:24px}#nl{left:6px}#nr{right:6px}@media(hover:hover) and (pointer:fine){#chips{cursor:grab}#chips.grab,#chips.grab button{cursor:grabbing}#cw.l #nl,#cw.r #nr{display:grid}#cw.r #chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l #chips{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l.r #chips{-webkit-mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px))}}
+@media(pointer:coarse){#chips button{min-height:30px}}#f{display:flex;margin:0 8px 7px;border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 80%,transparent),color-mix(in srgb,var(--surface) 80%,transparent));padding:2px 2px 2px 13px;box-shadow:inset 0 2px 4px rgba(17,23,51,.1),0 1px 0 var(--hi);transition:border-color .15s}
+#f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:13px}}#f:focus-within{border-color:var(--pri)}#f button{width:32px;height:32px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 0,#7a73f3,#4f46e5 62%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 8px -2px rgba(55,48,163,.6);color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@media(pointer:coarse){#f button{width:36px;height:36px}}#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 14px 5px;font-size:12px;color:var(--mut)}
 #voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
-#tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;width:190px;pointer-events:none}
+#tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;width:190px;pointer-events:none}
 .still #bot.live .ring{opacity:.8}
 @media(prefers-reduced-motion:reduce){#bot.live .ring{opacity:.8}}`;
 const html = ({ max = 1000, panel = "", panelIcon = "" } = {}) => `<div id="w"><div id="tip"></div>
-<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="min" type="button">${svg(IC.min)}</button><button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
+<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
 ${panel ? `<div id="look" hidden>${panel}</div>` : ""}<div id="mid"><div id="log" role="log" aria-live="polite" tabindex="0"></div><button id="down" type="button" hidden>${svg("M6 9l6 6 6-6")}</button></div>
 <div id="ft"><div id="cw"><div id="chips"></div><button class="nx" id="nl" type="button" tabindex="-1" aria-hidden="true">${svg("M15 6l-6 6 6 6")}</button><button class="nx" id="nr" type="button" tabindex="-1" aria-hidden="true">${svg("M9 6l6 6-6 6")}</button></div>
 <div id="hint" role="status" hidden></div>
@@ -489,23 +476,17 @@ return { W, H, IC, svg, FACES, robot, wear, COLORS, hex, dye, BOTCSS, PICKCSS, p
 ${LOOK.CSS}
 </style>${LOOK.html({ max: 1000 })}`;
   const el = id => root.getElementById(id), bot = el("bot"), chat = el("chat"), voice = el("voice"), tip = el("tip"), log = el("log");
-  /* the page's own keyboard shortcuts and smooth wheel must not react to typing or scrolling in here */
   ["keydown", "keyup", "keypress", "wheel"].forEach(t => root.addEventListener(t, e => e.stopPropagation()));
 
-  /* ---------- 2b. mood and colour ---------- */
-  /* what the bot is doing decides its face; a feeling (fx) from an answer or a touch shows for a few seconds, then the smile returns */
   let fx = null, fxT = 0, nap = 0, taps = [];
   const mood = () => bot.classList.contains("drag") ? "surprised" : busy ? "think" : fx || (Hold.live || (mode === "voice" && V.on && !bot.classList.contains("say")) ? "listen" : nap ? "sleepy" : "smile");
   const look = () => { const k = mood(); wear(bot, k); wear(el("av"), k); }, tintBot = c => { dye(bot, c); dye(el("av"), c); };
   function feel(k, ms = 6000) { fx = FACES[k] ? k : null; clearTimeout(fxT); if (fx) fxT = setTimeout(() => { fx = null; look(); }, ms); look(); }
   el("av").onclick = () => feel(["wink", "happy", "love", "cool", "excited"][Math.floor(Math.random() * 5)], 3000);
-  /* three quiet minutes and it dozes off; any touch or key wakes it */
   let napT = 0; const awake = () => { clearTimeout(napT); napT = setTimeout(() => { nap = 1; look(); }, 180000); if (nap) { nap = 0; look(); } };
   ["pointerdown", "keydown"].forEach(e => addEventListener(e, awake, { capture: true, passive: true }));
-  /* the colour is each user's own choice and stays on this device */
   const lookKey = () => "nabiad_bot_look_" + uid, colour = () => LOOK.hex(store.get("localStorage", lookKey())?.c);
 
-  /* the bot's part of the Settings page (Admin, Boss and Staff): app.js leaves an empty #st-bot there */
   function settings(box) {
     box.hidden = Keep.on !== uid || !uid; if (box.hidden || box.shadowRoot) return;
     const sh = box.attachShadow({ mode: "open" });
@@ -520,9 +501,6 @@ ${LOOK.CSS}
   { const p = store.get("localStorage", "nabiad_bot_pos"); if (p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) { pos = p; moved = true; } }
   const logKey = () => "nabiad_bot_log_" + uid;
 
-  /* ---------- 3a. where the chat is kept ---------- */
-  /* Live rows go to the server one after another, so they keep their order. m.un = not on the server yet; it is tried again
-     with the next line or when the internet is back. Nothing of a live chat is written to this device. */
   const Keep = {
     on: null, tail: Promise.resolve(),          // on: the user whose chat is loaded
     meta: m => Object.fromEntries(["v", "src", "link", "draft", "done", "hi"].filter(k => m[k] && m[k] !== "wait").map(k => [k, m[k]])),
@@ -546,7 +524,6 @@ ${LOOK.CSS}
         }
       }).catch(e => console.warn("rarbot chat", e.message || e)).then(() => { if (uid === who) draw(); });
     },
-    /* a draft was approved or discarded */
     mark(m) {
       if (DEMO || m.un || !m.id) return; const who = uid;
       this.tail = this.tail.then(async () => { if (uid !== who) return; const { error } = await sb.from("bot_messages").update({ meta: this.meta(m) }).eq("id", m.id); if (error) throw error; }).catch(e => console.warn("rarbot chat", e.message || e));
@@ -571,17 +548,18 @@ ${LOOK.CSS}
   }
 
   function bubble(m) {
+    const say = (b, e) => isBn(m.t) ? b : e;   /* the buttons speak the language of their message */
     const d = mk("div", "m" + (m.me ? " me" : "")); d.lang = isBn(m.t) ? "bn" : "en"; if (m.at) d.title = clock(m.at);
     d.append(LOOK.body(m.t));
-    const note = [m.v && bi("Voice থেকে", "By voice"), m.src, m.un && !navigator.onLine && bi("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); if (note) d.append(mk("small", "", note));
+    const note = [m.v && say("Voice থেকে", "By voice"), m.src, m.un && !navigator.onLine && say("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); if (note) d.append(mk("small", "", note));
     const ac = document.createElement("div"); ac.className = "ac";
     const btn = (label, fn, cls = "") => { const b = document.createElement("button"); b.type = "button"; b.className = "bt " + cls; b.textContent = label; if (fn) b.onclick = fn; else b.disabled = true; ac.append(b); };
     if (m.draft) {
-      if (m.done === "ok") btn(bi("✓ সেভ হয়েছে", "✓ Saved")); else if (m.done === "no") btn(bi("বাতিল করা হয়েছে", "Discarded")); else if (m.done === "wait") btn(bi("সেভ হচ্ছে…", "Saving…"));
-      else { btn("Approve", () => approve(m), "pri"); btn(bi("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
+      if (m.done === "ok") btn(say("✓ সেভ হয়েছে", "✓ Saved")); else if (m.done === "no") btn(say("বাতিল করা হয়েছে", "Discarded")); else if (m.done === "wait") btn(say("সেভ হচ্ছে…", "Saving…"));
+      else { btn("Approve", () => approve(m), "pri"); btn(say("বাতিল", "Discard"), () => { m.done = "no"; Keep.mark(m); draw(); }); }
     }
     const to = m.draft && m.done === "ok" ? "rem" : m.link;
-    if (to && ROUTES[to] && allowed().includes(to)) btn(bi(`${ROUTES[to].t} খুলুন`, `Open ${tr(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
+    if (to && ROUTES[to] && allowed().includes(to)) btn(say(`${ROUTES[to].t} খুলুন`, `Open ${eng(ROUTES[to].t)}`), () => { location.hash = "#/" + to; });
     if (ac.childNodes.length) d.append(ac);
     return d;
   }
@@ -600,7 +578,7 @@ ${LOOK.CSS}
     const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
     lg = was; el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
     el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
-    for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+    for (const [id, l] of [["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
     el("vl").setAttribute("aria-label", V.lang === "bn" ? "শুনছে বাংলায়, English-এ বদলান" : "Listening in English, switch to Bangla");
@@ -617,7 +595,6 @@ ${LOOK.CSS}
   }
   function add(m) { m = { at: new Date().toISOString(), ...m }; msgs.push(m); Keep.put(m); if (msgs.length > 100) msgs.shift(); if (mode !== "chat") unread++; draw(); return m; }
 
-  /* one answer at a time: each has its own language (lg) and subject (topic) */
   let turn = Promise.resolve();
   const inTurn = f => { const p = turn.then(f); turn = p.catch(() => { }); return p; };
   async function send(text, byVoice) {
@@ -641,7 +618,6 @@ ${LOOK.CSS}
       m.done = null; if (uid === who) feel("sad"); if (uid === who) add({ t: bi("সেভ হয়নি: ", "Not saved: ") + remErrMsg(e) }); }
   }
 
-  /* ---------- 3. voice ---------- */
   const V = {
     on: false, run: 0, rec: null, lang: store.get("localStorage", "nabiad_bot_lang") === "en" ? "en" : "bn", heard: 0,
     can: () => !!(window.SpeechRecognition || window.webkitSpeechRecognition),
@@ -687,13 +663,10 @@ ${LOOK.CSS}
   };
   try { window.speechSynthesis?.getVoices(); } catch { }
 
-  /* ---------- 3b. hold the send button to talk ---------- */
-  /* Held down: speech is written into the box. Let go: the mic stops and the text stays, to be read or corrected. A tap sends it.
-     Speech is never sent by itself. Phones end a sentence at a pause, so listening starts again for as long as the button is held. */
   const Hold = {
     down: false, live: false, rec: null, timer: 0, id: 0, note: 0,
     hint(t, ms) { clearTimeout(this.note); el("hint").textContent = t || ""; el("hint").hidden = !t; if (t && ms) this.note = setTimeout(() => this.hint(""), ms); },
-    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চেপে ধরে কথা বলুন", "Hold to talk"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); look(); },
+    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চাপলে voice-এ কথা, চেপে ধরলে লেখা", "Tap to talk, hold to dictate"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); look(); },
     press() { this.down = true; this.timer = setTimeout(() => { this.timer = 0; this.start(); }, 350); },
     start() {
       this.drop(true);
@@ -719,7 +692,6 @@ ${LOOK.CSS}
         : err === "audio-capture" ? bi("কোনো mic পাওয়া যায়নি।", "No mic was found.") : err && !["no-speech", "aborted"].includes(err) ? bi("Voice service কাজ করছে না। একটু পরে চেষ্টা করুন।", "The voice service is not working. Try again later.")
         : full ? bi("লেখাটা দেখে নিন, তারপর চাপলে যাবে।", "Check the text, then tap to send.") : bi("কিছু শুনিনি। চেপে ধরে রেখে কথা বলুন।", "I heard nothing. Keep holding while you speak."), 6000);
     },
-    /* true when this release ended a recording (or a hold), so it is not a tap */
     release() {
       if (!this.down) return false; this.down = false; if (this.timer) { clearTimeout(this.timer); this.timer = 0; return false; }
       if (this.live) { if (this.rec) try { this.rec.stop(); } catch { } const id = this.id; setTimeout(() => { if (id === this.id && this.live) { const r = this.rec; this.end(""); try { r?.abort(); } catch { } } }, 2500); }
@@ -728,8 +700,6 @@ ${LOOK.CSS}
     drop(keep) { clearTimeout(this.timer); this.timer = 0; if (!keep) this.down = false; this.id++; const r = this.rec; this.rec = null; const was = this.live; this.live = false; try { r?.abort(); } catch { } if (was) { this.face(); this.hint(""); } }
   };
 
-  /* ---------- 4. moving, opening, closing ---------- */
-  /* one welcome a day, on whichever device the chat is opened first: hi marks it in the chat itself */
   async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); if (msgs.some(m => m.hi && iso(new Date(m.at)) === today())) { feel("wink"); return; } busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) { feel("wink"); add({ t, hi: 1 }); } }
   function go(m, focus) { V.stop(); mode = m; tipOn = false; if (m === "chat") greet(); if (m === "chat") { unread = 0; List.reset(); drawnKey = ""; } draw(); if (focus && m === "chat" && matchMedia("(pointer:fine)").matches) el("q").focus(); if (focus && m === "idle") bot.focus({ preventScroll: true }); }
   let d = null, tapAt = 0;
@@ -741,12 +711,11 @@ ${LOOK.CSS}
   });
   const toggle = () => { moved = true; go(mode === "chat" ? "idle" : "chat", true); };
   const drop = tap => { if (!d) return; const dragged = d.go; d = null; bot.classList.remove("drag"); look(); if (dragged) store.set("localStorage", "nabiad_bot_pos", pos); if (tap) { tapAt = Date.now(); taps = [...taps, tapAt].filter(x => tapAt - x < 2500); if (taps.length > 4) feel("angry", 4000); if (!dragged) toggle(); } };
-  /* a press opens the chat on pointerup: browsers send no click for a tap right after a drag. The click handler is for the keyboard and screen readers. */
   bot.addEventListener("pointerup", () => drop(true)); bot.addEventListener("pointercancel", () => drop(false));
   bot.addEventListener("click", () => { if (Date.now() - tapAt > 700) toggle(); });
   bot.addEventListener("keydown", e => { const s = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]; if (!s) return; e.preventDefault(); moved = true; tipOn = false; tip.hidden = true; pos = { x: clamp(pos.x + s[0], 0, 1), y: clamp(pos.y + s[1], 0, 1) }; place(); store.set("localStorage", "nabiad_bot_pos", pos); });
   chat.addEventListener("keydown", e => { if (e.key === "Escape") go("idle", true); });
-  el("min").onclick = () => V.start(); el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
+  el("again").onclick = () => V.start(); el("x").onclick = () => go("idle", true); el("off").onclick = () => go("idle", true); el("open").onclick = () => go("chat", true);
   el("vl").onclick = () => { V.lang = V.lang === "bn" ? "en" : "bn"; store.set("localStorage", "nabiad_bot_lang", V.lang); V.on ? V.start() : draw(); };
   el("f").addEventListener("submit", e => { e.preventDefault(); const v = el("q").value.trim(); Hold.drop(); if (v) { el("q").value = ""; Hold.hint(""); Hold.face(); send(v); } else Hold.hint(bi("চেপে ধরে রেখে কথা বলুন, অথবা এখানে লিখুন।", "Hold the button and speak, or type here."), 5000); });
   { const b = el("send"); let held = 0;
@@ -754,13 +723,12 @@ ${LOOK.CSS}
     b.addEventListener("contextmenu", e => e.preventDefault());
     b.addEventListener("pointerdown", e => { if (e.button) return; held = 0; try { b.setPointerCapture(e.pointerId); } catch { } Hold.press(); });
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => { if (Hold.release()) held = Date.now(); });
-    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } }); }
+    b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } else if (!el("q").value.trim() && (e.detail || root.activeElement === b)) { e.preventDefault(); V.start(); } }); }   /* a tap on the empty box's mic: talk with the bot (voice mode) */
   el("q").addEventListener("input", () => { if (Hold.live) Hold.drop(); Hold.face(); });
   addEventListener("resize", place); window.visualViewport?.addEventListener("resize", place); window.visualViewport?.addEventListener("scroll", place);
   document.addEventListener("visibilitychange", () => { if (document.hidden && V.on) V.pause(bi("App থেকে বের হওয়ায় mic বন্ধ করেছি।", "You left the app, so I turned the mic off.")); });
   addEventListener("hashchange", () => setTimeout(draw, 0)); addEventListener("nabiad:motion-change", draw);
 
-  /* only for a signed-in office user (not the login page, a sales login, or an Admin "view as user" preview: that chat is the user's own); the lock screen (z-index 300) covers it and turns the mic off */
   function sync() {
     const show = !!(S.me && document.getElementById("view") && !isSales() && !S.viewAs), lock = !!document.getElementById("lockroot"), id = show ? S.me.id : null;
     if (lock && V.on) V.pause(bi("App লক হওয়ায় mic বন্ধ করেছি।", "The app locked, so I turned the mic off."));
@@ -769,7 +737,6 @@ ${LOOK.CSS}
     host.hidden = !show || lock || Keep.on !== id; if (!host.hidden) draw();
     const b = document.getElementById("st-bot"); if (b) settings(b);
   }
-  /* the bot appears once this user's own chat is here; without the table (or without internet) it stays away */
   let off = false;
   async function openChat(id) {
     if (off) return;
@@ -785,6 +752,6 @@ ${LOOK.CSS}
   document.body.append(host);
   new MutationObserver(sync).observe(document.getElementById("app"), { childList: true });
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === "lockroot"))) sync(); }).observe(document.body, { childList: true });
-  window.RarBot = { answer, parseReminder, settings, FACES };   /* settings: vSettings in app.js; the rest: tests/ui/rarbot-test.js */
+  window.RarBot = { answer, tongue: q => tongue(clean(q)), parseReminder, settings, FACES };   /* settings: vSettings in app.js; the rest: tests/ui/rarbot-test.js */
   sync(); awake();
 })();

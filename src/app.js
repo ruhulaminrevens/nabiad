@@ -1418,6 +1418,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.276", d: "2026-12-23", items: [
+    ["RAR-AI bot এখন সব সময় বাংলায় উত্তর দেয়, প্রশ্ন English-এ হলেও। \"English-এ বলো\" বললে সব English-এ বলবে, \"বাংলায় বলো\" বললে আবার বাংলায়।", "The RAR-AI bot now always answers in Bangla, also to a question in English. Say \"English-এ বলো\" for English, and \"বাংলায় বলো\" for Bangla again."],
+    ["Chat-এর উপরের আর নিচের অংশ পুরো চওড়া আর নিচু, তাই message বেশি দেখা যায়।", "The chat's header and text box are full width and lower, so more of the messages shows."],
+    ["ছোট করার (-) button নেই। Voice-এ কথা বলতে খালি লেখার box-এর mic-এ একবার চাপুন, চেপে ধরলে কথা লেখা হয়ে যায়।", "The minimise (-) button is gone. Tap the mic beside the empty text box to talk by voice; hold it to dictate."]
+  ] },
   { v: "6.275", d: "2026-12-23", items: [
     ["RAR-AI bot-এর chat-এর উপরের আর নিচের অংশ এখন 3D liquid glass-এর মতো, message তার নিচ দিয়ে যায়। লেখার box-এর border চিকন।", "The header and the text box of the RAR-AI bot's chat are now 3D liquid glass, with the messages passing under them. The text box has a thin border."],
     ["Bot-এর চারপাশে যে নীল দাগ আসত সেটা আর আসে না।", "The blue ring that showed round the bot is gone."]
