@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.272
+
+**RAR-AI bot: a chat that reads like phone messages**
+
+- Coloured bubbles with a tail, smaller text, messages of one sender kept together, and one time line after a pause of ten minutes instead of a time under every message. Amounts are bold and list lines are indented. The header shows the bot's face.
+- A new message moves in, three dots show while an answer is worked out, and the list scrolls smoothly. A long answer is shown from its first line. An arrow brings you back to the last message. All still with reduced motion.
+- Fixed: on a PC the suggested questions could not be moved with a mouse. Drag them, turn the wheel, or use the arrows.
+
 ## v6.271
 
 **RAR-AI bot: facial expressions and your own colour**

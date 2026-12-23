@@ -333,13 +333,13 @@
     angry: ["রাগ", "Angry", "রাগ|অ্যাংরি|এংরি|\\bangry", two(12, 40, 4.5) + ln("M29 29l13 6M71 29l-13 6", 4), ln("M42 53q8-7 16 0", 3.5), `<path class="ag" d="M86 5q3 5-1 8M94 3q-3 5 2 8M85 18q4-3 7 1M98 16q-4-1-5 4"/>`],
     sleepy: ["ঘুম", "Sleepy", "ঘুম|\\bsleep", ln("M32 38q5 3 10 0M58 38q5 3 10 0", 4), `<ellipse cx="50" cy="50" rx="3" ry="2.5"/>`, say("z", "zz") + `<text class="fl zz b" x="99" y="7">z</text>`]
   };
-  const robot = () => `<svg viewBox="0 0 100 110" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" class="c6"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop class="c1"/><stop offset="1" class="c2"/></linearGradient></defs>
+  const robot = (id = "g", box = "0 0 100 110") => `<svg viewBox="${box}" aria-hidden="true"><defs><linearGradient id="${id}1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" class="c6"/></linearGradient><linearGradient id="${id}2" x1="0" y1="0" x2="0" y2="1"><stop class="c1"/><stop offset="1" class="c2"/></linearGradient></defs>
 <g class="all"><path class="c3" d="M17 27 21 7q4-2 5 1l1 21zM83 27 79 7q-4-2-5 1l-1 21z"/><rect class="c7" x="5" y="27" width="18" height="24" rx="9"/><rect class="c7" x="77" y="27" width="18" height="24" rx="9"/>
-<path d="M27 70Q10 72 10 88q0 8 7 6 9-4 14-14z" fill="url(#g1)"/><path d="M27 64h46q3 24-9 36-14 10-28 0-12-12-9-36z" fill="url(#g1)"/><path class="c3" d="M38 78h24q2 13-12 17-14-4-12-17z"/>
-<rect x="41" y="4" width="18" height="12" rx="5" fill="#e6eaf7"/><rect x="13" y="9" width="74" height="60" rx="29" fill="url(#g1)"/><rect class="c4" x="21" y="19" width="58" height="40" rx="19" fill="url(#g2)" stroke-width="2"/><path d="M52 22h9q13 1 15 13-14 1-24-13z" fill="#fff" opacity=".16"/>
+<path d="M27 70Q10 72 10 88q0 8 7 6 9-4 14-14z" fill="url(#${id}1)"/><path d="M27 64h46q3 24-9 36-14 10-28 0-12-12-9-36z" fill="url(#${id}1)"/><path class="c3" d="M38 78h24q2 13-12 17-14-4-12-17z"/>
+<rect x="41" y="4" width="18" height="12" rx="5" fill="#e6eaf7"/><rect x="13" y="9" width="74" height="60" rx="29" fill="url(#${id}1)"/><rect class="c4" x="21" y="19" width="58" height="40" rx="19" fill="url(#${id}2)" stroke-width="2"/><path d="M52 22h9q13 1 15 13-14 1-24-13z" fill="#fff" opacity=".16"/>
 <g class="face"></g>
 <g class="talk"><rect x="42" y="46" width="3" height="8" rx="1.5"/><rect x="48.5" y="45" width="3" height="10" rx="1.5" style="animation-delay:-.2s"/><rect x="55" y="46" width="3" height="8" rx="1.5" style="animation-delay:-.35s"/></g>
-<g class="arm"><path d="M71 84q18 0 25-15 2-9-6-9-11 2-20 13z" fill="url(#g1)" stroke="#aeb8da" stroke-width=".8"/></g></g></svg>`;
+<g class="arm"><path d="M71 84q18 0 25-15 2-9-6-9-11 2-20 13z" fill="url(#${id}1)" stroke="#aeb8da" stroke-width=".8"/></g></g></svg>`;
   /* puts a face on a robot; nothing is redrawn while the face stays the same */
   const wear = (box, k) => { const g = box.querySelector(".face"); if (g.dataset.k === k) return; g.dataset.k = k; const f = FACES[k]; g.innerHTML = `<g class="ey">${f[3]}</g><g class="mo">${f[4]}</g>${f[5]}`; };
   /* one colour picked by the user gives all the robot's shades; the screen is kept dark enough for the eyes. null = the original blue */
@@ -363,7 +363,7 @@
 @media print{:host{display:none!important}}
 *{box-sizing:border-box;min-width:0}button,input{font:inherit;color:inherit;margin:0}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-#bot,#chat,#voice,#tip{position:fixed;z-index:55}
+#chat{--bub:color-mix(in srgb,var(--txt) 9%,var(--surface))}#bot,#chat,#voice,#tip{position:fixed;z-index:55}
 #bot{width:${W}px;height:${H}px;padding:0;border:0;background:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;border-radius:28px;z-index:56}
 #bot.drag{cursor:grabbing}#bot>svg{width:100%;height:100%;display:block;pointer-events:none;overflow:visible;filter:drop-shadow(0 4px 8px rgba(17,23,51,.28))}
 #bot.drag .all{animation:none;transform:rotate(-6deg);transform-origin:50% 50%}
@@ -372,19 +372,31 @@
 #n{position:absolute;top:0;right:0;min-width:22px;height:22px;border-radius:99px;background:#be123c;color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-weight:600}
 @keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 #chat,#voice{background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh2)}
-#chat{border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
-.hd{display:flex;align-items:center;padding:4px 4px 4px 16px;border-bottom:1px solid var(--line)}
-.hd b{flex:1;font-weight:600;line-height:1.3}.hd small{display:block;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat{border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 12px;border-bottom:1px solid var(--line)}
+.hd b{flex:1;font-weight:600;font-size:14px;line-height:1.3}#av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--pri-soft);display:grid;place-items:center}#av svg{width:30px;height:26px;overflow:hidden}#av .all{animation:none}.hd small{display:block;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ic{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;flex:none}.ic:hover{background:var(--surface2)}
 .ic svg,#f svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#log{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
-.m{max-width:92%;white-space:pre-line;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:var(--pri-soft);border-radius:12px;padding:6px 12px}
-.m small{display:block;font-size:12px;color:var(--mut)}.m .ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#mid{flex:1;min-height:0;position:relative;display:flex}
+#log{flex:1;overflow-y:auto;padding:4px 16px 12px;display:flex;flex-direction:column;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline-offset:-2px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mut) 45%,transparent) transparent}
+.tm{align-self:center;margin:14px 0 6px;font-size:11px;color:var(--mut)}.tm b{font-weight:600}
+.m{max-width:84%;display:flex;flex-direction:column;align-items:flex-start;align-self:flex-start;margin-top:2px;transform-origin:0 100%}.m.me{align-self:flex-end;align-items:flex-end;transform-origin:100% 100%}.m.top{margin-top:8px}
+.bb{position:relative;max-width:100%;padding:7px 13px;border-radius:18px;font-size:14px;line-height:1.42;white-space:pre-line;overflow-wrap:anywhere;background:var(--bub)}
+.me .bb{background:#4f46e5;color:#fff}.bb b{font-weight:600;white-space:nowrap}
+.bb i{font-style:normal;display:block;padding-left:13px;text-indent:-13px}.bb i+i{margin-top:3px}
+.end .bb::after{content:"";position:absolute;left:-5px;bottom:0;width:14px;height:16px;background:var(--bub);clip-path:path("M14 0H5C5 9 4 13 0 16 6 16 11 14 14 11Z")}.end.me .bb::after{left:auto;right:-5px;transform:scaleX(-1);background:#4f46e5}
+.m small{font-size:11px;line-height:1.4;color:var(--mut);margin:3px 6px 0}.m .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.m .bt{min-height:38px;border-radius:99px;font-size:13px}
+.new{animation:msg .34s cubic-bezier(.2,.9,.3,1.15) both}@keyframes msg{from{opacity:0;transform:translateY(14px) scale(.86)}}
+.dot3{display:flex;gap:4px;padding:5px 0}.dot3 u{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:dot 1.2s ease-in-out infinite}.dot3 u+u{animation-delay:.18s}.dot3 u+u+u{animation-delay:.36s}@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+#down,.nx{position:absolute;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:0 2px 8px rgba(17,23,51,.16);display:grid;place-items:center;padding:0}
+#down{right:12px;bottom:8px;width:36px;height:36px}#down svg,.nx svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bt{border:1px solid var(--line);border-radius:10px;background:var(--surface2);min-height:44px;padding:0 14px;font-size:14px}.bt.pri{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600}
 .bt:disabled{opacity:.6;cursor:default}
-#chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}#chips button{flex:none;border:1px solid var(--line);background:var(--surface2);border-radius:99px;min-height:36px;padding:0 12px;font-size:13px}
+#cw{position:relative;border-top:1px solid var(--line);padding-top:8px}#chips{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;border:0;background:var(--pri-soft);color:var(--pri-ink);border-radius:99px;min-height:34px;padding:0 13px;font-size:13px;user-select:none;-webkit-user-select:none}#chips button:active{transform:scale(.96)}
+.nx{display:none;top:11px;width:28px;height:28px}#nl{left:6px}#nr{right:6px}@media(hover:hover) and (pointer:fine){#chips{cursor:grab}#chips.grab,#chips.grab button{cursor:grabbing}#cw.l #nl,#cw.r #nr{display:grid}#cw.r #chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l #chips{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(270deg,#000 calc(100% - 64px),transparent calc(100% - 20px))}#cw.l.r #chips{-webkit-mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px));mask-image:linear-gradient(90deg,transparent 20px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 20px))}}
 #f{display:flex;margin:0 12px 12px;border:1px solid var(--mut);border-radius:24px;background:var(--surface);padding:3px 3px 3px 14px}
-#f input{flex:1;border:0;background:none;outline:0;font-size:16px}#f:focus-within{outline:2px solid var(--pri)}#f button{width:40px;height:40px;border:0;border-radius:50%;background:#4f46e5;color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:14px}}#f:focus-within{outline:2px solid var(--pri)}#f button{width:40px;height:40px;border:0;border-radius:50%;background:#4f46e5;color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 16px 6px;font-size:13px;color:var(--mut)}
 #voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
@@ -392,8 +404,9 @@
 .still #bot.live .ring{opacity:.8}
 @media(prefers-reduced-motion:reduce){#bot.live .ring{opacity:.8}}
 </style><div id="w"><div id="tip"></div>
-<section id="chat" hidden><div class="hd"><b><span id="who"></span><small id="ctx"></small></b><button class="ic" id="min" type="button">${svg(IC.min)}</button><button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
-<div id="log" role="log" aria-live="polite" tabindex="0"></div><div id="chips"></div>
+<section id="chat" hidden><div class="hd"><span id="av">${robot("h", "0 2 100 70")}</span><b><span id="who"></span><small id="ctx"></small></b><button class="ic" id="min" type="button">${svg(IC.min)}</button><button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
+<div id="mid"><div id="log" role="log" aria-live="polite" tabindex="0"></div><button id="down" type="button" hidden>${svg("M6 9l6 6 6-6")}</button></div>
+<div id="cw"><div id="chips"></div><button class="nx" id="nl" type="button" tabindex="-1" aria-hidden="true">${svg("M15 6l-6 6 6 6")}</button><button class="nx" id="nr" type="button" tabindex="-1" aria-hidden="true">${svg("M9 6l6 6-6 6")}</button></div>
 <div id="hint" role="status" hidden></div>
 <form id="f"><input id="q" autocomplete="off" maxlength="1000" enterkeyhint="send"><button id="send">${svg(IC.up)}</button></form></section>
 <section id="voice" hidden><b id="st" role="status"></b><p id="cap"></p><div><button class="bt" id="open" type="button"></button><button class="bt" id="vl" type="button"></button><button class="bt" id="again" type="button"></button><button class="bt" id="off" type="button"></button></div></section>
@@ -407,7 +420,7 @@ ${robot()}<span id="n" hidden></span></button></div>`;
   /* what the bot is doing decides its face; a feeling (fx) from an answer or a touch shows for a few seconds, then the smile returns */
   let fx = null, fxT = 0, nap = 0, taps = [];
   const mood = () => bot.classList.contains("drag") ? "surprised" : busy ? "think" : fx || (Hold.live || (mode === "voice" && V.on && !bot.classList.contains("say")) ? "listen" : nap ? "sleepy" : "smile");
-  const look = () => wear(bot, mood());
+  const look = () => { const k = mood(); wear(bot, k); wear(el("av"), k); }, tintBot = c => { dye(bot, c); dye(el("av"), c); };
   function feel(k, ms = 6000) { fx = FACES[k] ? k : null; clearTimeout(fxT); if (fx) fxT = setTimeout(() => { fx = null; look(); }, ms); look(); }
   /* three quiet minutes and it dozes off; any touch or key wakes it */
   let napT = 0; const awake = () => { clearTimeout(napT); napT = setTimeout(() => { nap = 1; look(); }, 180000); if (nap) { nap = 0; look(); } };
@@ -429,7 +442,7 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
 <div id="g" class="${PREFS.reduceMotion ? "still" : ""}"><button id="p" type="button">${robot()}<span></span></button><div><b>${bi("RAR-AI bot-এর রং", "RAR-AI bot colour")}</b><small>${bi("শুধু আপনার জন্য, এই ডিভাইসে। Bot-এ চাপলে তার মুখগুলো দেখা যাবে।", "Only for you, on this device. Press the bot to see its faces.")}</small><div id="c" role="group" aria-label="${bi("Bot-এর রং", "Bot colour")}"></div></div></div>`;
     const p = sh.getElementById("p"), c = sh.getElementById("c"), own = document.createElement("label"), inp = document.createElement("input");
     const face = () => { const f = FACES[names[i]]; wear(p, names[i]); p.querySelector("span").textContent = bi(f[0], f[1]); };
-    const paint = () => { const v = colour() || null; dye(p, v); dye(bot, v); let hit = false; c.querySelectorAll("button").forEach((b, n) => { const on = COLORS[n][0] === v; hit ||= on; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); }); own.className = hit ? "" : "on"; inp.value = v || COLORS[0][3]; };
+    const paint = () => { const v = colour() || null; dye(p, v); tintBot(v); let hit = false; c.querySelectorAll("button").forEach((b, n) => { const on = COLORS[n][0] === v; hit ||= on; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); }); own.className = hit ? "" : "on"; inp.value = v || COLORS[0][3]; };
     const pick = v => { store.set("localStorage", lookKey(), { c: v }); paint(); };
     COLORS.forEach(([v, bn, en, show]) => { const b = document.createElement("button"), d = document.createElement("i"); b.type = "button"; b.title = bi(bn, en); b.setAttribute("aria-label", b.title); d.style.background = show || v; b.append(d); b.onclick = () => { pick(v); feel("happy", 2500); }; c.append(b); });
     inp.type = "color"; own.title = bi("নিজের পছন্দের রং", "Your own colour"); inp.setAttribute("aria-label", own.title); inp.oninput = () => pick(inp.value); own.append(inp, document.createElement("i")); c.append(own);
@@ -481,7 +494,7 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
     for (const p of [chat, voice, tip]) {
       if (p.hidden) continue;
       const small = w < 600;
-      if (p === chat) { p.style.width = (full ? w - 16 : Math.min(340, w - 24)) + "px"; p.style.height = (full ? h - 16 : Math.min(440, small ? Math.max(y, h - y - H) - 16 : h - 24)) + "px"; }
+      if (p === chat) { p.style.width = (full ? w - 16 : Math.min(352, w - 24)) + "px"; p.style.height = (full ? h - 16 : Math.min(490, small ? Math.max(y, h - y - H) - 16 : h - 24)) + "px"; }
       if (p === voice) p.style.width = Math.min(270, w - W - 32) + "px";
       const pw = p.offsetWidth, ph = p.offsetHeight, toRight = x + W / 2 < w / 2; let l, tp;
       if (p === chat && small) { l = x + W / 2 - pw / 2; tp = y > h - y - H ? y - ph - 8 : y + H + 8; }
@@ -490,10 +503,17 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
     }
   }
 
+  const mk = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+  /* amounts stand out, "•" and "1." lines hang; the words themselves stay as they were written */
+  function body(t) {
+    const b = mk("div", "bb"), rich = s => s.split(/(৳\u00A0?-?[\d,.]*\d)/).map((x, i) => i % 2 ? mk("b", "", x) : x);
+    t.split("\n").forEach((l, i, a) => { if (/^(•|\d+\.) /.test(l)) b.append(mk("i", "", ...rich(l))); else b.append(...rich(l + (i < a.length - 1 && !/^(•|\d+\.) /.test(a[i + 1]) ? "\n" : ""))); });
+    return b;
+  }
   function bubble(m) {
-    const d = document.createElement("div"); d.className = "m" + (m.me ? " me" : ""); d.lang = isBn(m.t) ? "bn" : "en";
-    d.append(m.t); const s = document.createElement("small");
-    s.textContent = [m.v && bi("Voice থেকে", "By voice"), m.src, m.at && clock(m.at), m.un && !navigator.onLine && bi("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); d.append(s);
+    const d = mk("div", "m" + (m.me ? " me" : "")); d.lang = isBn(m.t) ? "bn" : "en"; if (m.at) d.title = clock(m.at);
+    d.append(body(m.t));
+    const note = [m.v && bi("Voice থেকে", "By voice"), m.src, m.un && !navigator.onLine && bi("এখনো server-এ সেভ হয়নি", "not saved on the server yet")].filter(Boolean).join(" · "); if (note) d.append(mk("small", "", note));
     const ac = document.createElement("div"); ac.className = "ac";
     const btn = (label, fn, cls = "") => { const b = document.createElement("button"); b.type = "button"; b.className = "bt " + cls; b.textContent = label; if (fn) b.onclick = fn; else b.disabled = true; ac.append(b); };
     if (m.draft) {
@@ -505,6 +525,41 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
     if (ac.childNodes.length) d.append(ac);
     return d;
   }
+  /* the list like a phone's messages: a time line after a pause, bubbles of one sender kept together with a tail on the last one.
+     Only a line that was not here before moves in; an unchanged list keeps its place. */
+  const seen = new WeakMap(); let fresh = true, dotsAt = 0;   /* seen: when each line first showed, so a redraw goes on with its move instead of cutting it */
+  const move = (d, at) => { const ms = Date.now() - at; if (ms < 340) { d.classList.add("new"); d.style.animationDelay = -ms + "ms"; } return ms < 600; };
+  const smooth = () => !PREFS.reduceMotion && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const below = () => log.scrollHeight - log.scrollTop - log.clientHeight;
+  function drawLog() {
+    const top = log.scrollTop, near = below() < 60; let last = null, came = null; log.textContent = "";
+    msgs.forEach((m, i) => {
+      const p = msgs[i - 1], n = msgs[i + 1], far = (a, b) => !a || !b || new Date(b.at) - new Date(a.at) > 6e5, gap = far(p, m), d = bubble(m);
+      if (gap && m.at) { const t = new Date(m.at), day = iso(t) === today() ? bi("আজ", "Today") : t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); log.append(mk("div", "tm", mk("b", "", day), " " + t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))); }
+      if (!gap && !p.me !== !m.me) d.classList.add("top"); if (!n ? !(busy && !m.me) : far(m, n) || !n.me !== !m.me) d.classList.add("end");
+      if (!seen.has(m)) seen.set(m, fresh ? 0 : Date.now()); if (move(d, seen.get(m))) came = d;
+      log.append(d); last = m;
+    });
+    if (busy) { const d = mk("div", "m end" + (last?.me ? " top" : ""), mk("div", "bb", mk("div", "dot3", mk("u"), mk("u"), mk("u")))); d.setAttribute("aria-label", bi("উত্তর লিখছে", "Writing an answer")); move(d, dotsAt ||= Date.now()); log.append(d); came = d; } else dotsAt = 0;
+    const end = log.scrollHeight - log.clientHeight;
+    if (fresh) log.scrollTop = end;
+    else { log.scrollTop = top; if (came || near) log.scrollTo({ top: came && !came.classList.contains("me") ? Math.min(end, came.offsetTop - 12) : end, behavior: smooth() ? "smooth" : "auto" }); }
+    fresh = false; seeDown();
+  }
+  const seeDown = () => { el("down").hidden = below() < 120; };
+  log.addEventListener("scroll", seeDown, { passive: true });
+  el("down").onclick = () => log.scrollTo({ top: log.scrollHeight, behavior: smooth() ? "smooth" : "auto" });
+
+  /* suggestions: a finger already moves them; with a mouse they can be dragged, turned with the wheel or moved with the two arrows */
+  const chips = el("chips"), ends = () => { const x = chips.scrollLeft, m = chips.scrollWidth - chips.clientWidth; el("cw").classList.toggle("l", x > 2); el("cw").classList.toggle("r", x < m - 2); };
+  { let g = null, slid = 0;
+    chips.addEventListener("scroll", ends, { passive: true });
+    chips.addEventListener("wheel", e => { if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || chips.scrollWidth <= chips.clientWidth) return; e.preventDefault(); chips.scrollLeft += e.deltaY * (e.deltaMode ? 24 : 1); }, { passive: false });
+    chips.addEventListener("pointerdown", e => { slid = 0; if (e.pointerType === "mouse" && !e.button) g = { x: e.clientX, s: chips.scrollLeft, id: e.pointerId }; });
+    chips.addEventListener("pointermove", e => { if (!g) return; const dx = e.clientX - g.x; if (!slid && Math.abs(dx) < 5) return; if (!slid) { slid = 1; chips.setPointerCapture(g.id); chips.classList.add("grab"); } chips.scrollLeft = g.s - dx; });
+    for (const t of ["pointerup", "pointercancel"]) chips.addEventListener(t, () => { g = null; chips.classList.remove("grab"); });
+    chips.addEventListener("click", e => { if (slid) { slid = 0; e.stopPropagation(); e.preventDefault(); } }, true);   /* the end of a drag is not a press */
+    for (const [id, s] of [["nl", -1], ["nr", 1]]) el(id).onclick = () => chips.scrollBy({ left: s * 180, behavior: smooth() ? "smooth" : "auto" }); }
   let drawnKey = "";
   function draw() {
     if (!S.me) return;
@@ -516,7 +571,7 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
     const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
     lg = was; el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
     el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
-    for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+    for (const [id, l] of [["min", bi("ছোট করে voice mode", "Minimise to voice mode")], ["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
     el("vl").setAttribute("aria-label", V.lang === "bn" ? "শুনছে বাংলায়, English-এ বদলান" : "Listening in English, switch to Bangla");
@@ -524,13 +579,12 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
     if (mode === "chat") {
       const key = LANG + JSON.stringify(msgs) + busy;
       if (key !== drawnKey) {
-        drawnKey = key; log.textContent = "";
-        msgs.forEach(m => log.append(bubble(m))); if (busy) log.append(bubble({ t: "…" })); log.scrollTop = log.scrollHeight;
+        drawnKey = key; place(); drawLog();
       }
       const c = el("chips"), staff = S.me.role === "staff", qs = bi([staff ? "আমার আজকের কাজ?" : "কোন কাজ জরুরি?", "এই পেজে কী আছে?", "ব্যাংক ব্যালেন্স কত?", "আজকের কালেকশন কত?", "Pending চেক কয়টা?"], [staff ? "My work today?" : "Anything urgent?", "What's on this page?", "Bank balance?", "Today's collection?", "Pending cheques?"]);
-      if (c.dataset.l !== LANG + uid) { c.dataset.l = LANG + uid; c.textContent = ""; qs.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => send(q); c.append(b); }); }
+      if (c.dataset.l !== LANG + uid) { c.dataset.l = LANG + uid; c.textContent = ""; qs.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => send(q); c.append(b); }); c.scrollLeft = 0; }
     }
-    place(); if (DEMO && Keep.on === uid) store.set("localStorage", logKey(), msgs);
+    place(); if (mode === "chat") ends(); if (DEMO && Keep.on === uid) store.set("localStorage", logKey(), msgs);
   }
   function add(m) { m = { at: new Date().toISOString(), ...m }; msgs.push(m); Keep.put(m); if (msgs.length > 100) msgs.shift(); if (mode !== "chat") unread++; draw(); return m; }
 
@@ -647,7 +701,7 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
 
   /* ---------- 4. moving, opening, closing ---------- */
   async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) { feel("wink"); add({ t }); } }
-  function go(m, focus) { V.stop(); mode = m; tipOn = false; if (m === "chat") greet(); if (m === "chat") unread = 0; draw(); if (focus && m === "chat" && matchMedia("(pointer:fine)").matches) el("q").focus(); if (focus && m === "idle") bot.focus({ preventScroll: true }); }
+  function go(m, focus) { V.stop(); mode = m; tipOn = false; if (m === "chat") greet(); if (m === "chat") { unread = 0; fresh = true; drawnKey = ""; } draw(); if (focus && m === "chat" && matchMedia("(pointer:fine)").matches) el("q").focus(); if (focus && m === "idle") bot.focus({ preventScroll: true }); }
   let d = null, tapAt = 0;
   bot.addEventListener("pointerdown", e => { if (e.button) return; const a = area(); d = { x: e.clientX, y: e.clientY, l: bot.offsetLeft, t: bot.offsetTop - a.t, a, go: false }; bot.setPointerCapture(e.pointerId); });
   bot.addEventListener("mousedown", e => e.preventDefault()); root.addEventListener("dragstart", e => e.preventDefault());   /* else the browser may start its own drag and cancel ours */
@@ -680,7 +734,7 @@ b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display
   function sync() {
     const show = !!(S.me && document.getElementById("view") && !isSales() && !S.viewAs), lock = !!document.getElementById("lockroot"), id = show ? S.me.id : null;
     if (lock && V.on) V.pause(bi("App লক হওয়ায় mic বন্ধ করেছি।", "The app locked, so I turned the mic off."));
-    if (id !== uid) { V.stop(); uid = id; mode = "idle"; unread = 0; topic = null; drawnKey = ""; feel(null); dye(bot, id && colour()); msgs = []; Keep.on = null; if (!id) store.set("sessionStorage", "nabiad_bot_hi", null); else openChat(id);
+    if (id !== uid) { V.stop(); uid = id; mode = "idle"; unread = 0; topic = null; drawnKey = ""; fresh = true; feel(null); tintBot(id && colour()); msgs = []; Keep.on = null; if (!id) store.set("sessionStorage", "nabiad_bot_hi", null); else openChat(id);
       greeted = store.get("sessionStorage", "nabiad_bot_hi") === id; tipOn = !!id && !greeted; clearTimeout(tipT); if (tipOn) tipT = setTimeout(() => { tipOn = false; draw(); }, 12000); }
     host.hidden = !show || lock || Keep.on !== id; if (!host.hidden) draw();
     const b = document.getElementById("st-bot"); if (b) settings(b);

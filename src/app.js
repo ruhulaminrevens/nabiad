@@ -1418,6 +1418,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.272", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর chat এখন phone-এর message-এর মতো: রঙিন bubble, গোছানো সময়, টাকার অঙ্ক মোটা, উত্তর লেখার সময় typing dots আর মসৃণ scroll।", "The RAR-AI bot's chat now looks like phone messages: coloured bubbles, tidy times, bold amounts, typing dots and smooth scrolling."],
+    ["PC-তে নিচের প্রশ্নগুলো এখন mouse দিয়ে টেনে, চাকা ঘুরিয়ে বা তীর চেপে সরানো যায়।", "On a PC the suggested questions can be dragged with the mouse, moved with the wheel or with the arrows."]
+  ] },
   { v: "6.271", d: "2026-12-23", items: [
     ["RAR-AI bot-এর মুখে এখন ১৬ রকম expression: খুশি, ভালোবাসা, রাগ, confused, উত্তেজিত, ঘুম ইত্যাদি। কাজ আর উত্তরের সাথে মুখ বদলায়।", "The RAR-AI bot now has 16 facial expressions: happy, loving, angry, confused, excited, sleepy and more. Its face follows what it is doing and what it answers."],
     ["সেটিংস → দেখতে কেমন: bot-এর রং নিজের পছন্দমতো বেছে নিন। Admin, Boss, Staff সবার আলাদা, এই ডিভাইসে থাকে।", "Settings → Appearance: pick the bot's colour. Admin, Boss and Staff each have their own, kept on this device."]
