@@ -82,7 +82,10 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       t = await ask("আর গতকাল?"); ok(t.includes("৳ 99,000"), `${tag}: follow-up keeps the subject`, t);
       t = await ask("Pending চেক কয়টা?"); ok(t.includes("2টা") && t.includes("৳ 75,000") && t.includes("1টা পুরনো"), `${tag}: pending cheques`, t);
       t = await ask("চেক ১০০২০২"); ok(t.includes("৳ 25,000"), `${tag}: cheque by number in Bangla digits`, t);
-      t = await ask("how much collection yesterday?"); ok(t.includes("৳ 99,000") && t.includes("Approved") | t.includes("অনুমোদিত") | t.includes("Approved"), `${tag}: English question`, t);
+      t = await ask("how much collection yesterday?"); ok(t.includes("৳ 99,000") && /গতকাল/.test(t), `${tag}: an English question is answered in Bangla`, t);
+      t = await ask("English-এ বলো"); ok(/^All right/.test(t), `${tag}: English when asked for in words`, t); t = await ask("আজকের কালেকশন কত?"); ok(t.includes("৳ 1,87,000") && !/[\u0980-\u09E5]/.test(t), `${tag}: then every answer is in English`, t);
+      t = await ask("বাংলায় বলো আজকের কালেকশন কত?"); ok(t.includes("৳ 1,87,000 (2টা)"), `${tag}: and Bangla again when asked for, with the answer to the question beside it`, t);
+      { const w = await page.evaluate(() => ["english e bolo", "banglay bolo", "English please", "English-এ উত্তর দিও না", "English আর বাংলা mix করে বলো", "English book-এর দাম কত?", "মনে করিয়ে দিও কাল বসের সাথে English-এ কথা বলতে"].map(q => RarBot.tongue(q))); ok(w.join() === "en,bn,en,bn,bn,,", `${tag}: which words ask for a language`, w); }
       t = await ask("কোন ব্যাংক এ কত টাকা deposit hoyesilo আজ?"); ok(t.includes("৳ 2,27,000 (3টা)") && t.includes("DBBL-10: ৳ 2,27,000") && t.includes("Approve বাকি ৳ 40,000"), `${tag}: deposits by account, not balances`, t);
       { const y = await page.evaluate(() => dmy(addDays(today(), -1)).replace(/-/g, ".")); t = await ask(`শুধু ${y} এর টা বলুন`); ok(t.includes("DBBL-10: ৳ 99,000") && !t.includes("জানি না"), `${tag}: "only that date" keeps the subject`, t); }
       t = await ask("ব্যাংক ব্যালেন্স কত?"); ok(t.includes(last.split("-").reverse().join("-") + " তারিখের ক্লোজিং") && t.includes("আজকের ব্যালেন্স নয়"), `${tag}: an old closing is not passed off as today's balance`, t);
@@ -109,7 +112,7 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
         ok(t.includes("মেলেনি 3 দিন") && t.includes(`03-11-${y}: ৳ 100 কম`) && t.includes(`04-11-${y}: ৳ 50`) && t.includes(`09-11-${y}: ৳ 100 কম`) && !t.includes(`• 10-11-${y}`) && !t.includes(`• 02-11-${y}`), `${tag}: cash differences by date, as on Cash Review`, t);
         ok(/লাইন নেই[^\n]*10-11/.test(t) && /ফাইনাল করা বাকি: 05-11/.test(t) && t.includes(`শেষ Cash খাতা 10-11-${y}`) && !t.includes("-12-"), `${tag}: empty, draft and missing cash days are told apart, November only`, t);
         t = await ask("হাতে cash কত?"); ok(t.includes("৳ 900") && t.includes("আজকের নগদ নয়"), `${tag}: cash in hand says how old it is`, t);
-        await page.evaluate(() => { LANG = "en"; }); t = await ask("cash difference in november"); await page.evaluate(() => { LANG = "bn"; }); ok(t.includes("differs on 3 days") && t.includes("short") && !/[\u0980-\u09ff]/.test(t.replace(/৳/g, "")), `${tag}: the same in English`, t);
+        await ask("english e bolo"); t = await ask("cash difference in november"); await ask("bangla te bolo"); ok(t.includes("differs on 3 days") && t.includes("short") && !/[\u0980-\u09ff]/.test(t.replace(/৳/g, "")), `${tag}: the same in English`, t);
         await page.evaluate(() => { [demoStore.cash, demoStore.cb, S.lastCash, S.lastBook] = __old; });
         const rem = await page.evaluate(() => S.reminders.length);
         t = await ask("এখোন তো 10:30 টার মতো বাজে 11 টা থেকে অফিস শুরু... আমি collection টা বিকেলে update করবো"); ok(t.includes("ঠিক আছে") && t.includes("collection টা update করা") && t.includes("4:00") && t.includes("Approve") && !t.includes("অফিস") && await page.evaluate(() => S.reminders.length) === rem, `${tag}: a plan gets a reminder draft, nothing saved`, t);
@@ -119,7 +122,7 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       /* 4b. hold the send button to talk */
       {
         const b = page.locator("#send"), n = await page.locator("#log .m").count(), box = await b.boundingBox(), at = [box.x + box.width / 2, box.y + box.height / 2], val = () => page.locator("#q").inputValue(), runs = () => page.evaluate(() => __sr.length);
-        const r0 = await runs(); await b.click(); ok(await runs() === r0 && await page.locator("#hint").isVisible() && await page.locator("#log .m").count() === n, `${tag}: a tap on an empty box only explains itself`);
+        const r0 = await runs(); await page.locator("#q").press("Enter"); ok(await runs() === r0 && await page.locator("#hint").isVisible() && await page.locator("#log .m").count() === n, `${tag}: Enter in an empty box only explains itself`);
         await page.mouse.move(...at); await page.mouse.down(); await page.waitForTimeout(450); ok(await runs() === r0 + 1 && await page.evaluate(() => __sr.at(-1).live && __sr.at(-1).lang === "bn-BD"), `${tag}: holding starts the mic in Bangla`);
         await page.evaluate(() => __sr.at(-1).part("আজকের")); ok(await val() === "আজকের", `${tag}: words appear while speaking`);
         await page.evaluate(() => __sr.at(-1).hear("আজকের কালেকশন")); await page.waitForTimeout(250); ok(await runs() === r0 + 2, `${tag}: a pause does not end it while held`);
@@ -131,9 +134,9 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       }
       /* 5. opens a page */
       await ask("রিমাইন্ডার পেজ খোলো"); await page.waitForTimeout(300); ok(await page.evaluate(() => location.hash) === "#/rem" && await chat.isVisible(), `${tag}: opens a page and stays open`);
-      /* 6. voice: minimise, speak, everything is in the chat */
-      const n0 = await page.locator("#log .m").count(); await page.click("#min"); await page.waitForTimeout(100);
-      ok(await voice.isVisible() && !await chat.isVisible() && await page.evaluate(() => __sr.length === 1 && __sr[0].lang === "bn-BD"), `${tag}: minimise starts voice in Bangla`);
+      /* 6. voice: tap the mic, speak, everything is in the chat */
+      const n0 = await page.locator("#log .m").count(); await page.click("#send"); await page.waitForTimeout(100);
+      ok(await voice.isVisible() && !await chat.isVisible() && await page.evaluate(() => __sr.length === 1 && __sr[0].lang === "bn-BD"), `${tag}: a tap on the mic starts voice in Bangla`);
       { const a = await bot.boundingBox(), v = await voice.boundingBox(); ok(inside(v, vp) && apart(a, v), `${tag}: voice panel inside the screen and off the bot`, [a, v]); }
       await page.evaluate(() => __sr.at(-1).hear("আজকের কালেকশন কত")); await page.waitForTimeout(700);
       ok(await page.evaluate(() => __said[0].includes("187000") && __sr.length === 2 && __sr[1].live), `${tag}: answer is spoken, then it listens again`); ok(await page.locator("#n").innerText() === "2", `${tag}: unread count`);
@@ -141,7 +144,7 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       ok((await rem()).length === 1, `${tag}: voice cannot approve`);
       await page.click("#open"); await page.waitForTimeout(150); ok(await page.locator("#log .m").count() === n0 + 6 && (await page.locator("#log").innerText()).includes("Voice থেকে"), `${tag}: all voice lines are written in the chat`);
       ok(await page.evaluate(() => !__sr.some(x => x.live)), `${tag}: mic is off once the chat is open`);
-      await page.click("#min"); await page.evaluate(() => __sr.at(-1).fail("not-allowed")); await page.waitForTimeout(500); ok((await voice.innerText()).includes("অনুমতি") && await page.evaluate(() => !__sr.some(x => x.live)), `${tag}: refused mic is explained, no retry loop`);
+      await page.click("#send"); await page.evaluate(() => __sr.at(-1).fail("not-allowed")); await page.waitForTimeout(500); ok((await voice.innerText()).includes("অনুমতি") && await page.evaluate(() => !__sr.some(x => x.live)), `${tag}: refused mic is explained, no retry loop`);
       await page.click("#again"); await page.evaluate(() => { const e = document.createElement("div"); e.id = "lockroot"; document.body.append(e); }); await page.waitForTimeout(150);
       ok(await page.evaluate(() => !__sr.some(x => x.live) && document.getElementById("rarbot").hidden), `${tag}: lock screen hides the bot and stops the mic`); await page.evaluate(() => document.getElementById("lockroot").remove());
       /* 7. shortcuts and keyboard, reload */
@@ -235,6 +238,8 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       await page.locator("#down").click(); await page.waitForTimeout(900); ok((await at())[1] < 3 && !await page.locator("#down").isVisible(), "messages: the arrow goes to the last message", await at());
       await page.focus("#q"); const gl = await page.evaluate(() => { const r = document.getElementById("rarbot").shadowRoot, f = getComputedStyle(r.getElementById("f")), log = r.getElementById("log"), box = e => e.getBoundingClientRect(), end = box(log.lastElementChild).bottom <= box(r.getElementById("ft")).top; log.scrollTop = 0; return { outline: f.outlineStyle, border: f.borderTopWidth, glass: getComputedStyle(r.querySelector(".hd")).backdropFilter, end, start: box(log.firstElementChild).top >= box(r.querySelector(".hd")).bottom }; });
       ok(gl.outline === "none" && gl.border === "1px" && /blur/.test(gl.glass) && gl.end && gl.start, "chat look: glass header and text box, a thin border, first and last message in full view", gl);
+      const fit = await page.evaluate(() => { const r = document.getElementById("rarbot").shadowRoot, w = e => Math.round(e.getBoundingClientRect().width), c = r.getElementById("chat"); return { hd: c.clientWidth - w(r.querySelector(".hd")), ft: c.clientWidth - w(r.getElementById("ft")), room: r.querySelector(".hd").offsetHeight + r.getElementById("ft").offsetHeight, min: !!r.getElementById("min") }; });
+      ok(fit.hd === 0 && fit.ft === 0 && fit.room <= 135 && !fit.min, "chat look: header and text box as wide as the window, low, and no minimise button", fit);
       await page.keyboard.press("Escape"); ok(await page.locator("#bot").evaluate(b => b.matches(":focus-visible") && getComputedStyle(b).outlineStyle) === "none", "no ring round the robot, also with keyboard focus");
       ok(!page.errs.length, "chat look: no page errors", page.errs); await page.context().close();
     }

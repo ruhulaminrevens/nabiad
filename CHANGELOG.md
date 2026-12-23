@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.276
+
+**RAR-AI bot: answers in Bangla, more room for messages**
+
+- Answers are in Bangla, with the usual English terms, whatever language the question or the app's menu is in. Asked in words ("English-এ বলো", "answer in English"), the bot answers in English until Bangla is asked for. Kept for each user on the device.
+- The header and the dock with the text box are as wide as the chat window and lower (about 45 px more room for messages). Smaller suggestions, text box and message text; amounts are coloured.
+- The minimise button is gone and the close button is a light red X. Voice mode starts with a tap on the mic of the empty text box; holding it still dictates.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`; comments on their own lines now stay in that source.
+
 ## v6.275
 
 **RAR-AI bot: liquid glass chat, no ring round the robot**
