@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.271
+
+**RAR-AI bot: facial expressions and your own colour**
+
+- 16 faces drawn on the bot's screen. They follow what it does (thinking, listening, dragged, asleep after three quiet minutes) and what it answers (loving after thanks, worried when something needs attention, confused when it does not know, excited when a reminder is saved, angry when poked again and again). "Show an angry face" works too. Nothing extra is stored in the chat.
+- Settings, Appearance: nine colours and a free colour picker for the bot, for Admin, Boss and Staff. The choice belongs to the signed-in user and stays on the device. The screen is darkened when needed so the eyes stay readable.
+- With reduced motion the faces still change, without animation.
+
 ## v6.270
 
 **RAR-AI bot: Cash Book answers, month names, plans become reminders**

@@ -1,5 +1,5 @@
 # Task rar-ai-bot-test-copy — RAR-AI floating bot (v6.268, ready for a live release)
-- State: LIVE. Migration applied by the owner 2026-12-23 ~03:55 UTC after backup #67; PR #276 merged as `ba35078` (v6.268). v6.269 (PR #277, hold Send to talk) is live too. Next: v6.270 (branch `ai/rar-ai-bot-cash`), Cash Book answers and plans as reminders; its merge needs the owner's go-ahead.
+- State: LIVE. Migration applied by the owner 2026-12-23 ~03:55 UTC after backup #67; PR #276 merged as `ba35078` (v6.268). v6.269 (PR #277, hold Send to talk) is live too. v6.270 (PR #278, Cash Book answers) is live as `e51dbd7`. Next: v6.271 (branch `ai/rar-ai-bot-faces`), 16 facial expressions and a per-user bot colour in Settings, asked for by the owner 2026-12-23; its merge needs the owner's go-ahead.
 - Repository / target branch: `ruhulaminrevens/nabiad` / `main`
 - Task branch / base SHA: `ai/rar-ai-bot-test-copy` / `249b162`
 - Scope: `src/rarbot.js`, `loadBot()` in `src/app.js`, `database/migrations/schema_bot_chat.sql` (order 57), tests, CI steps, version 6.268.

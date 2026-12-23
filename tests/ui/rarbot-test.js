@@ -185,6 +185,34 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       ok(p[2][0] === N("ফোন করা") && p[2][1] === hr, "reminder: in two hours", p[2]); ok(p[3][0] === N("হিসাব মিলানো") && p[3][1] === 20 && p[3][3] === 2, "reminder: day after tomorrow", p[3]); ok(p[4][0] === N("backup দেখার") && p[4][1] === 23 && p[4][2] === 30 && p[4][3] === 0, "reminder: tonight 11:30", p[4]);
       await page.evaluate(() => setLang("en")); await page.waitForTimeout(200); ok(!/[\u0980-\u09F1]/.test(await page.locator("#chips").innerText()), "English interface: bot labels follow"); ok(!page.errs.length, "boss: no page errors", page.errs);
     }
+    /* 9. faces, and each user's own colour in Settings */
+    for (const role of ["admin", "boss", "staff"]) {
+      const page = await open(browser, base, { width: 390, height: 780 }, role, role === "staff" ? { reducedMotion: "reduce" } : {}), bot = page.locator("#bot"), chat = page.locator("#chat");
+      const face = () => page.evaluate(() => document.getElementById("rarbot").shadowRoot.querySelector("#bot .face").dataset.k), until = k => page.waitForFunction(x => document.getElementById("rarbot").shadowRoot.querySelector("#bot .face").dataset.k === x, k, { timeout: 5000 }).then(() => true, () => false);
+      const tint = () => bot.evaluate(b => b.style.getPropertyValue("--b3"));
+      if (role === "admin") {
+        ok(await face() === "smile", "face: smiles at rest", await face());
+        const said = await page.evaluate(async () => { const o = {}; for (const q of ["ধন্যবাদ", "রাগ দেখাও", "show a confused face", "হাহা", "খুব সুন্দর হয়েছে", "আমার মন খারাপ", "আকাশের রং কী", "জরুরি কাজ কী", "লাভ কত", "আজকের কালেকশন কত?", "ক্যাশ পেজ খোলো"]) o[q] = (await RarBot.answer(q)).mood || ""; return Object.values(o); });
+        ok(said.join() === "love,angry,confused,laugh,love,sad,confused,worried,confused,,", "face: follows the answer; figures and pages are untouched", said);
+        const all = await page.evaluate(() => Object.entries(RarBot.FACES).filter(([, f]) => !f[0] || !f[1] || !f[3] || !f[4]).length + ":" + Object.keys(RarBot.FACES).length); ok(all === "0:16", "face: 16 complete faces", all);
+        await bot.click(); ok(await until("wink"), "face: winks with the greeting", await face());
+        await page.fill("#q", "রাগ দেখাও"); await page.keyboard.press("Enter"); ok(await until("angry"), "face: the bot wears the face it was asked for", await face());
+        ok(!await page.evaluate(() => /"mood"/.test(localStorage.getItem("nabiad_bot_log_demo-admin"))), "face: nothing about it is kept in the chat");
+        const b = await bot.boundingBox(); await page.mouse.move(b.x + 38, b.y + 42); await page.mouse.down(); await page.mouse.move(b.x - 60, b.y - 60, { steps: 4 }); ok(await face() === "surprised", "face: surprised while dragged", await face()); await page.mouse.up();
+        if (await chat.isVisible()) await page.locator("#x").click();
+      }
+      ok(await page.evaluate(async () => { location.hash = "#/settings"; await new Promise(z => setTimeout(z, 600)); return !!document.getElementById("st-bot").shadowRoot && !document.getElementById("st-bot").hidden; }), `${role}: Settings has the bot's colour`);
+      const pick = page.locator("#st-bot #c button"); ok(await pick.count() === 9 && await tint() === "", `${role}: nine colours, original first`);
+      await pick.nth(5).click(); const red = await tint(); ok(/^#c/.test(red) && await pick.nth(5).getAttribute("aria-pressed") === "true", `${role}: a colour changes the bot at once`, red);
+      await page.locator("#st-bot #c input").evaluate(i => { i.value = "#ffff00"; i.dispatchEvent(new Event("input")); });
+      const c = await bot.evaluate(b => [btCon(b.style.getPropertyValue("--b2"), "#e9fdff"), b.style.getPropertyValue("--b3")]); ok(c[0] >= 4 && c[1] !== red, `${role}: own colour works and the eyes stay readable on yellow`, c);
+      if (role === "staff") ok(await bot.evaluate(b => getComputedStyle(b.querySelector(".ey")).animationName) === "none", "reduced motion: the face does not move");
+      if (role === "admin") {
+        const other = await page.evaluate(async () => { const mine = S.me; S.me = { ...mine, id: "demo-other", name: "Karim" }; shell(); route(); await new Promise(z => setTimeout(z, 500)); const b = document.getElementById("rarbot").shadowRoot.getElementById("bot"), o = b.style.getPropertyValue("--b3"); S.me = mine; shell(); route(); await new Promise(z => setTimeout(z, 500)); return [o, b.style.getPropertyValue("--b3")]; });
+        ok(other[0] === "" && other[1] === c[1], "colour belongs to the signed-in user, not to the device", other);
+      }
+      await page.locator("#st-bot #c button").first().click(); ok(await tint() === "", `${role}: back to the original colour`); ok(!page.errs.length, `${role}: no page errors in Settings`, page.errs); await page.context().close();
+    }
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? `\n${fails.length} FAILED` : "\nRAR-AI bot test OK"); process.exit(fails.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
