@@ -440,8 +440,10 @@
 
     if (mq) {
       const onMq = () => { if (reducedMotion()) stopAllActive(); };
-      if (mq.addEventListener) mq.addEventListener("change", onMq);
-      else if (mq.addListener) mq.addListener(onMq);
+      /* a list of its own, never read: Chromium can skip "change" on a list whose .matches was read first, as reducedMotion() does with mq */
+      const heard = window.matchMedia("(prefers-reduced-motion: reduce)");
+      if (heard.addEventListener) heard.addEventListener("change", onMq);
+      else if (heard.addListener) heard.addListener(onMq);
     }
     window.addEventListener("nabiad:motion-change", () => {
       if (reducedMotion()) stopAllActive();

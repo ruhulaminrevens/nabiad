@@ -91,6 +91,8 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
       const touchDone = window.PulsoIcon.play(shieldSvg, { autoReset: true });
       await touchDone;
       await new Promise(r => setTimeout(r, 320));
+      // on a slow machine the page may start its own finite entrance players meanwhile: let those end. A leaked player never ends.
+      for (let i = 0; i < 40 && window.PulsoIcon.activeCount(); i++) await new Promise(r => setTimeout(r, 50));
       const activeAfterTouch = window.PulsoIcon.activeCount();
 
       host.remove();
@@ -124,7 +126,9 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
 
     // OS prefers-reduced-motion emulation
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const rmMedia = await page.evaluate(() => {
+    const rmMedia = await page.evaluate(async () => {
+      // the browser reports the changed setting to the page with its next frame; players that were running stop then
+      for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r));
       const svg = document.querySelector("svg[data-pulso]");
       window.PulsoIcon.play(svg);
       return { reduced: window.PulsoIcon.reducedMotion(), active: window.PulsoIcon.activeCount() };

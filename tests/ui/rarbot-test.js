@@ -98,6 +98,24 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       await page.locator("#log .bt.pri").dblclick(); await page.waitForTimeout(200);
       const r = await rem(), due = new Date(r[0]?.due), tm = new Date(); tm.setDate(tm.getDate() + 1);
       ok(r.length === 1 && r[0].f === "me" && due.getHours() === 16 && due.getDate() === tm.getDate(), `${tag}: one reminder saved, tomorrow 4 pm`, r);
+      /* 4a. cash book, month names, plans */
+      {
+        await page.evaluate(() => { window.__old = [demoStore.cash, demoStore.cb, S.lastCash, S.lastBook]; const y = +today().slice(0, 4) - (today().slice(5, 7) < "11" ? 1 : 0) , d = n => `${y}-11-${String(n).padStart(2, "0")}`, r = (n, x) => ({ date: d(n), opening_cash: 1000, items: { cz_oth: { a: 500 }, supp: { a: 200 }, bank_in: { a: 100 }, bank_out: { a: 50 } }, cash_in_hand: 1350, status: "final", ...x });
+          demoStore.cash = Object.fromEntries([r(2), r(3, { cash_in_hand: 1250 }), r(4, { cash_in_hand: 1400 }), r(5, { status: "draft" })].map(x => [x.date, x]));
+          demoStore.cb = Object.fromEntries([{ date: d(9), opening_cash: 1000, lines: { r: [{ n: "A", a: 300, k: "cz_oth" }], p: [] }, cash_in_hand: 1200, status: "final" }, { date: d(10), opening_cash: 1200, lines: { r: [], p: [] }, cash_in_hand: 900, status: "final" }].map(x => [x.date, x]));
+          S.lastCash = d(4); S.lastBook = d(10); window.__y = y; });
+        const y = await page.evaluate(() => __y);
+        t = await ask("Cash কি কি pending আছে? কোনো কি ভুল নভেম্বর মাসে কোন তারিখে কত টাকা diff. আছে?");
+        ok(t.includes("মেলেনি 3 দিন") && t.includes(`03-11-${y}: ৳ 100 কম`) && t.includes(`04-11-${y}: ৳ 50`) && t.includes(`09-11-${y}: ৳ 100 কম`) && !t.includes(`• 10-11-${y}`) && !t.includes(`• 02-11-${y}`), `${tag}: cash differences by date, as on Cash Review`, t);
+        ok(/লাইন নেই[^\n]*10-11/.test(t) && /ফাইনাল করা বাকি: 05-11/.test(t) && t.includes(`শেষ Cash খাতা 10-11-${y}`) && !t.includes("-12-"), `${tag}: empty, draft and missing cash days are told apart, November only`, t);
+        t = await ask("হাতে cash কত?"); ok(t.includes("৳ 900") && t.includes("আজকের নগদ নয়"), `${tag}: cash in hand says how old it is`, t);
+        await page.evaluate(() => { LANG = "en"; }); t = await ask("cash difference in november"); await page.evaluate(() => { LANG = "bn"; }); ok(t.includes("differs on 3 days") && t.includes("short") && !/[\u0980-\u09ff]/.test(t.replace(/৳/g, "")), `${tag}: the same in English`, t);
+        await page.evaluate(() => { [demoStore.cash, demoStore.cb, S.lastCash, S.lastBook] = __old; });
+        const rem = await page.evaluate(() => S.reminders.length);
+        t = await ask("এখোন তো 10:30 টার মতো বাজে 11 টা থেকে অফিস শুরু... আমি collection টা বিকেলে update করবো"); ok(t.includes("ঠিক আছে") && t.includes("collection টা update করা") && t.includes("4:00") && t.includes("Approve") && !t.includes("অফিস") && await page.evaluate(() => S.reminders.length) === rem, `${tag}: a plan gets a reminder draft, nothing saved`, t);
+        t = await ask("আমি পরে দেখবো"); ok(t.includes("ঠিক আছে") && !t.includes("খসড়া"), `${tag}: a plan without a time`, t);
+        t = await ask("আজকের collection কত হবে, কীভাবে দেখবো"); ok(!t.includes("ঠিক আছে"), `${tag}: a question is not a plan`, t);
+      }
       /* 4b. hold the send button to talk */
       {
         const b = page.locator("#send"), n = await page.locator("#log .m").count(), box = await b.boundingBox(), at = [box.x + box.width / 2, box.y + box.height / 2], val = () => page.locator("#q").inputValue(), runs = () => page.evaluate(() => __sr.length);
