@@ -233,6 +233,9 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       const at = () => log.evaluate(l => [l.scrollTop, l.scrollHeight - l.clientHeight - l.scrollTop]); await log.evaluate(l => { l.scrollTop = 0; }); await page.waitForTimeout(150); ok(await page.locator("#down").isVisible(), "messages: an arrow to the last message shows after scrolling up");
       await page.evaluate(() => setLang("en")); await page.waitForTimeout(400); ok((await at())[0] === 0, "messages: a redraw keeps the reading place", await at());
       await page.locator("#down").click(); await page.waitForTimeout(900); ok((await at())[1] < 3 && !await page.locator("#down").isVisible(), "messages: the arrow goes to the last message", await at());
+      await page.focus("#q"); const gl = await page.evaluate(() => { const r = document.getElementById("rarbot").shadowRoot, f = getComputedStyle(r.getElementById("f")), log = r.getElementById("log"), box = e => e.getBoundingClientRect(), end = box(log.lastElementChild).bottom <= box(r.getElementById("ft")).top; log.scrollTop = 0; return { outline: f.outlineStyle, border: f.borderTopWidth, glass: getComputedStyle(r.querySelector(".hd")).backdropFilter, end, start: box(log.firstElementChild).top >= box(r.querySelector(".hd")).bottom }; });
+      ok(gl.outline === "none" && gl.border === "1px" && /blur/.test(gl.glass) && gl.end && gl.start, "chat look: glass header and text box, a thin border, first and last message in full view", gl);
+      await page.keyboard.press("Escape"); ok(await page.locator("#bot").evaluate(b => b.matches(":focus-visible") && getComputedStyle(b).outlineStyle) === "none", "no ring round the robot, also with keyboard focus");
       ok(!page.errs.length, "chat look: no page errors", page.errs); await page.context().close();
     }
   } finally { await browser.close(); srv.close(); }
