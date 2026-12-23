@@ -3,6 +3,12 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.273
+
+**RAR-AI bot: one welcome a day**
+
+- The full welcome was added to the chat at every new sign-in or app start, so the same lines piled up. It now comes once a day for each user, on whichever device the chat is opened first. Opening the bot again the same day goes on with the chat as it is.
+
 ## v6.272
 
 **RAR-AI bot: a chat that reads like phone messages**

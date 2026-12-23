@@ -84,7 +84,11 @@ const USER = (id, name, role) => ({ id, email: id + "@example.test", name, role,
     page = await signIn(A); await bot(page); await page.click("#bot"); await settle(page); t = await page.locator("#log").innerText();
     ok(t.includes("Ruhul!") && !/777|888|999|Foysal/.test(t), "Ruhul on the same PC does not see that chat", t); await page.close();
     page = await signIn(F); await bot(page); await page.click("#bot"); await settle(page); t = await page.locator("#log").innerText();
-    ok(/777[^]*888[^]*999/.test(t) && t.includes("সেভ হয়েছে") && t.includes("আবার স্বাগতম") && !t.includes("Ruhul"), "Foysal's own chat goes on at the next sign-in", t); await page.close();
+    ok(/777[^]*888[^]*999/.test(t) && t.includes("সেভ হয়েছে") && !t.includes("Ruhul"), "Foysal's own chat goes on at the next sign-in", t);
+    ok(!t.includes("আবার স্বাগতম") && bodies(F).filter(x => x.includes("Foysal!")).length === 1, "the same day again, as on another device: no second welcome", bodies(F)); await page.close();
+    DB.chat.forEach(r => { r.at = new Date(Date.now() - 864e5).toISOString(); });
+    page = await signIn(F); await bot(page); await page.click("#bot"); await page.waitForTimeout(600); await settle(page);
+    ok(bodies(F).filter(x => x.includes("Foysal!")).length === 2 && bodies(F).at(-1).includes("আবার স্বাগতম"), "the next day: one new welcome with a fresh brief", bodies(F)); await page.close();
 
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? `\n${fails.length} FAILED` : "\nRAR-AI bot live mode test OK"); process.exit(fails.length ? 1 : 0);

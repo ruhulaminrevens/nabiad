@@ -163,7 +163,9 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       t = await say("আমার আজকের কাজ কী?"); ok(/5,500/.test(t) && !/1,87/.test(t), "staff: my work counts only their own entries", t); t = await say("আমার আজকের কালেকশন কত?"); ok(/5,500/.test(t) && !/1,87|40,000/.test(t), "staff: my collections", t);
       t = await say("আমি কে?"); ok(t.includes("Foysal"), "staff: knows who is signed in", t); await say("গোপন কথা 777");
       t = await relogin("admin"); ok(t.includes("Ruhul!") && !t.includes("777") && !t.includes("Foysal"), "another user does not see that chat", t);
-      t = await relogin("staff"); ok(t.includes("777") && t.includes("আবার স্বাগতম"), "the user's own chat goes on at the next sign-in", t);
+      t = await relogin("staff"); ok(t.includes("777") && t.split("Foysal!").length === 2, "the user's own chat goes on at the next sign-in, without a second welcome that day", t);
+      await page.evaluate(() => { const k = "nabiad_bot_log_" + S.me.id; localStorage.setItem(k, JSON.stringify(JSON.parse(localStorage.getItem(k)).map(m => ({ ...m, at: new Date(Date.now() - 864e5).toISOString() })))); });
+      t = await relogin("staff"); ok(t.includes("আবার স্বাগতম") && t.split("Foysal!").length === 3, "a new day brings one new welcome", t);
       /* the user changes while an answer is still on its way: it must not land in the next user's chat */
       await page.evaluate(() => { const f = API.dcolRange.bind(API); API.dcolRange = async (a, b) => { const x = await f(a, b); await new Promise(z => setTimeout(z, 500)); return x; }; });
       await page.fill("#q", "আজকের কালেকশন কত?"); await page.keyboard.press("Enter"); await page.waitForTimeout(80);
