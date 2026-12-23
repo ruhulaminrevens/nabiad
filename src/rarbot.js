@@ -188,7 +188,7 @@
   }
   function aAttention() {
     const o = [...dueList().map(r => r.title), ...alerts()];
-    return { t: o.length ? T("এগুলো দেখা দরকার:", "These need attention:") + "\n" + o.slice(0, 6).map(x => "• " + x).join("\n") : T("জরুরি কিছু নেই, সব ঠিক আছে।", "Nothing urgent. All good."), src: T("সতর্কতা ও রিমাইন্ডার", "Alerts and reminders"), link: page("rem") };
+    return { mood: o.length ? "worried" : "cool", t: o.length ? T("এগুলো দেখা দরকার:", "These need attention:") + "\n" + o.slice(0, 6).map(x => "• " + x).join("\n") : T("জরুরি কিছু নেই, সব ঠিক আছে।", "Nothing urgent. All good."), src: T("সতর্কতা ও রিমাইন্ডার", "Alerts and reminders"), link: page("rem") };
   }
 
   const ROLE = { admin: ["অ্যাডমিন", "Admin"], boss: ["বস", "Boss"], staff: ["স্টাফ", "Staff"] };
@@ -288,7 +288,7 @@
       topic = k || topic; return { ...r, t: T(`আপনি ${pname(CUR)} পেজে আছেন।`, `You are on ${pname(CUR)}.`) + "\n" + r.t, link: null };
     }
     if (rx("আমি কে|আমার নাম|আমাকে চেনো|আমাকে চিনো|\\bwho am i\\b|\\bmy name\\b").test(q)) return { t: T(`আপনি ${S.me.name}, এই app-এ আপনার role ${roleName()}। আমি শুধু আপনার নিজের chat দেখি, অন্য কারও না।`, `You are ${S.me.name}, signed in as ${roleName()}. I only see your own chat, nobody else's.`) };
-    if (rx("^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)").test(q)) return { t: T(`আপনাকেও ধন্যবাদ, ${S.me.name}। আর কিছু লাগলে বলুন।`, `You are welcome, ${S.me.name}. Anything else?`) };
+    if (rx("^(ধন্যবাদ|থ্যাংক|থ্যাঙ্ক|thanks?|thank you|dhonnobad)").test(q)) return { t: T(`আপনাকেও ধন্যবাদ, ${S.me.name}। আর কিছু লাগলে বলুন।`, `You are welcome, ${S.me.name}. Anything else?`), mood: "love" };
     if (rx("(কেমন|kemon) (আছ|ach)|how are you").test(q)) return { t: T(`ভালো আছি, ${S.me.name}। বলুন, কোন কাজটা আগে দেখব?`, `I am fine, ${S.me.name}. What shall we look at first?`) };
     if (rx("আমার (আজকের )?(কাজ|এন্ট্রি|entry|kaj)|আমি আজ|আজ আমি|\\bmy (work|entries|tasks?|day)\\b|what did i|amar (ajker )?(kaj|entry)").test(q)) return aMine();
     let k = rx("রিমাইন্ডার|\\breminders?\\b").test(q) ? "rem" : rx("চেক|\\bcheques?\\b|\\bchecks?\\b").test(q) ? "chq" : rx("জমা|ডিপোজিট|\\bdeposit|\\bjoma\\b").test(q) || (rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) && rx("ব্যাংক|ব্যাঙ্ক|অ্যাকাউন্ট|একাউন্ট|\\bbanks?\\b|\\baccounts?\\b").test(q)) ? "dep" : rx("কালেকশন|কালেকসন|আদায়|\\bcollections?\\b").test(q) ? "col" : rx("ক্যাশ|নগদ|\\bcash\\b").test(q) ? "cash"
@@ -296,17 +296,68 @@
       : rx("\\bto.?do\\b|টুডু|টু ডু|(কাজের|কাজ).*(লিস্ট|তালিকা|\\blist)").test(q) ? "todo" : rx("জরুরি|সতর্কতা|আজকের কাজ|কী কাজ|কি কাজ|\\burgent|\\balerts?\\b|attention").test(q) ? "att" : null;
     if (!k && topic && q.split(" ").length <= 8 && (when(q) || CST.some(([, p]) => rx(p).test(q)))) k = topic;
     if (k) { topic = k; return RUN[k](q); }
+    const face = q.split(" ").length <= 6 && Object.keys(FACES).reverse().find(k => rx(FACES[k][2]).test(q));
+    if (face && rx("(^| )(মুখ|ফেস|চেহারা|দেখাও|দেখান|করো|করে|দাও|হও|হাসো|face|show|make|be|look|expression|এক্সপ্রেশন)( |$)").test(q)) return { t: T(`এই যে দেখুন: ${FACES[face][0]}।`, `Here you go: ${FACES[face][1]}.`), mood: face };
+    if (rx("মন খারাপ|মন ভালো (নেই|না)|\\bi am sad").test(q)) return { t: T(`শুনে খারাপ লাগছে, ${S.me.name}। একটু বিরতি নিন। কোন কাজ বাকি জানতে চাইলে আমাকে বলুন।`, `Sorry to hear that, ${S.me.name}. Take a short break; ask me when you want to see what is left to do.`), mood: "sad" };
+    if (rx("^(হা ?হা|হে ?হে|ha ?ha|he ?he|lol|😂|🤣)").test(q)) return { t: T("হা হা!", "Ha ha!"), mood: "laugh" };
+    if (rx("বাজে|ফালতু|বোকা|গাধা|\\bstupid|\\buseless|\\bidiot|bad bot").test(q)) return { t: T(`দুঃখিত, ${S.me.name}। কোথায় ভুল হয়েছে বলুন, আবার দেখছি।`, `Sorry, ${S.me.name}. Tell me what went wrong and I will look again.`), mood: "sad" };
+    if (q.split(" ").length <= 8 && rx("ভালোবাসি|ভালবাসি|সুন্দর|দারুণ|চমৎকার|সাবাস|শাবাশ|কিউট|^বাহ|love you|good (job|bot)|well done|\\b(great|awesome|cute|nice)\\b").test(q)) return { t: T(`ধন্যবাদ, ${S.me.name}! শুনে ভালো লাগল।`, `Thank you, ${S.me.name}! That is nice to hear.`), mood: "love" };
     if (rx("^(hi|hello|hey|হাই|হ্যালো|হেলো|সালাম|আসসালামু|assalam|salam)").test(q)) return { t: `${daypart()}, ${S.me.name}! ` + T("বলুন, কী দেখব?", "What shall I look at?") };
     if (rx("কী পারো|কি পারো|কী পারেন|সাহায্য|\\bhelp\\b|what can you do").test(q)) return { t: canDo() };
-    return { t: T("এই প্রশ্নের উত্তর এখনো জানি না। RAR-AI-এর আসল AI এখানে এখনো যোগ হয়নি।\n", "I cannot answer that yet. RAR-AI's own AI model is not connected here yet.\n") + canDo() };
+    return { t: T("এই প্রশ্নের উত্তর এখনো জানি না। RAR-AI-এর আসল AI এখানে এখনো যোগ হয়নি।\n", "I cannot answer that yet. RAR-AI's own AI model is not connected here yet.\n") + canDo(), mood: "confused" };
   }
 
   /* ---------- 2. view ---------- */
   const W = 76, H = 84, IC = { min: "M5 18h14", x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
   const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+
+  /* faces: [Bangla name, English name, words that ask for it, eyes, mouth, what floats beside the head] on the 100 x 110 robot; screen = 21..79 x 19..59 */
+  const ln = (d, w = 4.5) => `<path class="li" d="${d}" stroke-width="${w}"/>`, two = (x, y, r) => `<circle cx="${50 - x}" cy="${y}" r="${r}"/><circle cx="${50 + x}" cy="${y}" r="${r}"/>`;
+  const HEART = (x, y) => `<path class="ht" d="M${x} ${y + 7}q-8-6-7-11 2-5 7-1 5-4 7 1 1 5-7 11z"/>`, STAR = x => `<path class="st" d="M${x} 28l2.7 5.6 6.1.8-4.5 4.3 1.2 6.1-5.5-3-5.5 3 1.2-6.1-4.5-4.3 6.1-.8z"/>`;
+  const ARC = "M32 38q5-7 10 0M58 38q5-7 10 0", OPEN = `<path d="M41 45h18q-1 11-9 11t-9-11z"/>`, SMILE = ln("M43 48q7 6 14 0", 3.5), say = (t, c) => `<text class="fl ${c}" x="91" y="17">${t}</text>`;
+  const FACES = {
+    smile: ["হাসিমুখ", "Smile", "হাসিমুখ|স্মাইল|\\bsmil", ln(ARC), SMILE, ""],
+    happy: ["খুশি", "Happy", "খুশি|হাসো|হাসি(?!মুখ)|\\bhappy", ln("M31 38q6-9 12 0M57 38q6-9 12 0"), OPEN, ""],
+    laugh: ["অট্টহাসি", "Laughing", "অট্টহাসি|লাফিং|\\blaugh", ln("M32 31l9 5-9 5M68 31l-9 5 9 5", 4), OPEN, ""],
+    love: ["ভালোবাসা", "Loving", "ভালোবাসা|ভালবাসা|লাভিং|\\blov(e|ing)", HEART(37, 36) + HEART(63, 36), SMILE, HEART(91, 12)],
+    excited: ["উত্তেজিত", "Excited", "উত্তেজ|এক্সাইট|\\bexcit", STAR(37) + STAR(63), OPEN, say("!", "am")],
+    wink: ["চোখ টেপা", "Wink", "চোখ (টেপ|টিপ|মার)|উইংক|\\bwink", ln("M32 38q5-7 10 0M58 37h10"), ln("M43 48q8 6 14-2", 3.5), ""],
+    cool: ["Cool", "Cool", "চশমা|\\bcool\\b", `<path class="dk" d="M27 31h46l-2 8q-2 6-9 6t-10-9h-4q-3 9-10 9t-9-6z"/>` + ln("M33 35l4 5M60 35l4 5", 2), ln("M44 51q7 4 13-2", 3.5), ""],
+    shy: ["লজ্জা", "Shy", "লজ্জা|\\bshy|\\bblush", ln("M32 35q5 6 10 0M58 35q5 6 10 0") + `<ellipse class="bl" cx="30" cy="46" rx="5" ry="3"/><ellipse class="bl" cx="70" cy="46" rx="5" ry="3"/>`, ln("M46 49q4 3 8 0", 3.5), ""],
+    think: ["ভাবছি", "Thinking", "ভাবুক|\\bthinking", `<circle cx="39" cy="33" r="4.5"/><circle cx="65" cy="33" r="4.5"/>`, ln("M47 50h9", 3.5), `<g class="dts"><circle cx="84" cy="14" r="2.5"/><circle cx="91" cy="9" r="3.2"/><circle cx="99" cy="3" r="4"/></g>`],
+    listen: ["মন দিয়ে শোনা", "Listening", "শোনা|\\blistening", two(13, 37, 5.5), ln("M45 50q5 3 10 0", 3.5), ""],
+    confused: ["Confused", "Confused", "কনফিউ|বিভ্রান্ত|\\bconfus", `<circle cx="37" cy="38" r="6"/><circle cx="63" cy="39" r="3.5"/>` + ln("M57 30q6-4 12 0", 3), ln("M41 51q4.5-5 9 0t9 0", 3.5), say("?", "am")],
+    surprised: ["অবাক", "Surprised", "অবাক|\\bsurpris", two(13, 35, 6) + ln("M32 25q5-3 10 0M58 25q5-3 10 0", 2.5), `<ellipse cx="50" cy="50" rx="4" ry="5"/>`, ""],
+    worried: ["চিন্তিত", "Worried", "চিন্তিত|\\bworr", two(12, 39, 4.5) + ln("M31 32l10-4M69 32l-10-4", 3), ln("M43 52q7-5 14 0", 3.5), `<path class="dr" d="M91 4q7 9 0 13-7-4 0-13z"/>`],
+    sad: ["মন খারাপ", "Sad", "মন খারাপ|দুঃখ|কান্না|\\bsad\\b|\\bcry", ln("M32 36q5 6 10 0M58 36q5 6 10 0") + `<path class="dr" d="M66 42q5 7 0 10-5-3 0-10z"/>`, ln("M43 53q7-7 14 0", 3.5), ""],
+    angry: ["রাগ", "Angry", "রাগ|অ্যাংরি|এংরি|\\bangry", two(12, 40, 4.5) + ln("M29 29l13 6M71 29l-13 6", 4), ln("M42 53q8-7 16 0", 3.5), `<path class="ag" d="M86 5q3 5-1 8M94 3q-3 5 2 8M85 18q4-3 7 1M98 16q-4-1-5 4"/>`],
+    sleepy: ["ঘুম", "Sleepy", "ঘুম|\\bsleep", ln("M32 38q5 3 10 0M58 38q5 3 10 0", 4), `<ellipse cx="50" cy="50" rx="3" ry="2.5"/>`, say("z", "zz") + `<text class="fl zz b" x="99" y="7">z</text>`]
+  };
+  const robot = () => `<svg viewBox="0 0 100 110" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" class="c6"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop class="c1"/><stop offset="1" class="c2"/></linearGradient></defs>
+<g class="all"><path class="c3" d="M17 27 21 7q4-2 5 1l1 21zM83 27 79 7q-4-2-5 1l-1 21z"/><rect class="c7" x="5" y="27" width="18" height="24" rx="9"/><rect class="c7" x="77" y="27" width="18" height="24" rx="9"/>
+<path d="M27 70Q10 72 10 88q0 8 7 6 9-4 14-14z" fill="url(#g1)"/><path d="M27 64h46q3 24-9 36-14 10-28 0-12-12-9-36z" fill="url(#g1)"/><path class="c3" d="M38 78h24q2 13-12 17-14-4-12-17z"/>
+<rect x="41" y="4" width="18" height="12" rx="5" fill="#e6eaf7"/><rect x="13" y="9" width="74" height="60" rx="29" fill="url(#g1)"/><rect class="c4" x="21" y="19" width="58" height="40" rx="19" fill="url(#g2)" stroke-width="2"/><path d="M52 22h9q13 1 15 13-14 1-24-13z" fill="#fff" opacity=".16"/>
+<g class="face"></g>
+<g class="talk"><rect x="42" y="46" width="3" height="8" rx="1.5"/><rect x="48.5" y="45" width="3" height="10" rx="1.5" style="animation-delay:-.2s"/><rect x="55" y="46" width="3" height="8" rx="1.5" style="animation-delay:-.35s"/></g>
+<g class="arm"><path d="M71 84q18 0 25-15 2-9-6-9-11 2-20 13z" fill="url(#g1)" stroke="#aeb8da" stroke-width=".8"/></g></g></svg>`;
+  /* puts a face on a robot; nothing is redrawn while the face stays the same */
+  const wear = (box, k) => { const g = box.querySelector(".face"); if (g.dataset.k === k) return; g.dataset.k = k; const f = FACES[k]; g.innerHTML = `<g class="ey">${f[3]}</g><g class="mo">${f[4]}</g>${f[5]}`; };
+  /* one colour picked by the user gives all the robot's shades; the screen is kept dark enough for the eyes. null = the original blue */
+  const COLORS = [[null, "আসল নীল", "Original blue", "#3f6bff"], ["#0d9488", "Teal", "Teal"], ["#16a34a", "সবুজ", "Green"], ["#7c3aed", "বেগুনি", "Purple"], ["#db2777", "গোলাপি", "Pink"], ["#dc2626", "লাল", "Red"], ["#ea580c", "কমলা", "Orange"], ["#ca8a04", "সোনালি", "Gold"], ["#334155", "কালো", "Black"]];
+  const dye = (box, c) => { c = btHex(c); const W = "#ffffff", K = "#000000", s = c && btFit(c, "#e9fdff", K, 4);
+    [["1", s && btMix(s, K, .5)], ["2", s], ["3", c && btMix(c, K, .08)], ["4", c && btMix(c, W, .55)], ["6", c && btMix(c, W, .72)], ["7", c && btMix(c, W, .5)]].forEach(([k, v]) => v ? box.style.setProperty("--b" + k, v) : box.style.removeProperty("--b" + k)); };
+  const BOTCSS = `.c1{stop-color:var(--b1,#1a2fa8)}.c2{stop-color:var(--b2,#3f6bff)}.c6{stop-color:var(--b6,#c3cbe6)}.c3{fill:var(--b3,#15a3af)}.c7{fill:var(--b7,#b4bddb)}.c4{stroke:var(--b4,#5ce1f0)}
+.face,.talk{fill:#e9fdff}.li{fill:none;stroke:#e9fdff;stroke-linecap:round;stroke-linejoin:round}.ht{fill:#ff5c93;stroke:#fff;stroke-width:1.2}.st{fill:#ffe066;stroke:#fff;stroke-width:.8;stroke-linejoin:round}.dk{fill:#0b1026;stroke:#e9fdff;stroke-width:1.2}.bl{fill:#ff8fb3}.dr{fill:#8be3ff;stroke:#1a6fb5;stroke-width:.8}.ag{fill:none;stroke:#e11d48;stroke-width:3;stroke-linecap:round}
+.dts{fill:var(--b2,#3f6bff);stroke:#fff;stroke-width:.8}.fl{font:800 22px/1 var(--font);text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.am{fill:#d97706}.zz{fill:var(--b2,#3f6bff);font-size:17px}.zz.b{font-size:12px}
+.ey{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+.talk{display:none}.say .talk{display:block}.say .mo{display:none}.talk rect{animation:eq .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.all{animation:bob 3s ease-in-out infinite}.arm{transform-origin:75px 74px;animation:wave 3s ease-in-out infinite}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes eq{from{transform:scaleY(.4)}to{transform:scaleY(1.3)}}
+@keyframes bob{50%{transform:translateY(-3px)}}@keyframes wave{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(-14deg)}80%{transform:rotate(8deg)}}
+.still *{animation:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important}}`;
   const host = document.createElement("div"); host.id = "rarbot"; host.hidden = true;
   const root = host.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>
+  root.innerHTML = `<style>${BOTCSS}
 :host{all:initial;font:400 15px/1.55 var(--font);color:var(--txt)}
 :host([hidden]),[hidden]{display:none!important}
 @media print{:host{display:none!important}}
@@ -315,14 +366,11 @@
 #bot,#chat,#voice,#tip{position:fixed;z-index:55}
 #bot{width:${W}px;height:${H}px;padding:0;border:0;background:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;border-radius:28px;z-index:56}
 #bot.drag{cursor:grabbing}#bot>svg{width:100%;height:100%;display:block;pointer-events:none;overflow:visible;filter:drop-shadow(0 4px 8px rgba(17,23,51,.28))}
-.all{animation:bob 3s ease-in-out infinite}#bot.drag .all{animation:none;transform:rotate(-6deg);transform-origin:50% 50%}
-.arm{transform-origin:75px 74px;animation:wave 3s ease-in-out infinite}
-.ring{position:absolute;inset:6px 2px;border-radius:50%;border:3px solid #15b8c4;opacity:0;pointer-events:none}
+#bot.drag .all{animation:none;transform:rotate(-6deg);transform-origin:50% 50%}
+.ring{position:absolute;inset:6px 2px;border-radius:50%;border:3px solid var(--b3,#15b8c4);opacity:0;pointer-events:none}
 #bot.live .ring{animation:ring 1.6s ease-out infinite}#bot.live .ring+.ring{animation-delay:.8s}
-.talk{display:none}#bot.say .talk{display:block}.talk rect{animation:eq .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
 #n{position:absolute;top:0;right:0;min-width:22px;height:22px;border-radius:99px;background:#be123c;color:#fff;font-size:12px;line-height:22px;padding:0 6px;font-weight:600}
-@keyframes bob{50%{transform:translateY(-3px)}}@keyframes wave{0%,60%,100%{transform:rotate(0)}70%,90%{transform:rotate(-14deg)}80%{transform:rotate(8deg)}}
-@keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.4);opacity:0}}@keyframes eq{from{transform:scaleY(.4)}to{transform:scaleY(1.3)}}
+@keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 #chat,#voice{background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh2)}
 #chat{border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
 .hd{display:flex;align-items:center;padding:4px 4px 4px 16px;border-bottom:1px solid var(--line)}
@@ -341,8 +389,8 @@
 #voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
 #tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;width:190px;pointer-events:none}
-.still *{animation:none!important}.still #bot.live .ring{opacity:.8}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}#bot.live .ring{opacity:.8}}
+.still #bot.live .ring{opacity:.8}
+@media(prefers-reduced-motion:reduce){#bot.live .ring{opacity:.8}}
 </style><div id="w"><div id="tip"></div>
 <section id="chat" hidden><div class="hd"><b><span id="who"></span><small id="ctx"></small></b><button class="ic" id="min" type="button">${svg(IC.min)}</button><button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
 <div id="log" role="log" aria-live="polite" tabindex="0"></div><div id="chips"></div>
@@ -350,16 +398,43 @@
 <form id="f"><input id="q" autocomplete="off" maxlength="1000" enterkeyhint="send"><button id="send">${svg(IC.up)}</button></form></section>
 <section id="voice" hidden><b id="st" role="status"></b><p id="cap"></p><div><button class="bt" id="open" type="button"></button><button class="bt" id="vl" type="button"></button><button class="bt" id="again" type="button"></button><button class="bt" id="off" type="button"></button></div></section>
 <button id="bot" type="button"><span class="ring"></span><span class="ring"></span>
-<svg viewBox="0 0 100 110" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c3cbe6"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1a2fa8"/><stop offset="1" stop-color="#3f6bff"/></linearGradient></defs>
-<g class="all"><path d="M17 27 21 7q4-2 5 1l1 21zM83 27 79 7q-4-2-5 1l-1 21z" fill="#15a3af"/><rect x="5" y="27" width="18" height="24" rx="9" fill="#b4bddb"/><rect x="77" y="27" width="18" height="24" rx="9" fill="#b4bddb"/>
-<path d="M27 70Q10 72 10 88q0 8 7 6 9-4 14-14z" fill="url(#g1)"/><path d="M27 64h46q3 24-9 36-14 10-28 0-12-12-9-36z" fill="url(#g1)"/><path d="M38 78h24q2 13-12 17-14-4-12-17z" fill="#15a3af"/>
-<rect x="41" y="4" width="18" height="12" rx="5" fill="#e6eaf7"/><rect x="13" y="9" width="74" height="60" rx="29" fill="url(#g1)"/><rect x="21" y="19" width="58" height="40" rx="19" fill="url(#g2)" stroke="#5ce1f0" stroke-width="2"/><path d="M52 22h9q13 1 15 13-14 1-24-13z" fill="#fff" opacity=".16"/>
-<g fill="none" stroke="#e9fdff" stroke-width="4.5" stroke-linecap="round"><path d="M32 39q5-7 10 0M58 39q5-7 10 0"/></g>
-<g class="talk" fill="#5ce1f0"><rect x="42" y="46" width="3" height="8" rx="1.5"/><rect x="48.5" y="45" width="3" height="10" rx="1.5" style="animation-delay:-.2s"/><rect x="55" y="46" width="3" height="8" rx="1.5" style="animation-delay:-.35s"/></g>
-<g class="arm"><path d="M71 84q18 0 25-15 2-9-6-9-11 2-20 13z" fill="url(#g1)" stroke="#aeb8da" stroke-width=".8"/></g></g></svg><span id="n" hidden></span></button></div>`;
+${robot()}<span id="n" hidden></span></button></div>`;
   const el = id => root.getElementById(id), bot = el("bot"), chat = el("chat"), voice = el("voice"), tip = el("tip"), log = el("log");
   /* the page's own keyboard shortcuts and smooth wheel must not react to typing or scrolling in here */
   ["keydown", "keyup", "keypress", "wheel"].forEach(t => root.addEventListener(t, e => e.stopPropagation()));
+
+  /* ---------- 2b. mood and colour ---------- */
+  /* what the bot is doing decides its face; a feeling (fx) from an answer or a touch shows for a few seconds, then the smile returns */
+  let fx = null, fxT = 0, nap = 0, taps = [];
+  const mood = () => bot.classList.contains("drag") ? "surprised" : busy ? "think" : fx || (Hold.live || (mode === "voice" && V.on && !bot.classList.contains("say")) ? "listen" : nap ? "sleepy" : "smile");
+  const look = () => wear(bot, mood());
+  function feel(k, ms = 6000) { fx = FACES[k] ? k : null; clearTimeout(fxT); if (fx) fxT = setTimeout(() => { fx = null; look(); }, ms); look(); }
+  /* three quiet minutes and it dozes off; any touch or key wakes it */
+  let napT = 0; const awake = () => { clearTimeout(napT); napT = setTimeout(() => { nap = 1; look(); }, 180000); if (nap) { nap = 0; look(); } };
+  ["pointerdown", "keydown"].forEach(e => addEventListener(e, awake, { capture: true, passive: true }));
+  /* the colour is each user's own choice and stays on this device */
+  const lookKey = () => "nabiad_bot_look_" + uid, colour = () => btHex(store.get("localStorage", lookKey())?.c);
+
+  /* the bot's part of the Settings page (Admin, Boss and Staff): app.js leaves an empty #st-bot there */
+  function settings(box) {
+    box.hidden = Keep.on !== uid || !uid; if (box.hidden || box.shadowRoot) return;
+    const sh = box.attachShadow({ mode: "open" }), names = Object.keys(FACES); let i = 0;
+    sh.innerHTML = `<style>${BOTCSS}
+:host{display:block;padding:10px 0;border-bottom:1px solid var(--line2);font:400 14px/1.4 var(--font);color:var(--txt)}:host([hidden]){display:none}*{box-sizing:border-box}
+#g{display:flex;gap:14px;align-items:center}#p{flex:none;width:92px;padding:8px 4px 4px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:var(--mut);font:500 12px/1.3 var(--font);cursor:pointer}#p svg{width:64px;height:70px;overflow:visible;display:block;margin:0 auto 4px}
+b{font-weight:700}small{display:block;color:var(--mut);font-size:13px}#c{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#c button,#c label{position:relative;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}#c i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+#c .on{box-shadow:inset 0 0 0 2px var(--pri)}#c input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}#c label i{background:conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)}
+:focus-visible,#c label:focus-within{outline:2px solid var(--pri);outline-offset:2px}</style>
+<div id="g" class="${PREFS.reduceMotion ? "still" : ""}"><button id="p" type="button">${robot()}<span></span></button><div><b>${bi("RAR-AI bot-এর রং", "RAR-AI bot colour")}</b><small>${bi("শুধু আপনার জন্য, এই ডিভাইসে। Bot-এ চাপলে তার মুখগুলো দেখা যাবে।", "Only for you, on this device. Press the bot to see its faces.")}</small><div id="c" role="group" aria-label="${bi("Bot-এর রং", "Bot colour")}"></div></div></div>`;
+    const p = sh.getElementById("p"), c = sh.getElementById("c"), own = document.createElement("label"), inp = document.createElement("input");
+    const face = () => { const f = FACES[names[i]]; wear(p, names[i]); p.querySelector("span").textContent = bi(f[0], f[1]); };
+    const paint = () => { const v = colour() || null; dye(p, v); dye(bot, v); let hit = false; c.querySelectorAll("button").forEach((b, n) => { const on = COLORS[n][0] === v; hit ||= on; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); }); own.className = hit ? "" : "on"; inp.value = v || COLORS[0][3]; };
+    const pick = v => { store.set("localStorage", lookKey(), { c: v }); paint(); };
+    COLORS.forEach(([v, bn, en, show]) => { const b = document.createElement("button"), d = document.createElement("i"); b.type = "button"; b.title = bi(bn, en); b.setAttribute("aria-label", b.title); d.style.background = show || v; b.append(d); b.onclick = () => { pick(v); feel("happy", 2500); }; c.append(b); });
+    inp.type = "color"; own.title = bi("নিজের পছন্দের রং", "Your own colour"); inp.setAttribute("aria-label", own.title); inp.oninput = () => pick(inp.value); own.append(inp, document.createElement("i")); c.append(own);
+    p.onclick = () => { i = (i + 1) % names.length; face(); }; face(); paint();
+  }
 
   let greeted = false, tipOn = false, tipT = 0, mode = "idle", pos = { x: 1, y: .62 }, unread = 0, moved = false, msgs = [], uid = null, busy = 0;
   { const p = store.get("localStorage", "nabiad_bot_pos"); if (p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) { pos = p; moved = true; } }
@@ -435,7 +510,7 @@
     if (!S.me) return;
     el("w").classList.toggle("still", !!PREFS.reduceMotion);
     chat.hidden = mode !== "chat"; voice.hidden = mode !== "voice"; tip.hidden = !tipOn || mode !== "idle";
-    bot.classList.toggle("live", mode === "voice" && V.on); voice.classList.toggle("on", V.on); el("n").hidden = !unread; el("n").textContent = unread;
+    bot.classList.toggle("live", mode === "voice" && V.on); look(); voice.classList.toggle("on", V.on); el("n").hidden = !unread; el("n").textContent = unread;
     bot.setAttribute("aria-expanded", mode === "chat"); bot.setAttribute("aria-label", bi("RAR-AI bot। চাপলে chat খোলে, arrow key দিয়ে সরানো যায়।", "RAR-AI bot. Press to open the chat, use the arrow keys to move it."));
     chat.setAttribute("aria-label", "RAR-AI chat"); voice.setAttribute("aria-label", "RAR-AI voice");
     const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
@@ -464,9 +539,9 @@
   const inTurn = f => { const p = turn.then(f); turn = p.catch(() => { }); return p; };
   async function send(text, byVoice) {
     const who = uid; add({ me: 1, t: text, v: byVoice ? 1 : 0 }); busy++; draw();
-    let r; try { r = await inTurn(() => answer(text)); } catch (e) { console.error("rarbot", e); r = { t: bi("হিসাবটা পড়া যায়নি। একটু পরে আবার চেষ্টা করুন।", "I could not read the figures. Please try again.") }; }
+    let r; try { r = await inTurn(() => answer(text)); } catch (e) { console.error("rarbot", e); r = { mood: "sad", t: bi("হিসাবটা পড়া যায়নি। একটু পরে আবার চেষ্টা করুন।", "I could not read the figures. Please try again.") }; }
     busy--; if (uid !== who) return null;
-    const { go: to, ...m } = r; add({ ...m, v: byVoice ? 1 : 0 });
+    const { go: to, mood: fm, ...m } = r; feel(fm || "happy"); add({ ...m, v: byVoice ? 1 : 0 });
     if (to) { if (DIRTY) add({ t: bi("এই পেজে সেভ না করা লেখা আছে, তাই আমি পেজ বদলাইনি।", "This page has unsaved changes, so I did not leave it."), link: to }); else location.hash = "#/" + to; }
     return r;
   }
@@ -476,11 +551,11 @@
     try {
       if (new Date(m.draft.due) <= new Date()) throw new Error(bi("এই সময় পেরিয়ে গেছে, নতুন সময় দিয়ে আবার বলুন।", "That time has passed. Please ask again with a new time."));
       const row = await API.addReminder({ id: m.draft.id ||= crypto.randomUUID(), title: m.draft.title, note: "RAR-AI bot", due_at: m.draft.due, repeat: "none", for_role: "me", snooze_until: null, cheque_id: null, kind: "custom" });
-      (S.reminders ||= []).push(row); S.reminders.sort((a, b) => remDue(a) - remDue(b)); saveCache(); updateBell(); refreshBadges(); m.done = "ok"; Keep.mark(m); draw();
+      (S.reminders ||= []).push(row); S.reminders.sort((a, b) => remDue(a) - remDue(b)); saveCache(); updateBell(); refreshBadges(); m.done = "ok"; Keep.mark(m); feel("excited"); draw();
       if (CUR === "rem" && !DIRTY) route();
     } catch (e) {
       if (e?.code === "23505") { m.done = "ok"; Keep.mark(m); if (uid === who) draw(); return; }   /* the first try did reach the server */
-      m.done = null; if (uid === who) add({ t: bi("সেভ হয়নি: ", "Not saved: ") + remErrMsg(e) }); }
+      m.done = null; if (uid === who) feel("sad"); if (uid === who) add({ t: bi("সেভ হয়নি: ", "Not saved: ") + remErrMsg(e) }); }
   }
 
   /* ---------- 3. voice ---------- */
@@ -493,7 +568,7 @@
       if (!this.can()) { this.show(bi("Voice নেই", "No voice"), bi("এই browser কথা শুনতে পারে না। Chrome বা Edge-এ চেষ্টা করুন, অথবা chat-এ লিখুন।", "This browser cannot listen. Try Chrome or Edge, or type in the chat.")); return draw(); }
       this.on = true; this.heard = Date.now(); draw(); this.listen(++this.run);
     },
-    stop() { Hold.drop(); this.on = false; this.run++; const r = this.rec; this.rec = null; try { r?.abort(); } catch { } try { window.speechSynthesis?.cancel(); window.RARBOT_TTS?.stop(); } catch { } bot.classList.remove("say"); },
+    stop() { Hold.drop(); this.on = false; this.run++; const r = this.rec; this.rec = null; try { r?.abort(); } catch { } try { window.speechSynthesis?.cancel(); window.RARBOT_TTS?.stop(); } catch { } bot.classList.remove("say"); look(); },
     pause(cap) { this.stop(); this.show(bi("Mic বন্ধ আছে", "Mic is off"), cap); draw(); },
     listen(id) {
       if (id !== this.run) return;
@@ -515,10 +590,10 @@
       try { r.start(); } catch (e) { this.pause(String(e.message || e)); }
     },
     speak(text, id) {
-      this.show(bi("RAR-AI বলছে…", "RAR-AI is speaking…"), text); bot.classList.add("say");
+      this.show(bi("RAR-AI বলছে…", "RAR-AI is speaking…"), text); bot.classList.add("say"); look();
       const words = text.replace(/৳\s?/g, "").replace(/•/g, "").replace(/([\d,]+\d)/g, n => n.replace(/,/g, "")).replace(/\n/g, ". ").slice(0, 400), bn = isBn(text);
       return new Promise(res => {
-        let end = 0; const done = () => { clearTimeout(end); if (id === this.run) bot.classList.remove("say"); res(); };
+        let end = 0; const done = () => { clearTimeout(end); if (id === this.run) bot.classList.remove("say"); look(); res(); };
         const read = () => { end = setTimeout(done, clamp(text.length * 45, 1800, 7000)); };   /* no voice for this language: leave time to read it */
         if (window.RARBOT_TTS) return void window.RARBOT_TTS.speak(words, bn ? "bn" : "en").then(done, read);
         const sy = window.speechSynthesis, vs = sy ? sy.getVoices() : [], vo = vs.find(v => v.lang.toLowerCase().startsWith(bn ? "bn" : "en"));
@@ -535,7 +610,7 @@
   const Hold = {
     down: false, live: false, rec: null, timer: 0, id: 0, note: 0,
     hint(t, ms) { clearTimeout(this.note); el("hint").textContent = t || ""; el("hint").hidden = !t; if (t && ms) this.note = setTimeout(() => this.hint(""), ms); },
-    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চেপে ধরে কথা বলুন", "Hold to talk"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); },
+    face() { const full = !!el("q").value.trim(), k = this.live || !full ? "mic" : "up", b = el("send"); if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = svg(IC[k]); } const l = full ? bi("পাঠান", "Send") : bi("চেপে ধরে কথা বলুন", "Hold to talk"); b.title = l; b.setAttribute("aria-label", l); el("f").classList.toggle("rec", this.live); look(); },
     press() { this.down = true; this.timer = setTimeout(() => { this.timer = 0; this.start(); }, 350); },
     start() {
       this.drop(true);
@@ -571,17 +646,17 @@
   };
 
   /* ---------- 4. moving, opening, closing ---------- */
-  async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) add({ t }); }
+  async function greet() { if (greeted) return; greeted = true; const who = uid; store.set("sessionStorage", "nabiad_bot_hi", uid); busy++; draw(); const back = msgs.length > 0, t = await inTurn(() => welcome(back)); busy--; if (uid === who) { feel("wink"); add({ t }); } }
   function go(m, focus) { V.stop(); mode = m; tipOn = false; if (m === "chat") greet(); if (m === "chat") unread = 0; draw(); if (focus && m === "chat" && matchMedia("(pointer:fine)").matches) el("q").focus(); if (focus && m === "idle") bot.focus({ preventScroll: true }); }
   let d = null, tapAt = 0;
   bot.addEventListener("pointerdown", e => { if (e.button) return; const a = area(); d = { x: e.clientX, y: e.clientY, l: bot.offsetLeft, t: bot.offsetTop - a.t, a, go: false }; bot.setPointerCapture(e.pointerId); });
   bot.addEventListener("mousedown", e => e.preventDefault()); root.addEventListener("dragstart", e => e.preventDefault());   /* else the browser may start its own drag and cancel ours */
   bot.addEventListener("pointermove", e => {
     if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.go && Math.hypot(dx, dy) < 7) return;
-    d.go = true; moved = true; tipOn = false; tip.hidden = true; bot.classList.add("drag"); pos = { x: clamp((d.l + dx - 8) / (d.a.w - W - 16), 0, 1), y: clamp((d.t + dy - 8) / (d.a.h - H - 16), 0, 1) }; place();
+    d.go = true; moved = true; tipOn = false; tip.hidden = true; bot.classList.add("drag"); look(); pos = { x: clamp((d.l + dx - 8) / (d.a.w - W - 16), 0, 1), y: clamp((d.t + dy - 8) / (d.a.h - H - 16), 0, 1) }; place();
   });
   const toggle = () => { moved = true; go(mode === "chat" ? "idle" : "chat", true); };
-  const drop = tap => { if (!d) return; const dragged = d.go; d = null; bot.classList.remove("drag"); if (dragged) store.set("localStorage", "nabiad_bot_pos", pos); if (tap) { tapAt = Date.now(); if (!dragged) toggle(); } };
+  const drop = tap => { if (!d) return; const dragged = d.go; d = null; bot.classList.remove("drag"); look(); if (dragged) store.set("localStorage", "nabiad_bot_pos", pos); if (tap) { tapAt = Date.now(); taps = [...taps, tapAt].filter(x => tapAt - x < 2500); if (taps.length > 4) feel("angry", 4000); if (!dragged) toggle(); } };
   /* a press opens the chat on pointerup: browsers send no click for a tap right after a drag. The click handler is for the keyboard and screen readers. */
   bot.addEventListener("pointerup", () => drop(true)); bot.addEventListener("pointercancel", () => drop(false));
   bot.addEventListener("click", () => { if (Date.now() - tapAt > 700) toggle(); });
@@ -605,9 +680,10 @@
   function sync() {
     const show = !!(S.me && document.getElementById("view") && !isSales() && !S.viewAs), lock = !!document.getElementById("lockroot"), id = show ? S.me.id : null;
     if (lock && V.on) V.pause(bi("App লক হওয়ায় mic বন্ধ করেছি।", "The app locked, so I turned the mic off."));
-    if (id !== uid) { V.stop(); uid = id; mode = "idle"; unread = 0; topic = null; drawnKey = ""; msgs = []; Keep.on = null; if (!id) store.set("sessionStorage", "nabiad_bot_hi", null); else openChat(id);
+    if (id !== uid) { V.stop(); uid = id; mode = "idle"; unread = 0; topic = null; drawnKey = ""; feel(null); dye(bot, id && colour()); msgs = []; Keep.on = null; if (!id) store.set("sessionStorage", "nabiad_bot_hi", null); else openChat(id);
       greeted = store.get("sessionStorage", "nabiad_bot_hi") === id; tipOn = !!id && !greeted; clearTimeout(tipT); if (tipOn) tipT = setTimeout(() => { tipOn = false; draw(); }, 12000); }
     host.hidden = !show || lock || Keep.on !== id; if (!host.hidden) draw();
+    const b = document.getElementById("st-bot"); if (b) settings(b);
   }
   /* the bot appears once this user's own chat is here; without the table (or without internet) it stays away */
   let off = false;
@@ -625,6 +701,6 @@
   document.body.append(host);
   new MutationObserver(sync).observe(document.getElementById("app"), { childList: true });
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === "lockroot"))) sync(); }).observe(document.body, { childList: true });
-  sync();
-  window.RarBot = { answer, parseReminder };   /* used by tests/ui/rarbot-test.js */
+  window.RarBot = { answer, parseReminder, settings, FACES };   /* settings: vSettings in app.js; the rest: tests/ui/rarbot-test.js */
+  sync(); awake();
 })();

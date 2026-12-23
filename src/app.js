@@ -1418,6 +1418,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.271", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর মুখে এখন ১৬ রকম expression: খুশি, ভালোবাসা, রাগ, confused, উত্তেজিত, ঘুম ইত্যাদি। কাজ আর উত্তরের সাথে মুখ বদলায়।", "The RAR-AI bot now has 16 facial expressions: happy, loving, angry, confused, excited, sleepy and more. Its face follows what it is doing and what it answers."],
+    ["সেটিংস → দেখতে কেমন: bot-এর রং নিজের পছন্দমতো বেছে নিন। Admin, Boss, Staff সবার আলাদা, এই ডিভাইসে থাকে।", "Settings → Appearance: pick the bot's colour. Admin, Boss and Staff each have their own, kept on this device."]
+  ] },
   { v: "6.270", d: "2026-12-23", items: [
     ["RAR-AI bot এখন Cash খাতার কথা বলে: কোন দিনের খাতা বাকি, কোন তারিখে গোনা নগদ কত কম বা বেশি। মাসের নাম ধরেও জিজ্ঞেস করা যায়।", "The RAR-AI bot now answers about the Cash Book: which days are missing, and on which dates the counted cash is short or over. You can ask by month name."],
     ["\"কাজটা বিকেলে করবো\" বললে bot reminder-এর খসড়া দেয়, Approve চাপলে সেভ হয়।", "Tell the bot \"I will do it in the afternoon\" and it drafts a reminder, saved when you press Approve."]
@@ -5514,7 +5518,8 @@ async function vSettings(v) {
      ${srow("st-fs", bi("লেখার আকার", "Text size"), bi("পুরো অ্যাপে", "Across the app"), sel("st-fs", [["small", bi("ছোট", "Small")], ["normal", bi("স্বাভাবিক", "Normal")], ["large", bi("বড়", "Large")]], PREFS.font))}
      ${srow("st-cp", bi("টেবিল", "Tables"), bi("সারির ঘনত্ব", "Row density"), sel("st-cp", [["0", bi("আরামদায়ক", "Comfortable")], ["1", bi("ঘন (বেশি সারি)", "Compact (more rows)")]], PREFS.compact ? 1 : 0))}
      ${srow("st-start", bi("শুরুর পাতা", "Start page"), bi("অ্যাপ খুললে কোন পাতা", "Page shown when the app opens"), sel("st-start", starts, PREFS.start))}
-     ${srow("st-rm", bi("মোশন ও অ্যানিমেশন", "Motion & animations"), bi("কম মোশনে সব স্থির থাকে", "Reduced motion keeps things still"), sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0))}</div></div>
+     ${srow("st-rm", bi("মোশন ও অ্যানিমেশন", "Motion & animations"), bi("কম মোশনে সব স্থির থাকে", "Reduced motion keeps things still"), sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0))}
+     <div id="st-bot" hidden></div></div></div>
    <div class="card" id="sx-al">${sh("bell", "am", bi("রিমাইন্ডার ও সতর্কতা", "Reminders & alerts"), bi("কখন ও কীভাবে মনে করিয়ে দেবে", "When and how you are reminded"))}<div class="st-rows">
      ${srow("st-ch", bi("ব্যাংক ক্লোজিং বাকি", "Bank closing pending"), bi("এই সময়ের পরে সতর্কতা", "Alert after this time"), sel("st-ch", hours, PREFS.closingHour))}
      ${srow("st-cs", bi("ক্যাশ রেকর্ড বাকি", "Cash record pending"), bi("এই সময়ের পরে সতর্কতা", "Alert after this time"), sel("st-cs", hours, PREFS.cashHour))}
@@ -5568,6 +5573,7 @@ async function vSettings(v) {
   if (g("st-mfa")) { const en = LANG === "en", paint = async () => { const f = await API.mfaFactor().catch(() => null), box = g("st-mfa"); if (!box) return;
     box.innerHTML = `<div class="st-txt"><b>${en ? "2-step verification (2FA)" : "টু-স্টেপ ভেরিফিকেশন (2FA)"}: ${f ? (en ? "ON" : "চালু") : (en ? "OFF" : "বন্ধ")}</b><div class="mut xs">${en ? "Adds a 6-digit code from your phone at sign-in. Strongly recommended for Admin and Boss." : "লগইনের সময় ফোনের ৬ অঙ্কের কোড লাগে। Admin ও Boss-এর জন্য জোরালোভাবে সুপারিশ।"}</div></div><div class="st-btns"><button class="btn ${f ? "bad" : "pri"}" id="st-mfab">${f ? (en ? "Turn off" : "বন্ধ করুন") : (en ? "Turn on" : "চালু করুন")}</button></div>`;
     g("st-mfab").onclick = async () => { if (!f) return mfaEnrollModal(paint); if (!ask(en ? "Turn off 2FA?" : "2FA বন্ধ করবেন?")) return; try { const { error } = await sb.auth.mfa.unenroll({ factorId: f.id }); if (error) throw error; toast(en ? "✔ 2FA is off" : "✔ 2FA বন্ধ হয়েছে"); paint(); } catch (e) { toast(e.message || String(e), "err"); } }; }; paint(); }
+  window.RarBot?.settings(g("st-bot"));   /* the bot's colour; when the bot loads later it fills this itself */
   g("st-fs").onchange = e => savePrefs({ font: e.target.value }); g("st-cp").onchange = e => savePrefs({ compact: e.target.value === "1" }); g("st-start").onchange = e => { savePrefs({ start: e.target.value }); toast("✔ সেভ হয়েছে"); }; g("st-rm").onchange = e => { savePrefs({ reduceMotion: e.target.value === "1" }); toast(bi("✔ সেভ হয়েছে", "✔ Saved")); };
   g("st-ch").onchange = e => { savePrefs({ closingHour: +e.target.value }); updateBell(); }; g("st-cs").onchange = e => { savePrefs({ cashHour: +e.target.value }); updateBell(); };
   g("st-pd").onchange = e => { savePrefs({ pendDays: +e.target.value }); refreshBadges(); }; g("st-snd").onchange = e => savePrefs({ sound: e.target.value === "1" }); g("st-fri").onchange = e => savePrefs({ skipFri: e.target.value === "1" });
