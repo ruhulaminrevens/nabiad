@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.274
+
+**RAR-AI bot: built from the RAR-AI repository**
+
+- The bot's source, and its look shared with nabiad.com's bot (robot, faces, colour choice, chat screen), now live in `ruhulaminrevens/RAR-AI` under `integrations/bot`. `src/rarbot.js` here is the built copy; edit it there.
+- A press on the bot's face in the header now changes its expression.
+- Amounts written as "500 টাকা" are now bold too, like ৳ amounts.
+
 ## v6.273
 
 **RAR-AI bot: one welcome a day**
