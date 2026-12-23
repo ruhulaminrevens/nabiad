@@ -1418,6 +1418,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.274", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর header-এ মুখে চাপ দিলে এখন তার expression বদলায়।", "Pressing the RAR-AI bot's face in its header now changes its expression."],
+    ["\"500 টাকা\"-এর মতো লেখা অঙ্কও এখন ৳-এর মতো মোটা দেখায়।", "Amounts written as \"500 টাকা\" are now bold too, like ৳ amounts."]
+  ] },
   { v: "6.273", d: "2026-12-23", items: [
     ["RAR-AI bot এখন দিনে একবারই পুরো স্বাগতম জানায়। দিনের মধ্যে আবার খুললে আগের chat যেখানে ছিল সেখান থেকেই চলে।", "The RAR-AI bot now gives its full welcome once a day. Open it again the same day and the chat simply goes on where it was."]
   ] },
