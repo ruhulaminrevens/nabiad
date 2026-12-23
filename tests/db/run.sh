@@ -128,3 +128,10 @@ createdb "$db9"
 trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"; dropdb --if-exists "$db7"; dropdb --if-exists "$db8"; dropdb --if-exists "$db9"' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db9" -f tests/db/supabase-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db9" -f tests/db/app-brand-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# RAR-AI bot chat: private per user (own throw-away database)
+db10="nabiad_test_bot_$$"
+createdb "$db10"
+trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10"; do dropdb --if-exists "$d"; done' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db10" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db10" -f tests/db/bot-chat-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping\|already exists, skipping'

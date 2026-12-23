@@ -1145,6 +1145,7 @@ function setTheme(t) { document.documentElement.dataset.theme = t; try { localSt
 function badges() { return { status: pendingOld().length, books: allMissing().reduce((a, x) => a + x.st.missingCount, 0) + openMarks().length, rem: typeof dueList === "function" ? dueList().length : 0 }; }
 function sideMin(on, save = true) { sideFlyClose(); document.documentElement.dataset.side = on ? "min" : ""; if (save) try { localStorage.setItem("nabiad_side", on ? "min" : "full"); } catch { } const b = $("#sbtog"); if (b) { const t = LANG === "en" ? (on ? "Expand sidebar" : "Minimize sidebar") : (on ? "সাইডবার বড় করুন" : "সাইডবার ছোট করুন"); b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", on ? "false" : "true"); } }
 function shell() {
+  loadBot();
   const keys = allowed(), bd = badges();
   const link = k => { const r = ROUTES[k]; const n = bd[k]; return `<a href="#/${k}" data-k="${k}" title="${esc(r.t)}">${ico(r.ic)}<span>${r.t}</span>${n ? `<span class="badge">${n}</span>` : ""}</a>`; };
   /* v6.49: accordion sidebar — Dashboard · 5 collapsible groups · pinned utilities */
@@ -1417,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.268", d: "2026-12-23", items: [
+    ["RAR-AI bot (beta): টেনে যেকোনো জায়গায় নেওয়া যায়, চাপলে chat খোলে, ছোট করলে voice mode। ব্যাংক, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলে। প্রত্যেকের chat শুধু তার নিজের।", "RAR-AI bot (beta): drag it anywhere, press to chat, minimise for voice. It answers from bank, cheque, collection and reminder data. Each person's chat is private to them."]
+  ] },
   { v: "6.267", d: "2026-12-21", items: [
     ["অ্যাডমিন সারসংক্ষেপ থেকে আলাদা ট্যাবে RAR-AI খুলুন।", "Admins can open RAR-AI in a separate tab from Overview."]
   ] },
@@ -5994,3 +5998,5 @@ async function boot() {
 window.addEventListener("hashchange", route);
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
 else boot();
+/* RAR-AI floating bot: fetched after an office user signs in, once the first page is out of the way. Never for a sales login. */
+function loadBot() { if (S.me && !isSales() && !S.viewAs) setTimeout(() => loadScript("src/rarbot.js" + (RUN_V ? "?v=" + RUN_V : "")).catch(() => { }), DEMO ? 0 : 1500); }
