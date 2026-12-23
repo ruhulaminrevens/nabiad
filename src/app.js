@@ -5994,3 +5994,5 @@ async function boot() {
 window.addEventListener("hashchange", route);
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
 else boot();
+/* RAR-AI floating bot: test copy (DEMO mode) only. The live app never loads this file. */
+if (DEMO) loadScript("src/rarbot.js").catch(() => { });
