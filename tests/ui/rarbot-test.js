@@ -213,6 +213,26 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       }
       await page.locator("#st-bot #c button").first().click(); ok(await tint() === "", `${role}: back to the original colour`); ok(!page.errs.length, `${role}: no page errors in Settings`, page.errs); await page.context().close();
     }
+    /* 10. the chat reads like phone messages; suggestions move with a mouse */
+    {
+      const page = await open(browser, base, { width: 1280, height: 800 }), log = page.locator("#log"), left = () => page.locator("#chips").evaluate(c => c.scrollLeft), lines = () => page.locator("#log .m").count();
+      await page.locator("#bot").click(); await page.locator("#log .m .bb").first().waitFor(); await page.locator("#log .dot3").waitFor({ state: "detached" }); await page.waitForTimeout(500);
+      const n = await lines(), c = await page.locator("#chips").boundingBox(), y = c.y + 16;
+      await page.mouse.move(c.x + 200, y); await page.mouse.down(); await page.mouse.move(c.x + 60, y, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(100);
+      const d = await left(); ok(d > 120 && await lines() === n, "suggestions: a mouse drag moves them and sends nothing", [d, await lines(), n]);
+      await page.mouse.wheel(0, 90); await page.waitForTimeout(150); const w = await left(); ok(w > d, "suggestions: the wheel moves them", [d, w]);
+      await page.locator("#nl").click(); await page.waitForTimeout(600); ok(await left() < w, "suggestions: the arrow moves them back", [w, await left()]);
+      await page.locator("#chips").evaluate(x => { x.scrollLeft = 0; }); await page.waitForTimeout(100); ok(!await page.locator("#nl").isVisible() && await page.locator("#nr").isVisible(), "suggestions: an arrow shows only where there is more");
+      await page.evaluate(() => { const f = API.dcolRange.bind(API); API.dcolRange = async (a, b) => { await new Promise(z => setTimeout(z, 500)); return f(a, b); }; });
+      await page.locator("#chips button").nth(3).click(); await page.waitForTimeout(150); ok(await page.locator("#log .dot3").count() === 1 && await page.locator("#log .m.me.new").count() === 1, "messages: a press on a suggestion sends it; dots show while the answer is worked out");
+      await page.locator("#log .dot3").waitFor({ state: "detached" }); await page.waitForTimeout(600);
+      ok(await page.locator("#log .m").last().locator(".bb b").first().innerText().then(x => /^৳/.test(x)), "messages: amounts are bold"); ok(await page.locator("#log .tm").count() === 1, "messages: one time line for messages of the same minutes", await page.locator("#log .tm").count());
+      for (const q of ["ব্যাংক ব্যালেন্স কত?", "জরুরি কাজ কী?", "কী পারো?"]) { await page.fill("#q", q); await page.keyboard.press("Enter"); await page.waitForTimeout(900); }
+      const at = () => log.evaluate(l => [l.scrollTop, l.scrollHeight - l.clientHeight - l.scrollTop]); await log.evaluate(l => { l.scrollTop = 0; }); await page.waitForTimeout(150); ok(await page.locator("#down").isVisible(), "messages: an arrow to the last message shows after scrolling up");
+      await page.evaluate(() => setLang("en")); await page.waitForTimeout(400); ok((await at())[0] === 0, "messages: a redraw keeps the reading place", await at());
+      await page.locator("#down").click(); await page.waitForTimeout(900); ok((await at())[1] < 3 && !await page.locator("#down").isVisible(), "messages: the arrow goes to the last message", await at());
+      ok(!page.errs.length, "chat look: no page errors", page.errs); await page.context().close();
+    }
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? `\n${fails.length} FAILED` : "\nRAR-AI bot test OK"); process.exit(fails.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
