@@ -1418,6 +1418,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.275", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর chat-এর উপরের আর নিচের অংশ এখন 3D liquid glass-এর মতো, message তার নিচ দিয়ে যায়। লেখার box-এর border চিকন।", "The header and the text box of the RAR-AI bot's chat are now 3D liquid glass, with the messages passing under them. The text box has a thin border."],
+    ["Bot-এর চারপাশে যে নীল দাগ আসত সেটা আর আসে না।", "The blue ring that showed round the bot is gone."]
+  ] },
   { v: "6.274", d: "2026-12-23", items: [
     ["RAR-AI bot-এর header-এ মুখে চাপ দিলে এখন তার expression বদলায়।", "Pressing the RAR-AI bot's face in its header now changes its expression."],
     ["\"500 টাকা\"-এর মতো লেখা অঙ্কও এখন ৳-এর মতো মোটা দেখায়।", "Amounts written as \"500 টাকা\" are now bold too, like ৳ amounts."]

@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.275
+
+**RAR-AI bot: liquid glass chat, no ring round the robot**
+
+- The header and the dock with the text box are two slabs of 3D glass; the messages scroll on under them. Plain surfaces where the browser has no blur or the user asks for less transparency.
+- The text box has a one pixel border, also while typing (it was a thick outline).
+- The blue ring round the robot is gone. With the keyboard, the focused robot is slightly bigger instead.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.274
 
 **RAR-AI bot: built from the RAR-AI repository**
