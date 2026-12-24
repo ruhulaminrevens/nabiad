@@ -961,7 +961,7 @@
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
       "reason": "Name pattern review only (.sql). Table, policy and trigger definitions; no credentials.",
-      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-24"
     },
     {
@@ -970,7 +970,7 @@
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
       "reason": "Name pattern review only (.sql). Table, function and trigger definitions; no credentials.",
-      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-24"
     },
     {
@@ -979,7 +979,7 @@
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
       "reason": "Name pattern review only (private). Code that detects private data in a question; it holds none.",
-      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-24"
     },
     {
@@ -988,7 +988,7 @@
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
       "reason": "Name pattern review only (.sql). Test rows with made-up ids and text.",
-      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-24"
     },
     {
@@ -997,7 +997,7 @@
       "kind": "sensitive-path-review",
       "disposition": "false_positive",
       "reason": "Name pattern review only (.sql). Test rows with made-up parties and ids.",
-      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-24"
     },
     {
@@ -1006,13 +1006,13 @@
       "kind": "potential-credential",
       "disposition": "false_positive",
       "reason": "Unit test environment with a placeholder word as the client value and reserved test addresses; not a live credential.",
-      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-24"
     }
   ],
   "owner_signoff": {
     "by": "Ruhul (repository owner)",
-    "date": "2026-12-20",
-    "findings_sha256": "884ba67f50cd65a1dc35cf11fae13b7f9e58467661fe8974c54ae8d052542d74"
+    "date": "2026-12-24",
+    "findings_sha256": "3e3d5f729e6de6e396c6a5a8f146cc0cabcd25243b8f1de1b3735785bef8f9c0"
   }
 }
