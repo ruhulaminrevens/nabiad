@@ -6,6 +6,7 @@ Start with the [project README](../README.md) for setup, features and the releas
 | --- | --- |
 | [guides/](guides/) | How a feature works and how to switch it on |
 | [design/](design/) | UI rules every page follows |
+| [rar-os/pilot-v3.1.0/](rar-os/pilot-v3.1.0/README.md) | Archived audit reports of v6.263 (December 2026): performance, security, UI and the plan for 50 to 60 users |
 | [performance/](performance/) | Performance findings, measurement procedure and staging results |
 | [screenshots/](screenshots/) | Images used by the README (`tally/` holds Tally Dashboard captures) |
 

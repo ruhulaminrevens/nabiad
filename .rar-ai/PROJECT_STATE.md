@@ -38,7 +38,8 @@ Production database objects and 2FA enrolment, live Tally posting, the installed
 
 ## Pending
 
-- Open pull requests that need an owner decision: #269 (security triage sign-off), #268 (Project OS v3.1.0 pilot; its template sync is replaced by #288), drafts #232 to #235, and #13, #14, #17, #94, #95 with no update since November.
+- Open pull requests that need an owner decision: #269 (security triage sign-off), drafts #232 to #235, and #13, #14, #17, #94, #95 with no update since November.
+- The v3.1.0 pilot (#268) was closed. Its reports are archived in [docs/rar-os/pilot-v3.1.0](../docs/rar-os/pilot-v3.1.0/README.md); its owner decisions are in report 11.
 - Several task records still say Review although later releases include their work. Confirm each with its pull request before closing it.
 - `not-recorded` migrations: record evidence with a read-only catalog check.
 
