@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.278", d: "2026-12-24", items: [
+    ["RAR-AI bot-এর notice আর \"জানি না\" উত্তর এখন ছোট।", "The RAR-AI bot's notices and its \"I do not know\" answer are now short."]
+  ] },
   { v: "6.277", d: "2026-12-24", items: [
     ["RAR-AI bot যা নিজে জানে না, এখন RAR-AI-কে জিজ্ঞেস করতে পারে। উত্তরের নিচে কোন note থেকে এসেছে তা লেখা থাকে। Admin চালু করলে কাজ করবে।", "What the RAR-AI bot does not know itself, it can now ask RAR-AI. The note an answer comes from is shown under it. It works once the Admin turns it on."],
     ["টাকা, নম্বর বা party-র নাম থাকলে প্রশ্ন app-এর বাইরে যায় না।", "A question with an amount, a number or a party name never leaves the app."]
