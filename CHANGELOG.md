@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.278
+
+**RAR-AI bot: short notices**
+
+- The microphone, AI and "I do not know" texts are one or two short lines. The list of what the bot can do now comes only when asked ("সাহায্য").
+- The bot says so when RAR-AI is not switched on for the user yet, instead of "I do not know".
+- Voice mode keeps the words already shown when the phone ends without a final result; a site that turns the microphone off is named as the reason.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.277
 
 **RAR-AI bot: asks RAR-AI what its own rules cannot answer**
