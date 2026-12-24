@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.279
+
+**RAR-AI bot: names what needs a look**
+
+- The greeting lists the items that need a look (three at most, then a count) instead of only saying how many there are.
+- "কোন দুইটা বিষয়?", "kon dui ta bisoy?", "kon gulo?" and "which two things?" after such a message get the items from the app's own data; the question is not sent to RAR-AI.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.278
 
 **RAR-AI bot: short notices**
