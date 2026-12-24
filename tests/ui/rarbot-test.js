@@ -198,6 +198,14 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       ok(p[2][0] === N("ফোন করা") && p[2][1] === hr, "reminder: in two hours", p[2]); ok(p[3][0] === N("হিসাব মিলানো") && p[3][1] === 20 && p[3][3] === 2, "reminder: day after tomorrow", p[3]); ok(p[4][0] === N("backup দেখার") && p[4][1] === 23 && p[4][2] === 30 && p[4][3] === 0, "reminder: tonight 11:30", p[4]);
       await page.evaluate(() => setLang("en")); await page.waitForTimeout(200); ok(!/[\u0980-\u09F1]/.test(await page.locator("#chips").innerText()), "English interface: bot labels follow"); ok(!page.errs.length, "boss: no page errors", page.errs);
     }
+    /* 8b. romanized Bangla, sums, follow-ups and work advice (rarbot-talk.js) */
+    {
+      const page = await open(browser, base, { width: 1280, height: 800 }, "admin");
+      const got = await page.evaluate(async () => { const o = []; for (const q of ["ajker collection koto", "3 lakh 50 hajar er 5% koto", "ei mase collection ki gotomaser cheye beshi", "cheque bounce hole ki korbo", "kon party sobcheye beshi taka dise", "assalamu alaikum vai, bank balance koto", "sdkjfh qwpoe zxmcn"]) o.push((await RarBot.answer(q)).t.normalize("NFC")); return o; }), N = s => s.normalize("NFC");
+      const want = ["Approved কালেকশন", "17,500", "গত মাসের", "Bounced", "Beta Store", "ব্যালেন্স", "এটা এখনো জানি না"];
+      want.forEach((w, i) => ok(got[i].includes(N(w)), `talk: ${w}`, got[i])); ok(!page.errs.length, "talk: no page errors", page.errs);
+      await page.context().close();
+    }
     /* 9. faces, and each user's own colour in Settings */
     for (const role of ["admin", "boss", "staff"]) {
       const page = await open(browser, base, { width: 390, height: 780 }, role, role === "staff" ? { reducedMotion: "reduce" } : {}), bot = page.locator("#bot"), chat = page.locator("#chat");
@@ -206,7 +214,7 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       if (role === "admin") {
         ok(await face() === "smile", "face: smiles at rest", await face());
         const said = await page.evaluate(async () => { const o = {}; for (const q of ["ধন্যবাদ", "রাগ দেখাও", "show a confused face", "হাহা", "খুব সুন্দর হয়েছে", "আমার মন খারাপ", "আকাশের রং কী", "জরুরি কাজ কী", "লাভ কত", "আজকের কালেকশন কত?", "ক্যাশ পেজ খোলো"]) o[q] = (await RarBot.answer(q)).mood || ""; return Object.values(o); });
-        ok(said.join() === "love,angry,confused,laugh,love,sad,confused,worried,confused,,", "face: follows the answer; figures and pages are untouched", said);
+        ok(said.join() === "love,angry,confused,laugh,love,sad,confused,worried,,,", "face: follows the answer; figures and pages are untouched", said);
         const all = await page.evaluate(() => Object.entries(RarBot.FACES).filter(([, f]) => !f[0] || !f[1] || !f[3] || !f[4]).length + ":" + Object.keys(RarBot.FACES).length); ok(all === "0:16", "face: 16 complete faces", all);
         await bot.click(); ok(await until("wink"), "face: winks with the greeting", await face());
         await page.fill("#q", "রাগ দেখাও"); await page.keyboard.press("Enter"); ok(await until("angry"), "face: the bot wears the face it was asked for", await face());
