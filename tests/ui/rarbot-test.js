@@ -78,6 +78,8 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       /* the greeting names what needs a look, and a question about "those two" gets the same items, also in Banglish */
       const need = hi.split("\n").filter(x => x.startsWith("• ")).map(x => x.slice(2)); ok(need.length > 0 && need.length <= 3 && /টা বিষয় দেখা দরকার:/.test(hi.normalize("NFC")), `${tag}: the greeting names the items`, hi);
       for (const q of ["kon dui taa bisoy?", "কোন ২টা বিষয়?", "kon gulo", "which two things?", "কী কী দেখা দরকার?"]) { const r = await ask(q); ok(need.every(x => r.includes(x)) && !r.includes("জানি না"), `${tag}: "${q}" names them again`, r); }
+      { const r = await ask("ekon bolen"); ok(need.every(x => r.includes(x)), `${tag}: "ekon bolen" repeats the last question`, r); }
+      { const r = await page.evaluate(async () => { const o = []; for (const q of ["এই মাসে কত চেক clear হয়েছে?", "ব্যাংকের balance বলুন", "how much is in the bank?"]) { const a = await RarBot.answer(q); o.push(!!a.wipe || /মুছে/.test(a.t)); } return o; }); ok(!r.includes(true), `${tag}: "clear" about cheques is not about the chat`, r); }
       { const r = await ask("অফিসের ছুটির বিষয়টা কী?"); ok(!r.includes("এগুলো দেখা দরকার"), `${tag}: another "বিষয়" is not taken for them`, r); }
       let t = await ask("ব্যাংক ব্যালেন্স কত?"); ok(t.includes("৳ " + fmt(sum(rows))), `${tag}: bank total`, t);
       t = await ask("ডাচ বাংলা ব্যাংকে কত আছে?"); ok(t.includes("৳ " + fmt(sum(rows.filter(r => r[1].startsWith("DBBL"))))), `${tag}: one bank by its Bangla name`, t);

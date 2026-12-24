@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.280", d: "2026-12-24", items: [
+    ["RAR-AI bot-কে \"এখন বলেন\" লিখলে আগের প্রশ্নের উত্তর দেয়, আর \"chat clear করেন\" লিখলে জিজ্ঞেস করে আপনার chat মুছে দেয়।", "The RAR-AI bot answers the last question again when you write \"say it now\", and clears your chat when you ask, after a confirmation."]
+  ] },
   { v: "6.279", d: "2026-12-24", items: [
     ["RAR-AI bot এখন বলে দেয় কোন কোন বিষয় দেখা দরকার। \"কোন দুইটা?\" জিজ্ঞেস করলেও বুঝবে।", "The RAR-AI bot now names the things that need a look, and understands \"which two?\"."]
   ] },
