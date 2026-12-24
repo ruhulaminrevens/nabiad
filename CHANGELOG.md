@@ -3,6 +3,134 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.278
+
+**RAR-AI bot: short notices**
+
+- The microphone, AI and "I do not know" texts are one or two short lines. The list of what the bot can do now comes only when asked ("সাহায্য").
+- The bot says so when RAR-AI is not switched on for the user yet, instead of "I do not know".
+- Voice mode keeps the words already shown when the phone ends without a final result; a site that turns the microphone off is named as the reason.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
+## v6.277
+
+**RAR-AI bot: asks RAR-AI what its own rules cannot answer**
+
+- New Edge Function `rar-ai-ask` (`supabase/functions/`): checks the session, 2FA and role, keeps amounts, numbers and party names in, holds the RAR-AI key and sends only the question. Not deployed by a merge; without it the bot answers as before. Steps: `docs/guides/rar-ai-ask.md`.
+- The first time, the bot asks before a question goes to an AI. The note an answer came from is shown under it.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
+## v6.276
+
+**RAR-AI bot: answers in Bangla, more room for messages**
+
+- Answers are in Bangla, with the usual English terms, whatever language the question or the app's menu is in. Asked in words ("English-এ বলো", "answer in English"), the bot answers in English until Bangla is asked for. Kept for each user on the device.
+- The header and the dock with the text box are as wide as the chat window and lower (about 45 px more room for messages). Smaller suggestions, text box and message text; amounts are coloured.
+- The minimise button is gone and the close button is a light red X. Voice mode starts with a tap on the mic of the empty text box; holding it still dictates.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`; comments on their own lines now stay in that source.
+
+## v6.275
+
+**RAR-AI bot: liquid glass chat, no ring round the robot**
+
+- The header and the dock with the text box are two slabs of 3D glass; the messages scroll on under them. Plain surfaces where the browser has no blur or the user asks for less transparency.
+- The text box has a one pixel border, also while typing (it was a thick outline).
+- The blue ring round the robot is gone. With the keyboard, the focused robot is slightly bigger instead.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
+## v6.274
+
+**RAR-AI bot: built from the RAR-AI repository**
+
+- The bot's source, and its look shared with nabiad.com's bot (robot, faces, colour choice, chat screen), now live in `ruhulaminrevens/RAR-AI` under `integrations/bot`. `src/rarbot.js` here is the built copy; edit it there.
+- A press on the bot's face in the header now changes its expression.
+- Amounts written as "500 টাকা" are now bold too, like ৳ amounts.
+
+## v6.273
+
+**RAR-AI bot: one welcome a day**
+
+- The full welcome was added to the chat at every new sign-in or app start, so the same lines piled up. It now comes once a day for each user, on whichever device the chat is opened first. Opening the bot again the same day goes on with the chat as it is.
+
+## v6.272
+
+**RAR-AI bot: a chat that reads like phone messages**
+
+- Coloured bubbles with a tail, smaller text, messages of one sender kept together, and one time line after a pause of ten minutes instead of a time under every message. Amounts are bold and list lines are indented. The header shows the bot's face.
+- A new message moves in, three dots show while an answer is worked out, and the list scrolls smoothly. A long answer is shown from its first line. An arrow brings you back to the last message. All still with reduced motion.
+- Fixed: on a PC the suggested questions could not be moved with a mouse. Drag them, turn the wheel, or use the arrows.
+
+## v6.271
+
+**RAR-AI bot: facial expressions and your own colour**
+
+- 16 faces drawn on the bot's screen. They follow what it does (thinking, listening, dragged, asleep after three quiet minutes) and what it answers (loving after thanks, worried when something needs attention, confused when it does not know, excited when a reminder is saved, angry when poked again and again). "Show an angry face" works too. Nothing extra is stored in the chat.
+- Settings, Appearance: nine colours and a free colour picker for the bot, for Admin, Boss and Staff. The choice belongs to the signed-in user and stays on the device. The screen is darkened when needed so the eyes stay readable.
+- With reduced motion the faces still change, without animation.
+
+## v6.270
+
+**RAR-AI bot: Cash Book answers, month names, plans become reminders**
+
+- Cash questions: working days without a Cash Book, drafts not closed, and the dates when the counted cash is short or over, with the amount. Same sum as the Cash Review page. Days without receipt or payment lines are listed as "cannot be checked", not as a difference.
+- A month by name ("নভেম্বর মাসে", "in November") now means that month, for every subject.
+- "I will update the collection in the afternoon" is understood as a plan: the bot agrees and drafts a reminder, saved only on Approve.
+- Fixed: turning on "reduce motion" on the phone or PC could let an icon that was already moving finish its animation.
+- Before the first entry of the day the greeting shows yesterday's approved collection, not "৳ 0".
+
+## v6.269
+
+**RAR-AI bot: hold Send to talk, deposits by bank, clearer answers**
+
+- Hold the **Send** button and speak: the words are written into the box. Let go and the mic stops; the text stays to be checked, and a tap sends it. Speech is never sent by itself. The button shows a mic while the box is empty.
+- "Which bank got how much deposit?" lists the collection deposits by account. On Collection Entry a question without a date is about the day the page shows.
+- A bank balance says which closing it comes from, and says so when no later closing is saved.
+- A follow-up such as "only 11.12.2026" keeps the subject of the question before it.
+- "Make a to-do list" gives a numbered list: due reminders, today's later reminders, then alerts.
+- Fixed: one answer could mix Bangla and English (also alerts on the English interface).
+
+## v6.268
+
+**RAR-AI bot (beta) for Admin, Boss and Staff**
+
+- A draggable robot: press for a small chat, minimise the chat for voice mode; every spoken line is written into the chat. It greets the signed-in user by name.
+- Rule-based answers from the app's own data (bank closing, cheques, collections, reminders, alerts, the open page), with the user's own access. No AI model is connected and no figures leave the app. Voice typing uses the browser's speech service, which may send the audio to the browser maker.
+- The only thing it can save is a reminder for the user, after a press on **Approve**.
+- Each person's chat is stored in `bot_messages` and can be read only by that person; the Admin does not see it in the app. It is left out of the Full Data export.
+- Database: `database/migrations/schema_bot_chat.sql` (order 57). Until it is applied the bot does not show and nothing else changes. Not shown to sales logins or in "view as user".
+
+## v6.266
+
+**Party requests: the office adds, edits and deletes parties there, and an approved party's ledger is made in Tally by itself**
+
+- **New party** button on Collection → Party requests (Admin / Staff). The same smart form as the sales popup (business name, address, proprietor, phone, ledger name filled from name + address, Under group). **Save as Pending** keeps it for later; **Save & approve** makes the app party at once and queues the ledger, and the Bridge (1.8.0 or later, already on the Tally PC) creates it in *Nabiad Distribution Ltd.* within about a minute. A ledger that Tally already has is linked, never made twice.
+- **Pending** rows: Edit, Approve, Reject, and now **Delete**. **Rejected** rows: **Edit and send again** (saved as a new Pending request; the rejected one is removed) and Delete. Approved rows stay locked as before (Send again on a Tally failure).
+- After an approval the page **follows the Tally state by itself** (every 8 s while a ledger waits, only on this page) and shows a toast when the ledger is ready or failed.
+- The office group list shows only **Sundry Debtors and its sub-groups**, as an indented tree (all groups if that branch is missing).
+- No database change, no Bridge change: the rules in `schema_party_requests.sql` (54) already allow Admin / Staff to add, edit and delete Pending requests.
+
+## v6.265
+
+**New party collections post to Tally by themselves; a collection stuck in "Review needed" can be mapped, edited and deleted (Bridge 1.8.2, migration 56)**
+
+- **Cause** (2026-12-20, a new party made on the Parties page): the Bridge knew a party's Distribution ledger only from `distribution_party_ledgers` in `config.json` on the Tally PC. A party made on the Parties page, or a New party request whose ledger was already in Tally, never got a line there, so its approved collection stopped with "A distinct Distribution party ledger mapping is required". In the app that row could not be edited (refused as "being sent to Tally" although nothing was sent), the cancelled copy had no Delete button, and approving it again kept the first approval's snapshot, so the Bridge could never reserve it.
+- **Bridge 1.8.2**: when a party is not in `config.json`, the Bridge asks the app (`distribution_party_ledger_for`): the Admin's choice, else the one *Nabiad Distribution Ltd.* ledger with exactly the party's name (case and outer spaces ignored; never a guess between two). `config.json` still comes first, and the ledger is still checked in TallyPrime before anything is sent.
+- **Map ledger** (Admin): a collection in review for the ledger mapping has a **Map ledger** button. Pick the party's ledger (the same-name ledger is filled in); Save clears the reason and the Bridge tries again within a minute. One ledger cannot be mapped to two parties.
+- A collection **never sent to Tally** (waiting, in review, or pending / cancelled again) can be **edited**, and **deleted** once cancelled. Its posting snapshot follows the edit, and approving it again replaces the old snapshot and review reason. Posted rows keep every rule they had (Admin edit → Tally update approval; Cancel → Tally cancel).
+- Pending or cancelled rows that were never sent no longer show a "Tally · Review needed" chip.
+- Database: `database/migrations/schema_distribution_party_ledger_map.sql` (order 56). Run it in the SQL Editor after the merge, backup first. Until it runs the app works as before and Map ledger says the database update is needed.
+
+## v6.264
+
+**Apple-style smooth scrolling and screen transitions across the whole app**
+
+- New `src/motion.js` + `src/motion.css` (loaded on every page; 2.8 KB + 1.3 KB gz, budgeted).
+- **Page change**: the new page jumps to the top at once (before, a long page smooth-scrolled back up after the new page loaded), then its parts rise in one after another (opacity + transform only, about half a second).
+- **Scroll reveal**: cards below the first screen fade and rise in as they come into view, like apple.com. Only on page open, never on a data refresh. Printing and picture / PDF export show everything at once.
+- **Smooth mouse wheel** on desktop: a mouse wheel's big steps glide like a trackpad. Trackpads, touch, keyboard, inner scroll areas (tables, lists, sidebar, dialogs) keep the browser's own scrolling.
+- **Polish**: soft shadow under the glass top bar while scrolled; dialogs, command palette and phone sheets open with a soft spring; theme switch spreads in a circle from the button (View Transitions, where supported).
+- All of it is off with the device's Reduce motion or Settings → Motion & animations → Reduced motion. No database change, no change to numbers or posting.
+
 ## v6.263
 
 **My parties: Tally group view (Group → party ledger with opening, debit, credit, closing) and New party as a tab**

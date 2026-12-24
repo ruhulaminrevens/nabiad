@@ -1,6 +1,6 @@
 ---
 name: seo-expert
-description: Improve technical SEO, discoverability and indexability of public pages.
+description: Improve technical SEO, discoverability and indexability of public pages. Use when a public page, route, sitemap, robots rule or metadata changes, or search traffic falls.
 ---
 # Seo Expert
 

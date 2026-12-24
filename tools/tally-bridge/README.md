@@ -121,6 +121,21 @@ It needs both switches: the Admin switch on the app's Party requests page (datab
 migration `schema_party_requests.sql`) and `"party_ledger_create_enabled": true` in `config.json`. Rollback: turn
 either off. Ledgers already made stay in Tally; nothing is deleted or altered.
 
+### Parties missing from `config.json` (Bridge 1.8.2)
+
+A party made on the Parties page (or a request whose ledger was already in Tally) has no line in
+`distribution_party_ledgers`. For such a party the Bridge asks the app (`distribution_party_ledger_for`, migration
+`schema_distribution_party_ledger_map.sql`): the ledger the Admin chose with **Map ledger** on Collection Entry, else
+the one Distribution ledger whose name is exactly the party's name. `config.json` lines always come first; the ledger
+must still exist exactly once in TallyPrime before the Journal is sent. Without the migration nothing changes.
+
+### Smooth window (Bridge 1.8.3)
+
+Every page scrolls when the window is smaller than its content (fields and buttons are never squeezed). The mouse wheel
+glides (ease-out, about 0.4 s; touchpads are left as they are), a screen change slides softly and the sidebar highlight
+glides to the new item. Settings → *Smooth scrolling and screen transitions* turns all of it off. Sync Analytics fills its
+table in one pass and skips repainting when the history has not changed (it froze the window for ~10 s at 300 runs before).
+
 ## Where the data goes
 Per company, the engine upserts by `(company, guid)`, so running anything twice never creates duplicates, and an interrupted
 full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for a re-read day are flagged `deleted=true`

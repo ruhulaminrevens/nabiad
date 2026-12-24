@@ -115,6 +115,11 @@ for f in schema_distribution_posting_queue schema_distribution_posting_automatic
   psql -q -v ON_ERROR_STOP=1 -d "$db8" -f "database/migrations/$f.sql"
 done
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/tally-posting-reliability-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# New party ledger mapping, never-sent edit / re-approve / delete (same database, after the Phase G checks)
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -c "create table if not exists public.tally_ledgers (company text, name text, parent text, primary key (company, name))"
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_distribution_party_ledger_map.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_distribution_party_ledger_map.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/party-ledger-map-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 
 # App brand (own throw-away database)
@@ -123,3 +128,10 @@ createdb "$db9"
 trap 'dropdb --if-exists "$db"; dropdb --if-exists "$db2"; dropdb --if-exists "$db3"; dropdb --if-exists "$db4"; dropdb --if-exists "$db5"; dropdb --if-exists "$db6"; dropdb --if-exists "$db7"; dropdb --if-exists "$db8"; dropdb --if-exists "$db9"' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db9" -f tests/db/supabase-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db9" -f tests/db/app-brand-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# RAR-AI bot chat: private per user (own throw-away database)
+db10="nabiad_test_bot_$$"
+createdb "$db10"
+trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10"; do dropdb --if-exists "$d"; done' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db10" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db10" -f tests/db/bot-chat-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping\|already exists, skipping'

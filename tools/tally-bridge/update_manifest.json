@@ -2,17 +2,17 @@
  "files": {
   "bridge.py": "b4682a6cbfb79b673168a1856e024d69649189bb00fd8f23fef382b7464e93a5",
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
-  "collection_journal.py": "71c1fda280a8d4b90e1793d9b94d95485cb92bf5c6f851e48339ddcc9384f625",
-  "nabiad_bridge_app.pyw": "5d331bcd5e77a0eecfbdbeee4053f2d1da88d4490d8b8ff7723a3e317184a81b",
+  "collection_journal.py": "b304f522b7179d84ba35652644bf5fd745c3ccf734503fba996c34a3bdc8f66c",
+  "nabiad_bridge_app.pyw": "47d524d0548ec19b7e8ea9d96630ce70290d9c8c570f6d03026472a76a5a4e9f",
   "nightly_sync.py": "d7ed2c9302585a488000c62b313a7de40c167f7bfa1309dc7443d74149174ce0",
   "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
   "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
   "party_ledger.py": "6b9c5ca2521bb4929e216419beb80a0fcdbda23f85746912699f9211e23e0d82",
-  "ui_kit.py": "963ae05c3460005fe40e2794ba0aa93be686e975af6ec23422f61d04f5694a76",
+  "ui_kit.py": "a37c38fa0fbd3eb33d66febdf5299996db261e8252f6fac835fa00ccda956234",
   "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
- "notes_bn": "কম sign-in: Bridge এখন Supabase sign-in এক ঘণ্টা পর্যন্ত আবার ব্যবহার করে, প্রতিবার check এ নতুন করে sign-in করে না (আগে দিনে প্রায় ১,৪০০টা অব্যবহৃত session database এ জমত)। নতুন party ledger (1.8.0) আর posting আগের মতোই।",
- "notes_en": "Fewer sign-ins: the Bridge now reuses its Supabase sign-in for up to an hour instead of signing in again on every check (before, about 1,400 unused sessions a day piled up in the database). New party ledgers (1.8.0) and posting are unchanged.",
- "released": "2026-12-07",
- "version": "1.8.1"
+ "notes_bn": "আরও মসৃণ ও দ্রুত window: Sync Analytics খুললে আর window আটকে (Not Responding) যায় না (৩০০টি run এক মুহূর্তে দেখায়, বদলালেই শুধু আবার আঁকে); ছোট window-এ প্রতিটি page scroll হয়, Settings-এর dropdown আর Update button আর চ্যাপ্টা/ফাঁকা হয় না; Apple-এর মতো মসৃণ mouse-wheel scrolling, screen বদলালে নরম slide আর sidebar-এর highlight গড়িয়ে যায় (Settings থেকে বন্ধ করা যায়)। History refresh-এ Company Manager আর 'unsaved' দেখায় না। Tally posting আর sync অপরিবর্তিত।",
+ "notes_en": "Smoother and faster window: Sync Analytics no longer freezes the window (300 runs now draw in a moment and only when they change); in a small window every page scrolls instead of squeezing the Settings drop-downs and Update buttons flat; Apple-style smooth mouse-wheel scrolling, a soft slide when you change screen and a gliding sidebar highlight (Settings → turn off for instant). History refreshes no longer mark Company Manager as unsaved. Tally posting and sync unchanged.",
+ "released": "2026-12-21",
+ "version": "1.8.3"
 }

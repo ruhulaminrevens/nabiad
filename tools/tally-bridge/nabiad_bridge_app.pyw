@@ -17,7 +17,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.8.1"
+APP_VERSION = "1.8.3"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 UPDATE_EVERY_S = 12 * 3600  # automatic check at most twice a day
@@ -196,6 +196,28 @@ def page_header(title, sub, extra=None):
     return row
 
 
+def fill_table(tb, rows, colours=None):
+    """Fill a table in one go. Columns sized "to contents" re-measure every row on every cell change, so filling 300 runs
+    cell by cell froze the window ("Not Responding" on Sync Analytics); here they are measured once, at the end."""
+    colours = colours or {}
+    hh = tb.horizontalHeader(); auto = [c for c in range(tb.columnCount()) if hh.sectionResizeMode(c) == QHeaderView.ResizeToContents]
+    tb.setUpdatesEnabled(False); tb.blockSignals(True); sorting = tb.isSortingEnabled(); tb.setSortingEnabled(False)
+    try:
+        for c in auto:
+            hh.setSectionResizeMode(c, QHeaderView.Interactive)
+        tb.setRowCount(len(rows))
+        for i, vals in enumerate(rows):
+            for j, x in enumerate(vals):
+                it = tb.item(i, j)
+                if it is None:
+                    it = QTableWidgetItem(); tb.setItem(i, j, it)
+                it.setText(x); it.setData(Qt.ForegroundRole, colours.get(j, {}).get(i))
+    finally:
+        for c in auto:
+            hh.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        tb.setSortingEnabled(sorting); tb.blockSignals(False); tb.setUpdatesEnabled(True)
+
+
 class Window(QMainWindow):
     posting_log = Signal(str, str)
 
@@ -206,6 +228,8 @@ class Window(QMainWindow):
         self.setMinimumSize(1000, 660)
         self.ui = self._load_ui()
         K.set_lang(self.ui.get("lang", "en"))
+        K.set_motion(self.ui.get("motion", True) and "--shot" not in sys.argv)
+        self._an_sig = None; self._runs_at = 0.0
         self.p = K.DARK
         self.job = None; self.tasks = set()
         self.posting_poller = ns.DistributionPostingPoller()
@@ -329,22 +353,35 @@ class Window(QMainWindow):
         self.sidefoot = QLabel(t("side.foot")); self.sidefoot.setObjectName("muted")
         sl.addWidget(self.sidefoot); sl.addWidget(self.ver)
         h.addWidget(self.side); h.addWidget(self.stack, 1)
+        self.nav_pill = K.NavPill(self.side)
+        self.fx = K.PageTransition(root, self.p)
+        K.smooth_scroll_all(self.stack)
         self.go(0)
 
     def go(self, i):
+        prev = self.stack.currentIndex()
+        animate = (K.MOTION["on"] and prev != i and prev >= 0 and self.isVisible() and not (self.tour and self.tour.isVisible()))
+        if animate:   # cover the pages with a snapshot of the old one, switch underneath, then glide to the new one
+            self.fx.p = self.p; self.fx.begin(self.stack, self.stack.currentWidget().grab(), 1 if i > prev else -1)
         self.stack.setCurrentIndex(i)
         for k, b in enumerate(self.navs):
             b.setChecked(k == i)
+        self.nav_pill.move_to(self.navs[i], animate)
         if i == 0:
             self.render_overview()
-        if i in (0, 5):
+        if i == 0 or (i == 5 and time.time() - self._runs_at > 30):   # Analytics: the timer keeps it fresh; no reload on every visit
             self.refresh_runs()
+        if animate:
+            QTimer.singleShot(0, lambda: self.fx.isVisible() and self.fx.reveal(self.stack.currentWidget().grab()))
 
     def _wrap(self, header, body_fn):
+        """A page that scrolls when the window is smaller than its content, so no field or button is ever squeezed flat."""
+        sc = QScrollArea(); sc.setWidgetResizable(True); sc.setFrameShape(QFrame.NoFrame)
         w = QWidget(); w.setObjectName("page")
         v = QVBoxLayout(w); v.setContentsMargins(28, 24, 28, 20); v.setSpacing(K.SP["lg"])
         v.addLayout(header); body_fn(v)
-        return w
+        sc.setWidget(w)
+        return sc
 
     def _scroll(self, inner_fn):
         sc = QScrollArea(); sc.setWidgetResizable(True); sc.setFrameShape(QFrame.NoFrame)
@@ -391,7 +428,7 @@ class Window(QMainWindow):
             self.tbl.setColumnWidth(0, 36); self.tbl.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
             self.tbl.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
             self.tbl.itemChanged.connect(lambda *_: (self.update_cards(), self.set_dirty(True)))
-            v.addWidget(self.tbl, 1)
+            self.tbl.setMinimumHeight(300); v.addWidget(self.tbl, 1)
             add = QHBoxLayout(); add.setSpacing(K.SP["md"])
             self.add_name = QLineEdit(); self.add_name.setPlaceholderText(t("f.add_co")); add.addWidget(self.add_name, 1)
             add.addWidget(button(t("b.add"), "", self.add_manual))
@@ -515,7 +552,9 @@ class Window(QMainWindow):
             self.s_bar = QProgressBar(); self.s_bar.setRange(0, 100); v.addWidget(self.s_bar)
             self.co_tbl = QTableWidget(0, 3); self._style_table(self.co_tbl, [t("col.name"), t("col.stage"), t("col.detail")]); self.co_tbl.setMaximumHeight(240)
             v.addWidget(self.co_tbl)
-            self.sync_log = QPlainTextEdit(); self.sync_log.setObjectName("log"); self.sync_log.setReadOnly(True); v.addWidget(self.sync_log, 1)
+            self.co_tbl.setMinimumHeight(150)
+            self.sync_log = QPlainTextEdit(); self.sync_log.setObjectName("log"); self.sync_log.setReadOnly(True); self.sync_log.setMinimumHeight(180)
+            self.sync_log.setMaximumBlockCount(5000); v.addWidget(self.sync_log, 1)
             v.addWidget(self.alert("info", t("al.sync_note")))
         return self._wrap(page_header(t("sy.title"), t("sy.sub")), body)
 
@@ -555,7 +594,7 @@ class Window(QMainWindow):
             self.an_tbl = QTableWidget(0, 6)
             self._style_table(self.an_tbl, [t("col.name"), "Started" if K.LANG == "en" else "শুরু", "Kind" if K.LANG == "en" else "ধরন", "Vouchers", t("col.status"), "Error" if K.LANG == "en" else "ত্রুটি"], stretch_first=False)
             self.an_tbl.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
-            v.addWidget(self.an_tbl, 1)
+            self.an_tbl.setMinimumHeight(320); v.addWidget(self.an_tbl, 1)
             v.addWidget(button(t("b.refresh"), "", self.refresh_runs), 0, Qt.AlignLeft)
         return self._wrap(page_header(t("an.title"), t("an.sub")), body)
 
@@ -568,7 +607,7 @@ class Window(QMainWindow):
             bar.addWidget(self.l_search, 1); bar.addWidget(self.l_level)
             bar.addWidget(button(t("b.load_log"), "", self.load_log_file)); bar.addWidget(button(t("b.copy"), "", self.copy_log)); bar.addWidget(button(t("b.csv"), "", self.export_log))
             v.addLayout(bar)
-            self.log_view = QPlainTextEdit(); self.log_view.setObjectName("log"); self.log_view.setReadOnly(True); v.addWidget(self.log_view, 1)
+            self.log_view = QPlainTextEdit(); self.log_view.setObjectName("log"); self.log_view.setReadOnly(True); self.log_view.setMinimumHeight(360); self.log_view.setMaximumBlockCount(1500); v.addWidget(self.log_view, 1)
         return self._wrap(page_header(t("lg.title"), t("lg.sub")), body)
 
     # ---- Settings
@@ -580,6 +619,7 @@ class Window(QMainWindow):
             self.s_tray = QCheckBox(t("set.tray")); self.s_tray.setChecked(self.ui.get("tray", True))
             self.s_notif = QCheckBox(t("set.toasts")); self.s_notif.setChecked(self.ui.get("notify", True))
             self.s_startup = QCheckBox(t("set.startup")); self.s_startup.setChecked(self._startup_enabled())
+            self.s_motion = QCheckBox(t("set.motion")); self.s_motion.setChecked(self.ui.get("motion", True))
             g.addWidget(QLabel(t("set.theme")), 0, 0); g.addWidget(self.s_theme, 0, 1)
             g.addWidget(QLabel(t("set.lang")), 1, 0); g.addWidget(self.s_lang, 1, 1)
             self.s_num = QComboBox(); self.s_num.addItems([t("set.numfmt.in"), t("set.numfmt.intl")])
@@ -589,7 +629,8 @@ class Window(QMainWindow):
             cur = int(self.ui.get("refresh_sec", 60)); self.s_ref.setCurrentIndex(self._ref_opts.index(cur) if cur in self._ref_opts else 2)
             g.addWidget(QLabel(t("set.numfmt")), 2, 0); g.addWidget(self.s_num, 2, 1)
             g.addWidget(QLabel(t("set.refresh")), 3, 0); g.addWidget(self.s_ref, 3, 1)
-            g.addWidget(self.s_tray, 4, 0, 1, 2); g.addWidget(self.s_notif, 5, 0, 1, 2); g.addWidget(self.s_startup, 6, 0, 1, 2); g.setColumnStretch(2, 1)
+            g.addWidget(self.s_tray, 4, 0, 1, 2); g.addWidget(self.s_notif, 5, 0, 1, 2); g.addWidget(self.s_startup, 6, 0, 1, 2)
+            g.addWidget(self.s_motion, 7, 0, 1, 2); g.setColumnStretch(2, 1)
             v.addWidget(f)
             v.addWidget(self._updates_card())
             row = QHBoxLayout(); row.setSpacing(K.SP["md"])
@@ -602,20 +643,20 @@ class Window(QMainWindow):
             self.s_theme.currentTextChanged.connect(self.set_theme_choice); self.s_lang.currentIndexChanged.connect(self.set_lang_choice)
             self.s_tray.toggled.connect(lambda b: (self.ui.update(tray=b), self._save_ui())); self.s_notif.toggled.connect(lambda b: (self.ui.update(notify=b), self._save_ui()))
             self.s_startup.toggled.connect(self.set_startup)
+            self.s_motion.toggled.connect(lambda b: (self.ui.update(motion=b), self._save_ui(), K.set_motion(b)))
             self.s_num.currentIndexChanged.connect(self.set_numfmt); self.s_ref.currentIndexChanged.connect(self.set_refresh_choice)
         return self._wrap(page_header(t("st.title"), t("st.sub")), body)
 
     # ---- Help
     def _p_help(self):
         def body(v):
-            sc = QScrollArea(); sc.setWidgetResizable(True); sc.setFrameShape(QFrame.NoFrame); sc.viewport().setAutoFillBackground(False)
-            inner = QWidget(); inner.setObjectName("page"); il = QVBoxLayout(inner); il.setContentsMargins(0, 0, 8, 0); il.setSpacing(K.SP["sm"])
+            il = QVBoxLayout(); il.setSpacing(K.SP["sm"])
             self.accs = []
             for k, (te, tb_, be, bb) in enumerate(K.HELP):
                 a = K.Accordion(tb_ if K.LANG == "bn" else te, bb if K.LANG == "bn" else be, self.p, open_=(k == 0))
                 self.accs.append(a); il.addWidget(a)
-            il.addStretch(); sc.setWidget(inner); v.addWidget(sc, 1)
-            v.addWidget(button(t("b.tour"), "", self.start_tour), 0, Qt.AlignLeft)
+            v.addLayout(il)
+            v.addWidget(button(t("b.tour"), "", self.start_tour), 0, Qt.AlignLeft); v.addStretch()
         return self._wrap(page_header(t("hp.title"), t("hp.sub")), body)
 
     # ---------------------------------------------------------------- theme / language / tray / shortcuts
@@ -645,6 +686,8 @@ class Window(QMainWindow):
         self.p = K.DARK if mode == "dark" else K.LIGHT
         QApplication.instance().setStyleSheet(K.qss(self.p))
         self.toasts.p = self.p
+        if hasattr(self, "fx"):
+            self.fx.p = self.p
         for a in getattr(self, "alerts", []):
             try:
                 a.retheme(self.p)
@@ -679,9 +722,15 @@ class Window(QMainWindow):
     def quit_app(self):
         self._really_quit = True; self.close()
 
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, lambda: self.nav_pill.move_to(self.navs[self.stack.currentIndex()], False))
+
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self.toasts.layout()
+        if hasattr(self, "nav_pill"):
+            QTimer.singleShot(0, lambda: self.nav_pill.move_to(self.navs[self.stack.currentIndex()], False))
         if hasattr(self, "ov_mid"):
             OV.relayout(self, self.width())
         if self.tour and self.tour.isVisible():
@@ -768,7 +817,10 @@ class Window(QMainWindow):
         self.log_rows.append((time.strftime("%Y-%m-%d %H:%M:%S"), level, text))
         if len(self.log_rows) > 5000:
             del self.log_rows[:1000]
-        self.render_log()
+        if hasattr(self, "log_view") and not self.l_search.text() and self.l_level.currentText() == "All levels":
+            self.log_view.appendPlainText(f"{self.log_rows[-1][0]}  [{level:<7}] {text}")   # no filter: add one line, not rebuild 1,500
+        else:
+            self.render_log()
         if hasattr(self, "sync_log"):
             self.sync_log.appendPlainText(f"{now_s()} [{level}] {text}")
 
@@ -1278,7 +1330,7 @@ class Window(QMainWindow):
         def cb(rows, err):
             if err:
                 self.db_ok = False; self.db_err = err; self.render_overview(); return
-            self.runs = rows or []; self.db_ok = True; self.db_err = ""
+            self.runs = rows or []; self.db_ok = True; self.db_err = ""; self._runs_at = time.time()
             self.ov_refreshed = dt.datetime.now().astimezone(); self.ov_cached = False
             self._save_ov_cache()
             self.render_runs(); self.render_overview()
@@ -1381,10 +1433,12 @@ class Window(QMainWindow):
                 return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone().strftime("%d %b %Y %H:%M")
             except Exception:
                 return "-"
+        self.tbl.blockSignals(True)     # these cells are read-only facts: they must not mark the settings "unsaved"
         for r in range(self.tbl.rowCount()):
             c = self.tbl.item(r, 1).text(); self.tbl.item(r, 3).setText(fmt(last[c]) if c in last else "-")
             if c not in self.company_state:  # no test read in this session: show what the database says
                 self.tbl.item(r, 4).setText(t("s.synced") if c in last else t("s.notver"))
+        self.tbl.blockSignals(False); self.tbl.viewport().update()
         # runs are newest first: a failure is "fixed later" when a newer run of the same company succeeded
         fixed, seen_ok = set(), set()
         for i, r in enumerate(self.runs):
@@ -1396,14 +1450,15 @@ class Window(QMainWindow):
         self.a_runs.value.setText(str(len(self.runs))); self.a_ok.value.setText(str(okn)); self.a_fail.value.setText(str(bad - len(fixed)))
         self.a_fail.note.setText(t("an.fail_note", len(fixed)) if fixed else "")
         self.a_v.value.setText(self.n(sum(r.get('vouchers') or 0 for r in self.runs)))
-        self.an_tbl.setRowCount(len(self.runs))
+        rows = []
         for i, r in enumerate(self.runs):
-            vals = [r["company"], fmt(r["started_at"]), r.get("kind", ""), str(r.get("vouchers") if r.get("vouchers") is not None else "-"),
-                    "OK" if r.get("ok") else ((t("an.fixed") if i in fixed else "FAILED") if r.get("ok") is False else "-"), (r.get("error") or "")[:200]]
-            for j, x in enumerate(vals):
-                self.an_tbl.setItem(i, j, QTableWidgetItem(x))
-            if r.get("ok") is False:
-                self.an_tbl.item(i, 4).setForeground(QColor(self.p["amber" if i in fixed else "red"]))
+            rows.append([r["company"], fmt(r["started_at"]), r.get("kind", ""), self.n(r["vouchers"]) if r.get("vouchers") is not None else "-",
+                         "OK" if r.get("ok") else ((t("an.fixed") if i in fixed else "FAILED") if r.get("ok") is False else "-"), (r.get("error") or "")[:200]])
+        sig = (self.p["bg"], K.LANG, repr(rows))
+        if sig == self._an_sig:          # same history as on screen: nothing to repaint (the timer asks every minute)
+            return
+        self._an_sig = sig
+        fill_table(self.an_tbl, rows, {4: {i: QColor(self.p["amber" if i in fixed else "red"]) for i, r in enumerate(self.runs) if r.get("ok") is False}})
 
     # ---------------------------------------------------------------- config backup
     def backup_cfg(self):

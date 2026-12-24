@@ -1,5 +1,5 @@
 {
- "released": "2026-12-07",
- "notes_en": "Fewer sign-ins: the Bridge now reuses its Supabase sign-in for up to an hour instead of signing in again on every check (before, about 1,400 unused sessions a day piled up in the database). New party ledgers (1.8.0) and posting are unchanged.",
- "notes_bn": "কম sign-in: Bridge এখন Supabase sign-in এক ঘণ্টা পর্যন্ত আবার ব্যবহার করে, প্রতিবার check এ নতুন করে sign-in করে না (আগে দিনে প্রায় ১,৪০০টা অব্যবহৃত session database এ জমত)। নতুন party ledger (1.8.0) আর posting আগের মতোই।"
+ "released": "2026-12-21",
+ "notes_en": "Smoother and faster window: Sync Analytics no longer freezes the window (300 runs now draw in a moment and only when they change); in a small window every page scrolls instead of squeezing the Settings drop-downs and Update buttons flat; Apple-style smooth mouse-wheel scrolling, a soft slide when you change screen and a gliding sidebar highlight (Settings → turn off for instant). History refreshes no longer mark Company Manager as unsaved. Tally posting and sync unchanged.",
+ "notes_bn": "আরও মসৃণ ও দ্রুত window: Sync Analytics খুললে আর window আটকে (Not Responding) যায় না (৩০০টি run এক মুহূর্তে দেখায়, বদলালেই শুধু আবার আঁকে); ছোট window-এ প্রতিটি page scroll হয়, Settings-এর dropdown আর Update button আর চ্যাপ্টা/ফাঁকা হয় না; Apple-এর মতো মসৃণ mouse-wheel scrolling, screen বদলালে নরম slide আর sidebar-এর highlight গড়িয়ে যায় (Settings থেকে বন্ধ করা যায়)। History refresh-এ Company Manager আর 'unsaved' দেখায় না। Tally posting আর sync অপরিবর্তিত।"
 }

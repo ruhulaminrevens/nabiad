@@ -461,6 +461,44 @@ class Ui(unittest.TestCase):
         finally:
             w._really_quit = True; w.timer.stop(); w.live.stop(); self._settle(w, 0.2); w.close()
 
+    def test_small_window_analytics_speed_and_motion(self):
+        """1.8.3: pages scroll instead of squeezing fields flat; 300 analytics rows render fast and only when changed;
+        history refreshes never mark Company Manager "unsaved"; page change and wheel scrolling animate and settle."""
+        import time as _t
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        from PySide6.QtWidgets import QScrollArea
+        mod, Window = self._window()
+        w = Window(); w.ui["tour_done"] = True; w.show(); self._settle(w)
+        try:
+            w.resize(1000, 560); w.go(7); self._settle(w, 0.5)
+            for cb in (w.s_theme, w.s_lang, w.s_num, w.s_ref):
+                self.assertGreaterEqual(cb.height(), cb.minimumSizeHint().height())
+            for b in (w.b_up_check, w.b_up_now):
+                self.assertGreaterEqual(b.height(), b.minimumSizeHint().height())
+            self.assertTrue(all(isinstance(w.stack.widget(i), QScrollArea) for i in range(w.stack.count())))
+            w.add_company_row("Co 1"); w.set_dirty(False)
+            w.runs = [{"company": f"Co {i % 12}", "ok": i % 40 != 0, "started_at": "2026-12-21T00:%02d:00Z" % (i % 60), "kind": "daybook",
+                       "vouchers": i * 7, "error": "" if i % 40 else "boom"} for i in range(300)]
+            w.go(5); self._settle(w, 0.4)
+            for k in range(3):
+                w.runs = [dict(r, vouchers=r["vouchers"] + k) for r in w.runs]
+                t0 = _t.time(); w.render_runs(); self.app.processEvents()
+                self.assertLess(_t.time() - t0, 1.5)
+            self.assertEqual(w.an_tbl.rowCount(), 300)
+            item = w.an_tbl.item(0, 0); w.render_runs(); self.assertIs(w.an_tbl.item(0, 0), item)   # unchanged: not rebuilt
+            self.assertFalse(w.dirty)
+            if self.K.MOTION["on"]:
+                w.go(7); self.assertTrue(w.fx.isVisible()); self._settle(w, 0.6); self.assertFalse(w.fx.isVisible())
+                self.assertEqual(w.nav_pill.geometry(), w.navs[7].geometry())
+                sc = w.stack.currentWidget(); bar = sc.verticalScrollBar(); bar.setValue(0)
+                self.assertGreater(bar.maximum(), 0)
+                ev = QWheelEvent(QPointF(50, 50), QPointF(50, 50), QPoint(0, 0), QPoint(0, -120), Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+                self.app.sendEvent(sc.viewport(), ev); self._settle(w, 0.6)
+                self.assertGreater(bar.value(), 0)
+        finally:
+            w._really_quit = True; w.timer.stop(); w.live.stop(); self._settle(w, 0.2); w.close()
+
     def test_overview_control_center(self):
         from PySide6.QtWidgets import QBoxLayout
         mod, Window = self._window()

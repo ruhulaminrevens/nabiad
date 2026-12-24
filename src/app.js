@@ -86,7 +86,7 @@ function modal(html, onMount) {
   panel.focus({ preventScroll: true });
   onMount && onMount(root, close); return close;
 }
-function loadScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[data-s="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.dataset.s = src; s.onload = res; s.onerror = () => rej(new Error("Load failed: " + src)); document.head.appendChild(s); }); }
+function loadScript(src) { if (/html2canvas/.test(src)) window.NMotion?.settle(); return new Promise((res, rej) => { if (document.querySelector(`script[data-s="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.dataset.s = src; s.onload = res; s.onerror = () => rej(new Error("Load failed: " + src)); document.head.appendChild(s); }); }
 /* ---------- v6.41: profile pictures ---------- */
 const AVA_RX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 /* v6.237: brand (logo, name, tagline) set by the Admin; cached on the device so it shows at once */
@@ -1145,6 +1145,7 @@ function setTheme(t) { document.documentElement.dataset.theme = t; try { localSt
 function badges() { return { status: pendingOld().length, books: allMissing().reduce((a, x) => a + x.st.missingCount, 0) + openMarks().length, rem: typeof dueList === "function" ? dueList().length : 0 }; }
 function sideMin(on, save = true) { sideFlyClose(); document.documentElement.dataset.side = on ? "min" : ""; if (save) try { localStorage.setItem("nabiad_side", on ? "min" : "full"); } catch { } const b = $("#sbtog"); if (b) { const t = LANG === "en" ? (on ? "Expand sidebar" : "Minimize sidebar") : (on ? "সাইডবার বড় করুন" : "সাইডবার ছোট করুন"); b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", on ? "false" : "true"); } }
 function shell() {
+  loadBot();
   const keys = allowed(), bd = badges();
   const link = k => { const r = ROUTES[k]; const n = bd[k]; return `<a href="#/${k}" data-k="${k}" title="${esc(r.t)}">${ico(r.ic)}<span>${r.t}</span>${n ? `<span class="badge">${n}</span>` : ""}</a>`; };
   /* v6.49: accordion sidebar — Dashboard · 5 collapsible groups · pinned utilities */
@@ -1202,7 +1203,7 @@ function shell() {
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
   { let m = false; try { m = localStorage.getItem("nabiad_side") === "min"; } catch { } sideMin(m, false); }
-  $("#theme").onclick = () => setTheme(getTheme() === "dark" ? "light" : "dark");
+  $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); };
   $("#qs").onclick = palette; $("#bell").onclick = () => { const d = dueList(); if (d.length) dueModal(d); else location.hash = "#/rem"; }; updateBell();
   if ($("#sync")) { $("#sync").onclick = () => navigator.onLine ? Outbox.flush() : toast("ইন্টারনেট নেই — নেট এলে নিজে থেকে সিঙ্ক হবে", "err"); syncBadge(); }
   $("#lang").onclick = () => setLang(LANG === "bn" ? "en" : "bn");
@@ -1273,12 +1274,14 @@ async function route() {
   requestAnimationFrame(() => { try { const on = $(".side .nav a.on"); if (on) { const n = on.closest(".nav"), r = on.getBoundingClientRect(), nr = n.getBoundingClientRect(); if (r.top < nr.top + 8 || r.bottom > nr.bottom - 16) n.scrollTop += (r.top < nr.top + 8 ? r.top - nr.top - 40 : r.bottom - nr.bottom + 40); } } catch { } });
   const cr = $("#crumb"); if (cr) cr.textContent = ROUTES[k].t;
   document.title = tr(ROUTES[k].t) + " · " + brandFull() + " " + appVer(); { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
+  window.NMotion?.pageStart();   /* v6.264: new page starts at the top at once (no long smooth scroll back up) */
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
   perfWatch(k, v, tok);
   try { const c = await ROUTES[k].f()(v) || null; if (tok !== ROUTE_TOK) { try { c && c(); } catch { } return; } cleanup = c; }
   catch (e) { console.error(e); if (tok !== ROUTE_TOK) return; v.innerHTML = `<div class="alert rd">${bi("ত্রুটি", "Error")}: ${esc(e.message || e)}</div>`; }
-  window.scrollTo(0, 0);
+  try { window.scrollTo({ top: 0, behavior: "instant" }); } catch { window.scrollTo(0, 0); }
+  window.NMotion?.pageIn(v);   /* v6.264: Apple-style page entrance + scroll reveal (src/motion.js) */
 }
 let ROUTE_TOK = 0;
 /* v6.213 speed samples (owner's choice 2026-12-01): time from a page change until the page shows content (no skeleton, next paint),
@@ -1415,6 +1418,64 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.278", d: "2026-12-24", items: [
+    ["RAR-AI bot-এর notice আর \"জানি না\" উত্তর এখন ছোট।", "The RAR-AI bot's notices and its \"I do not know\" answer are now short."]
+  ] },
+  { v: "6.277", d: "2026-12-24", items: [
+    ["RAR-AI bot যা নিজে জানে না, এখন RAR-AI-কে জিজ্ঞেস করতে পারে। উত্তরের নিচে কোন note থেকে এসেছে তা লেখা থাকে। Admin চালু করলে কাজ করবে।", "What the RAR-AI bot does not know itself, it can now ask RAR-AI. The note an answer comes from is shown under it. It works once the Admin turns it on."],
+    ["টাকা, নম্বর বা party-র নাম থাকলে প্রশ্ন app-এর বাইরে যায় না।", "A question with an amount, a number or a party name never leaves the app."]
+  ] },
+  { v: "6.276", d: "2026-12-23", items: [
+    ["RAR-AI bot এখন সব সময় বাংলায় উত্তর দেয়, প্রশ্ন English-এ হলেও। \"English-এ বলো\" বললে সব English-এ বলবে, \"বাংলায় বলো\" বললে আবার বাংলায়।", "The RAR-AI bot now always answers in Bangla, also to a question in English. Say \"English-এ বলো\" for English, and \"বাংলায় বলো\" for Bangla again."],
+    ["Chat-এর উপরের আর নিচের অংশ পুরো চওড়া আর নিচু, তাই message বেশি দেখা যায়।", "The chat's header and text box are full width and lower, so more of the messages shows."],
+    ["ছোট করার (-) button নেই। Voice-এ কথা বলতে খালি লেখার box-এর mic-এ একবার চাপুন, চেপে ধরলে কথা লেখা হয়ে যায়।", "The minimise (-) button is gone. Tap the mic beside the empty text box to talk by voice; hold it to dictate."]
+  ] },
+  { v: "6.275", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর chat-এর উপরের আর নিচের অংশ এখন 3D liquid glass-এর মতো, message তার নিচ দিয়ে যায়। লেখার box-এর border চিকন।", "The header and the text box of the RAR-AI bot's chat are now 3D liquid glass, with the messages passing under them. The text box has a thin border."],
+    ["Bot-এর চারপাশে যে নীল দাগ আসত সেটা আর আসে না।", "The blue ring that showed round the bot is gone."]
+  ] },
+  { v: "6.274", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর header-এ মুখে চাপ দিলে এখন তার expression বদলায়।", "Pressing the RAR-AI bot's face in its header now changes its expression."],
+    ["\"500 টাকা\"-এর মতো লেখা অঙ্কও এখন ৳-এর মতো মোটা দেখায়।", "Amounts written as \"500 টাকা\" are now bold too, like ৳ amounts."]
+  ] },
+  { v: "6.273", d: "2026-12-23", items: [
+    ["RAR-AI bot এখন দিনে একবারই পুরো স্বাগতম জানায়। দিনের মধ্যে আবার খুললে আগের chat যেখানে ছিল সেখান থেকেই চলে।", "The RAR-AI bot now gives its full welcome once a day. Open it again the same day and the chat simply goes on where it was."]
+  ] },
+  { v: "6.272", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর chat এখন phone-এর message-এর মতো: রঙিন bubble, গোছানো সময়, টাকার অঙ্ক মোটা, উত্তর লেখার সময় typing dots আর মসৃণ scroll।", "The RAR-AI bot's chat now looks like phone messages: coloured bubbles, tidy times, bold amounts, typing dots and smooth scrolling."],
+    ["PC-তে নিচের প্রশ্নগুলো এখন mouse দিয়ে টেনে, চাকা ঘুরিয়ে বা তীর চেপে সরানো যায়।", "On a PC the suggested questions can be dragged with the mouse, moved with the wheel or with the arrows."]
+  ] },
+  { v: "6.271", d: "2026-12-23", items: [
+    ["RAR-AI bot-এর মুখে এখন ১৬ রকম expression: খুশি, ভালোবাসা, রাগ, confused, উত্তেজিত, ঘুম ইত্যাদি। কাজ আর উত্তরের সাথে মুখ বদলায়।", "The RAR-AI bot now has 16 facial expressions: happy, loving, angry, confused, excited, sleepy and more. Its face follows what it is doing and what it answers."],
+    ["সেটিংস → দেখতে কেমন: bot-এর রং নিজের পছন্দমতো বেছে নিন। Admin, Boss, Staff সবার আলাদা, এই ডিভাইসে থাকে।", "Settings → Appearance: pick the bot's colour. Admin, Boss and Staff each have their own, kept on this device."]
+  ] },
+  { v: "6.270", d: "2026-12-23", items: [
+    ["RAR-AI bot এখন Cash খাতার কথা বলে: কোন দিনের খাতা বাকি, কোন তারিখে গোনা নগদ কত কম বা বেশি। মাসের নাম ধরেও জিজ্ঞেস করা যায়।", "The RAR-AI bot now answers about the Cash Book: which days are missing, and on which dates the counted cash is short or over. You can ask by month name."],
+    ["\"কাজটা বিকেলে করবো\" বললে bot reminder-এর খসড়া দেয়, Approve চাপলে সেভ হয়।", "Tell the bot \"I will do it in the afternoon\" and it drafts a reminder, saved when you press Approve."]
+  ] },
+  { v: "6.269", d: "2026-12-23", items: [
+    ["RAR-AI bot: chat-এর Send বাটন চেপে ধরে কথা বললে লেখা হয়ে আসে। ছেড়ে দিলে থামে, আবার চাপলে যায়।", "RAR-AI bot: hold the Send button in the chat and speak; your words are written in the box. Let go to stop, tap to send."],
+    ["\"কোন ব্যাংকে কত deposit\" জিজ্ঞেস করলে bot কালেকশনের জমা অ্যাকাউন্ট ধরে বলে, আর ব্যাংক ব্যালেন্সের সাথে কোন তারিখের ক্লোজিং সেটাও বলে।", "Asked which bank got how much, the bot lists collection deposits by account; a bank balance now says which closing it is from."]
+  ] },
+  { v: "6.268", d: "2026-12-23", items: [
+    ["RAR-AI bot (beta): টেনে যেকোনো জায়গায় নেওয়া যায়, চাপলে chat খোলে, ছোট করলে voice mode। ব্যাংক, চেক, কালেকশন আর রিমাইন্ডারের হিসাব বলে। প্রত্যেকের chat শুধু তার নিজের।", "RAR-AI bot (beta): drag it anywhere, press to chat, minimise for voice. It answers from bank, cheque, collection and reminder data. Each person's chat is private to them."]
+  ] },
+  { v: "6.267", d: "2026-12-21", items: [
+    ["অ্যাডমিন সারসংক্ষেপ থেকে আলাদা ট্যাবে RAR-AI খুলুন।", "Admins can open RAR-AI in a separate tab from Overview."]
+  ] },
+  { v: "6.266", d: "2026-12-21", items: [
+    ["Party requests পেজ থেকেই অফিস নতুন পার্টি যোগ করতে পারে: \"নতুন পার্টি\" → \"সেভ ও Approve\" দিলে পার্টি app এ তৈরি হয় আর Bridge এক মিনিটের মধ্যে Tally তে ledger বানায়। পেজ নিজেই Tally অবস্থা দেখায়।", "The office adds new parties right on Party requests: New party → Save & approve makes the party in the app, and the Bridge makes the Tally ledger within a minute. The page follows the Tally state by itself."],
+    ["Pending রিকোয়েস্ট এডিট, Approve, বাতিল বা মুছে ফেলা যায়; বাতিল হওয়া রিকোয়েস্ট এডিট করে আবার পাঠানো যায়। গ্রুপ লিস্টে শুধু Sundry Debtors এর গ্রুপ, গাছের মতো সাজানো।", "Pending requests can be edited, approved, rejected or deleted; a rejected one can be edited and sent again. The group list shows only the Sundry Debtors branch, as a tree."]
+  ] },
+  { v: "6.265", d: "2026-12-21", items: [
+    ["নতুন পার্টির কালেকশন আর \"Tally · যাচাই দরকার — party ledger mapping\" এ আটকে থাকবে না: Bridge 1.8.2 পার্টির হুবহু একই নামের Tally ledger নিজেই নেয়। নাম আলাদা হলে Admin \"Ledger map করুন\" বোতামে ledger বেছে দিতে পারেন।", "A new party's collection no longer stops at \"Tally · Review needed — party ledger mapping\": Bridge 1.8.2 takes the Tally ledger with exactly the party's name. If the names differ, the Admin picks the ledger with the \"Map ledger\" button."],
+    ["Tally-তে এখনও না পাঠানো কালেকশন এডিট করা যায়, আর Cancel করার পর মুছে ফেলা যায়। আবার Approve করলে নতুন করে post হয়।", "A collection not yet sent to Tally can be edited, and deleted after Cancel. Approving it again posts it afresh."]
+  ] },
+  { v: "6.264", d: "2026-12-21", items: [
+    ["পুরো অ্যাপে Apple-এর মতো মসৃণ অনুভূতি: পাতা বদলালে নতুন পাতা সাথে সাথে উপরে থেকে শুরু হয় আর অংশগুলো একটার পর একটা নরমভাবে ভেসে ওঠে। নিচের কার্ডগুলো স্ক্রল করে কাছে এলে ধীরে ফুটে ওঠে।", "Apple-style smoothness across the app: a new page starts at the top at once and its parts glide in one after another. Cards further down fade and rise in as you scroll to them."],
+    ["কম্পিউটারে মাউসের চাকা দিয়ে স্ক্রল এখন ট্র্যাকপ্যাডের মতো মসৃণ। উপরের বার স্ক্রল করলে হালকা ছায়া পায়। ডায়ালগ ও শিট নরম স্প্রিং-এ খোলে, থিম বদলালে বোতাম থেকে গোল করে নতুন রং ছড়িয়ে পড়ে।", "On a computer the mouse wheel now scrolls as smoothly as a trackpad. The top bar gets a soft shadow while scrolling. Dialogs and sheets open with a soft spring, and switching theme spreads the new colours in a circle from the button."],
+    ["Settings → মোশন ও অ্যানিমেশন → \"কম মোশন\" বা ফোনের Reduce motion চালু থাকলে এসব বন্ধ থাকে। কোনো হিসাব বা ডাটা বদলায়নি।", "All of it is off when Settings → Motion & animations → \"Reduced motion\" or the device's Reduce motion is on. No numbers or data changed."]
+  ] },
   { v: "6.263", d: "2026-12-09", items: [
     ["আমার পার্টি: নতুন \"Tally গ্রুপ\" ভিউ, Tally র Group Summary র মতো: গ্রুপ → সাব-গ্রুপ → পার্টি লেজার, প্রতিটির Opening, Debit, Credit, Closing। চলতি মাসের ১ তারিখ থেকে আজ পর্যন্ত। প্রতিটি গ্রুপ চাপলে খোলে / বন্ধ হয়, \"সব খুলুন / সব বন্ধ\", খোঁজা, PDF ও Excel।", "My parties: new \"Tally groups\" view, like Tally's Group Summary: group → sub-group → party ledger, each with Opening, Debit, Credit, Closing, this month 1st to today. Tap a group to open / close it, \"Expand all / Collapse all\", search, PDF and Excel."],
     ["\"নতুন পার্টি\" এখন আমার পার্টি পাতার একটি ট্যাব (ফর্ম + আমার রিকোয়েস্ট)।", "\"New party\" is now a tab of My parties (form + my requests)."]
@@ -1640,9 +1701,9 @@ function whatsNew() {
   const sec = (r, i) => `<section class="wn-rel${i ? "" : " now"}"><div class="wn-h"><b>v${esc(vFmt(r.v))}</b><span class="mut xs">${esc(r.d)}</span>${i ? "" : `<span class="pill">${bi("বর্তমান", "Current")}</span>`}</div><ul>${r.items.map(([bn, en]) => `<li>${esc(bi(bn, en))}</li>`).join("")}</ul></section>`;
   modal(`<h2>${bi("কী নতুন", "What's new")}</h2><div class="modal-body wn">${RELEASE_NOTES.map(sec).join("")}<p class="mut xs">${bi("পুরো তালিকা: README ও CHANGELOG", "Full list: README and CHANGELOG")}</p></div><div class="modal-actions"><button class="btn" id="wn-x" type="button">${bi("বন্ধ", "Close")}</button></div>`, (root, close) => { $("#wn-x", root).onclick = close; });
 }
-function maybeWhatsNew() {
+function maybeWhatsNew() {   /* v6.264: never pops up inside an Admin "view as" preview (it belongs to the Admin, and it covered the Exit button) */
   let seen = null; try { seen = localStorage.getItem(WN_KEY); } catch { return; }
-  if (seen === RELEASE_NOTES[0].v || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
+  if (seen === RELEASE_NOTES[0].v || S.viewAs || DIRTY || CUR !== "dash" || document.activeElement?.matches("input,select,textarea")) return;
   whatsNew();
 }
 document.addEventListener("keydown", e => {
@@ -1733,7 +1794,7 @@ function loginView(language = "en") {
     ${DEMO ? "" : `<form id="lf"><label class="f">ইমেইল</label><input class="in" id="em" type="email" autocomplete="username" required>
     <label class="f" style="margin-top:14px">পাসওয়ার্ড</label><input class="in" id="pw" type="password" autocomplete="current-password" required>
     <button class="btn pri lg" style="width:100%;margin-top:20px" id="lb">লগইন</button><div class="hint" id="le"></div></form>`}${demoBox}${isStandalone() ? "" : `<button class="inst-link" id="lg-inst" type="button">${ico("dl")} ${LANG === "en" ? "Install the app — Android · iPhone · Windows" : "অ্যাপ ইনস্টল করুন — Android · iPhone · Windows"}</button>`}</div></div></div>`;
-  $("#theme").onclick = () => setTheme(getTheme() === "dark" ? "light" : "dark"); $("#lg-inst") && ($("#lg-inst").onclick = installModal);
+  $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); }; $("#lg-inst") && ($("#lg-inst").onclick = installModal);
   $("#lang").onclick = () => loginView(LANG === "bn" ? "en" : "bn");
   const done = async u => {
     LANG = savedAppLanguage();
@@ -4470,6 +4531,7 @@ async function vAdmin(v) {
       <div class="adm-nav-wrap"><button class="btn adm-nav-toggle" id="adm-nav-toggle" type="button" aria-expanded="false" aria-controls="adm-nav">${ico("list")} ${esc(pages.get(navOf(tab)).label)}</button>
       <nav id="adm-nav" class="card adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${nav}</nav></div>
       <div class="adm-main"><header class="adm-sh t-${TONE[navKey]}"><span class="adm-shi">${ico(cur.icon)}</span><div class="adm-sht"><span class="adm-eb">${bi("অ্যাডমিন", "Admin")}${tab === "home" ? "" : " · " + esc(group)}</span><h2>${esc(cur.label)}</h2><p>${esc(DESC[navKey] || "")}</p></div><div class="adm-pulse" id="adm-pulse"></div></header>${subs}
+      ${tab === "home" && !DEMO && !S.viewAs && S.me?.id && S.me.active !== false && S.me.role === "admin" ? `<p><a class="btn sm" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer">RAR-AI ↗</a> <small>${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}</small></p>` : ""}
       <div id="ad" class="adm-content" tabindex="-1"></div></div></div>`;
     const out = $("#ad", v), navToggle = $("#adm-nav-toggle", v);
     /* section header status chips + nav badges, from the per-visit snapshot (never blocks the page) */
@@ -5483,7 +5545,8 @@ async function vSettings(v) {
      ${srow("st-fs", bi("লেখার আকার", "Text size"), bi("পুরো অ্যাপে", "Across the app"), sel("st-fs", [["small", bi("ছোট", "Small")], ["normal", bi("স্বাভাবিক", "Normal")], ["large", bi("বড়", "Large")]], PREFS.font))}
      ${srow("st-cp", bi("টেবিল", "Tables"), bi("সারির ঘনত্ব", "Row density"), sel("st-cp", [["0", bi("আরামদায়ক", "Comfortable")], ["1", bi("ঘন (বেশি সারি)", "Compact (more rows)")]], PREFS.compact ? 1 : 0))}
      ${srow("st-start", bi("শুরুর পাতা", "Start page"), bi("অ্যাপ খুললে কোন পাতা", "Page shown when the app opens"), sel("st-start", starts, PREFS.start))}
-     ${srow("st-rm", bi("মোশন ও অ্যানিমেশন", "Motion & animations"), bi("কম মোশনে সব স্থির থাকে", "Reduced motion keeps things still"), sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0))}</div></div>
+     ${srow("st-rm", bi("মোশন ও অ্যানিমেশন", "Motion & animations"), bi("কম মোশনে সব স্থির থাকে", "Reduced motion keeps things still"), sel("st-rm", [["0", bi("স্বাভাবিক", "Normal")], ["1", bi("কম মোশন (স্থির)", "Reduced motion")]], PREFS.reduceMotion ? 1 : 0))}
+     <div id="st-bot" hidden></div></div></div>
    <div class="card" id="sx-al">${sh("bell", "am", bi("রিমাইন্ডার ও সতর্কতা", "Reminders & alerts"), bi("কখন ও কীভাবে মনে করিয়ে দেবে", "When and how you are reminded"))}<div class="st-rows">
      ${srow("st-ch", bi("ব্যাংক ক্লোজিং বাকি", "Bank closing pending"), bi("এই সময়ের পরে সতর্কতা", "Alert after this time"), sel("st-ch", hours, PREFS.closingHour))}
      ${srow("st-cs", bi("ক্যাশ রেকর্ড বাকি", "Cash record pending"), bi("এই সময়ের পরে সতর্কতা", "Alert after this time"), sel("st-cs", hours, PREFS.cashHour))}
@@ -5537,6 +5600,7 @@ async function vSettings(v) {
   if (g("st-mfa")) { const en = LANG === "en", paint = async () => { const f = await API.mfaFactor().catch(() => null), box = g("st-mfa"); if (!box) return;
     box.innerHTML = `<div class="st-txt"><b>${en ? "2-step verification (2FA)" : "টু-স্টেপ ভেরিফিকেশন (2FA)"}: ${f ? (en ? "ON" : "চালু") : (en ? "OFF" : "বন্ধ")}</b><div class="mut xs">${en ? "Adds a 6-digit code from your phone at sign-in. Strongly recommended for Admin and Boss." : "লগইনের সময় ফোনের ৬ অঙ্কের কোড লাগে। Admin ও Boss-এর জন্য জোরালোভাবে সুপারিশ।"}</div></div><div class="st-btns"><button class="btn ${f ? "bad" : "pri"}" id="st-mfab">${f ? (en ? "Turn off" : "বন্ধ করুন") : (en ? "Turn on" : "চালু করুন")}</button></div>`;
     g("st-mfab").onclick = async () => { if (!f) return mfaEnrollModal(paint); if (!ask(en ? "Turn off 2FA?" : "2FA বন্ধ করবেন?")) return; try { const { error } = await sb.auth.mfa.unenroll({ factorId: f.id }); if (error) throw error; toast(en ? "✔ 2FA is off" : "✔ 2FA বন্ধ হয়েছে"); paint(); } catch (e) { toast(e.message || String(e), "err"); } }; }; paint(); }
+  window.RarBot?.settings(g("st-bot"));   /* the bot's colour; when the bot loads later it fills this itself */
   g("st-fs").onchange = e => savePrefs({ font: e.target.value }); g("st-cp").onchange = e => savePrefs({ compact: e.target.value === "1" }); g("st-start").onchange = e => { savePrefs({ start: e.target.value }); toast("✔ সেভ হয়েছে"); }; g("st-rm").onchange = e => { savePrefs({ reduceMotion: e.target.value === "1" }); toast(bi("✔ সেভ হয়েছে", "✔ Saved")); };
   g("st-ch").onchange = e => { savePrefs({ closingHour: +e.target.value }); updateBell(); }; g("st-cs").onchange = e => { savePrefs({ cashHour: +e.target.value }); updateBell(); };
   g("st-pd").onchange = e => { savePrefs({ pendDays: +e.target.value }); refreshBadges(); }; g("st-snd").onchange = e => savePrefs({ sound: e.target.value === "1" }); g("st-fri").onchange = e => savePrefs({ skipFri: e.target.value === "1" });
@@ -5975,3 +6039,5 @@ async function boot() {
 window.addEventListener("hashchange", route);
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
 else boot();
+/* RAR-AI floating bot: fetched after an office user signs in, once the first page is out of the way. Never for a sales login. */
+function loadBot() { if (S.me && !isSales() && !S.viewAs) setTimeout(() => loadScript("src/rarbot.js" + (RUN_V ? "?v=" + RUN_V : "")).catch(() => { }), DEMO ? 0 : 1500); }

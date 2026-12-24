@@ -3,7 +3,7 @@
 - Repository: `ruhulaminrevens/nabiad`
 - Default branch: `main`
 - Purpose: Daily finance operations and reconciliation for Nabiad staff, reviewers, and administrators.
-- Protocol revision: 1.0
+- Protocol revision: 1.1 (Project OS v3.3.0)
 
 ## Daily workflow
 
