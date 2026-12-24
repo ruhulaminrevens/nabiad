@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.279", d: "2026-12-24", items: [
+    ["RAR-AI bot এখন বলে দেয় কোন কোন বিষয় দেখা দরকার। \"কোন দুইটা?\" জিজ্ঞেস করলেও বুঝবে।", "The RAR-AI bot now names the things that need a look, and understands \"which two?\"."]
+  ] },
   { v: "6.278", d: "2026-12-24", items: [
     ["RAR-AI bot-এর notice আর \"জানি না\" উত্তর এখন ছোট।", "The RAR-AI bot's notices and its \"I do not know\" answer are now short."]
   ] },

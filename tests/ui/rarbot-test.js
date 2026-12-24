@@ -75,6 +75,10 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       await bot.click();
       const h = require("../fixtures/demo-history.json"), last = h.map(r => r[0]).sort().pop(), rows = h.filter(r => r[0] === last), fmt = n => n.toLocaleString("en-IN"), sum = a => a.reduce((s, r) => s + r[2], 0);
       let hi = await page.locator("#log .m").first().innerText(); ok(hi.includes("Ruhul!") && hi.includes("নিজের assistant") && hi.replace(/\u00A0/g, " ").includes("৳ 1,87,000") && await page.locator("#log .m").count() === 1, `${tag}: greets the signed-in user by name, once`, hi);
+      /* the greeting names what needs a look, and a question about "those two" gets the same items, also in Banglish */
+      const need = hi.split("\n").filter(x => x.startsWith("• ")).map(x => x.slice(2)); ok(need.length > 0 && need.length <= 3 && /টা বিষয় দেখা দরকার:/.test(hi.normalize("NFC")), `${tag}: the greeting names the items`, hi);
+      for (const q of ["kon dui taa bisoy?", "কোন ২টা বিষয়?", "kon gulo", "which two things?", "কী কী দেখা দরকার?"]) { const r = await ask(q); ok(need.every(x => r.includes(x)) && !r.includes("জানি না"), `${tag}: "${q}" names them again`, r); }
+      { const r = await ask("অফিসের ছুটির বিষয়টা কী?"); ok(!r.includes("এগুলো দেখা দরকার"), `${tag}: another "বিষয়" is not taken for them`, r); }
       let t = await ask("ব্যাংক ব্যালেন্স কত?"); ok(t.includes("৳ " + fmt(sum(rows))), `${tag}: bank total`, t);
       t = await ask("ডাচ বাংলা ব্যাংকে কত আছে?"); ok(t.includes("৳ " + fmt(sum(rows.filter(r => r[1].startsWith("DBBL"))))), `${tag}: one bank by its Bangla name`, t);
       t = await ask("সোনালী ব্যাংকে কত?"); ok(!t.includes("৳") && t.includes("পাইনি"), `${tag}: unknown bank gives no figure`, t);
