@@ -1,6 +1,6 @@
 ---
 name: conversion-expert
-description: Optimize signup, product and checkout conversion using evidence.
+description: Optimize signup, product and checkout conversion using evidence. Use when visitors drop off in a funnel, form, product page or checkout.
 ---
 # Conversion Expert
 

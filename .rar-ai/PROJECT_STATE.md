@@ -1,5 +1,11 @@
 # Project checkpoint
 
+- Updated UTC: 2026-12-24. `main` at `9ddeb09` (PR #285), app v6.277. This entry covers the Project OS update to v3.3.0 only.
+- The entries below date from 2026-12-02 or earlier and were not re-verified. More than 60 pull requests have merged since. For later work read the merged pull requests, `git log` and `.rar-ai/tasks/`.
+- Next safe action: at the next feature task, replace the entries below with a verified checkpoint of the current app, database and Bridge state.
+
+## Checkpoint 2026-12-02
+
 - Status: Modernization finished (R1–R6, S1, S2). Hardening merged (MFA fail-closed, branch protection, migration checksums, Tally cancel/edit sync). Enterprise programme Milestone 1 (performance) started 2026-12-01.
 - Updated UTC: 2026-12-02 04:30
 - Milestone 2 (UI/UX + BI): U1–U3 merged (v6.214–v6.218). Finance Command Center in PR #214 (v6.219–v6.221, not merged); see `tasks/cc-finance-command-center.md`, decisions D-M2-01 and D-CC-01.

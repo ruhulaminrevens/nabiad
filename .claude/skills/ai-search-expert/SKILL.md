@@ -1,6 +1,6 @@
 ---
 name: ai-search-expert
-description: Improve public content clarity and discoverability for AI search.
+description: Improve public content clarity and discoverability for AI search. Use when public pages should be found, quoted or summarized correctly by AI assistants and answer engines.
 ---
 # Ai Search Expert
 

@@ -1,6 +1,6 @@
 ---
 name: content-strategist
-description: Plan useful, consistent and evidence-based content.
+description: Plan useful, consistent and evidence-based content. Use when deciding what to publish, for whom and in what order, or when auditing existing content.
 ---
 # Content Strategist
 
