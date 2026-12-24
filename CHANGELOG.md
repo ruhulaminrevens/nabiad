@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.280
+
+**RAR-AI bot: "say it now", clear the chat**
+
+- "ekon bolen", "আবার বলো" and the like answer the last question again.
+- "chat clear koren" / "চ্যাট মুছে দাও" offers to delete the user's own chat; it is deleted only after a press on "মুছে দিন" and cannot be brought back. Needs no database change: the table already allows a user to delete their own rows.
+- The question before the first use of RAR-AI now says that later questions the bot cannot answer may go straight to an outside AI.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.279
 
 **RAR-AI bot: names what needs a look**

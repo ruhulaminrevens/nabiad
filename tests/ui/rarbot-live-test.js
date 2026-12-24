@@ -54,6 +54,7 @@ const USER = (id, name, role) => ({ id, email: id + "@example.test", name, role,
     if (q.op === "select") return { data: [...mine].reverse().slice(0, 100), error: null };
     if (q.op === "upsert") { if (q.row.user_id || !q.opt?.ignoreDuplicates) return no("42501", "permission denied"); if (!DB.chat.some(r => r.id === q.row.id)) DB.chat.push({ ...q.row, user_id: me, at: new Date().toISOString() }); return { data: null, error: null }; }
     if (q.op === "update") { if (Object.keys(q.row).join() !== "meta") return no("42501", "permission denied"); mine.filter(r => r.id === q.eq.id).forEach(r => { r.meta = q.row.meta; }); return { data: null, error: null }; }
+    if (q.op === "delete") { if (q.eq?.user_id !== me) return no("42501", "permission denied"); DB.chat = DB.chat.filter(r => r.user_id !== me); return { data: null, error: null }; }
     return no("42501", "permission denied");
   };
   /* one browser profile, like a shared office PC: only the signed-in user changes */
@@ -93,14 +94,23 @@ const USER = (id, name, role) => ({ id, email: id + "@example.test", name, role,
     /* a question the rules cannot answer: asked only after one press, then by itself; the page never sends more than question and language */
     const asked = []; let reply = null; await ctx.exposeFunction("__ask", (name, body) => { asked.push([name, body]); if (reply === "down") throw new Error("down"); return { data: reply, error: null }; });
     page = await signIn(A); await bot(page); await page.click("#bot"); await settle(page);
-    t = await say(page, "Lab report কোন folder-এ?"); ok(!asked.length && t.includes("AI-এর কাছে যাবে"), "the first time the bot asks before anything goes to an AI", [asked, t]);
+    t = await say(page, "Lab report কোন folder-এ?"); ok(!asked.length && t.includes("এখন থেকে") && t.includes("বাইরের AI-এর কাছে"), "the first time the bot asks before anything goes to an AI", [asked, t]);
     reply = { status: "answer", answer: "Lab Test Reports folder-এ <b>রাখুন</b>।", note: "Demo rules" }; let n = await page.locator("#log .m").count();
     await page.locator("#log .bt.pri").last().click(); await page.waitForTimeout(500); t = await page.locator("#log .m").last().innerText();
     ok(asked.length === 1 && asked[0][0] === "rar-ai-ask" && JSON.stringify(asked[0][1]) === JSON.stringify({ question: "Lab report কোন folder-এ?", lang: "bn" }), "after the press the question goes once, with the language only", asked);
     ok(await page.locator("#log .m").count() === n + 1 && t.includes("<b>রাখুন</b>") && t.includes("RAR-AI · note: Demo rules") && !await page.locator("#log .m b", { hasText: "রাখুন" }).count(), "the answer is plain text with its note, and the question is not repeated", t);
     t = await say(page, "অফিসের ছুটির নিয়ম কী?"); ok(asked.length === 2 && t.includes("Lab Test Reports"), "from then on it asks by itself", t);
-    for (const [r, part] of [[{ status: "private" }, "AI-এর কাছে পাঠাইনি"], [{ status: "unknown" }, "note-এও এর উত্তর নেই"], [{ status: "busy" }, "ব্যস্ত"], [{ status: "limit" }, "সীমা শেষ"], [{ status: "off" }, "এখনো চালু হয়নি"], [null, "এখনো জানি না"], ["down", "এখনো জানি না"]]) { reply = r; t = await say(page, "ছুটির নিয়ম বলো"); ok(t.includes(part), `status ${JSON.stringify(r)}: ${part}`, t); }
+    for (const [r, part] of [[{ status: "private" }, "AI-এর কাছে পাঠাইনি"], [{ status: "unknown" }, "note-এও নেই"], [{ status: "busy" }, "ব্যস্ত"], [{ status: "limit" }, "সীমা শেষ"], [{ status: "off" }, "এখনো চালু হয়নি"], [null, "এখনো জানি না"], ["down", "এখনো জানি না"]]) { reply = r; t = await say(page, "ছুটির নিয়ম বলো"); ok(t.includes(part), `status ${JSON.stringify(r)}: ${part}`, t); }
     const k = asked.length; t = await say(page, "আজকের কালেকশন কত?"); ok(asked.length === k && !t.includes("RAR-AI ·"), "what the app itself knows is never sent", t);
+    /* "say it now" repeats the last real question; clearing the chat asks first and touches only the user's own rows */
+    reply = { status: "unknown" }; await say(page, "আজকের কালেকশন কত?"); const j = asked.length;
+    t = await say(page, "ekon bolen"); ok(asked.length === j && t.includes("কালেকশন"), "'ekon bolen' answers the last question again, inside the app", t);
+    const own = () => DB.chat.filter(r => r.user_id === A.id).length, others = () => DB.chat.filter(r => r.user_id !== A.id).length, o0 = others(), c0 = own();
+    t = await say(page, "chat clear koren"); ok(asked.length === j && t.includes("আর ফেরত আনা যাবে না") && own() >= c0 && o0 > 0, "'chat clear koren' asks first and deletes nothing yet", [t, own(), o0]);
+    await page.locator("#log .bt", { hasText: "না" }).last().click(); await settle(page); ok(own() >= c0 && !await page.locator("#log .bt.pri").count(), "'no' keeps the chat");
+    await say(page, "chat clear koren"); DB.down = true; await page.locator("#log .bt.pri").last().click(); await page.waitForTimeout(400); t = await page.locator("#log .m").last().innerText(); ok(t.includes("মোছা যায়নি") && own() >= c0 && await page.locator("#log .m").count() > 5, "without the server nothing is lost, and the bot says so", t); DB.down = false;
+    await say(page, "চ্যাট মুছে দাও"); await page.locator("#log .bt.pri").last().click(); await page.waitForTimeout(600);
+    ok(await page.locator("#log .m").count() === 1 && own() === 1 && others() === o0, "after the press only the user's own chat is gone", [own(), others(), o0]);
     ok(!page.errs.length, "no page errors", page.errs); await page.close();
 
   } finally { await browser.close(); srv.close(); }
