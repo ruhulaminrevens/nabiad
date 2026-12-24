@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.281", d: "2026-12-24", items: [
+    ["RAR-AI bot এখন অনেক বেশি কথা বোঝে: ইংরেজি অক্ষরে লেখা বাংলা, ছোট বানান ভুল, হিসাব (যেমন 25000 + 12%), দুই মাসের তুলনা, আর \"কীভাবে করব\" ধরনের কাজের প্রশ্ন।", "The RAR-AI bot understands much more: Bangla in English letters, small typing mistakes, sums (like 25000 + 12%), comparing two months, and how-to questions about the work."]
+  ] },
   { v: "6.280", d: "2026-12-24", items: [
     ["RAR-AI bot-কে \"এখন বলেন\" লিখলে আগের প্রশ্নের উত্তর দেয়, আর \"chat clear করেন\" লিখলে জিজ্ঞেস করে আপনার chat মুছে দেয়।", "The RAR-AI bot answers the last question again when you write \"say it now\", and clears your chat when you ask, after a confirmation."]
   ] },
@@ -6046,4 +6049,4 @@ window.addEventListener("hashchange", route);
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
 else boot();
 /* RAR-AI floating bot: fetched after an office user signs in, once the first page is out of the way. Never for a sales login. */
-function loadBot() { if (S.me && !isSales() && !S.viewAs) setTimeout(() => loadScript("src/rarbot.js" + (RUN_V ? "?v=" + RUN_V : "")).catch(() => { }), DEMO ? 0 : 1500); }
+function loadBot() { if (S.me && !isSales() && !S.viewAs) setTimeout(async () => { for (const f of ["rarbot-talk", "rarbot"]) await loadScript(`src/${f}.js` + (RUN_V ? "?v=" + RUN_V : "")).catch(() => { }); }, DEMO ? 0 : 1500); }

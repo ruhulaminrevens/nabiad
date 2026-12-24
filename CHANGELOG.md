@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.281
+
+**RAR-AI bot: understands more everyday questions**
+
+- Bangla in English letters ("ajker collection koto"), small typing mistakes, small talk, sums and dates, comparisons between periods, the largest and the missing parties, and how-to questions about the work.
+- When it finds no answer it offers two questions it can answer.
+- New file `src/rarbot-talk.js`, loaded just before `src/rarbot.js` for office users only. Rules only: no AI model, no database change, and no new data leaves the app.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.280
 
 **RAR-AI bot: "say it now", clear the chat**
