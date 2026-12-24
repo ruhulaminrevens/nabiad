@@ -1,12 +1,10 @@
 name: Checks
 
 on:
-  pull_request:
-    paths-ignore: ["docs/**", ".rar-ai/**"]   # notes-only changes do not need the app tests
+  pull_request:   # no paths-ignore: main requires these checks, so a skipped run would block a notes-only PR
   push:
     branches: [main]
     paths-ignore: ["docs/**", ".rar-ai/**"]
-  workflow_dispatch:   # a notes-only PR starts no run, but main requires these checks: run them by hand on its branch
 
 permissions:
   contents: read
