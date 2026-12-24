@@ -130,7 +130,9 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
         ok(await val() === "আজকের কালেকশন কত" && await page.evaluate(() => !__sr.some(x => x.live)) && await page.locator("#log .m").count() === n, `${tag}: letting go stops the mic, keeps the text, sends nothing`, await val());
         await b.click(); await page.waitForTimeout(400); ok(await val() === "" && await page.locator("#log .m").count() === n + 2 && (await page.locator("#log .m").nth(n).innerText()).startsWith("আজকের কালেকশন কত"), `${tag}: the next tap sends it`);
         await page.mouse.move(...at); await page.mouse.down(); await page.waitForTimeout(450); await page.evaluate(() => __sr.at(-1).fail("not-allowed")); await page.mouse.up(); await page.waitForTimeout(200); const h = await page.locator("#hint").innerText(); ok(h.includes("Mic") && !await page.evaluate(() => __sr.some(x => x.live)), `${tag}: refused mic is explained`, h);
-        await page.evaluate(() => { __sr = []; });
+        await page.evaluate(() => { __sr = []; document.featurePolicy.allowsFeature = () => false; });
+        await page.mouse.move(...at); await page.mouse.down(); await page.waitForTimeout(450); await page.mouse.up(); const off = await page.locator("#hint").innerText(); ok(off.includes("mic বন্ধ") && await runs() === 0, `${tag}: a site that turns the mic off says so instead of listening`, off);
+        await page.evaluate(() => { delete document.featurePolicy.allowsFeature; });
       }
       /* 5. opens a page */
       await ask("রিমাইন্ডার পেজ খোলো"); await page.waitForTimeout(300); ok(await page.evaluate(() => location.hash) === "#/rem" && await chat.isVisible(), `${tag}: opens a page and stays open`);
