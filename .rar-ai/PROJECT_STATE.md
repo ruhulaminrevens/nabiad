@@ -1,19 +1,19 @@
 # Project checkpoint
 
 - Status: active. The app is live at app.nabiad.com.
-- Updated UTC: 2026-12-24 04:25. Facts below were read from this repository, the GitHub API and the public `sw.js` at that time.
+- Updated UTC: 2026-12-24 04:20. Facts below were read from this repository, the GitHub API and the public `sw.js` at that time.
 - Repository / default branch: `ruhulaminrevens/nabiad` (public) / `main`. Ruleset: pull request and checks `checks` and `ui-smoke` required, no force-push or deletion.
 - Observed base: `main` at `1f4dad1` (PR #287). App version 6.278 in source, in the latest release and live.
-- Bridge source version: 1.8.3. The version installed on the Bridge PC is not known from here.
+- Bridge source version: 1.8.3. The manifest records 1.8.2 installed on the Tally PC on 2026-12-21. Whether 1.8.3 is installed was not checked.
 - This checkpoint summarises. Newer evidence wins: check `git log`, open pull requests, `CHANGELOG.md` and `.rar-ai/tasks/` before work.
 
 ## Recent work on main
 
 | Dates (UTC) | Change | Pull requests |
 |---|---|---|
-| 12-23 to 12-24 | RAR-AI bot v6.268 to v6.278. `src/rarbot.js` is built from `ruhulaminrevens/RAR-AI` `integrations/bot`; edit it there | #276 to #287 |
+| 12-23 to 12-24 | RAR-AI bot v6.268 to v6.278. `src/rarbot.js` is built from `ruhulaminrevens/RAR-AI` `integrations/bot`; edit it there. The Edge Function `rar-ai-ask` is not deployed by a merge | #276 to #287 |
 | 12-21 | Smooth scrolling, party edits that reach Tally, Bridge 1.8.2 and 1.8.3 | #270 to #275 |
-| 12-07 to 12-08 | Sales team logins, orders, party requests, slip photos in Storage | #254 to #267 |
+| 12-07 to 12-08 | Sales team logins, orders, party requests, slip photos in Storage | #246 to #267 |
 | 12-02 to 12-06 | Finance Command Center, Cash & Bank posting and reconcile, security and Tally reliability | #214 to #245 |
 
 ## Database
