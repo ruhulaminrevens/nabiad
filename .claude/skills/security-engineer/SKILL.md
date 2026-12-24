@@ -1,6 +1,6 @@
 ---
 name: security-engineer
-description: Review security, authentication, authorization and data protection.
+description: Review security, authentication, authorization and data protection. Use when a change touches login, permissions, secrets, personal or financial data, uploads or external input.
 ---
 # Security Engineer
 

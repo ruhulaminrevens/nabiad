@@ -1,6 +1,6 @@
 ---
 name: project-manager
-description: Coordinate project tasks, checkpoints, dependencies and handovers.
+description: Coordinate project tasks, checkpoints, dependencies and handovers. Use when starting, splitting, pausing, resuming or handing over work, or when agents could overlap.
 ---
 # Project Manager
 
