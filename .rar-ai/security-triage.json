@@ -954,6 +954,60 @@
       "reason": "Unit test checks auth header rotation with made-up placeholder bearer values, not live tokens.",
       "reviewer": "Claude (implementing agent), owner-approved",
       "reviewed_date": "2026-12-20"
+    },
+    {
+      "path_id": "41d2eb44b87671af",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Table, policy and trigger definitions; no credentials.",
+      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewed_date": "2026-12-24"
+    },
+    {
+      "path_id": "b8e8c6d00bd2faec",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Table, function and trigger definitions; no credentials.",
+      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewed_date": "2026-12-24"
+    },
+    {
+      "path_id": "77d66dd381c3fee4",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (private). Code that detects private data in a question; it holds none.",
+      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewed_date": "2026-12-24"
+    },
+    {
+      "path_id": "a111780d78da99c1",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Test rows with made-up ids and text.",
+      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewed_date": "2026-12-24"
+    },
+    {
+      "path_id": "cccfc3ae2a7559f4",
+      "line": 0,
+      "kind": "sensitive-path-review",
+      "disposition": "false_positive",
+      "reason": "Name pattern review only (.sql). Test rows with made-up parties and ids.",
+      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewed_date": "2026-12-24"
+    },
+    {
+      "path_id": "bdfbaaa7b01e9372",
+      "line": 12,
+      "kind": "potential-credential",
+      "disposition": "false_positive",
+      "reason": "Unit test environment with a placeholder word as the client value and reserved test addresses; not a live credential.",
+      "reviewer": "Claude (implementing agent), not yet owner-approved",
+      "reviewed_date": "2026-12-24"
     }
   ],
   "owner_signoff": {
