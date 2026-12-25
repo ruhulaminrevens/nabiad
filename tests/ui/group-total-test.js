@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+/* Group Finance totals (v6.284): only the approved company list is added. Demo mode, made-up figures.
+ *   node tests/ui/group-total-test.js */
+"use strict";
+const http = require("http"), fs = require("fs"), path = require("path");
+const { chromium } = require("playwright");
+const ROOT = path.resolve(__dirname, "..", "..");
+const CONFIG = 'window.NABIAD_CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", START_DATE: "2026-11-14", PENDING_ALERT_DAYS: 3, CLOSING_REMIND_HOUR: 17, SKIP_FRIDAY: true };';
+const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+
+(async () => {
+  const srv = http.createServer((req, res) => {
+    const u = decodeURIComponent(req.url.split("?")[0]);
+    if (u.endsWith("/config.js")) { res.writeHead(200, { "content-type": TYPES[".js"] }); return res.end(CONFIG); }
+    const f = u.startsWith("/dev/") ? path.join(ROOT, "tests", "fixtures", "demo-" + path.basename(u)) : path.join(ROOT, u === "/" ? "index.html" : u);
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+  });
+  await new Promise(r => srv.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" })).newPage();
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.goto(`http://127.0.0.1:${srv.address().port}/`);
+  await page.click("[data-demo^='boss']"); await page.waitForSelector("#d-grp-b .grp-sum", { state: "attached", timeout: 15000 });
+
+  const res = await page.evaluate(() => {
+    const co = (company, sales, vouchers) => ({ company, sales, purchase: sales / 2, expense: sales / 10, xexp: 0, vouchers, months: [], top_exp: [], last_vdate: "2026-12-24" });
+    const list = [co("Outside Trading", 700000, 5), co("NABIAD-CASH & BANK", 300000, 40), co("Nabiad-Cash & Bank", 300000, 100), co("Nabiad-RM Factory-Vulta, Gausia", 900000, 2),
+      co("Nabiad New Factory-Vulta, Gausia", 200000, 50), co("Nabiad Distribution Ltd.", 500000, 80)];
+    const box = document.querySelector("#d-grp-b"), out = [];
+    for (const companies of [list, [...list].reverse()]) {   // the server's order must not matter
+      grpRender(box, { from: "2026-12-01", to: "2026-12-24", companies });
+      out.push({ sums: [...box.querySelectorAll(".grp-sum b")].map(b => b.textContent), left: (box.querySelector(".grp-out") || {}).textContent || "" });
+    }
+    const names = ["Lalmatia Depo", "N.Zaman Ch.", "N.Zaman Veg. Cr.", "Nabiad Detergent Factory", "Nabiad Distribution Ltd.", "Nabiad New Factory-Vulta, Gausia", "Nabiad Savar Coil Factory",
+      "Nabiad-Cash & Bank", "Nabiad-ChawkBazar-2026", "Niramoy Traders- Naogaon", "NABIAD-CASH & BANK", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad CM Factory"];
+    return { out, hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), want: tkS(1000000), wantP: tkS(500000), wantE: tkS(100000) };
+  });
+  ok(res.hits.length === 10 && res.hits.every(n => n === 1), "each of the 10 patterns fits exactly one Tally company: " + res.hits);
+  res.out.forEach((o, i) => {
+    ok(o.sums[0] === res.want && o.sums[1] === res.wantP && o.sums[2] === res.wantE, `order ${i + 1}: totals add the listed companies once: ${o.sums}`);
+    ok(o.sums[3] === "3/10", `order ${i + 1}: company count ${o.sums[3]}`);
+    ok(["Outside Trading", "NABIAD-CASH & BANK", "Nabiad-RM Factory"].every(n => o.left.includes(n)) && !o.left.includes("Nabiad-Cash & Bank"), `order ${i + 1}: companies left out are named`);
+  });
+  if (process.argv[2]) await page.locator("#d-grp-b").screenshot({ path: process.argv[2] });
+  await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
