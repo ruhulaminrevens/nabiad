@@ -146,6 +146,10 @@ const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 |
       const n0 = await page.locator("#log .m").count(); await page.click("#send"); await page.waitForTimeout(100);
       ok(await voice.isVisible() && !await chat.isVisible() && await page.evaluate(() => __sr.length === 1 && __sr[0].lang === "bn-BD"), `${tag}: a tap on the mic starts voice in Bangla`);
       { const a = await bot.boundingBox(), v = await voice.boundingBox(); ok(inside(v, vp) && apart(a, v), `${tag}: voice panel inside the screen and off the bot`, [a, v]); }
+      { /* the bot in the middle of a phone's bottom edge (or anywhere else) never sits on the voice panel's buttons */
+        const home = await bot.boundingBox(), drag = async (x, y) => { const b = await bot.boundingBox(); await page.mouse.move(b.x + 38, b.y + 42); await page.mouse.down(); await page.mouse.move(x, y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80); }, over = [];
+        for (const [x, y] of [[vp.width / 2, vp.height - 70], [vp.width / 2, 90], [vp.width / 2, vp.height / 2], [60, vp.height - 70], [vp.width - 60, 90]]) { await drag(x, y); const a = await bot.boundingBox(), v = await voice.boundingBox(); if (!await voice.isVisible() || !inside(v, vp) || !apart(a, v)) over.push([x, y, a, v]); }
+        await drag(home.x + 38, home.y + 42); ok(!over.length, `${tag}: wherever the bot is dragged, the voice panel stays whole and off the bot`, over); }
       await page.evaluate(() => __sr.at(-1).hear("আজকের কালেকশন কত")); await page.waitForTimeout(700);
       ok(await page.evaluate(() => __said[0].includes("187000") && __sr.length === 2 && __sr[1].live), `${tag}: answer is spoken, then it listens again`); ok(await page.locator("#n").innerText() === "2", `${tag}: unread count`);
       await page.evaluate(() => __sr.at(-1).hear("কাল সকাল দশটায় ব্যাংকে যাওয়ার কথা মনে করিয়ে দিও")); await page.waitForTimeout(700); await page.evaluate(() => __sr.at(-1).hear("approve করো")); await page.waitForTimeout(700);
