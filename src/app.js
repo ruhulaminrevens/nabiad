@@ -1124,6 +1124,7 @@ const ROUTES = {
   rem: { t: "রিমাইন্ডার", ic: "bell", roles: "asb", sec: "more", f: () => vRem },
   settings: { t: "সেটিংস", ic: "gear", roles: "asb", sec: "more", f: () => vSettings },
   pl: { t: "লাভ-ক্ষতি", ic: "trend", roles: "ab", sec: "more", f: () => vPl },
+  roi: { t: "কোম্পানির ROI", ic: "coins", roles: "ab", sec: "more", f: () => vRoi },
   recon: { t: "Tally মিলানো", ic: "check", roles: "ab", sec: "cash", f: () => vRecon },
   audit: { t: "অডিট ও সিকিউরিটি", ic: "shield", roles: "b", sec: "more", f: () => vSecurity },
   admin: { t: "অ্যাডমিন", ic: "sliders", roles: "a", sec: "more", f: () => vAdmin }
@@ -1418,6 +1419,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.283", d: "2026-12-26", items: [
+    ["Admin আর Boss-এর জন্য নতুন পাতা \"কোম্পানির ROI\": investment, নিট লাভ, ROI (interest-এর আগে আর পরে), বাকি কত দিনের আর stock। প্রথমে Chawkbazar।", "A new \"Company ROI\" page for the Admin and the Boss: investment, net profit, ROI after and before interest, debtor days and stock. Chawkbazar comes first."]
+  ] },
   { v: "6.282", d: "2026-12-25", items: [
     ["RAR-AI bot-এর উপরের দিকে ↻ button: চাপলে আগে জিজ্ঞেস করে, তারপর chat মুছে দেয়। Voice mode-এ bot আর panel-এর button ঢেকে দেয় না।", "The RAR-AI bot has a clear button (↻) in its header: it asks first, then clears the chat. In voice mode the bot no longer covers the panel's buttons."]
   ] },
@@ -5299,7 +5303,7 @@ async function vDash(v) {
        ${admin ? `<div class="card" id="d-sys"><div class="ch ch-in"><h3>System Health</h3><span class="mut sm">${bi("ব্যাকআপ · Tally Bridge", "Backup · Tally Bridge")}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/tallydash">${bi("বিস্তারিত →", "Details →")}</a></div><div id="d-sys-b"><div class="skel" style="height:96px"></div></div></div>` : ""}
      </div>
      ${admin || boss ? sh("d-grp", bi("গ্রুপ ফাইন্যান্স", "Group finance")) : ""}
-     ${admin || boss ? `<section class="card grp dgap" id="d-grp" aria-labelledby="d-grp-h"><div class="ch ch-in"><h3 id="d-grp-h">${bi("গ্রুপ ফাইন্যান্স", "Group Finance")}</h3><span class="mut sm" id="d-grp-s">Tally</span><div class="sp" style="flex:1"></div><a class="btn sm" href="#/pl">${ico("trend")} ${bi("লাভ-ক্ষতি", "Profit & Loss")}</a><div class="seg mini-seg" id="d-grp-p">${[["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")]].map(([k, l]) => `<button type="button" class="chip${k === "y" ? " on" : ""}" data-p="${k}">${l}</button>`).join("")}</div></div><div id="d-grp-b"><div class="skel" style="height:220px"></div></div></section>` : ""}
+     ${admin || boss ? `<section class="card grp dgap" id="d-grp" aria-labelledby="d-grp-h"><div class="ch ch-in"><h3 id="d-grp-h">${bi("গ্রুপ ফাইন্যান্স", "Group Finance")}</h3><span class="mut sm" id="d-grp-s">Tally</span><div class="sp" style="flex:1"></div><a class="btn sm" href="#/pl">${ico("trend")} ${bi("লাভ-ক্ষতি", "Profit & Loss")}</a><a class="btn sm" href="#/roi">${ico("coins")} ROI</a><div class="seg mini-seg" id="d-grp-p">${[["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")]].map(([k, l]) => `<button type="button" class="chip${k === "y" ? " on" : ""}" data-p="${k}">${l}</button>`).join("")}</div></div><div id="d-grp-b"><div class="skel" style="height:220px"></div></div></section>` : ""}
      ${sh("d-sec-tr", bi("ট্রেন্ড", "Trends"))}
      <div class="grid g2 dgap" id="d-sec-tr">
        <div class="card"><div class="ch ch-in"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>

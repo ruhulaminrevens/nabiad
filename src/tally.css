@@ -324,6 +324,19 @@ html:has(.td-root) { scroll-behavior: smooth; }
 @media (max-width:900px){.pl-f{grid-template-columns:repeat(3,minmax(0,1fr))} .pl-fco{grid-column:1/-1} .pl-f>div:nth-child(4){grid-column:1/-1} .pl-card{padding:12px} .pl-two,.pl-side{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.pl-kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .pl-k{padding:10px} .pl-spk{display:none} .pl-cmd-top{flex-direction:column;align-items:stretch} .pl-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} .pl-seg button{justify-content:center;padding:6px 6px} .pl-q{justify-content:flex-start} .pl-wv{display:none} .pl-k>b,.pl-cco>b{font-size:var(--fs-2xl)} .pl-seg button{white-space:normal;text-align:center;line-height:1.15} .pl-srt{margin-left:0}}
 
+/* v6.283 company ROI (src/roi.js), on top of the .pl- look */
+.ro-f{display:grid;grid-template-columns:minmax(300px,1.5fr) repeat(2,minmax(130px,170px)) minmax(200px,1fr);gap:10px;align-items:end}
+.ro-f>div{min-width:0} .ro-f .in{min-width:0;width:100%} .ro-nav .dnav input{max-width:none;flex:1 1 0}
+.ro-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ro-kpi .pl-k{background:linear-gradient(135deg,color-mix(in srgb,var(--tn,var(--pri)) 11%,var(--surface)),color-mix(in srgb,var(--tn,var(--pri)) 3%,var(--surface)))}
+.ro-kpi .g{--tn:var(--gr)} .ro-kpi .n{--tn:var(--vi)} .ro-kpi .p{--tn:var(--am)} .ro-kpi .e,.ro-kpi .neg{--tn:var(--rd)}
+.ro-nav .dnav{width:100%;max-width:none} .ro-side{grid-template-columns:minmax(0,1fr)} .ro-how tbody th{white-space:normal}
+.ro-rl{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px} .ro-rl li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 4px 10px;border:1px solid var(--line);border-radius:10px} .ro-rl li span{min-width:0;overflow-wrap:anywhere}
+.ro-add{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ro-add input{grid-column:1/-1}
+@media (max-width:1100px){.ro-f{grid-template-columns:repeat(2,minmax(0,1fr))} .ro-nav,.ro-f .pl-fco{grid-column:1/-1}}
+@media (max-width:900px){.ro-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.ro-kpi .pl-kf{display:none}}
+
 /* v6.226 Tally reconcile (src/reconcile.js) */
 .rc-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
 .rc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}

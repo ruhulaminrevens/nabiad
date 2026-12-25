@@ -28,13 +28,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: JavaScript syntax
-        run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
+        run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/roi.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
       - name: Paged balance reads (fetchPaged)
         run: node tests/unit/fetch-paged-test.js
       - name: Deposit slip photos in Storage (seSlipSave)
         run: node tests/unit/slip-storage-test.js
       - name: Sales save-once (no duplicate collection / order on retry)
         run: node tests/unit/save-once-test.js
+      - name: Company ROI sums (roiCalc)
+        run: node tests/unit/roi-calc-test.js
       - name: Unused slip file cleanup (fake S3 / DB)
         run: bash tests/unit/slip-cleanup-test.sh
       - name: App speed samples (perf_samples)
