@@ -197,7 +197,7 @@
   }
   const daypart = () => { const h = new Date().getHours(); return h < 5 ? T("হ্যালো", "Hello") : h < 12 ? T("শুভ সকাল", "Good morning") : h < 17 ? T("শুভ দুপুর", "Good afternoon") : h < 20 ? T("শুভ সন্ধ্যা", "Good evening") : T("হ্যালো", "Good evening"); };
   async function welcome(back) {
-    lg = reply(); let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি RAR-AI, আপনার নিজের assistant।", "I am RAR-AI, your own assistant."));
+    lg = reply(); let t = `${daypart()}, ${S.me.name}! ` + (back ? T("আবার স্বাগতম। আগের কথাগুলো উপরে আছে, সেখান থেকেই চলুন।", "Welcome back. Our earlier chat is above, so we can go on from there.") : T("আমি আপনার নিজের assistant।", "I am your own assistant."));
     try {
       if (S.me.role === "staff") t += "\n" + (await aMine()).t;
       else {
@@ -285,6 +285,7 @@
 
   const REDO = "^((এখন|এবার|আবার|তাহলে|ekh?on|ebar|abar|tahole|now|ok) )*(বলেন|বলুন|বলো|বল|bolen|bolun|bolo|bol|tell me|say it|answer)( (এখন|এবার|আবার|ekh?on|ebar|abar|now|again))*$";
   const WIPE = "(chat|চ্যাট|আলাপ|history).*(clear|ক্লিয়ার|মুছ|\\bmuch[eo]|delete|ডিলিট)|(clear|delete|মুছ|\\bmuch[eo]).*(chat|চ্যাট|আলাপ|history)";
+  const wipeQ = () => ({ t: T("আপনার এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in your chat with me? It cannot be brought back."), wipe: 1 });
   async function answer(raw) {
     wide = false;
     if (rx(REDO).test(clean(raw))) {
@@ -311,7 +312,7 @@
       if (k && !allowed().includes(k)) return { t: T("এই পেজ দেখার অনুমতি আপনার নেই।", "You do not have access to this page.") };
       if (k) return { t: T(`${pname(k)} পেজ খুলছি।`, `Opening ${pname(k)}.`), go: k };
     }
-    if (q.split(" ").length <= 7 && rx(WIPE).test(q)) return { t: T("আপনার এই chat-এর সব লেখা মুছে দেব? আর ফেরত আনা যাবে না।", "Delete everything in your chat with me? It cannot be brought back."), wipe: 1 };
+    if (q.split(" ").length <= 7 && rx(WIPE).test(q)) return wipeQ();
     const plan = planned(asked) || planned(raw); if (plan) return plan;
     const here = rx("এই (পেজ|পাতা|পৃষ্ঠা|page)|এখানে|কোথায় আছি|this page|where am i|what.?s here").test(q);
     if (here) {
@@ -341,7 +342,7 @@ const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return to(x.map((v, i) 
 const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const fit = (c, bg, toward, min) => { let t = 0, o = c; while (con(o, bg) < min && t < 1) { t = Math.min(1, t + .03); o = mix(c, toward, t); } return o; };
-const W = 76, H = 84, IC = { x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" };
+const W = 76, H = 84, IC = { x: "M6 6l12 12M18 6L6 18", up: "M12 20V5M5 12l7-7 7 7", mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4", clr: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" };
 const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
 const ln = (d, w = 4.5) => `<path class="li" d="${d}" stroke-width="${w}"/>`, two = (x, y, r) => `<circle cx="${50 - x}" cy="${y}" r="${r}"/><circle cx="${50 + x}" cy="${y}" r="${r}"/>`;
 const HEART = (x, y) => `<path class="ht" d="M${x} ${y + 7}q-8-6-7-11 2-5 7-1 5-4 7 1 1 5-7 11z"/>`, STAR = x => `<path class="st" d="M${x} 28l2.7 5.6 6.1.8-4.5 4.3 1.2 6.1-5.5-3-5.5 3 1.2-6.1-4.5-4.3 6.1-.8z"/>`;
@@ -445,13 +446,25 @@ box-shadow:inset 0 0 0 1px var(--rim),inset 1px 2px 2px -1px var(--hi),inset -1p
 @media(pointer:coarse){#chips button{min-height:30px}}#f{display:flex;margin:0 8px 7px;border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 80%,transparent),color-mix(in srgb,var(--surface) 80%,transparent));padding:2px 2px 2px 13px;box-shadow:inset 0 2px 4px rgba(17,23,51,.1),0 1px 0 var(--hi);transition:border-color .15s}
 #f input{flex:1;border:0;background:none;outline:0;font-size:16px}@media(pointer:fine){#f input{font-size:13px}}#f:focus-within{border-color:var(--pri)}#f button{width:32px;height:32px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 0,#7a73f3,#4f46e5 62%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 8px -2px rgba(55,48,163,.6);color:#fff;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(pointer:coarse){#f button{width:36px;height:36px}}#f svg{pointer-events:none}#f.rec{border-color:#be123c}#f.rec button{background:#be123c;transform:scale(1.2)}#hint{padding:0 14px 5px;font-size:12px;color:var(--mut)}
-#voice{border-radius:16px;padding:10px 14px}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
+#voice{border-radius:16px;padding:10px 14px;z-index:calc(var(--rbz,55) + 2)}#voice>b{font-weight:600;display:flex;align-items:center;gap:8px}#voice>b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}#voice.on>b::before{background:#15b8c4}
 #cap{margin:2px 0 8px;min-height:46px;max-height:140px;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#voice>div{display:flex;flex-wrap:wrap;gap:8px}#voice .bt{flex:1 1 auto;padding:0 10px}#off{color:var(--rd)}
 #tip{background:#1e1b4b;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;width:190px;pointer-events:none}
 .still #bot.live .ring{opacity:.8}
 @media(prefers-reduced-motion:reduce){#bot.live .ring{opacity:.8}}`;
+function beside({ w, h, t }, pos, full, bot, chat, ps) {
+const x = 8 + pos.x * (w - W - 16), y = 8 + pos.y * (h - H - 16), r = x + W / 2 < w / 2, room = r ? w - x - W - 16 : x - 16, s = bot.style;
+s.visibility = full ? "hidden" : ""; s.left = x + "px"; s.top = t + y + "px";
+for (const p of ps) {
+if (p.hidden) continue;
+const c = p === chat, q = p.style; if (c) q.width = (full ? w - 16 : Math.min(352, w - 24)) + "px"; else if (p.id == "voice") q.width = Math.min(270, w - 16) + "px";
+const pw = p.offsetWidth, st = room < pw || c && w < 600;
+if (c) q.height = (full ? h - 16 : Math.min(490, st ? Math.max(y, h - y - H) - 16 : h - 24)) + "px";
+const ph = p.offsetHeight, l = st ? x + W / 2 - pw / 2 : r ? x + W + 8 : x - pw - 8, tp = st ? (y > h - y - H ? y - ph - 8 : y + H + 8) : y + H / 2 - ph / 2;
+q.left = Math.max(8, Math.min(l, w - pw - 8)) + "px"; q.top = t + Math.max(8, Math.min(tp, h - ph - 8)) + "px";
+}
+}
 const html = ({ max = 1000, panel = "", panelIcon = "" } = {}) => `<div id="w"><div id="tip"></div>
-<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
+<section id="chat" hidden><div class="hd"><button id="av" type="button">${robot("h", "0 2 100 70")}</button><b><span id="who"></span><small id="ctx"></small></b><button class="ic" id="clr" type="button">${svg(IC.clr)}</button>${panel ? `<button class="ic" id="pal" type="button" aria-expanded="false">${svg(panelIcon)}</button>` : ""}<button class="ic" id="x" type="button">${svg(IC.x)}</button></div>
 ${panel ? `<div id="look" hidden>${panel}</div>` : ""}<div id="mid"><div id="log" role="log" aria-live="polite" tabindex="0"></div><button id="down" type="button" hidden>${svg("M6 9l6 6 6-6")}</button></div>
 <div id="ft"><div id="cw"><div id="chips"></div><button class="nx" id="nl" type="button" tabindex="-1" aria-hidden="true">${svg("M15 6l-6 6 6 6")}</button><button class="nx" id="nr" type="button" tabindex="-1" aria-hidden="true">${svg("M9 6l6 6-6 6")}</button></div>
 <div id="hint" role="status" hidden></div>
@@ -502,9 +515,9 @@ cs.addEventListener("click", e => { if (slid) { slid = 0; e.stopPropagation(); e
 for (const [b, s] of [[nl, -1], [nr, 1]]) b.onclick = () => cs.scrollBy({ left: s * 180, behavior: smooth() ? "smooth" : "auto" });
 return ends;
 }
-return { W, H, IC, svg, FACES, robot, wear, COLORS, hex, dye, BOTCSS, PICKCSS, picker, CSS, html, mk, body, chatLog, chips };
+return { W, H, IC, svg, FACES, robot, wear, COLORS, hex, dye, BOTCSS, PICKCSS, picker, CSS, html, mk, body, chatLog, chips, beside };
 })();
-  const { W, H, IC, svg, FACES, robot, wear, COLORS, dye, BOTCSS, PICKCSS, mk } = LOOK;
+  const { W, H, IC, svg, FACES, robot, wear, dye, BOTCSS, PICKCSS, mk } = LOOK;
   const host = document.createElement("div"); host.id = "rarbot"; host.hidden = true;
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${BOTCSS}
@@ -571,20 +584,7 @@ ${LOOK.CSS}
   const clock = s => { const d = new Date(s); if (isNaN(d)) return s; const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); return iso(d) === today() ? t : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${t}`; };
 
   function area() { const v = window.visualViewport, w = document.documentElement.clientWidth; return v && v.scale === 1 && innerHeight - v.height > 120 ? { w, h: v.height, t: v.offsetTop, kb: true } : { w, h: innerHeight, t: 0, kb: false }; }
-  function place() {
-    const { w, h, t: top, kb } = area(), full = kb && mode === "chat", x = 8 + pos.x * (w - W - 16), y = 8 + pos.y * (h - H - 16);
-    bot.style.visibility = full ? "hidden" : ""; bot.style.left = x + "px"; bot.style.top = top + y + "px";
-    for (const p of [chat, voice, tip]) {
-      if (p.hidden) continue;
-      const small = w < 600;
-      if (p === chat) { p.style.width = (full ? w - 16 : Math.min(352, w - 24)) + "px"; p.style.height = (full ? h - 16 : Math.min(490, small ? Math.max(y, h - y - H) - 16 : h - 24)) + "px"; }
-      if (p === voice) p.style.width = Math.min(270, w - W - 32) + "px";
-      const pw = p.offsetWidth, ph = p.offsetHeight, toRight = x + W / 2 < w / 2; let l, tp;
-      if (p === chat && small) { l = x + W / 2 - pw / 2; tp = y > h - y - H ? y - ph - 8 : y + H + 8; }
-      else { l = toRight ? x + W + 8 : x - pw - 8; tp = y + H / 2 - ph / 2; }
-      p.style.left = clamp(l, 8, Math.max(8, w - pw - 8)) + "px"; p.style.top = top + clamp(tp, 8, Math.max(8, h - ph - 8)) + "px";
-    }
-  }
+  function place() { const a = area(); LOOK.beside(a, pos, a.kb && mode === "chat", bot, chat, [chat, voice, tip]); }
 
   function bubble(m) {
     const say = (b, e) => isBn(m.t) ? b : e;
@@ -619,7 +619,7 @@ ${LOOK.CSS}
     const was = lg; lg = LANG; tip.textContent = `${daypart()}, ${S.me.name}! ` + (moved ? bi("কিছু লাগলে আমাকে চাপুন।", "Press me if you need anything.") : bi("আমাকে টেনে যেকোনো জায়গায় নিন। চাপলে chat খুলবে।", "Drag me anywhere. Press to chat."));
     lg = was; el("who").textContent = bi(`${S.me.name}-এর assistant`, `${S.me.name}'s assistant`);
     el("ctx").textContent = bi("দেখছে: ", "Looking at: ") + (ROUTES[CUR] ? bi(ROUTES[CUR].t, tr(ROUTES[CUR].t)) : "") + " · beta";
-    for (const [id, l] of [["x", bi("বন্ধ", "Close")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
+    for (const [id, l] of [["x", bi("বন্ধ", "Close")], ["clr", bi("Chat মুছুন", "Clear the chat")], ["down", bi("শেষ বার্তায় যান", "Go to the last message")], ["av", bi("RAR-AI-এর মুখ", "RAR-AI's face")]]) { el(id).title = l; el(id).setAttribute("aria-label", l); }
     el("q").placeholder = bi("এখানে লিখুন…", "Type here…"); el("q").setAttribute("aria-label", bi("বার্তা", "Message"));
     el("open").textContent = bi("Chat দেখুন", "Open chat"); el("off").textContent = bi("Voice বন্ধ", "End voice"); el("again").textContent = bi("আবার বলুন", "Speak again"); el("again").hidden = V.on || !V.can(); el("vl").textContent = V.lang === "bn" ? "বাংলা → EN" : "EN → বাংলা"; el("vl").hidden = !V.can();
     el("vl").setAttribute("aria-label", V.lang === "bn" ? "শুনছে বাংলায়, English-এ বদলান" : "Listening in English, switch to Bangla");
@@ -648,6 +648,7 @@ ${LOOK.CSS}
     return r;
   }
 
+  el("clr").onclick = () => { if (!busy && uid) add(wipeQ()); };
   async function wipe(m) {
     const who = uid; delete m.wipe; busy++; draw(); const ok = await Keep.clear(who); busy--; if (uid !== who) return;
     if (ok) { msgs = []; topic = null; List.reset(); drawnKey = ""; }
@@ -699,7 +700,7 @@ ${LOOK.CSS}
       try { r.start(); } catch (e) { this.pause(String(e.message || e)); }
     },
     speak(text, id) {
-      this.show(bi("RAR-AI বলছে…", "RAR-AI is speaking…"), text); bot.classList.add("say"); look();
+      this.show(bi("বলছি…", "Speaking…"), text); bot.classList.add("say"); look();
       const words = text.replace(/৳\s?/g, "").replace(/•/g, "").replace(/([\d,]+\d)/g, n => n.replace(/,/g, "")).replace(/\n/g, ". ").slice(0, 400), bn = isBn(text);
       return new Promise(res => {
         let end = 0; const done = () => { clearTimeout(end); if (id === this.run) bot.classList.remove("say"); look(); res(); };

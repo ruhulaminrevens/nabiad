@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.282
+
+**RAR-AI bot: a clear button in the header, a shorter greeting, voice panel always in view**
+
+- A clear button (↻) in the chat's header, before ✕. It asks first; the chat is deleted only after the press on "মুছে দিন", the same as writing "chat clear করুন".
+- The greeting no longer says "আমি RAR-AI"; it says "আমি আপনার নিজের assistant।".
+- In voice mode the panel moves above or below the robot when there is no room beside it, so the robot never covers "Chat দেখুন", "বাংলা → EN" or "Voice বন্ধ". The same rule places the chat and the tip.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
+
 ## v6.281
 
 **RAR-AI bot: understands more everyday questions**

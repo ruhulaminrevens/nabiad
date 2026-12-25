@@ -109,6 +109,8 @@ const USER = (id, name, role) => ({ id, email: id + "@example.test", name, role,
     t = await say(page, "chat clear koren"); ok(asked.length === j && t.includes("আর ফেরত আনা যাবে না") && own() >= c0 && o0 > 0, "'chat clear koren' asks first and deletes nothing yet", [t, own(), o0]);
     await page.locator("#log .bt", { hasText: "না" }).last().click(); await settle(page); ok(own() >= c0 && !await page.locator("#log .bt.pri").count(), "'no' keeps the chat");
     await say(page, "chat clear koren"); DB.down = true; await page.locator("#log .bt.pri").last().click(); await page.waitForTimeout(400); t = await page.locator("#log .m").last().innerText(); ok(t.includes("মোছা যায়নি") && own() >= c0 && await page.locator("#log .m").count() > 5, "without the server nothing is lost, and the bot says so", t); DB.down = false;
+    await page.locator("#clr").click(); await settle(page); t = await page.locator("#log .m").last().innerText(); ok(t.includes("আর ফেরত আনা যাবে না") && own() >= c0 && await page.locator("#log .bt.pri").count() === 1, "the header's clear button asks first and deletes nothing yet", t);
+    await page.locator("#log .bt", { hasText: "না" }).last().click(); await settle(page); ok(own() >= c0, "'no' after the header button keeps the chat");
     await say(page, "চ্যাট মুছে দাও"); await page.locator("#log .bt.pri").last().click(); await page.waitForTimeout(600);
     ok(await page.locator("#log .m").count() === 1 && own() === 1 && others() === o0, "after the press only the user's own chat is gone", [own(), others(), o0]);
     ok(!page.errs.length, "no page errors", page.errs); await page.close();

@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.282", d: "2026-12-25", items: [
+    ["RAR-AI bot-এর উপরের দিকে ↻ button: চাপলে আগে জিজ্ঞেস করে, তারপর chat মুছে দেয়। Voice mode-এ bot আর panel-এর button ঢেকে দেয় না।", "The RAR-AI bot has a clear button (↻) in its header: it asks first, then clears the chat. In voice mode the bot no longer covers the panel's buttons."]
+  ] },
   { v: "6.281", d: "2026-12-24", items: [
     ["RAR-AI bot এখন অনেক বেশি কথা বোঝে: ইংরেজি অক্ষরে লেখা বাংলা, ছোট বানান ভুল, হিসাব (যেমন 25000 + 12%), দুই মাসের তুলনা, আর \"কীভাবে করব\" ধরনের কাজের প্রশ্ন।", "The RAR-AI bot understands much more: Bangla in English letters, small typing mistakes, sums (like 25000 + 12%), comparing two months, and how-to questions about the work."]
   ] },
