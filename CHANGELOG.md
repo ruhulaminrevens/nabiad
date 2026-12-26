@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.285
+
+**Business status: one summary page for the Boss (Boss and Admin)**
+
+- New page `src/boss.js`: one bar for the period (day, week, month, quarter, year), the comparison (previous period or same time last year) and the company. Key figures, 12-month sales, what needs attention, a table of every company and the state of every section.
+- Whole months use the same functions as Profit & Loss, so both pages show the same profit. A running quarter or year counts closed months only. The page says when a profit is an estimate because a stock figure is missing.
+- Snapshot (PNG), PDF, Excel, Print and Share.
+- New read-only database function `group_pulse` (`schema_group_pulse.sql`, order 59) for days, weeks, the running month and customer dues. Without it the page still works for closed months.
+
 ## v6.284
 
 **Group Finance: combined totals count each company once**
