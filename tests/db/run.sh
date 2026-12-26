@@ -83,6 +83,10 @@ psql -q -v ON_ERROR_STOP=1 -d "$db4" -c "do \$\$ begin if exists (select 1 from 
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pulse.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pulse.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-pulse-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Live Tally sync: rename by GUID, prune, one-month refresh (same database)
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_live_sync.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_live_sync.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-live-sync-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
 db5="nabiad_test_cb_$$"

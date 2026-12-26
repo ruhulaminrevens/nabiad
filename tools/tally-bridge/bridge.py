@@ -3,7 +3,8 @@
 
 Safety rules built in (Tally crashed once on a custom TDL query, 24-11-2026):
   * Only Tally's own standard reports ("List of Accounts" for ledgers and groups, "Day Book", and "Stock Summary" when
-    stock_snapshot is on). No custom TDL, no import/write requests.
+    stock_snapshot is on). No custom TDL, no import/write requests. Live sync (live_sync.py) adds one documented request
+    without TDL: four fields of the Company object.
   * One request at a time, a pause between requests, date ranges in small chunks.
   * First connection error stops the whole run: a crashed Tally is never hammered.
   * Only companies listed in the config are touched.
@@ -13,10 +14,14 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4.5"
+VERSION = "0.5.0"
 STOCK_DEFAULT = True  # month-end closing stock is read for every company unless "stock_snapshot" in the config says otherwise
 # (owner-approved 2026-12-02 after the one-company test matched Tally's own closing stock exactly)
 TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
+
+
+class RenameFailed(Exception):
+    """A master renamed in Tally could not be renamed in the database (live sync)."""
 
 
 class DataMismatch(Exception):
@@ -122,6 +127,17 @@ def parse_groups(text, company):
             seen.add(el.get("NAME"))
             parent = child_text(el, "PARENT")
             out.append({"company": company, "name": el.get("NAME"), "parent": None if parent in ("", "Primary") else parent})
+    return out
+
+
+def parse_master_ids(text, tag):
+    """{GUID: name} of the LEDGER or GROUP masters. The GUID stays the same when a master is renamed in Tally."""
+    out = {}
+    for el in parse_root(text).iter():
+        if local(el.tag) == tag and el.get("NAME"):
+            guid = child_text(el, "GUID")
+            if guid:
+                out[guid] = el.get("NAME")
     return out
 
 
@@ -250,14 +266,19 @@ def plan_days(cfg, st, today):
     return segments, nxt
 
 
-def fetch_day(cfg, company, day, log, raw_dir=None):
-    """One standard Day Book request. This Tally ignores SVFROMDATE/SVTODATE and follows SVCURRENTDATE
+def fetch_day(cfg, company, day, log, raw_dir=None, strict=False):
+    """One standard Day Book request. strict=True refuses an error answer (company not loaded) instead of reading it as an empty day. This Tally ignores SVFROMDATE/SVTODATE and follows SVCURRENTDATE
     (verified 24-11-2026), and keeps that value inside its XML session afterwards (the Gateway date is unaffected)."""
     time.sleep(cfg.get("pause_seconds", 2))
     label = day.strftime("%d-%b-%Y")
     text = tally_post(cfg["tally_url"], request_xml("Day Book", company, {"SVCURRENTDATE": label, "SVFROMDATE": label, "SVTODATE": label}))
     if raw_dir:
         save_raw(raw_dir, company, f"daybook_{ymd(day)}", text)
+    if strict:
+        from collection_journal import _daybook_error
+        err = _daybook_error(parse_root(text))
+        if err:
+            raise RuntimeError(f"{company}: Tally did not return the Day Book ({err})")
     got = parse_vouchers(text, company, cfg.get("intercompany_ledgers"))
     wrong = sorted({v["vdate"] for v in got if v["vdate"] != str(day)})
     if wrong:
@@ -266,7 +287,8 @@ def fetch_day(cfg, company, day, log, raw_dir=None):
     return got
 
 
-def fetch_ledgers(cfg, company, log, raw_dir=None):
+def fetch_ledgers(cfg, company, log, raw_dir=None, ids=None):
+    """Ledger masters. `ids` (a dict), when given, is filled with {GUID: name}."""
     log(f"{company}: ledgers")
     text = tally_post(cfg["tally_url"], request_xml("List of Accounts", company, {"ACCOUNTTYPE": "Ledgers"}))
     if raw_dir:
@@ -276,16 +298,20 @@ def fetch_ledgers(cfg, company, log, raw_dir=None):
     if errors or any(local(n.tag) == "STATUS" and (n.text or "").strip() == "0" for n in root.iter()):
         detail = "; ".join(e for e in errors if e)[:160] or "status=0"
         raise RuntimeError(f"{company}: Tally did not return ledgers ({detail})")
+    if ids is not None:
+        ids.update(parse_master_ids(text, "LEDGER"))
     return parse_ledgers(text, company)
 
 
-def fetch_groups(cfg, company, log, raw_dir=None):
+def fetch_groups(cfg, company, log, raw_dir=None, ids=None):
     log(f"{company}: groups")
     time.sleep(cfg.get("pause_seconds", 2))
     text = tally_post(cfg["tally_url"], request_xml("List of Accounts", company, {"ACCOUNTTYPE": "Groups"}))
     if raw_dir:
         save_raw(raw_dir, company, "groups", text)
     try:
+        if ids is not None:
+            ids.update(parse_master_ids(text, "GROUP"))
         return parse_groups(text, company)
     except ET.ParseError as e:  # an odd answer must not stop the voucher sync
         log(f"note: {company}: group list not readable ({e}); skipped")
@@ -449,8 +475,8 @@ def missing_guids(db_rows, fetched):
     return sorted({r["guid"] for r in db_rows} - set(fetched))
 
 
-def sb_mark_deleted(cfg, hdr, company, days, fetched_guids):
-    """Soft-delete: vouchers removed in Tally stay in the database, flagged deleted=true (never hard-deleted)."""
+def sb_stored(cfg, hdr, company, days):
+    """[{guid, vdate}] of the live vouchers the database has on these days."""
     dayset = {str(d) for d in days}
     q = {"company": "eq." + company, "vdate": ["gte." + str(min(days)), "lte." + str(max(days))],
          "deleted": "eq.false", "select": "guid,vdate"}
@@ -462,6 +488,20 @@ def sb_mark_deleted(cfg, hdr, company, days, fetched_guids):
         if len(page) < 1000:
             break
         off += 1000
+    return rows
+
+
+def sb_flag_deleted(cfg, hdr, company, guids, day=None):
+    for i in range(0, len(guids), 50):
+        ids = ",".join(guids[i:i + 50])
+        qs = urllib.parse.urlencode({"company": "eq." + company, "guid": f"in.({ids})", **({"vdate": f"eq.{day}"} if day else {})})
+        http_json("PATCH", f"{cfg['supabase_url']}/rest/v1/tally_vouchers?{qs}", {**hdr, "Prefer": "return=minimal"},
+                  {"deleted": True, "synced_at": dt.datetime.now(dt.timezone.utc).isoformat()})
+
+
+def sb_mark_deleted(cfg, hdr, company, days, fetched_guids):
+    """Soft-delete: vouchers removed in Tally stay in the database, flagged deleted=true (never hard-deleted)."""
+    rows = sb_stored(cfg, hdr, company, days)
     gone = missing_guids(rows, fetched_guids)
     # Safety: a company that is not loaded in Tally (or an odd answer) looks like "everything vanished".
     # Never flag a large share as deleted automatically; leave it for a manual --resync after a look.
@@ -469,11 +509,7 @@ def sb_mark_deleted(cfg, hdr, company, days, fetched_guids):
         print(f"warning: {company}: {len(gone)} of {len(rows)} stored vouchers are missing from Tally for "
               f"{min(days)}..{max(days)}; NOT marking them deleted. Check the company is loaded in Tally.", flush=True)
         return 0
-    for i in range(0, len(gone), 50):
-        ids = ",".join(gone[i:i + 50])
-        qs = urllib.parse.urlencode({"company": "eq." + company, "guid": f"in.({ids})"})
-        http_json("PATCH", f"{cfg['supabase_url']}/rest/v1/tally_vouchers?{qs}", {**hdr, "Prefer": "return=minimal"},
-                  {"deleted": True, "synced_at": dt.datetime.now(dt.timezone.utc).isoformat()})
+    sb_flag_deleted(cfg, hdr, company, gone)
     return len(gone)
 
 
@@ -552,6 +588,14 @@ def main(argv=None):
     for company in names:
         st = state.setdefault(company, {})
         explicit = bool(a.d_from)
+        live_path = os.path.join(os.path.dirname(os.path.abspath(a.state)), "live_state.json")
+        live = a.upload and cfg.get("live_sync_enabled") is True
+        if live and not explicit:
+            import live_sync
+            before = live_sync._load(live_path).get(company) or {}
+            if before.pop("rescan", None):        # a ledger name changed owner: read the history again from its start
+                st.pop("deep_cursor", None); save_state(a.state, state)
+                live_sync.save_state(live_path, company, before)
         if explicit:
             d1 = dt.date.fromisoformat(a.d_from)
             d2 = dt.date.fromisoformat(a.d_to) if a.d_to else today
@@ -563,19 +607,42 @@ def main(argv=None):
         started = dt.datetime.now(dt.timezone.utc).isoformat()
         ledgers, groups, stock, all_vouchers, n_v, n_del, done_days = [], [], [], [], 0, 0, 0
         guard_done, pending_ledgers, pending_groups = False, None, None
+        lids, gids = {}, {}   # 1.9.0, only with live sync on: GUID -> name, so a master renamed in Tally is renamed in the app too
+        mark, reread, masters_ok = None, False, False
+
+        def upload_masters(ls, gs):
+            nonlocal reread, masters_ok
+            ok = None
+            if live:
+                from live_sync import after_masters, before_masters, order_reread
+                ids_path = os.path.join(os.path.dirname(os.path.abspath(a.state)), "master_ids.json")
+                ok = before_masters(cfg, hdr, company, lids, gids, ids_path, a.config, log)
+                if ok is False:
+                    raise RenameFailed(company)   # new names must not be stored beside the old ones
+                if ok == "reread":
+                    reread = True; order_reread(live_path, company, (mark or {}).get("guid"))
+                masters_ok = True
+            upload_ledgers(cfg, hdr, ls, log)
+            if gs:
+                sb_upsert_soft(cfg, hdr, "tally_groups", gs, "company,name", log)
+            if ok:
+                after_masters(cfg, hdr, company, ls, gs, lids, gids, ids_path, log)
+
         known, new_names = None, set()   # 1.7.6: ledger names already in the database, and names first seen in this run's vouchers
         try:
+            if live and not explicit:
+                mark = live_sync.mark_before_sync(cfg, company)
+                if mark and before.get("mst") != mark["mst"]:
+                    st.pop("ledgers_at", None)    # a ledger or group changed: read the masters before any voucher
             stale = (not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
                      or st.get("tree_v") != TREE_VERSION)  # group tree + opening balances not read yet: read once now
             if not a.skip_ledgers and (explicit or stale):
-                ledgers = fetch_ledgers(cfg, company, log, raw_dir)
-                groups = fetch_groups(cfg, company, log, raw_dir)
+                ledgers = fetch_ledgers(cfg, company, log, raw_dir, lids)
+                groups = fetch_groups(cfg, company, log, raw_dir, gids)
                 if a.upload and company in USE_SELECTED_COMPANY:
                     pending_ledgers, pending_groups = ledgers, groups  # uploaded only after the first vouchers pass the company guard
                 elif a.upload:
-                    upload_ledgers(cfg, hdr, ledgers, log)
-                    if groups:
-                        sb_upsert_soft(cfg, hdr, "tally_groups", groups, "company,name", log)
+                    upload_masters(ledgers, groups)
                     st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
                     save_state(a.state, state)
             for si, seg in enumerate(segments):
@@ -594,9 +661,7 @@ def main(argv=None):
                             if len(rows) >= 3:
                                 guard_done = True
                         if pending_ledgers is not None and (guard_done or company not in USE_SELECTED_COMPANY):
-                            upload_ledgers(cfg, hdr, pending_ledgers, log)
-                            if pending_groups:
-                                sb_upsert_soft(cfg, hdr, "tally_groups", pending_groups, "company,name", log)
+                            upload_masters(pending_ledgers, pending_groups)
                             st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
                             pending_ledgers = pending_groups = None
                         if rows and not a.skip_ledgers and not ledgers:   # no master read this run: watch for new ledgers
@@ -624,11 +689,9 @@ def main(argv=None):
             # and group tree again now, so its group and opening reach the app in the same sync instead of up to 7 days later.
             if new_names and a.upload and not ledgers and (company not in USE_SELECTED_COMPANY or guard_done):
                 log(f"{company}: {len(new_names)} new ledger(s) in vouchers ({', '.join(sorted(new_names)[:3])}{'…' if len(new_names) > 3 else ''}); reading the ledger list again")
-                ledgers = fetch_ledgers(cfg, company, log, raw_dir)
-                groups = fetch_groups(cfg, company, log, raw_dir)
-                upload_ledgers(cfg, hdr, ledgers, log)
-                if groups:
-                    sb_upsert_soft(cfg, hdr, "tally_groups", groups, "company,name", log)
+                ledgers = fetch_ledgers(cfg, company, log, raw_dir, lids)
+                groups = fetch_groups(cfg, company, log, raw_dir, gids)
+                upload_masters(ledgers, groups)
                 st["ledgers_at"], st["tree_v"] = str(today), TREE_VERSION
                 # names still missing from the master (e.g. a ledger deleted in Tally that old vouchers name) never trigger again
                 st["ledgers_unknown"] = sorted(set(st.get("ledgers_unknown", [])) | (new_names - {r["name"] for r in ledgers}))[-500:]
@@ -647,7 +710,11 @@ def main(argv=None):
                     st["stock_done"] = sorted(done | {r["as_of"] for r in stock})
                     save_state(a.state, state)
         except StopIteration:
-            pass
+            mark = None   # not everything was read
+        except RenameFailed:
+            log(f"{company}: a renamed ledger or group could not be saved; nothing more is read for this company now")
+            sb_log_run(cfg, hdr, {"company": company, "kind": "daybook", "started_at": started, "ok": False, "error": "rename not saved", "bridge_version": VERSION})
+            return 4
         except TallyDown as e:
             log(f"STOP: {e}. Not contacting Tally again in this run.")
             if hdr:
@@ -659,6 +726,13 @@ def main(argv=None):
                 sb_log_run(cfg, hdr, {"company": company, "kind": "daybook", "started_at": started, "ok": False, "error": str(e)[:500], "bridge_version": VERSION})
             return 3
         log(f"{company}: {done_days} days read, {n_v} vouchers, {len(ledgers)} ledgers, {len(groups)} groups, {len(stock)} stock months, {n_del} marked deleted")
+        if mark:                                  # live sync goes on from the numbers this run started with
+            old = live_sync._load(live_path).get(company) or {"mst": None, "vch": 0}
+            if masters_ok:
+                old["mst"] = mark["mst"]
+            if not reread:
+                old["vch"] = mark["vch"]
+            live_sync.save_state(live_path, company, {**{k: v for k, v in old.items() if k != "first"}, "guid": mark["guid"]})
         if a.upload:
             days_flat = [d for seg in segments for d in seg]
             sb_log_run(cfg, hdr, {"company": company, "kind": "daybook", "from_date": str(min(days_flat)), "to_date": str(max(days_flat)),

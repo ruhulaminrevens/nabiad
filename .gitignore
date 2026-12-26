@@ -10,6 +10,8 @@ tools/tally-bridge/bridge_out/
 __pycache__/
 tools/tally-bridge/bridge_secret.json
 tools/tally-bridge/bridge_state*.json
+tools/tally-bridge/live_state.json
+tools/tally-bridge/master_ids.json
 tools/tally-bridge/nightly.lock
 tools/tally-bridge/nightly_log.txt
 tools/tally-bridge/nightly_status.json
