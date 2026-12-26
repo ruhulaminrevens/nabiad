@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 HERE = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
 sys.path.insert(0, HERE)
+import live_sync as LS  # noqa: E402
 import nightly_sync as ns  # noqa: E402
 import overview_model as OM  # noqa: E402
 import overview_ui as OV  # noqa: E402
@@ -17,9 +18,10 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.8.3"
+APP_VERSION = "1.9.0"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
+LIVE_POLL_MS = 3000
 UPDATE_EVERY_S = 12 * 3600  # automatic check at most twice a day
 UI_SETTINGS = os.path.join(HERE, "ui_settings.json")
 OV_CACHE = os.path.join(HERE, "overview_cache.json")
@@ -234,6 +236,8 @@ class Window(QMainWindow):
         self.job = None; self.tasks = set()
         self.posting_poller = ns.DistributionPostingPoller()
         self.posting_task = None
+        self.live_sync = LS.LiveSync()
+        self.live_task = None; self._live_txt = None
         self.quit_after_posting = False
         self.runs = []; self.company_state = {}; self.log_rows = []
         self.app_version = APP_VERSION; self.numfmt = self.ui.get("numfmt", "in"); self.sched_info = None; self.ov_progress = None
@@ -261,6 +265,10 @@ class Window(QMainWindow):
         self.posting_timer.timeout.connect(self.poll_distribution_posting)
         if "--shot" not in sys.argv:
             self.posting_timer.start(POSTING_POLL_MS)
+        self.live_timer = QTimer(self)
+        self.live_timer.timeout.connect(self.poll_live_sync)
+        if "--shot" not in sys.argv:
+            self.live_timer.start(LIVE_POLL_MS)
 
     def poll_distribution_posting(self):
         if self.posting_task is not None or self._up_prog or self.quit_after_posting:
@@ -284,6 +292,51 @@ class Window(QMainWindow):
             self.close()
 
     # ---------------------------------------------------------------- settings / config
+    # ---- live sync (live_sync.py): small steps on a background thread
+    def poll_live_sync(self):
+        if self.live_task is not None or self._up_prog or self.quit_after_posting:
+            return
+        self.show_live_state()
+        task = Task(self.live_sync.step, self.posting_log.emit, lambda: not QThread.currentThread().isInterruptionRequested())
+        self.live_task = task
+        task.done.connect(self.live_task_result)
+        task.finished.connect(self.live_task_finished)
+        task.start()
+
+    def live_task_result(self, _result, error):
+        if error:
+            self.log("Live sync check failed. See the Bridge error log.", "WARNING")
+
+    def live_task_finished(self):
+        self.live_task.deleteLater()
+        self.live_task = None
+        self.show_live_state()
+        if self.quit_after_posting:
+            self.quit_after_posting = False
+            self.close()
+
+    def show_live_state(self):
+        if not hasattr(self, "s_live_state"):
+            return
+        last = self.live_sync.last_change
+        txt = t("live2." + self.live_sync.status) + (("   ·   " + t("live2.last", last.strftime("%H:%M"))) if last else "")
+        if txt != self._live_txt:
+            self._live_txt = txt; self.s_live_state.setText(txt)
+
+    def set_live_sync(self, on):
+        def change(cfg):
+            if cfg.get("live_sync_enabled") is on:
+                return False
+            cfg["live_sync_enabled"] = on
+            return True
+        def cb(_res, err):
+            if err:
+                self.toast(t("t.err", err), "error")
+                self.s_live.blockSignals(True); self.s_live.setChecked(not on); self.s_live.blockSignals(False); return
+            self.cfg["live_sync_enabled"] = on
+            self.log("Live sync turned " + ("on." if on else "off."))
+        self.run_bg(ns.update_config, cb, change)
+
     def _load_ui(self):
         try:
             with open(UI_SETTINGS, encoding="utf-8") as f:
@@ -631,6 +684,9 @@ class Window(QMainWindow):
             g.addWidget(QLabel(t("set.refresh")), 3, 0); g.addWidget(self.s_ref, 3, 1)
             g.addWidget(self.s_tray, 4, 0, 1, 2); g.addWidget(self.s_notif, 5, 0, 1, 2); g.addWidget(self.s_startup, 6, 0, 1, 2)
             g.addWidget(self.s_motion, 7, 0, 1, 2); g.setColumnStretch(2, 1)
+            self.s_live = QCheckBox(t("set.live")); self.s_live.setToolTip(t("set.live.tip")); self.s_live.setChecked(self._live_enabled())
+            self.s_live_state = QLabel(""); self.s_live_state.setObjectName("caption"); self._live_txt = None
+            g.addWidget(self.s_live, 8, 0, 1, 2); g.addWidget(self.s_live_state, 9, 0, 1, 3); self.show_live_state()
             v.addWidget(f)
             v.addWidget(self._updates_card())
             row = QHBoxLayout(); row.setSpacing(K.SP["md"])
@@ -642,10 +698,16 @@ class Window(QMainWindow):
             self.s_lang.setCurrentIndex(1 if K.LANG == "bn" else 0)
             self.s_theme.currentTextChanged.connect(self.set_theme_choice); self.s_lang.currentIndexChanged.connect(self.set_lang_choice)
             self.s_tray.toggled.connect(lambda b: (self.ui.update(tray=b), self._save_ui())); self.s_notif.toggled.connect(lambda b: (self.ui.update(notify=b), self._save_ui()))
-            self.s_startup.toggled.connect(self.set_startup)
+            self.s_startup.toggled.connect(self.set_startup); self.s_live.toggled.connect(self.set_live_sync)
             self.s_motion.toggled.connect(lambda b: (self.ui.update(motion=b), self._save_ui(), K.set_motion(b)))
             self.s_num.currentIndexChanged.connect(self.set_numfmt); self.s_ref.currentIndexChanged.connect(self.set_refresh_choice)
         return self._wrap(page_header(t("st.title"), t("st.sub")), body)
+
+    def _live_enabled(self):
+        try:
+            return ns.load_cfg().get("live_sync_enabled") is True
+        except (OSError, ValueError):
+            return False
 
     # ---- Help
     def _p_help(self):
@@ -739,9 +801,11 @@ class Window(QMainWindow):
     def closeEvent(self, e):
         g = self.geometry(); self.ui["geometry"] = [g.x(), g.y(), g.width(), g.height()]; self._save_ui()
         if self._really_quit or not (self.tray and self.ui.get("tray", True)):
-            if self.posting_task is not None:
+            if self.posting_task is not None or self.live_task is not None:
                 self.quit_after_posting = True
-                self.posting_task.requestInterruption()
+                for task in (self.posting_task, self.live_task):
+                    if task is not None:
+                        task.requestInterruption()
                 e.ignore()
                 return
             if self.job and self.job.isRunning():
@@ -1212,6 +1276,10 @@ class Window(QMainWindow):
         return run
 
     def _update_blocker(self):
+        if self.live_task is not None:       # a step is short: let it end, and start no new one meanwhile
+            self.live_task.requestInterruption()
+            if not self.live_task.wait(5000):
+                return t("up.busy_job")
         if self.posting_task is not None or (self.job and self.job.isRunning()):
             return t("up.busy_job")
         if not ns.lock_is_free():

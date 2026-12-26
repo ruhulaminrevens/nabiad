@@ -20,6 +20,7 @@ The mirror uses Tally standard export reports. Distribution Journal posting is a
 | `nightly_sync.py` | Nightly runner and helpers: Tally/Supabase checks, schedule install (Windows Task Scheduler), encrypted login (DPAPI), job lock, stop flag. |
 | `bridge.py` | The sync engine (one company at a time). Dry run by default. |
 | `party_ledger.py` | New party ledgers: creates approved New Party requests as Distribution ledgers and maps them for posting (1.8.0). |
+| `live_sync.py` | Live sync: asks Tally every 20 seconds whether something changed and brings only that; renames ledgers and groups in the app by GUID (1.9.0). |
 | `updater.py`, `update_manifest.json` | In-app update (Settings → Updates): what may be installed, with SHA-256 per file. Standard library only. |
 | `setup.bat`, `setup_gui.pyw` | Run from source: installs PySide6 if missing and starts the app (`setup_gui.pyw` is a tkinter fallback). |
 | `packaging/` | PyInstaller spec, Inno Setup script, icon generator, `make_manifest.py` + `update_notes.json` (release notes for the update list). |
@@ -136,6 +137,44 @@ glides (ease-out, about 0.4 s; touchpads are left as they are), a screen change 
 glides to the new item. Settings → *Smooth scrolling and screen transitions* turns all of it off. Sync Analytics fills its
 table in one pass and skips repainting when the history has not changed (it froze the window for ~10 s at 300 runs before).
 
+## Live sync (Bridge 1.9.0)
+
+Off until *Settings → Live sync* is ticked (`"live_sync_enabled": true` in `config.json`). While the window or its tray icon is
+running, an add, edit, cancel, delete or rename in Tally reaches the database about a minute later:
+
+1. Every 20 seconds, one small request per company reads four fields of Tally's Company object: Name, GUID, `AltMstId`, `AltVchId`.
+   Same numbers as last time: nothing else is read.
+2. `AltVchId` moved: the Day Book is read one day at a time from today backwards until the changed vouchers are found. When the newest
+   change is in but some change numbers are unexplained after 7 days (a second edit, a delete, the same voucher saved twice), the rest of
+   the last 60 days is read while the PC is quiet. Nothing found at all: up to a year back.
+3. A voucher missing from its day is marked deleted only when it turned up on no other day read and a second look at its day confirms it.
+   So a delete shows a few minutes later than an edit. A voucher moved to a date after today counts as missing until that date is read.
+4. `AltMstId` moved: the ledger and group lists are read once. Same GUID with a new name = renamed: `tally_rename_master` renames it in the
+   vouchers, the monthly summary and the app's maps, and the Bridge moves its own mappings in `config.json`. Names Tally no longer has go
+   once two complete lists agree. Names that change owner (A to B while B becomes C, or a swap) are done in a safe order; the log then asks
+   for one look at the party, bank and inter-company mappings, and the last 60 days are read again.
+
+**Keeping Tally quick.** One request at a time, then a rest of three times as long as it took. While Tally is the window in front, a day is
+read only after 1.5 seconds without a key or mouse move and the ledger list only after 10. No request is sent while a full sync runs or a
+voucher is being posted. After three failed answers in a row it stops until it is switched off and on. Work that fails for one company waits
+by itself; the other companies go on.
+
+**Limits.** A renamed *company* is not followed: the app and the posting know companies by name, so the log says what the new name is and
+sync of that company waits. A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
+compared; the nightly sync brings the rest.
+
+**The nightly sync** reads what it always read. With live sync on it also asks each company for its change numbers first, and renames and
+cleans up names as above. When a rename cannot be saved it reads
+nothing more for that company and reports it as failed, so old and new names never mix. With live sync off it works exactly as before.
+
+**Database.** Needs `database/migrations/schema_tally_live_sync.sql`. Without it vouchers still arrive, but a rename adds a second name as
+before and the summaries follow the database's own 15-minute refresh. Every rename is listed in `tally_rename_log`.
+
+**First switch-on.** The Company object request is documented by Tally (Object export with a FETCHLIST, no TDL) but was only tested against
+the mock server. Take a Tally backup, switch it on when nobody is posting, and watch *Activity & Logs* for a minute.
+
+Files: `live_state.json` (last change numbers), `master_ids.json` (GUID and name of every ledger and group). Deleting them is safe.
+
 ## Where the data goes
 Per company, the engine upserts by `(company, guid)`, so running anything twice never creates duplicates, and an interrupted
 full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for a re-read day are flagged `deleted=true`
@@ -185,7 +224,7 @@ Copies TallyPrime data (ledger list, Day Book vouchers) into Supabase tables `ta
 
 ## Safety
 On 24-11-2026 a hand-written custom TDL query made the live TallyPrime crash. So:
-- only Tally's standard reports; no custom TDL; no import or write requests (tests assert this)
+- only Tally's standard reports, and for live sync four fields of the Company object; no custom TDL; no import or write requests (tests assert this)
 - one request at a time, a pause between requests; the first connection error stops the run
 - only companies in the config file; port 9000 needs `--confirm-live`; the default is a dry run (JSON files only)
 - if Tally answers for a different date than asked, the run stops and writes nothing (exit code 3)
