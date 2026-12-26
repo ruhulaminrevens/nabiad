@@ -3,6 +3,19 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.291
+
+**Fixes for v6.290: no giant icon on Profit & Loss, no light ring in the sidebar**
+
+- Profit & Loss: the info icon in the line "Tap a head to see it by company, Tally group and ledger" had no size of its own, so on a wide screen it filled the whole statement card. It is now 15 px. A safety net in `polish.css` keeps any icon that has no size rule from growing past 48 px.
+- `tests/ui/mis-dashboard-test.js` now measures every visible icon on Profit & Loss (with rows opened), Business status, Company ROI, Tally Dashboard and phone P&L with that safety net switched off, and fails on any icon over 40 px.
+- The UI smoke test now does the same check on every page, for every role, width, theme and language, and CI keeps a full-page screenshot of every page (Admin, phone and desktop, light, English) for review.
+
+**Sidebar: no light ring around a hovered item**
+
+- The app-wide link hover from v6.288 also drew a 3 px light ring outside the link. In the sidebar that ring reached the scrollbar (seen on "Accounts" under More). Menu rows now show only their own tint on hover, focus and press; the active row's shadow falls downwards, not sideways.
+- `tests/ui/mis-dashboard-test.js` now counts any ring or outline around a hovered row when it measures the gap to the scrollbar.
+
 ## v6.290
 
 **MIS dashboards: one tile size, no empty space, and every P&L head opens down to the ledger**

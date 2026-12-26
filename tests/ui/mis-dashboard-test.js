@@ -21,6 +21,13 @@ async function open(browser, base, width, height = 900) {
   p.shot = async n => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true }); };
   return p;
 }
+/* every visible icon, measured with the 48 px safety net in polish.css switched off, so an icon that has no size rule of its own shows up (v6.290: the P&L hint icon filled the card) */
+const icons = async (p, where) => {
+  const big = await p.evaluate(() => { const st = document.createElement("style"); st.textContent = "svg{max-width:none!important;max-height:none!important}"; document.head.appendChild(st);
+    const out = [...document.querySelectorAll("svg.pulsoicon, svg[viewBox='0 0 24 24']")].filter(s => s.getClientRects().length).map(s => { const r = s.getBoundingClientRect(), c = s.closest("[class]:not(svg):not(svg *)"); return { w: Math.round(r.width), h: Math.round(r.height), at: c ? c.tagName.toLowerCase() + "." + [...c.classList].join(".") : "?" }; }).filter(x => x.w > 40 || x.h > 40);
+    st.remove(); return out; });
+  ok(!big.length, `${where}: no icon over 40 px ${big.slice(0, 4).map(x => x.w + "x" + x.h + " in " + x.at).join(", ")}`);
+};
 const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi", ts => ts.filter(t => t.offsetWidth).map(t => Math.round(t.getBoundingClientRect().height)));
 
 (async () => {
@@ -37,12 +44,15 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
     if (!shown) continue;
     await a.scrollIntoViewIfNeeded().catch(() => {}); if (!(await a.hover({ timeout: 2000 }).then(() => true, () => false))) continue; await p.waitForTimeout(60); seen++;
     const g = await a.evaluate(el => { const nav = el.closest(".nav"), n = nav.getBoundingClientRect(), r = el.getBoundingClientRect(), lane = nav.offsetWidth - nav.clientWidth, cs = getComputedStyle(el);
-      return { gap: Math.round(n.right - lane - r.right), lane, t: cs.transform, name: el.textContent.trim().slice(0, 20) }; });
+      /* a ring drawn outside the row (box-shadow spread, outline with offset) counts as part of it */
+      const ring = Math.max(0, ...cs.boxShadow.split(/,(?![^(]*\))/).filter(x => !/inset/.test(x) && x.trim() !== "none").map(x => { const n = (x.replace(/rgba?\([^)]*\)|color-mix\([^)]*\)|[a-z]+\([^)]*\)/g, "").match(/-?[\d.]+px/g) || []).map(parseFloat); return (n[0] || 0) + (n[2] || 0) + (n[3] || 0); }),
+        cs.outlineStyle !== "none" ? parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset) : 0);
+      return { gap: Math.round(n.right - lane - r.right - ring), ring, lane, t: cs.transform, name: el.textContent.trim().slice(0, 20) }; });
     if (!worst || g.gap < worst.gap) worst = g;
     if (g.t !== "none") { worst = { ...g, gap: -99 }; break; }
   }
   ok(seen >= 5, `sidebar: ${seen} menu rows hovered`);
-  ok(worst && worst.gap >= 4, `sidebar: hovered items stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
+  ok(worst && worst.gap >= 4, `sidebar: hovered items, with any ring around them (${worst && worst.ring} px), stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
   if (SHOTS) { await links[Math.min(6, links.length - 1)].hover({ timeout: 2000 }).catch(() => {}); await p.screenshot({ path: `${SHOTS}/sidebar-hover.png`, clip: { x: 0, y: 0, width: 280, height: 900 } }); }
 
   /* 2 + 3. Profit & Loss */
@@ -73,6 +83,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.selectOption("#pl-co", "3"); await p.waitForSelector("#pl-stb");
   await p.click("[data-ddx='h:iexp']"); await p.waitForSelector("tr.pl-dd.l1 [data-ddx^='g:iexp:3:']");
   ok(await p.$$eval("tr.pl-dd.l1 [data-ddx^='g:iexp:3:']", b => b.length) >= 2, "P&L: one company opens straight into its Tally groups");
+  await icons(p, "P&L with rows opened");
   await p.shot("desk-pl-company");
 
   /* 4. Business status → Profit & Loss */
@@ -82,6 +93,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   ok(hs.length >= 5 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `Business status: tiles of one height ${hs.join(", ")}`);
   const grid = await p.$$eval(".bs-grid > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
   ok(grid.length === 2 && Math.abs(grid[0] - grid[1]) <= 2, `Business status: chart and attention cards equally tall ${grid.join(", ")}`);
+  await icons(p, "Business status");
   await p.shot("desk-boss");
   await p.click("[data-pl='sales']"); await p.waitForFunction(() => location.hash === "#/pl"); await p.waitForSelector("tr.pl-dd.l1", { timeout: 15000 });
   ok(await p.$eval("[data-ddx='h:sales']", b => b.getAttribute("aria-expanded")) === "true", "Business status: the Sales tile opens Profit & Loss with Sales broken down");
@@ -92,6 +104,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);
   const trio = await p.$$eval(".ro-trio > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
   ok(trio.length === 3 && Math.max(...trio) - Math.min(...trio) <= 2, `ROI: the sum and both charts equally tall ${trio.join(", ")}`);
+  await icons(p, "ROI");
   await p.shot("desk-roi");
   const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});
   ok(await p.$eval("#ro-m", i => i.value) === m, `ROI: a month column opens that month (${m})`);
@@ -100,6 +113,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.go("tallydash", ".td-root .as-metrics .as-kpi");
   hs = await tileHeights(p);
   ok(hs.length >= 6 && Math.max(...hs) <= 120, `Tally Dashboard: tiles at most 120 px ${hs.join(", ")}`);
+  await icons(p, "Tally Dashboard");
   await p.shot("desk-tally");
   ok(!p.errs.length, `desktop: no page error ${p.errs.join(" | ")}`);
 
@@ -110,6 +124,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   ok(cols === 2, `phone P&L: tiles in two columns (${cols})`);
   await q.click("[data-dd='exp']"); await q.waitForSelector("tr.pl-dd.l1");
   ok(await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "phone P&L: opening expenses causes no sideways scroll");
+  await icons(q, "phone P&L");
   await q.shot("phone-pl-drill");
   await q.go("boss", "#bs-out .pl-kpi"); await q.shot("phone-boss");
   await q.go("roi", "#pl-out .pl-kpi"); await q.shot("phone-roi");
