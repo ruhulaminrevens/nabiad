@@ -69,7 +69,7 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
 }
 @media (min-width:1101px){
   /* Collection Entry: date and totals on the left, the 7-day strip beside them instead of alone on a second row */
-  .card.tbar.dcx-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:10px 16px}
+  .card.tbar.dcx-bar:has(>.dcx-week){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:10px 16px}
   .dcx-bar>.dcx-week{grid-column:2;grid-row:1 / span 2}
 }
 @media (min-width:601px) and (max-width:1100px){
@@ -134,7 +134,11 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
 
 /* ---------- 8. one KPI tile for every MIS page (v6.290): Business status, Profit & Loss, Company ROI, Tally Dashboard ---------- */
 /* same height everywhere: label, figure, then change and note on one line; the trend line sits top right */
-.pl-kpi,.pl-kpi.ro-kpi{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:10px;margin-bottom:12px}
+/* v6.292: rows always come out even: 6 tiles 6 or 3+3, 8 tiles 8 or 4+4, two to a row on a phone (auto-fit left 5+1 and 5+3 on a laptop) */
+.pl-kpi,.pl-kpi.ro-kpi{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.pl-kpi.ro-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (min-width:1560px){.pl-kpi{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:1800px){.pl-kpi.ro-kpi{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .pl-k{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;text-align:left;font:inherit;color:var(--txt)}
 .pl-kh{padding-right:2px} .pl-kr{display:flex;align-items:center;gap:6px;min-width:0;min-height:20px} .pl-kr>.pl-ks{flex:1 1 auto}
 .pl-k .si{width:24px;height:24px;border-radius:8px} .pl-k .si svg{width:13px;height:13px}
@@ -154,8 +158,8 @@ button.pl-k:is(:hover,:focus-visible) .pl-go{opacity:1}
 .td-root .as-kpi>span{font-size:var(--fs-xs);padding-inline-end:32px}
 .td-root .as-kpi strong{font-size:var(--fs-3xl);line-height:1.15}
 .td-root .as-kpi small,.td-root .as-kpi small.mut{font-size:var(--fs-xs);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (min-width:1101px) and (max-width:1700px){.td-root .as-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))}}
-@media (max-width:700px){.pl-kpi,.pl-kpi.ro-kpi,.td-root .as-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .pl-k{padding:9px 10px} .pl-k>b,.td-root .as-kpi strong{font-size:var(--fs-2xl)} .pl-k:has(>.pl-spk)>.pl-kh{padding-right:0}}
+@media (max-width:1799px){.td-root .as-metrics:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:700px){.pl-kpi,.pl-kpi.ro-kpi,.td-root .as-metrics,.td-root .as-metrics:has(>:nth-child(8):last-child){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .pl-k{padding:9px 10px} .pl-k>b,.td-root .as-kpi strong{font-size:var(--fs-2xl)} .pl-k:has(>.pl-spk)>.pl-kh{padding-right:0}}
 
 /* ---------- 9. no empty space beside a shorter card (v6.290) ---------- */
 /* cards in a row stretch to the tallest one; a chart grows into the extra height, a list scrolls inside its card */

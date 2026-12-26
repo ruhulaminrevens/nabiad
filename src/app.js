@@ -1420,6 +1420,18 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.292", d: "2026-12-26", items: [
+    ["ব্যবসার অবস্থা, লাভ-ক্ষতি, কোম্পানির ROI আর Tally Dashboard-এর উপরের ঘরগুলো এখন সমান সারিতে বসে, পাশে ফাঁকা থাকে না।", "The figure tiles on Business status, Profit & Loss, Company ROI and Tally Dashboard now sit in even rows, with no gap beside them."],
+    ["Distribution অর্ডার, Niramoy ডেলিভারি আর ব্যাংক সামারিতে টাকার অঙ্ক আর কেটে যায় না।", "Amounts are no longer cut off on Distribution Orders, Niramoy Delivery and Bank Summary."],
+    ["Dark theme-এ রিপোর্টের মোট (Grand Total) সারি এখন পরিষ্কার পড়া যায়।", "The Grand Total row of a report is readable in the dark theme."]
+  ] },
+  { v: "6.291", d: "2026-12-26", items: [
+    ["লাভ-ক্ষতির পাতার বিশাল icon আর মেনুর item-এর চারপাশের সাদা দাগ ঠিক করা হয়েছে।", "Fixed the giant icon on Profit & Loss and the light ring around menu items."]
+  ] },
+  { v: "6.290", d: "2026-12-26", items: [
+    ["লাভ-ক্ষতির পাতায় খাতের নামে চাপ দিলে কোম্পানি, Tally group আর ledger অনুযায়ী ভাগ দেখা যায়।", "On Profit & Loss, tap a head to see it by company, Tally group and ledger."],
+    ["ব্যবসার অবস্থার ঘরে চাপ দিলে একই মাসের লাভ-ক্ষতি খোলে; ROI-র মাসের bar-এ চাপ দিলে সেই মাস খোলে।", "A Business status tile opens Profit & Loss for the same months; a month bar on Company ROI opens that month."]
+  ] },
   { v: "6.289", d: "2026-12-26", items: [
     ["Company-র তালিকায় Cash & Bank আর দুইবার আসে না। একই বই Tally থেকে দুই নামে আসছিল; এখন শুধু একটাই দেখা যায়।", "Cash & Bank no longer appears twice in the company lists. The same book was coming from Tally under two spellings; only one is shown now."],
     ["ছবির প্রতিটি bar-এ এখন অঙ্ক লেখা থাকে: কোম্পানির ROI, লাভ-ক্ষতি, ব্যবসার অবস্থা, Group Finance আর Dashboard-এ। সাথে unit: %, L বা Cr।", "Every bar now shows its value: Company ROI, Profit & Loss, Business status, Group Finance and the Dashboard. The unit is on the number: %, L or Cr."],
