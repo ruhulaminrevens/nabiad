@@ -1419,6 +1419,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.286", d: "2026-12-26", items: [
+    ["পুরো app-এর design গোছানো হয়েছে: লেখার ওপর চাপ দিলে বা mouse নিলে আর underline আসে না, হালকা রঙের ছোঁয়া আসে।", "Tidier design across the whole app: links and names no longer get an underline on tap or hover, they get a soft tint."],
+    ["ফোনে পাতার উপরের সব button এক সারিতে; filter আর তথ্যের ঘর ফাঁকা জায়গা ফেলে নিচে নামে না। টেবিলের বাঁ পাশ দিয়ে আর লেখা বেরিয়ে থাকে না।", "On phones all header buttons sit in one row, and filters and info boxes no longer drop to a new line beside empty space. Wide tables no longer show text sliding past their left edge."],
+    ["দুই পাশের বাড়তি ফাঁক কমেছে: পাতা, রিপোর্ট, PDF আর Print এখন পুরো চওড়া জায়গা ব্যবহার করে।", "Less empty space at the sides: pages, reports, PDF and Print now use the full width."]
+  ] },
   { v: "6.285", d: "2026-12-26", items: [
     ["নতুন পাতা 'ব্যবসার অবস্থা' (Boss ও Admin): দিন, সপ্তাহ, মাস, কোয়ার্টার বা বছর বেছে বিক্রি, লাভ, খরচ, বাজারের বাকি আর কালেকশন এক জায়গায়; ঠিক আগের সময় বা গত বছরের সঙ্গে তুলনা।", "New page 'Business status' (Boss and Admin): pick a day, week, month, quarter or year and see sales, profit, expenses, customer dues and collection together, compared with the previous period or last year."],
     ["একই পাতায় আজ কোথায় নজর দিতে হবে, কোন section-এ কাজ কোথায় আছে আর কোন কোম্পানি কেমন করছে। Snapshot, PDF, Excel, Print আর Share এক চাপে।", "The same page shows what needs attention, the state of every section and how each company is doing. Snapshot, PDF, Excel, Print and Share in one tap."]

@@ -596,7 +596,7 @@ async function dcRegisterVisual(el, format) {
     if (format === "png") return blobOf(await dcCanvas(paper), "image/png");
     const pages = []; let pageNo = 0;
     const capture = async () => { const pg = $(".cb-pg", paper); if (pg) pg.textContent = String(++pageNo); const cv = await dcCanvas(paper); pages.push({ bytes: new Uint8Array(await (await blobOf(cv, "image/jpeg")).arrayBuffer()), width: cv.width, height: cv.height }); };
-    const fits = () => { const { width, height } = paper.getBoundingClientRect(); return height <= width * 802 / (555 * 0.90); };
+    const fits = () => { const { width, height } = paper.getBoundingClientRect(); return height <= width * CB_PDF.h / CB_PDF.w; };
     const body = $(".dc-reg-table", paper).tBodies[0], all = [...body.rows], tot = all.find(r => r.classList.contains("tot")), rows = all.filter(r => r !== tot);
     if (fits()) { await capture(); return cbRegisterPdf(pages); }
     body.replaceChildren(); let n = 0;
@@ -815,7 +815,7 @@ function printSheet(html, name, foot) {
   if (foot) { /* per-page footer via @page margin boxes: Cash Book | Date + Page No. | brand */
     const q = s => `"${String(s).replace(/[\\"]/g, "").replace(/\s+/g, " ")}"`;
     st = document.createElement("style");
-    st.textContent = `@page{margin:8mm 8mm 16mm;@bottom-left{content:${q(foot.left)};font:600 9px sans-serif;color:#6b7280}@bottom-center{content:${q(foot.center)} counter(page) " / " counter(pages);font:600 9px sans-serif;color:#374151}@bottom-right{content:${q(foot.right)};font:600 9px sans-serif;color:#6b7280}}.print-sheet .cb-reg-foot{display:none!important}`;
+    st.textContent = `@page{margin:6mm 6mm 14mm;@bottom-left{content:${q(foot.left)};font:600 9px sans-serif;color:#6b7280}@bottom-center{content:${q(foot.center)} counter(page) " / " counter(pages);font:600 9px sans-serif;color:#374151}@bottom-right{content:${q(foot.right)};font:600 9px sans-serif;color:#6b7280}}.print-sheet .cb-reg-foot{display:none!important}.print-sheet .rep{min-height:274mm}`;
     document.head.appendChild(st);
   }
   const done = () => { window.removeEventListener("afterprint", done); w.remove(); st?.remove(); document.body.classList.remove("print-sheet"); document.title = t; };

@@ -492,6 +492,7 @@ async function cbRegisterExcel(book) {
 const cbCanvasBlob = (canvas, type) => new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error(bi("রেজিস্টার ফাইল তৈরি হয়নি", "Could not render the register file"))), type, 0.92));
 
 /* A4 PDF pages embed the same rasterized Bengali sheet as the PNG. */
+const CB_PDF = { m: 14, w: 567, h: 814 };   /* A4 in points with a 14 pt (5 mm) margin: a full page always prints at the full width */
 function cbRegisterPdf(pages) {
   const encoder = new TextEncoder(), parts = [], offsets = [0];
   let length = 0;
@@ -501,10 +502,10 @@ function cbRegisterPdf(pages) {
   obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
   obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`);
   pages.forEach(({ bytes, width, height }, i) => {
-    const page = 3 + i * 3, w = Math.min(555, 802 * width / height), h = w * height / width;
+    const page = 3 + i * 3, w = Math.min(CB_PDF.w, CB_PDF.h * width / height), h = w * height / width;
     const left = (595 - w) / 2;
     obj(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Register ${page + 2} 0 R >> >> /Contents ${page + 1} 0 R >>`);
-    const commands = `q\n${w.toFixed(4)} 0 0 ${h.toFixed(4)} ${left.toFixed(4)} ${(822 - h).toFixed(4)} cm\n/Register Do\nQ\n`;
+    const commands = `q\n${w.toFixed(4)} 0 0 ${h.toFixed(4)} ${left.toFixed(4)} ${(842 - CB_PDF.m - h).toFixed(4)} cm\n/Register Do\nQ\n`;
     obj(page + 1, `<< /Length ${commands.length} >>\nstream\n${commands}endstream`);
     obj(page + 2, [`<< /Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Width ${width} /Height ${height} /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`, bytes, "\nendstream"]);
   });
@@ -536,7 +537,7 @@ async function cbRegisterVisual(el, format) {
     };
     const fits = () => {
       const {width, height} = paper.getBoundingClientRect();
-      return height <= width * 802 / (555 * 0.90);
+      return height <= width * CB_PDF.h / CB_PDF.w;
     };
     if (fits()) {
       await capture();
