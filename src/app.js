@@ -1419,10 +1419,13 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
-  { v: "6.286", d: "2026-12-26", items: [
+  { v: "6.288", d: "2026-12-26", items: [
     ["পুরো app-এর design গোছানো হয়েছে: লেখার ওপর চাপ দিলে বা mouse নিলে আর underline আসে না, হালকা রঙের ছোঁয়া আসে।", "Tidier design across the whole app: links and names no longer get an underline on tap or hover, they get a soft tint."],
     ["ফোনে পাতার উপরের সব button এক সারিতে; filter আর তথ্যের ঘর ফাঁকা জায়গা ফেলে নিচে নামে না। টেবিলের বাঁ পাশ দিয়ে আর লেখা বেরিয়ে থাকে না।", "On phones all header buttons sit in one row, and filters and info boxes no longer drop to a new line beside empty space. Wide tables no longer show text sliding past their left edge."],
     ["দুই পাশের বাড়তি ফাঁক কমেছে: পাতা, রিপোর্ট, PDF আর Print এখন পুরো চওড়া জায়গা ব্যবহার করে।", "Less empty space at the sides: pages, reports, PDF and Print now use the full width."]
+  ] },
+  { v: "6.286", d: "2026-12-26", items: [
+    ["RAR-AI bot না জানলে RAR-AI এখন chat-এর শেষ কয়েকটা লাইন আর এই app-এর পেজগুলোর নাম জানে, তাই পরের প্রশ্নও বোঝে। টাকা, নম্বর, তারিখ বা party-র নাম থাকা কোনো লাইন app-এর বাইরে যায় না।", "When the bot asks RAR-AI, RAR-AI now also sees the chat's last lines and this app's pages, so a follow-up question makes sense. No line with an amount, a number, a date or a party's name leaves the app."],
   ] },
   { v: "6.285", d: "2026-12-26", items: [
     ["নতুন পাতা 'ব্যবসার অবস্থা' (Boss ও Admin): দিন, সপ্তাহ, মাস, কোয়ার্টার বা বছর বেছে বিক্রি, লাভ, খরচ, বাজারের বাকি আর কালেকশন এক জায়গায়; ঠিক আগের সময় বা গত বছরের সঙ্গে তুলনা।", "New page 'Business status' (Boss and Admin): pick a day, week, month, quarter or year and see sales, profit, expenses, customer dues and collection together, compared with the previous period or last year."],

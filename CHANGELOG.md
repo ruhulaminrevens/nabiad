@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.286
+## v6.288
 
 **One polish pass over the whole app: hover, headers, side gaps and paper margins**
 
@@ -13,6 +13,15 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Wide tables (Business status, Profit & Loss): the first column stays flush with the edge, so nothing shows to its left while scrolling, and the hovered row is tinted as one piece.
 - Smaller side gaps on phones and large screens. Print margin 6 mm (was 8). PDF pages always fill the page width; a full page used to be shrunk to about 90%. Printing from a phone no longer shrinks the sheet.
 - `group_pulse` (order 59) recorded as applied.
+
+## v6.286
+
+**RAR-AI bot: RAR-AI gets the chat's context, never a figure**
+
+- When the bot cannot answer and the user has agreed to ask RAR-AI, it now also sends the last lines of the chat that hold no number, amount, date or address, the user's role and what this app and its pages are. So a follow-up like "ওটা কোথায় রাখব?" makes sense to RAR-AI.
+- The Edge Function `rar-ai-ask` reads the role from the database, drops any of those lines with an amount, a number, an address or a Distribution party's name, and sends at most 6 lines and 20 facts. A question with any of them still stays in the app.
+- The Edge Function is not deployed by this merge; until it is, the old function ignores the extra lines.
+- Built from `ruhulaminrevens/RAR-AI` `integrations/bot`.
 
 ## v6.285
 

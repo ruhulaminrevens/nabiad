@@ -91,16 +91,19 @@ const USER = (id, name, role) => ({ id, email: id + "@example.test", name, role,
     page = await signIn(F); await bot(page); await page.click("#bot"); await page.waitForTimeout(600); await settle(page);
     ok(bodies(F).filter(x => x.includes("Foysal!")).length === 2 && bodies(F).at(-1).includes("আবার স্বাগতম"), "the next day: one new welcome with a fresh brief", bodies(F)); await page.close();
 
-    /* a question the rules cannot answer: asked only after one press, then by itself; the page never sends more than question and language */
+    /* a question the rules cannot answer: asked only after one press, then by itself; the page sends the question, the language, chat lines
+       with no figure and what the app is (T165), never a figure */
     const asked = []; let reply = null; await ctx.exposeFunction("__ask", (name, body) => { asked.push([name, body]); if (reply === "down") throw new Error("down"); return { data: reply, error: null }; });
     page = await signIn(A); await bot(page); await page.click("#bot"); await settle(page);
     t = await say(page, "Lab report কোন folder-এ?"); ok(!asked.length && t.includes("এখন থেকে") && t.includes("বাইরের AI-এর কাছে"), "the first time the bot asks before anything goes to an AI", [asked, t]);
     reply = { status: "answer", answer: "Lab Test Reports folder-এ <b>রাখুন</b>।", note: "Demo rules" }; let n = await page.locator("#log .m").count();
     await page.locator("#log .bt.pri").last().click(); await page.waitForTimeout(500); t = await page.locator("#log .m").last().innerText();
-    ok(asked.length === 1 && asked[0][0] === "rar-ai-ask" && JSON.stringify(asked[0][1]) === JSON.stringify({ question: "Lab report কোন folder-এ?", lang: "bn" }), "after the press the question goes once, with the language only", asked);
+    const sent = asked[0]?.[1] || {}, said = JSON.stringify([sent.turns, sent.facts]);
+    ok(asked.length === 1 && asked[0][0] === "rar-ai-ask" && JSON.stringify(Object.keys(sent)) === JSON.stringify(["question", "lang", "turns", "facts"]) && sent.question === "Lab report কোন folder-এ?" && sent.lang === "bn", "after the press the question goes once, with the language, the chat's last lines and the app's facts", asked);
+    ok(!/[0-9০-৯৳@]/.test(said) && !said.includes("Lab report") && sent.turns.length <= 6 && !said.includes("জিজ্ঞেস করব") && sent.facts.some(f => f.text.startsWith("App: NABIAD")) && sent.facts.some(f => f.text.includes("signed in as Admin")), "no line with a figure goes, the question is not repeated in the lines, and the facts say what the app is", sent);
     ok(await page.locator("#log .m").count() === n + 1 && t.includes("<b>রাখুন</b>") && t.includes("RAR-AI · note: Demo rules") && !await page.locator("#log .m b", { hasText: "রাখুন" }).count(), "the answer is plain text with its note, and the question is not repeated", t);
     t = await say(page, "অফিসের ছুটির নিয়ম কী?"); ok(asked.length === 2 && t.includes("Lab Test Reports"), "from then on it asks by itself", t);
-    for (const [r, part] of [[{ status: "private" }, "AI-এর কাছে পাঠাইনি"], [{ status: "unknown" }, "note-এও নেই"], [{ status: "busy" }, "ব্যস্ত"], [{ status: "limit" }, "সীমা শেষ"], [{ status: "off" }, "এখনো চালু হয়নি"], [null, "এখনো জানি না"], ["down", "এখনো জানি না"]]) { reply = r; t = await say(page, "ছুটির নিয়ম বলো"); ok(t.includes(part), `status ${JSON.stringify(r)}: ${part}`, t); }
+    for (const [r, part] of [[{ status: "private" }, "AI-এর কাছে পাঠাইনি"], [{ status: "unknown" }, "note-এও নেই"], [{ status: "busy" }, "ব্যস্ত"], [{ status: "limit" }, "সীমা এখন শেষ"], [{ status: "off" }, "এখনো চালু হয়নি"], [null, "এখনো জানি না"], ["down", "এখনো জানি না"]]) { reply = r; t = await say(page, "ছুটির নিয়ম বলো"); ok(t.includes(part), `status ${JSON.stringify(r)}: ${part}`, t); }
     const k = asked.length; t = await say(page, "আজকের কালেকশন কত?"); ok(asked.length === k && !t.includes("RAR-AI ·"), "what the app itself knows is never sent", t);
     /* "say it now" repeats the last real question; clearing the chat asks first and touches only the user's own rows */
     reply = { status: "unknown" }; await say(page, "আজকের কালেকশন কত?"); const j = asked.length;

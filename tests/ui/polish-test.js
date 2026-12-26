@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* v6.286 polish rules that must hold on every page (demo mode, no network):
+/* v6.288 polish rules that must hold on every page (demo mode, no network):
  *   1. no stylesheet underlines text, and a hovered link or name is not underlined
  *   2. phone (360 and 392 px): the buttons of a page header sit in one row
  *   3. a wide table's sticky first column sits flush with the left edge of its scroll box
