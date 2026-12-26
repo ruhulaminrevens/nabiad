@@ -1125,7 +1125,7 @@ const ROUTES = {
   rem: { t: "রিমাইন্ডার", ic: "bell", roles: "asb", sec: "more", f: () => vRem },
   settings: { t: "সেটিংস", ic: "gear", roles: "asb", sec: "more", f: () => vSettings },
   pl: { t: "লাভ-ক্ষতি", ic: "trend", roles: "ab", sec: "more", f: () => vPl },
-  roi: { t: "কোম্পানির ROI", ic: "coins", roles: "ab", sec: "more", f: () => vRoi },
+  roi: { t: "কোম্পানির ROI", ic: "coins", roles: "a", sec: "more", f: () => vRoi },
   recon: { t: "Tally মিলানো", ic: "check", roles: "ab", sec: "cash", f: () => vRecon },
   audit: { t: "অডিট ও সিকিউরিটি", ic: "shield", roles: "b", sec: "more", f: () => vSecurity },
   admin: { t: "অ্যাডমিন", ic: "sliders", roles: "a", sec: "more", f: () => vAdmin }
@@ -1422,7 +1422,7 @@ function shortcutsHelp() {
 const RELEASE_NOTES = [
   { v: "6.287", d: "2026-12-26", items: [
     ["Tally Bridge-এর সব company এখন app-এ: লাভ-ক্ষতি, Group Finance, ব্যবসার অবস্থা আর ROI-তে ট্রেজারি, ট্রেডিং, ফ্যাক্টরি আর আলাদা বই ভাগ করে সাজানো। নতুন এসেছে CM Factory, RM Factory, Sub-Contact Cosmetics আর EZ Trade Link। Cash & Bank-এর ২য় কপি, পুরনো আর ব্যক্তিগত বই আলাদা দেখা যায়, মোটে ধরা হয় না।", "Every Tally Bridge company is now in the app: Profit & Loss, Group Finance, Business status and ROI list them as treasury, trading, factories and separate books. CM Factory, RM Factory, Sub-Contact Cosmetics and EZ Trade Link are new. The second copy of Cash & Bank, earlier businesses and the personal book are shown on their own and never added to the totals."],
-    ["Admin আর Boss-এর জন্য নতুন পাতা \"কোম্পানির ROI\": investment, নিট লাভ, ROI (interest-এর আগে আর পরে), বাকি কত দিনের আর stock। প্রথমে Chawkbazar।", "A new \"Company ROI\" page for the Admin and the Boss: investment, net profit, ROI after and before interest, debtor days and stock. Chawkbazar comes first."]
+    ["Admin-এর জন্য নতুন পাতা \"কোম্পানির ROI\": investment, নিট লাভ, ROI (interest-এর আগে আর পরে), বাকি কত দিনের আর stock। প্রথমে Chawkbazar।", "A new \"Company ROI\" page for the Admin: investment, net profit, ROI after and before interest, debtor days and stock. Chawkbazar comes first."]
   ] },
   { v: "6.286", d: "2026-12-26", items: [
     ["RAR-AI bot না জানলে RAR-AI এখন chat-এর শেষ কয়েকটা লাইন আর এই app-এর পেজগুলোর নাম জানে, তাই পরের প্রশ্নও বোঝে। টাকা, নম্বর, তারিখ বা party-র নাম থাকা কোনো লাইন app-এর বাইরে যায় না।", "When the bot asks RAR-AI, RAR-AI now also sees the chat's last lines and this app's pages, so a follow-up question makes sense. No line with an amount, a number, a date or a party's name leaves the app."],
@@ -5336,7 +5336,7 @@ async function vDash(v) {
        ${admin ? `<div class="card" id="d-sys"><div class="ch ch-in"><h3>System Health</h3><span class="mut sm">${bi("ব্যাকআপ · Tally Bridge", "Backup · Tally Bridge")}</span><div class="sp" style="flex:1"></div><a class="sm" href="#/tallydash">${bi("বিস্তারিত →", "Details →")}</a></div><div id="d-sys-b"><div class="skel" style="height:96px"></div></div></div>` : ""}
      </div>
      ${admin || boss ? sh("d-grp", bi("গ্রুপ ফাইন্যান্স", "Group finance")) : ""}
-     ${admin || boss ? `<section class="card grp dgap" id="d-grp" aria-labelledby="d-grp-h"><div class="ch ch-in"><h3 id="d-grp-h">${bi("গ্রুপ ফাইন্যান্স", "Group Finance")}</h3><span class="mut sm" id="d-grp-s">Tally</span><div class="sp" style="flex:1"></div><a class="btn sm" href="#/pl">${ico("trend")} ${bi("লাভ-ক্ষতি", "Profit & Loss")}</a><a class="btn sm" href="#/roi">${ico("coins")} ROI</a><div class="seg mini-seg" id="d-grp-p">${[["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")]].map(([k, l]) => `<button type="button" class="chip${k === "y" ? " on" : ""}" data-p="${k}">${l}</button>`).join("")}</div></div><div id="d-grp-b"><div class="skel" style="height:220px"></div></div></section>` : ""}
+     ${admin || boss ? `<section class="card grp dgap" id="d-grp" aria-labelledby="d-grp-h"><div class="ch ch-in"><h3 id="d-grp-h">${bi("গ্রুপ ফাইন্যান্স", "Group Finance")}</h3><span class="mut sm" id="d-grp-s">Tally</span><div class="sp" style="flex:1"></div><a class="btn sm" href="#/pl">${ico("trend")} ${bi("লাভ-ক্ষতি", "Profit & Loss")}</a>${allowed().includes("roi") ? `<a class="btn sm" href="#/roi">${ico("coins")} ROI</a>` : ""}<div class="seg mini-seg" id="d-grp-p">${[["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")]].map(([k, l]) => `<button type="button" class="chip${k === "y" ? " on" : ""}" data-p="${k}">${l}</button>`).join("")}</div></div><div id="d-grp-b"><div class="skel" style="height:220px"></div></div></section>` : ""}
      ${sh("d-sec-tr", bi("ট্রেন্ড", "Trends"))}
      <div class="grid g2 dgap" id="d-sec-tr">
        <div class="card"><div class="ch ch-in"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>
