@@ -41,12 +41,12 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
   /* phone: every action in one row. Up to three: icon beside the label. Four or more: icon above the label, like a phone toolbar */
   .top.ph:not(.tc){padding:11px 12px;gap:10px}
   .top.ph:not(.tc) .acts:not(:has(>.hide)){display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
-  .top.ph:not(.tc) .acts>.btn,.top .acts #rg-map{flex:1 1 0;width:auto;min-width:0;min-height:var(--btn-h);padding:5px 6px;gap:5px;line-height:1.2;white-space:normal;overflow-wrap:normal}
-  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn)>.btn{font-size:var(--fs-md)}
+  .top.ph:not(.tc) .acts>.btn{flex:1 1 0;width:auto;min-width:0;min-height:var(--btn-h);padding:5px 6px;gap:5px;line-height:1.2;white-space:normal;overflow-wrap:normal}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn):not(:has(>:not(.btn))){flex-wrap:nowrap} .top .acts #rg-map{flex:1 1 auto;width:auto;min-width:min-content}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn)>.btn{flex:1 1 auto;min-width:min-content;font-size:var(--fs-md)}
   .top.ph:not(.tc) .acts>.btn svg{display:block;width:15px;height:15px;flex:none}
   .top.ph:not(.tc) .acts>:not(.btn){flex:1 1 100%}
-  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn){flex-wrap:nowrap}
-  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn{flex:1 1 auto;min-width:min-content;flex-direction:column;gap:3px;min-height:50px;padding:6px 2px;font-size:var(--fs-sm)}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn{flex-direction:column;gap:3px;min-height:50px;padding:6px 2px;font-size:var(--fs-sm)}
   .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn svg{width:17px;height:17px}
   .top.ph:not(.tc) .acts>.btn:only-child{flex:0 1 auto;padding-inline:16px}
   .top.ph:not(.tc):has(.acts>.btn:only-child){flex-wrap:nowrap} .top.ph:not(.tc) .acts:has(>.btn:only-child){flex:none;width:auto}
