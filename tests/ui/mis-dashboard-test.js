@@ -17,7 +17,7 @@ async function open(browser, base, width, height = 900) {
   await ctx.addInitScript(() => { localStorage.setItem("nabiad_lang", "en"); localStorage.removeItem("nabiad_pl"); }); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(String(e)));
   await p.goto(base); await p.click("[data-demo^='admin']"); await p.waitForSelector(".shell"); await p.waitForTimeout(400); await p.keyboard.press("Escape");
-  p.go = async (k, sel) => { await p.evaluate(h => { location.hash = h; }, "#/" + k); await p.waitForSelector(sel, { timeout: 15000 }); await p.waitForTimeout(250); };
+  p.go = async (k, sel) => { await p.evaluate(h => { location.hash = h; }, "#/" + k); await p.waitForSelector(sel, { timeout: 15000 }); if (await p.$(".modal")) { await p.keyboard.press("Escape"); await p.waitForTimeout(150); } await p.waitForTimeout(250); };
   p.shot = async n => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true }); };
   return p;
 }
