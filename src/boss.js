@@ -109,10 +109,10 @@ async function vBoss(v) {
   const view = () => {
     const { P } = D, isPl = P.mode === "pl", find = (d, re) => d && (d.companies || []).find(c => re.test(c.company));
     /* net customer balance; when credits are more than half of the debits the ledgers are not matched yet, so that company stays out of the total */
-    const net = p => p && p.owed != null ? +p.owed - +p.adv : null, cos = GRP_CO.map(([re, name], i) => { const c = find(D.main, re), q = find(D.due, re), calc = p => isPl ? plCalc(p) : p && p.cov !== "none" && p.sales != null ? p : null;
-      return { i, name, c, a: c ? calc(c.cur) : null, b: c ? calc(c.cmp) : null, last: c?.last_vdate || null, dueOk: !!q?.cur && +q.cur.adv <= +q.cur.owed / 2, due: net(q?.cur), dueB: net(q?.cmp), dueN: q?.cur?.owed_n ?? null, adv: q?.cur?.adv ?? null }; });
+    const one0 = F.co !== "all", net = p => p && p.owed != null ? +p.owed - +p.adv : null, cos = GRP_CO.map(([re, name], i) => { const c = find(D.main, re), q = find(D.due, re), calc = p => isPl ? plCalc(p) : p && p.cov !== "none" && p.sales != null ? p : null;
+      return { i, name, c, a: c ? calc(c.cur) : null, b: c ? calc(c.cmp) : null, last: c?.last_vdate || null, dueOk: !!q?.cur && +q.cur.adv <= +q.cur.owed / 2, due: net(q?.cur), dueB: net(q?.cmp) ?? (!one0 && grpEarly(i, q, D.P.ct) ? 0 : null), dueN: q?.cur?.owed_n ?? null, adv: q?.cur?.adv ?? null }; });
     const sc = F.co === "all" ? cos.filter(x => GRP_CO[x.i][4]) : [cos[+F.co]], one = F.co !== "all";
-    const sum = w => one ? sc[0][w] : (isPl ? p => plCalc(plSum(p)) : bsSum)(cos.map(x => grpPart(x.i, x.c && x.c[w === "a" ? "cur" : "cmp"])));
+    const sum = w => one ? sc[0][w] : (isPl ? p => plCalc(plSum(p)) : bsSum)(cos.map(x => grpPart(x.i, x.c, w === "a" ? "cur" : "cmp")));
     const a = sum("a"), b = sum("b"), dueCo = sc.filter(x => x.dueOk && x.due != null), noDue = sc.filter(x => !x.dueOk && x.due != null);
     const due = dueCo.length ? dueCo.reduce((s, x) => s + +x.due, 0) : null, dueB = dueCo.length && dueCo.every(x => x.dueB != null) ? dueCo.reduce((s, x) => s + +x.dueB, 0) : null;
     /* the app's own collection entries (Distribution); compared only when the earlier period was already being entered */
@@ -123,7 +123,7 @@ async function vBoss(v) {
     const newest = sc.map(x => x.last).filter(Boolean).sort().pop(), fresh = isPl || (!!newest && workGap(newest, addDays(P.to, 1)) === 0);
     const V = { P, isPl, one, fresh, newest, sc, a, b, due, dueB, dueN: dueCo.reduce((s, x) => s + (+x.dueN || 0), 0), noDue, cmpOk: fresh && !!a && !!b && a.cov === "full" && b.cov === "full", hasCol, col: cA && cA.length ? dcSum(cA) : null, colN: cA ? cA.length : 0, colB: cB ? dcSum(cB) : null, noStock, lack,
       firm: !a ? "none" : !isPl ? "day" : a.cov !== "full" ? "part" : a.stock ? "ok" : "est", who: one ? sc[0].name : bi("পুরো group", "Whole group") };
-    const tr1 = w => { const p = one ? find(D.trend, GRP_CO[+F.co][0])?.[w] : D.trend && plSum(GRP_CO.map(([re], i) => grpPart(i, find(D.trend, re)?.[w]))); if (w === "cmp") V.tFull = !!p && p.cov === "full"; return p && p.cov !== "none" ? (p.months || []).map(plMrow) : []; };
+    const tr1 = w => { const p = one ? find(D.trend, GRP_CO[+F.co][0])?.[w] : D.trend && plSum(GRP_CO.map(([re], i) => grpPart(i, find(D.trend, re), w))); if (w === "cmp") V.tFull = !!p && p.cov === "full"; return p && p.cov !== "none" ? (p.months || []).map(plMrow) : []; };
     V.tA = tr1("cur"); V.tB = tr1("cmp"); V.ms = []; for (let i = 0; i < 12; i++) { const [y, m] = bsYm(+P.tf.slice(0, 4), +P.tf.slice(5, 7) + i), k = `${y}-${plP2(m)}`, k2 = `${y - 1}-${plP2(m)}`; V.ms.push({ k, m, a: V.tA.find(r => r.m === k) || null, b: V.tB.find(r => r.m === k2) || null }); }
     V.kpi = kpis(V); V.sec = sections(V); V.att = attention(V); V.line = headline(V);
     return V;

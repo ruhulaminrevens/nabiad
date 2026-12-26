@@ -35,11 +35,12 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
     }
     const names = ["Lalmatia Depo", "N.Zaman Ch.", "N.Zaman Veg. Cr.", "Nabiad Detergent Factory", "Nabiad Distribution Ltd.", "Nabiad New Factory-Vulta, Gausia", "Nabiad Savar Coil Factory",
       "Nabiad-Cash & Bank", "Nabiad-ChawkBazar-2026", "Niramoy Traders- Naogaon", "NABIAD-CASH & BANK", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad CM Factory", "Nabiad Sub-Contact Cosmetics", "EZ Trade Link", "Dragon Mart-Dubai", "NZ Corporation", "MD. NURUZZAMAN"];
-    return { out, hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [grpPart(14, { cov: "full" }), grpPart(13, { cov: "none" }), grpPart(13, { cov: "partial" }).cov, grpPart(1, { cov: "partial" }).cov],
+    return { out, hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [[14, "2026-11-01", "2026-11-30", "full"], [13, "2026-09-01", "2026-09-30", "none"], [13, "2026-10-01", "2026-12-31", "partial"], [13, "2026-12-01", "2026-12-31", "none"], [1, "2026-10-01", "2026-12-31", "partial"]]
+        .map(([i, from, to, cov]) => (grpPart(i, { first_vdate: "2026-10-26", cur: { from, to, cov } }, "cur") || { cov: null }).cov),
       want: tkS(1900000), wantP: tkS(950000), wantE: tkS(190000) };
   });
   ok(res.hits.length === 18 && res.hits.every(n => n === 1) && res.first.every(n => n === 1), "18 patterns and 18 Tally companies fit one to one: " + res.hits);
-  ok(JSON.stringify(res.part) === '[null,null,"full","partial"]', "combined sums: a copy never counts, a late-starting book is not a gap, a real gap stays: " + JSON.stringify(res.part));
+  ok(JSON.stringify(res.part) === '[null,null,"full","none","partial"]', "combined sums: a copy never counts, a late-starting book is not a gap, a period after its last entry and a real gap stay gaps: " + JSON.stringify(res.part));
   res.out.forEach((o, i) => {
     ok(o.sums[0] === res.want && o.sums[1] === res.wantP && o.sums[2] === res.wantE, `order ${i + 1}: totals add the listed companies once: ${o.sums}`);
     ok(o.sums[3] === "4/14", `order ${i + 1}: company count ${o.sums[3]}`);

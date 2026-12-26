@@ -43,7 +43,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
   await page.evaluate(() => { location.hash = "#/boss"; }); await ready(page);
   ok(await page.locator(".nav > a").evaluateAll(a => a.slice(0, 2).map(x => x.dataset.k).join()) === "dash,boss", "the page is second in the menu, after the Dashboard");
   /* the same month on the P&L page gives the same money */
-  const same = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = plDemo(p.from, p.to, p.cf, p.ct), a = plCalc(plSum(GRP_CO.map(([re], i) => grpPart(i, d.companies.find(c => re.test(c.company))?.cur))));
+  const same = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = plDemo(p.from, p.to, p.cf, p.ct), a = plCalc(plSum(GRP_CO.map(([re], i) => grpPart(i, d.companies.find(c => re.test(c.company)), "cur"))));
     return { want: [a.sales, a.gross, a.net, a.exp].map(x => "৳ " + plS(x)), got: [...document.querySelectorAll("#bs-out .pl-k > b")].map(b => b.textContent) }; });
   ok(same.want.every((x, i) => same.got[i] === x), `sales, gross, net and expense equal the P&L figures: ${same.got.slice(0, 4)}`);
   ok(same.got.length === 6 && !same.got.slice(0, 5).includes("—"), "six tiles, the Tally ones filled");

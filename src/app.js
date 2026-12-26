@@ -5184,8 +5184,10 @@ const GRP_CO = [[/^Nabiad-Cash & Bank$/, "NABIAD CASH & BANK", ["কেন্দ
 const GRP_G = () => [bi("ট্রেজারি", "Treasury"), bi("ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & distribution"), bi("ফ্যাক্টরি", "Factories"), bi("আলাদা বই (মোটে ধরা হয় না)", "Separate books (not in the totals)")];
 /* company picker options in groups; sel = chosen row number */
 const grpOpts = sel => GRP_G().map((g, k) => `<optgroup label="${esc(g)}">${GRP_CO.map(([, n, , gi], i) => gi === k ? `<option value="${i}"${String(i) === String(sel) ? " selected" : ""}>${esc(n)}</option>` : "").join("")}</optgroup>`).join("");
-/* one company's period for a combined sum: nothing for a company that is not counted, and a late-starting book is not a gap */
-const grpPart = (i, p) => { const n = GRP_CO[i][4]; return !n || !p ? null : n === "new" && p.cov !== "full" ? p.cov === "none" ? null : { ...p, cov: "full" } : p; };
+/* one company's period (w = cur or cmp) for a combined sum: nothing for a company that is not counted. For a "new" company the time before its
+   first entry is zero, not a gap; a period after its last entry stays a gap */
+const grpEarly = (i, c, d) => GRP_CO[i][4] === "new" && !!c && !!c.first_vdate && !!d && d < c.first_vdate;
+const grpPart = (i, c, w) => { const p = c && c[w]; if (!GRP_CO[i][4] || !p) return null; return p.cov === "full" || !grpEarly(i, c, p.from) ? p : grpEarly(i, c, p.to) ? null : { ...p, cov: "full" }; };
 const tkS = n => { if (n === null || n === undefined) return `<span class="mut" title="${bi("Tally mirror-এ এই ধরনের ledger নেই", "No ledger of this kind in the Tally mirror")}">—</span>`; const a = Math.abs(n || 0), sg = n < 0 ? "−" : ""; return "৳ " + sg + (a >= 1e7 ? (a / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? (a / 1e5).toFixed(2) + " L" : money0(a)); };
 function grpRange(k) {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), p2 = n => String(n).padStart(2, "0"), last = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);

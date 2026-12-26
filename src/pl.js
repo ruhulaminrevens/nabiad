@@ -115,7 +115,7 @@ async function vPl(v) {
     D = { ...r.data, R }; draw();
   };
   const cos = () => GRP_CO.map(([re, name, , , n], i) => ({ i, name, n, c: (D.companies || []).find(c => re.test(c.company)) }));
-  const all = which => plSum(cos().map(x => grpPart(x.i, x.c && x.c[which])));   // combined: counted companies only
+  const all = which => plSum(cos().map(x => grpPart(x.i, x.c, which)));   // combined: counted companies only
   const scope = () => F.co === "all" ? cos().filter(x => x.n) : [cos()[+F.co]].filter(Boolean);
   const pick = which => { if (F.co === "all") return all(which); const x = cos()[+F.co]; return x && x.c ? x.c[which] : null; };
   const coName = () => F.co === "all" ? bi("সব কোম্পানি (Combined)", "All companies (combined)") : GRP_CO[+F.co][1];
@@ -272,11 +272,11 @@ async function vPl(v) {
     await ptShareSheet(sheet(), fname(), `${coName().replace(/<[^>]+>/g, "")} · ${D.R.ll}${a ? ` · ${bi("বিক্রি", "Sales")} ৳ ${plS(a.sales)} · ${a.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit")} ৳ ${plS(a.net)}` : ""}`); };
   $("#pl-x", v).onclick = async () => {
     if (!D) return toast(bi("ডাটা নেই", "No data"), "err");
-    const list = cos(), cmp = !!D.R.cf, hd = PL_ROWS().map(([k, l]) => [k, l.replace(/<[^>]+>/g, "")]), val = (p, k) => p ? (p[k] == null ? "" : k === "margin" ? +p[k].toFixed(1) : Math.round(p[k])) : "";
+    const nm = x => x.n ? x.name : `${x.name} (${bi("মোটে নেই", "not in total")})`, list = cos(), cmp = !!D.R.cf, hd = PL_ROWS().map(([k, l]) => [k, l.replace(/<[^>]+>/g, "")]), val = (p, k) => p ? (p[k] == null ? "" : k === "margin" ? +p[k].toFixed(1) : Math.round(p[k])) : "";
     const st = [[bi("কোম্পানি", "Company"), bi("খাত", "Head"), D.R.ll, ...(cmp ? [D.R.lc] : [])]];
-    [...list.map(x => [x.n ? x.name : `${x.name} (${bi("মোটে নেই", "not in total")})`, x.c && plCalc(x.c.cur), x.c && cmp && plCalc(x.c.cmp)]), ["Combined", plCalc(all("cur")), cmp && plCalc(all("cmp"))]].forEach(([n, a, b]) => hd.forEach(([k, l]) => st.push([n, l, val(a, k), ...(cmp ? [val(b, k)] : [])])));
+    [...list.map(x => [nm(x), x.c && plCalc(x.c.cur), x.c && cmp && plCalc(x.c.cmp)]), ["Combined", plCalc(all("cur")), cmp && plCalc(all("cmp"))]].forEach(([n, a, b]) => hd.forEach(([k, l]) => st.push([n, l, val(a, k), ...(cmp ? [val(b, k)] : [])])));
     const mo = [[bi("কোম্পানি", "Company"), bi("মাস", "Month"), "Sales", "Direct Incomes", "Purchase", "Direct Expenses", "Indirect Incomes", "Indirect Expenses", "Own expense groups (approx.)"]];
-    list.forEach(x => ["cur", "cmp"].forEach(w => ((x.c && x.c[w] && x.c[w].months) || []).forEach(r => mo.push([x.name, r.m, ...["sales", "dinc", "purchase", "dexp", "iinc", "iexp", "xexp"].map(k => Math.round(+r[k] || 0))]))));
+    list.forEach(x => ["cur", "cmp"].forEach(w => ((x.c && x.c[w] && x.c[w].months) || []).forEach(r => mo.push([nm(x), r.m, ...["sales", "dinc", "purchase", "dexp", "iinc", "iexp", "xexp"].map(k => Math.round(+r[k] || 0))]))));
     await exportXlsx({ "P&L": st, Monthly: mo }, `${fname()}.xlsx`);
   };
   load();
