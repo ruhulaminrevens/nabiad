@@ -65,9 +65,11 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.shot("desk-pl-drill");
   await p.click("[data-ddx='h:sales']");
   ok(!(await p.$("tr.pl-dd")), "P&L: closing the head closes everything under it");
-  await p.click("[data-ddx='h:close_stock']").catch(() => {}); await p.waitForTimeout(150);
-  ok(/Bridge/.test(await p.$$eval("tr.pl-dm", rs => rs.map(r => r.textContent).join(" "))), "P&L: closing stock opens by company with a note that groups and items are not sent yet");
-  await p.click("[data-ddx='h:close_stock']").catch(() => {});
+  /* a company with a stock figure: Closing stock opens with its date and a note that groups and items are not sent yet */
+  await p.selectOption("#pl-co", "1"); await p.waitForSelector("[data-ddx='h:close_stock']");
+  await p.click("[data-ddx='h:close_stock']"); await p.waitForSelector("tr.pl-dm");
+  ok(/Bridge/.test(await p.$$eval("tr.pl-dm", rs => rs.map(r => r.textContent).join(" "))), "P&L: closing stock opens with its date and a note that groups and items are not sent yet");
+  await p.click("[data-ddx='h:close_stock']");
   await p.selectOption("#pl-co", "3"); await p.waitForSelector("#pl-stb");
   await p.click("[data-ddx='h:iexp']"); await p.waitForSelector("tr.pl-dd.l1 [data-ddx^='g:iexp:3:']");
   ok(await p.$$eval("tr.pl-dd.l1 [data-ddx^='g:iexp:3:']", b => b.length) >= 2, "P&L: one company opens straight into its Tally groups");
