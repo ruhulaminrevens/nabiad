@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.293
+
+**Bank Branch Master: Islami Bank Kawranbazar Branch**
+
+- Added the verified Kawranbazar Branch, Dhaka (routing 125262536, SWIFT IBBLBDDH222, branch code 222) and search aliases Kawran Bazar, Karwan Bazar and Kawranbazar.
+- Deduplicated suggestions and retained manual branch entry. Selection fills only missing routing/SWIFT; correction of existing values remains explicit.
+- Added focused unit and browser regression tests. No database migration or account data changes.
+
 ## v6.292
 
 **Cards line up and no amount is cut off**

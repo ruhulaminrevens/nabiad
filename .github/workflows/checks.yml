@@ -29,6 +29,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: JavaScript syntax
         run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/roi.js src/boss.js src/cash.js src/reports.js src/inv.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
+      - name: Bank branch master and search
+        run: node tests/unit/bank-branch-master-test.js
       - name: Paged balance reads (fetchPaged)
         run: node tests/unit/fetch-paged-test.js
       - name: Deposit slip photos in Storage (seSlipSave)
@@ -104,6 +106,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
+      - name: Bank account branch selection (synthetic accounts)
+        run: node tests/ui/bank-branch-master-test.js
       - name: Inventory order rate test (demo mode)
         run: node tests/ui/inventory-rate-test.js
       - name: 2FA start-up gate test (mocked Supabase, fails closed)

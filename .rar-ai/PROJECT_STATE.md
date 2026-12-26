@@ -51,3 +51,7 @@ Production database objects and 2FA enrolment, live Tally posting, the installed
 ## Next safe action
 
 Verify `main` again, then read the task record and open pull requests for the area you will change.
+
+## Task checkpoint (2026-12-26)
+
+- Bank Branch Master / search fix: `.rar-ai/tasks/bank-branch-master.md`. Base `dd5c303967d1a3d6ed971a4db6703a6062d2fe4b`; PR #304; focused local tests and initial GitHub Checks/Pages passed (run 51966467279). Owner authorized merge and production deployment on 2026-12-26. Cache-safe release 6.293 prepared; final CI and deployment verification pending. No database changes.

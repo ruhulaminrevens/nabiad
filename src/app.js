@@ -1070,7 +1070,7 @@ function suggest(input, getItems, onPick, opts = {}) {
   const render = () => {
     const q = normalize(input.value);
     const rank = it => { if (it.last) return 9; const v = normalize(it.value); if (!q) return 0; if (v === q) return 0; if (v.startsWith(q)) return 1; if (v.includes(q)) return 2; return 3; };
-    items = getItems().filter(it => !q || it.last || [it.value, it.label, it.sub].some(f => normalize(f).includes(q)))
+    items = getItems().filter(it => !q || it.last || [it.value, it.label, it.sub, ...(Array.isArray(it.aliases) ? it.aliases : [])].some(f => normalize(f).includes(q)))
       .map(it => ({ it, r: rank(it) })).sort((a, b) => a.r - b.r).slice(0, opts.max || 40).map(x => x.it);
     idx = 0; moved = false; list.innerHTML = items.map((it, i) => `<div data-i="${i}" id="${list.id}-${i}" role="option">${it.html || `<span><b>${esc(it.value)}</b> ${esc(it.label)}</span>`}<small>${esc(it.sub || "")}</small></div>`).join("") || `<div class="mut" role="option" aria-disabled="true">${bi("কিছু পাওয়া যায়নি", "No matches")}</div>`;
     show(!!(items.length || input.value));
@@ -1084,6 +1084,7 @@ function suggest(input, getItems, onPick, opts = {}) {
     if (list.classList.contains("hide") && ["ArrowDown", "ArrowUp"].includes(e.key)) render();
     if (e.key === "ArrowDown") { idx = Math.min(idx + 1, items.length - 1); moved = true; e.preventDefault(); } else if (e.key === "ArrowUp") { idx = Math.max(idx - 1, 0); moved = true; e.preventDefault(); }
     else if (e.key === "Enter" || e.key === "Tab") {
+      if (e.key === "Tab" && opts.pickOnTab === false) { show(false); return; }
       const exact = items.find(it => !it.last && normalize(it.value) === normalize(input.value)), sel = items[idx];
       const cand = opts.free && !input.value.trim() ? null : (exact || (sel && (!sel.last || moved) ? sel : null));
       if (!picked && cand && !list.classList.contains("hide")) { pick(cand); if (e.key === "Enter") { e.preventDefault(); input.dispatchEvent(new CustomEvent("picked")); } }
@@ -1420,6 +1421,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.293", d: "2026-12-26", items: [
+    ["ইসলামী ব্যাংকের Kawranbazar Branch এখন Kawran Bazar, Karwan Bazar বা Kawranbazar লিখে খুঁজে পাওয়া যায়। শাখা বাছলে খালি Routing ও SWIFT পূরণ হয়।", "Find Islami Bank's Kawranbazar Branch using Kawran Bazar, Karwan Bazar or Kawranbazar. Selection fills missing routing and SWIFT details."]
+  ] },
   { v: "6.292", d: "2026-12-26", items: [
     ["ব্যবসার অবস্থা, লাভ-ক্ষতি, কোম্পানির ROI আর Tally Dashboard-এর উপরের ঘরগুলো এখন সমান সারিতে বসে, পাশে ফাঁকা থাকে না।", "The figure tiles on Business status, Profit & Loss, Company ROI and Tally Dashboard now sit in even rows, with no gap beside them."],
     ["Distribution অর্ডার, Niramoy ডেলিভারি আর ব্যাংক সামারিতে টাকার অঙ্ক আর কেটে যায় না।", "Amounts are no longer cut off on Distribution Orders, Niramoy Delivery and Bank Summary."],
@@ -4078,6 +4082,36 @@ function datalist(id, values) { const u = [...new Set(values.filter(Boolean).map
 // commonly published SWIFT/BIC codes — only offered as a suggestion, always confirm with the bank
 const SWIFT = { BBL: "BRAKBDDH", DBBL: "DBBLBDDH", IBBL: "IBBLBDDH", PBL: "PUBABDDH", EBL: "EBLDBDDH", UCB: "UCBLBDDH", CITY: "CIBLBDDH", PRIME: "PRBLBDDH", SCB: "SCBLBDDX", HSBC: "HSBCBDDH", SONALI: "BSONBDDH", JANATA: "JANBBDDH", ABL: "AGBKBDDH", RUPALI: "RUPBBDDH", NBL: "NBLBBDDH", SBL: "SDBLBDDH", IFIC: "IFICBDDH", MBL: "MBLBBDDH", BAL: "BALBBDDH", DHAKA: "DHBLBDDH", JBL: "JAMUBDDH", MTBL: "MTBLBDDH", SEBL: "SEBDBDDH", ONE: "ONEBBDDH", TBL: "TTBLBDDH", UBL: "UTBLBDDH", AB: "ABBLBDDH", NCC: "NCCLBDDH", PREMIER: "PRMRBDDH", EXIM: "EXBKBDDH", AIBL: "ALARBDDH", SJIBL: "SJBLBDDH", FSIBL: "FSEBBDDH", SIBL: "SOIVBDDH", BKB: "BKBABDDH" };
 const bankPrefix = name => { const bk = BANKS.find(b => b.split("|")[0].toLowerCase() === String(name || "").trim().toLowerCase()); return bk ? bk.split("|")[1] : ""; };
+// Verified branch metadata, independent of the company's saved bank accounts.
+const BANK_BRANCH_MASTER = [
+  { bank: "IBBL", name: "Kawranbazar Branch, Dhaka", district: "Dhaka", routing: "125262536", swift: "IBBLBDDH222", branchCode: "222",
+    aliases: ["Kawran Bazar", "Karwan Bazar", "Kawranbazar"],
+    source: "https://www.islamibankbd.com/index.php/branch/kawranbazar-branch" }
+];
+const branchBankPrefix = bank => bankPrefix(bank) ||
+  (/^(?:ibbl|islamibankbangladesh(?:plc|ltd|limited)?)$/.test(chequeSearchKey(bank)) ? "IBBL" : "");
+const branchNameKey = name => chequeSearchKey(name).replace(/(?:branch(?:dhaka)?|dhaka)$/, "");
+function bankBranchMatch(bank, name) {
+  const key = branchNameKey(name);
+  return key && BANK_BRANCH_MASTER.find(b => b.bank === branchBankPrefix(bank) &&
+    [b.name, ...b.aliases].some(alias => branchNameKey(alias) === key));
+}
+const branchSearchAliases = b => b.aliases.flatMap(name => [name, `${name} Branch`, `${name} Branch, Dhaka`]);
+function bankBranchOptions(bank, accounts) {
+  const master = BANK_BRANCH_MASTER.filter(b => b.bank === branchBankPrefix(bank));
+  const items = master.map(b => ({ value: b.name, label: "", sub: [b.aliases.join(" / "), b.routing, b.swift, b.branchCode].join(" · "), aliases: branchSearchAliases(b), branch: b }));
+  const seen = new Set(items.map(it => chequeSearchKey(it.value)));
+  for (const a of accounts) {
+    const name = String(a.branch || "").trim(), key = chequeSearchKey(name);
+    if (!key || seen.has(key) || bankBranchMatch(bank, name)) continue;
+    seen.add(key); items.push({ value: name, label: "", sub: "" });
+  }
+  return items.sort((a, b) => Number(!!b.branch) - Number(!!a.branch) || a.value.localeCompare(b.value));
+}
+function bankBranchSearchText(a) {
+  const b = bankBranchMatch(a.bank, a.branch);
+  return b ? [a.branch, b.name, ...branchSearchAliases(b), b.routing, b.swift, b.branchCode].join(" ") : a.branch;
+}
 const isMFS = a => /\bMFS\b|bkash|nagad|rocket/i.test(`${a.bank} ${a.type}`);
 const ACC_FIELDS = [["holder", "হোল্ডারের নাম"], ["bank", "ব্যাংক"], ["acno", "A/C নং"], ["branch", "শাখা"], ["routing", "Routing নং"], ["type", "ধরন"]];
 const accNeed = a => ACC_FIELDS.filter(([k]) => !(isMFS(a) && ["branch", "routing", "acno", "type"].includes(k)));
@@ -4173,7 +4207,7 @@ function accountModal(a, after) {
    <div class="accf-g"><div class="accf-form">
     <div class="fsec"><div class="fst"><i>1</i>ব্যাংক</div>
      <div class="fr2"><div><label class="f">ব্যাংক *</label><div><input class="in" id="a-b" value="${esc(a.bank || "")}" placeholder="টাইপ করুন: brac, dbbl, pubali…" autocomplete="off"></div></div>
-     <div><label class="f">শাখা</label><input class="in" id="a-br" list="dl-branch" value="${esc(a.branch || "")}" placeholder="যেমন: Gulshan Branch, Dhaka" autocomplete="off"></div></div>
+     <div><label class="f">শাখা</label><div><input class="in" id="a-br" value="${esc(a.branch || "")}" placeholder="যেমন: Gulshan Branch, Dhaka" autocomplete="off"></div></div></div>
      <div class="fr2"><div><label class="f">Routing নং <span class="mut">(৯ ডিজিট)</span></label><input class="in num" id="a-r" value="${esc(a.routing || "")}" inputmode="numeric" maxlength="9" placeholder="চেকের নিচে / স্টেটমেন্টে থাকে" autocomplete="off"><div class="hint" id="a-rh"></div></div>
      <div><label class="f">SWIFT <span class="mut">(বিদেশি লেনদেনে)</span></label><input class="in" id="a-w" value="${esc(a.swift || "")}" placeholder="${bi("যেমন: ", "e.g. ")}BRAKBDDH" autocomplete="off" style="text-transform:uppercase"><div class="hint" id="a-wh"></div></div></div></div>
     <div class="fsec"><div class="fst"><i>2</i>অ্যাকাউন্ট</div>
@@ -4188,10 +4222,19 @@ function accountModal(a, after) {
    </div>
    <aside class="accf-side"><div class="mut xs" style="margin-bottom:6px">প্রিভিউ</div><div id="a-prev"></div><div id="a-comp" style="margin-top:12px"></div></aside></div>
    <div class="modal-actions"><button class="btn pri fix" id="a-ok">${ico("save")} সেভ</button><button class="btn fix" id="a-x">বাতিল</button>${isNew ? "" : `<button class="btn fix" id="a-sh">${ico("share")} শেয়ার</button>`}</div></div>
-   ${datalist("dl-branch", S.accounts.map(x => x.branch))}${datalist("dl-holder", S.accounts.map(x => x.holder))}${datalist("dl-type", [...AC_TYPES, ...S.accounts.map(x => x.type)])}`, (root, close) => {
+   ${datalist("dl-holder", S.accounts.map(x => x.holder))}${datalist("dl-type", [...AC_TYPES, ...S.accounts.map(x => x.type)])}`, (root, close) => {
     root.querySelector(".modal").classList.add("wide");
     const g = id => $("#" + id, root); let touched = !isNew, status = a.status;
     suggest(g("a-b"), () => banks.map(b => ({ value: b, label: "", sub: bankPrefix(b) })), it => { if (it) { g("a-b").value = it.value; upd(); g("a-br").focus(); } });
+    suggest(g("a-br"), () => bankBranchOptions(g("a-b").value, S.accounts), it => {
+      if (!it) return;
+      if (it.branch) {
+        // A branch selection may fill missing details, but never silently overwrite entered values.
+        if (!g("a-r").value.trim()) g("a-r").value = it.branch.routing;
+        if (!g("a-w").value.trim()) g("a-w").value = it.branch.swift;
+      }
+      upd();
+    }, { free: true, normalize: chequeSearchKey, pickOnTab: false });
     g("a-b").addEventListener("blur", () => setTimeout(() => { g("a-b").value = g("a-b").value.replace(/\s*\(\)\s*$/, ""); upd(); }, 150));
     g("a-c").addEventListener("input", () => touched = true);
     $$("#a-tq .chip", root).forEach(c => c.onclick = () => { g("a-t").value = c.dataset.ty; upd(); });
@@ -4203,8 +4246,11 @@ function accountModal(a, after) {
       const dup = isNew && c.code && S.accounts.find(x => x.code === c.code), dupNo = d && S.accounts.find(x => x.code !== a.code && (x.acno || "").replace(/\D/g, "") === d);
       g("a-ch").innerHTML = dup ? `<span class="rd">এই Code আগেই আছে (${esc(dup.holder)})</span>` : "";
       g("a-nh").innerHTML = dupNo ? `<span class="am">⚠ এই A/C নং আগেই আছে: ${esc(dupNo.code)}</span>` : d ? `<span class="mut">${esc(fmtAcno(d))} · ${d.length} ডিজিট</span>` : "";
-      g("a-rh").innerHTML = !c.routing ? "" : c.routing.length === 9 ? `<span class="gr">✓ ঠিক আছে</span>` : `<span class="am">${c.routing.length}/9 ডিজিট</span>`;
-      const sw = SWIFT[pre]; g("a-wh").innerHTML = sw && c.swift !== sw ? `<button class="btn sm ghost" id="a-ws">${ico("bulb")} ${bi(sw + " বসান", "Use " + sw)}</button> <span class="mut xs">${bi("ব্যাংক থেকে নিশ্চিত হয়ে নিন", "Confirm with the bank")}</span>` : "";
+      const branch = bankBranchMatch(c.bank, c.branch);
+      g("a-rh").innerHTML = (!c.routing ? "" : branch && c.routing !== branch.routing ? `<span class="am">${bi("শাখার Routing-এর সঙ্গে মিলছে না", "Does not match branch routing")}</span>` : c.routing.length === 9 ? `<span class="gr">✓ ঠিক আছে</span>` : `<span class="am">${c.routing.length}/9 ডিজিট</span>`) +
+        (branch && c.routing !== branch.routing ? ` <button type="button" class="btn sm ghost" id="a-rs">${bi(branch.routing + " বসান", "Use " + branch.routing)}</button>` : "");
+      $("#a-rs", root) && ($("#a-rs", root).onclick = e => { e.preventDefault(); g("a-r").value = branch.routing; upd(); });
+      const sw = branch?.swift || SWIFT[pre]; g("a-wh").innerHTML = sw && c.swift !== sw ? `<button class="btn sm ghost" id="a-ws">${ico("bulb")} ${bi(sw + " বসান", "Use " + sw)}</button> <span class="mut xs">${bi("ব্যাংক থেকে নিশ্চিত হয়ে নিন", "Confirm with the bank")}</span>` : "";
       $("#a-ws", root) && ($("#a-ws", root).onclick = e => { e.preventDefault(); g("a-w").value = sw; upd(); });
       $$("#a-tq .chip", root).forEach(x => x.classList.toggle("on", x.dataset.ty === c.type));
       const b = brandOf(c.code ? c : { bank: c.bank }), miss = accMissing(c), pct = accPct(c);
@@ -4303,7 +4349,7 @@ async function vAccounts(v, F = { q: "", b: "", h: "", st: "Active", miss: "", v
     const q = chequeSearchKey(F.q), b0 = base(), cnt = k => b0.filter(mf[k]).length;
     $("#acf-m", v).innerHTML = [["", "সব", b0.length], ["inc", ico("flag") + " তথ্য অসম্পূর্ণ", cnt("inc")], ["ok", ico("check") + " সম্পূর্ণ", cnt("ok")], ["acno", "A/C নং নেই", cnt("acno")], ["routing", "Routing নেই", cnt("routing")], ["branch", "শাখা নেই", cnt("branch")], ["type", "ধরন নেই", cnt("type")], ["nophoto", ico("cam") + " ছবি নেই", cnt("nophoto")], ["mfs", ico("phone") + " মোবাইল ব্যাংকিং", cnt("mfs")]].filter(([k, , n]) => !k || n || F.miss === k).map(([k, l, n]) => `<span class="chip ${F.miss === k ? "on" : ""} ${k && k !== "ok" ? "warn" : ""}" data-mf="${k}"><span>${l}</span> <b>${n}</b></span>`).join("");
     $$("#acf-m [data-mf]", v).forEach(c => c.onclick = () => { F.miss = c.dataset.mf; draw(); });
-    const arr = b0.filter(a => (!F.miss || mf[F.miss](a)) && (!q || chequeSearchKey([a.code, a.holder, a.bank, a.branch, a.acno, a.type, a.routing, a.swift].join(" ")).includes(q)));
+    const arr = b0.filter(a => (!F.miss || mf[F.miss](a)) && (!q || chequeSearchKey([a.code, a.holder, a.bank, bankBranchSearchText(a), a.acno, a.type, a.routing, a.swift].join(" ")).includes(q)));
     const listView = F.view === "list", byBank = new Map(), chequeCounts = new Map();
     {   /* v6.216: Grid view is grouped by bank A–Z too, like List view (owner's request) */
       for (const account of arr) {
