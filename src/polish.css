@@ -45,7 +45,8 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
   .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn)>.btn{font-size:var(--fs-md)}
   .top.ph:not(.tc) .acts>.btn svg{display:block;width:15px;height:15px;flex:none}
   .top.ph:not(.tc) .acts>:not(.btn){flex:1 1 100%}
-  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn{flex-direction:column;gap:3px;min-height:50px;padding:6px 2px;font-size:var(--fs-sm)}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn){flex-wrap:nowrap}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn{flex:1 1 auto;min-width:min-content;flex-direction:column;gap:3px;min-height:50px;padding:6px 2px;font-size:var(--fs-sm)}
   .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn svg{width:17px;height:17px}
   .top.ph:not(.tc) .acts>.btn:only-child{flex:0 1 auto;padding-inline:16px}
   .top.ph:not(.tc):has(.acts>.btn:only-child){flex-wrap:nowrap} .top.ph:not(.tc) .acts:has(>.btn:only-child){flex:none;width:auto}

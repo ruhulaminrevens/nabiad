@@ -21,12 +21,12 @@ async function phone(browser, base, width) {
     const n = await p.evaluate(() => new Set([...document.querySelectorAll("#view .top.ph:not(.tc) .acts > .btn")].filter(b => b.offsetWidth).map(b => { const r = b.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); })).size);
     if (n > 1) rows.push(`${k} (${n} rows)`);
     // fonts differ between devices: with slightly wider letters the page must still not scroll sideways
-    const over = await p.evaluate(() => { const t = document.createElement("style"); t.textContent = "#view *{letter-spacing:.3px!important}"; document.head.append(t); const d = document.documentElement, x = d.scrollWidth - d.clientWidth; t.remove(); return x; });
-    if (over > 0) wide.push(`${k} (${over} px)`);
+    const over = await p.evaluate(() => { const t = document.createElement("style"); t.textContent = "#view *{letter-spacing:.8px!important}"; document.head.append(t); const d = document.documentElement, x = d.scrollWidth - d.clientWidth, b = [...document.querySelectorAll("#view .top.ph .acts > .btn")].filter(e => e.scrollWidth > e.clientWidth + 1).length; t.remove(); return [x, b]; });
+    if (over[0] > 0 || over[1]) wide.push(`${k} (${over[0]} px, ${over[1]} clipped header buttons)`);
     gaps.push(...await p.evaluate(k => [...document.querySelectorAll(".pl-wide")].map(s => { s.scrollLeft = 120; const c = s.querySelector("tbody tr:not(.pl-sec) > th"); return c && s.scrollLeft ? [k, Math.round(c.getBoundingClientRect().left - s.getBoundingClientRect().left - s.clientLeft)] : null; }).filter(Boolean), k));
   }
   ok(!rows.length, `${width} px: header buttons in one row on every page ${rows.join(", ")}`);
-  ok(!wide.length, `${width} px: no sideways scroll, also with wider letters ${wide.join(", ")}`);
+  ok(!wide.length, `${width} px: no sideways scroll or clipped header button, also with wider letters ${wide.join(", ")}`);
   ok(gaps.length >= 2 && gaps.every(g => g[1] === 0), `${width} px: sticky column flush with the left edge ${JSON.stringify(gaps)}`);
   if (width === 392) {
     await go("boss"); await p.locator(".bs-co").first().hover();
