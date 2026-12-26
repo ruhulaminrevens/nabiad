@@ -67,7 +67,7 @@ jobs:
   # The browser tests run as two jobs side by side (same tests as before, none skipped).
   ui-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,6 +81,16 @@ jobs:
         run: node tests/ui/ui-smoke-test.js --jobs 4
       - name: UI quality ratchet (demo mode; fails if any page gets worse than tests/ui/ui-audit-baseline.json)
         run: node tests/ui/ui-audit-test.js
+      - name: Screenshot every page for review (demo data, Admin, phone + desktop, light, English)
+        if: always()
+        run: node tests/ui/ui-smoke-test.js --quick --jobs 4 --shots app-shots
+      - name: Keep the page screenshots (demo data) for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-page-screenshots
+          path: app-shots
+          retention-days: 14
 
   ui-flows:
     runs-on: ubuntu-latest

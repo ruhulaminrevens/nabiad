@@ -76,7 +76,12 @@ async function combo(browser, base, role, width, theme, lang) {
     const notTable = await page.evaluate(() => [...document.querySelectorAll("table.rep-t")].filter(t => getComputedStyle(t).display !== "table").length);
     if (notTable) problems.push(`${tag} #${k}: ${notTable} report table(s) not laid out as a table`);
     problems.push(...errs.map(e => `${tag} #${k}: ${e}`));
-    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${role}-${width}-${theme}-${lang}-${k}.png`) }); }
+    // v6.291: an icon with no size rule of its own fills its box (v6.290 P&L hint icon filled the card); measured with the 48 px safety net in polish.css switched off
+    const bigIcons = await page.evaluate(() => { const st = document.createElement("style"); st.textContent = "svg{max-width:none!important;max-height:none!important}"; document.head.appendChild(st);
+      const out = [...document.querySelectorAll("svg.pulsoicon, svg[viewBox='0 0 24 24']")].filter(s => s.getClientRects().length).map(s => { const r = s.getBoundingClientRect(), c = s.closest("[class]:not(svg):not(svg *)"); return { w: Math.round(r.width), h: Math.round(r.height), at: c ? c.tagName.toLowerCase() + "." + [...c.classList].join(".") : "?" }; }).filter(x => x.w > 48 || x.h > 48);
+      st.remove(); return out; });
+    if (bigIcons.length) problems.push(`${tag} #${k}: ${bigIcons.length} icon(s) with no size of their own, e.g. ${bigIcons.slice(0, 3).map(x => x.w + "x" + x.h + " px in " + x.at).join(", ")}`);
+    if (SHOTS && lang === "en") { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${role}-${width}-${theme}-${lang}-${k}.png`), fullPage: true }); }
   }
   await ctx.close();
   return { keys, problems };

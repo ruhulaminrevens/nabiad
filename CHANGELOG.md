@@ -9,6 +9,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 - Profit & Loss: the info icon in the line "Tap a head to see it by company, Tally group and ledger" had no size of its own, so on a wide screen it filled the whole statement card. It is now 15 px. A safety net in `polish.css` keeps any icon that has no size rule from growing past 48 px.
 - `tests/ui/mis-dashboard-test.js` now measures every visible icon on Profit & Loss (with rows opened), Business status, Company ROI, Tally Dashboard and phone P&L with that safety net switched off, and fails on any icon over 40 px.
+- The UI smoke test now does the same check on every page, for every role, width, theme and language, and CI keeps a full-page screenshot of every page (Admin, phone and desktop, light, English) for review.
 
 **Sidebar: no light ring around a hovered item**
 
