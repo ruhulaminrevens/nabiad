@@ -177,6 +177,29 @@ def load_cfg():
         return json.load(f)
 
 
+def update_config(change, path=None, wait=10):
+    """Change config.json safely: change(cfg) edits the loaded dict and returns True when it changed something.
+    Holds the posting lock, because the posting worker writes party mappings to the same file."""
+    path = path or CONFIG
+    end = time.time() + wait
+    lock = try_lock(POSTING_LOCK)
+    while lock is None and time.time() < end:
+        time.sleep(0.2)
+        lock = try_lock(POSTING_LOCK)
+    if lock is None:
+        raise OSError("config.json is in use")
+    with lock:
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+        if not change(cfg):
+            return False
+        tmp = path + ".live.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, path)
+        return True
+
+
 def write_config(companies, start_dates, tally_url, supabase_url, anon_key, default_start="2023-01-01"):
     """Create or update config.json from the setup window. Existing keys (e.g. intercompany_ledgers) are kept."""
     cfg = load_cfg() if os.path.exists(CONFIG) else {}
@@ -596,7 +619,13 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="read from Tally, upload nothing")
     a = ap.parse_args(argv)
 
-    if not acquire_lock():
+    got = acquire_lock()
+    for _ in range(4):  # the window only looks at the lock for a moment; that must not cancel the nightly run
+        if got:
+            break
+        time.sleep(0.3)
+        got = acquire_lock()
+    if not got:
         log("Another sync is already running (manual, scheduled or from the app). This run does nothing.")
         return 4
     try:

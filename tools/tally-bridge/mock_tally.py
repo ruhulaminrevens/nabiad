@@ -36,6 +36,9 @@ class Handler(BaseHTTPRequestHandler):
     drop = set()          # GUIDs Tally "no longer has" (deleted vouchers)
     crash_after = None  # int: close the connection once this many requests were served
     stock_dates = []    # dates asked in Stock Summary requests
+    marks = (1, 3)      # (AltMstId, AltVchId); None = a Tally that does not send them
+    company_guid = None # the same GUID under a new company name = the company was renamed
+    ledgers = groups = vouchers = None   # replace the standard answers
     loaded = None       # set of company names Tally has open; None = every company is loaded
 
     def do_POST(self):
@@ -43,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
         Handler.log.append(body)
         if Handler.crash_after is not None and len(Handler.log) > Handler.crash_after:
             self.connection.close(); return
-        rid = re.search(r"<ID>(.*?)</ID>", body).group(1)
+        rid = re.search(r"<ID[^>]*>(.*?)</ID>", body).group(1)
         cm = re.search(r"<SVCURRENTCOMPANY>(.*?)</SVCURRENTCOMPANY>", body)
         cname = cm.group(1).replace("&amp;", "&") if cm else None
         if rid == "List of Companies":
@@ -52,10 +55,17 @@ class Handler(BaseHTTPRequestHandler):
                 f'<COMPANY NAME="{n.replace("&", "&amp;")}"><NAME>{n.replace("&", "&amp;")}</NAME></COMPANY>' for n in names) + "</COLLECTION></DATA></BODY></ENVELOPE>"
         elif Handler.loaded is not None and cname is not None and cname not in Handler.loaded:
             out = "<RESPONSE><LINEERROR>Could not set 'SVCurrentCompany' to '%s'</LINEERROR></RESPONSE>" % cname
+        elif "<TYPE>Object</TYPE>" in body:   # the change counters of one company
+            if Handler.marks is None:
+                out = "<ENVELOPE><BODY><DATA></DATA></BODY></ENVELOPE>"
+            else:
+                mst, vch = Handler.marks
+                out = (f'<ENVELOPE><BODY><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>co-{Handler.company_guid or cm.group(1)}</GUID>'
+                       f'<ALTMSTID TYPE="Number"> {mst}</ALTMSTID><ALTVCHID TYPE="Number"> {vch}</ALTVCHID></COMPANY></TALLYMESSAGE></DATA></BODY></ENVELOPE>')
         elif rid == "List of Accounts" and "<ACCOUNTTYPE>Groups</ACCOUNTTYPE>" in body:
-            out = GROUPS
+            out = Handler.groups or GROUPS
         elif rid == "List of Accounts":
-            out = LEDGERS
+            out = Handler.ledgers or LEDGERS
         elif rid == "Stock Summary":
             m = re.search(r"<SVCURRENTDATE>(.*?)</SVCURRENTDATE>", body)
             Handler.stock_dates.append(m.group(1) if m else None)
@@ -66,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             day = _dt.datetime.strptime(m.group(1), "%d-%b-%Y").strftime("%Y%m%d") if m else "20261110"
             if Handler.ignore_dates:
                 day = "20261110"   # simulate a Tally that ignores the requested date
-            hit = [v for v in VOUCHERS if re.search(r"<DATE>(\d+)", v).group(1) == day
+            hit = [v for v in (VOUCHERS if Handler.vouchers is None else Handler.vouchers) if re.search(r"<DATE>(\d+)", v).group(1) == day
                    and re.search(r"<GUID>(.*?)</GUID>", v).group(1) not in Handler.drop]  # real Tally follows SVCURRENTDATE
             out = "<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA>" + "".join(hit) + "</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"
         else:
@@ -78,6 +88,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def start():
     Handler.log = []; Handler.stock_dates = []; Handler.crash_after = None; Handler.ignore_dates = False; Handler.drop = set(); Handler.loaded = None
+    Handler.marks = (1, 3); Handler.company_guid = Handler.ledgers = Handler.groups = Handler.vouchers = None
     srv = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, Handler

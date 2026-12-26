@@ -28,6 +28,8 @@ class FakeSupabase(BaseHTTPRequestHandler):
     """Just enough PostgREST for the bridge: token, upsert, select, patch, insert."""
     tables = {}
     runs = []
+    rpcs = []             # (function, arguments) in call order
+    rpc_code = None       # an HTTP error code for every function call
     missing = set()       # tables the database does not have yet (owner SQL not run)
     no_opening = False    # tally_ledgers without the opening column
 
@@ -50,6 +52,11 @@ class FakeSupabase(BaseHTTPRequestHandler):
             return self._json({"code": "PGRST205", "message": "table not found"}, 404)
         if table == "tally_ledgers" and FakeSupabase.no_opening and body and "opening" in body[0]:
             return self._json({"code": "PGRST204", "message": "column opening not found"}, 400)
+        if "/rest/v1/rpc/" in u.path:
+            FakeSupabase.rpcs.append((table, body))
+            if FakeSupabase.rpc_code:
+                return self._json({"message": "x"}, FakeSupabase.rpc_code)
+            return self._json({"tally_rename_master": {"changed": 2, "more": False}, "tally_prune_masters": {"removed": 0, "kept": 0}, "tally_live_touch": True}[table])
         key = {"tally_ledgers": ("company", "name"), "tally_vouchers": ("company", "guid"), "tally_groups": ("company", "name"), "tally_stock": ("company", "as_of")}[table]
         t = FakeSupabase.tables.setdefault(table, {})
         for r in body:
@@ -62,6 +69,11 @@ class FakeSupabase(BaseHTTPRequestHandler):
         if u.path.endswith("/tally_ledgers"):
             return self._json([{"name": r["name"]} for r in FakeSupabase.tables.get("tally_ledgers", {}).values() if r["company"] == q["company"][0][3:]])
         rows = list(FakeSupabase.tables.get("tally_vouchers", {}).values())
+        if q.get("select") == ["alter_id"]:
+            top = max((r["alter_id"] for r in rows if r["company"] == q["company"][0][3:]), default=None)
+            return self._json([] if top is None else [{"alter_id": top}])
+        if q.get("guid"):
+            rows = [r for r in rows if r["guid"] in q["guid"][0][4:-1].split(",")]
         rows = [r for r in rows if r["company"] == q["company"][0][3:] and not (q.get("deleted") and q["deleted"][0] == "eq.false" and r.get("deleted"))]
         for f in q.get("vdate", []):
             op, val = f.split(".", 1)
@@ -72,7 +84,7 @@ class FakeSupabase(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query); body = self._body()
         ids = q["guid"][0][4:-1].split(",")
         for r in FakeSupabase.tables["tally_vouchers"].values():
-            if r["guid"] in ids:
+            if r["guid"] in ids and (not q.get("vdate") or q["vdate"][0] == "eq." + r["vdate"]):
                 r.update(body)
         self._json(None)
 
