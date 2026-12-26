@@ -203,12 +203,12 @@ function tdParty(x) {
 }
 function tdVDetail(x) {
   const es = x.entries || [], dr = es.reduce((a, e) => a + (e.amount < 0 ? -e.amount : 0), 0), cr = es.reduce((a, e) => a + (e.amount > 0 ? +e.amount : 0), 0), diff = Math.round((cr - dr) * 100) / 100;
-  const rows = es.map(e => `<tr><td>${esc(e.ledger)}</td><td class="r num">${e.amount < 0 ? money0(-e.amount) : ""}</td><td class="r num">${e.amount > 0 ? money0(e.amount) : ""}</td></tr>`).join("");
+  const rows = es.map(e => `<tr><td>${esc(e.ledger)}</td><td class="r num">${e.amount < 0 ? drH(money0(-e.amount)) : ""}</td><td class="r num">${e.amount > 0 ? crH(money0(e.amount)) : ""}</td></tr>`).join("");
   const check = !es.length ? `<span class="st am">${bi("যাচাই হয়নি — লাইন নেই", "Not verified — no lines")}</span>` : Math.abs(diff) < 0.01 ? `<span class="st gr">${bi("ডেবিট = ক্রেডিট", "Debit = credit")}</span>` : `<span class="st rd">${bi("পার্থক্য", "Difference")} ${money0(Math.abs(diff))}</span>`;
   return `<div class="td-vd"><div class="td-vdh"><div class="mut sm">${esc(x.company)}${x.counter_company ? " ⇄ " + esc(x.counter_company) : ""} · ${esc(x.vtype || "—")} #${esc(x.vno || "—")} · ${dmy(x.vdate)}</div>${check}</div>
     ${x.narration ? `<p class="sm" style="margin:6px 0">${esc(x.narration)}</p>` : ""}
-    <table class="td-t"><thead><tr><th>${bi("লেজার", "Ledger")}</th><th class="r">${bi("ডেবিট", "Debit")}</th><th class="r">${bi("ক্রেডিট", "Credit")}</th></tr></thead><tbody>${rows || `<tr><td colspan="3" class="mut">${bi("কোনো লাইন কপি হয়নি", "No entry lines were mirrored")}</td></tr>`}</tbody>
-    ${es.length ? `<tfoot><tr><td><b>${bi("মোট", "Total")}</b></td><td class="r num"><b>${money0(dr)}</b></td><td class="r num"><b>${money0(cr)}</b></td></tr></tfoot>` : ""}</table></div>`;
+    <table class="td-t"><thead><tr><th>${bi("লেজার", "Ledger")}</th><th class="r">${drH(bi("ডেবিট", "Debit"))}</th><th class="r">${crH(bi("ক্রেডিট", "Credit"))}</th></tr></thead><tbody>${rows || `<tr><td colspan="3" class="mut">${bi("কোনো লাইন কপি হয়নি", "No entry lines were mirrored")}</td></tr>`}</tbody>
+    ${es.length ? `<tfoot><tr><td><b>${bi("মোট", "Total")}</b></td><td class="r num"><b>${drH(money0(dr))}</b></td><td class="r num"><b>${crH(money0(cr))}</b></td></tr></tfoot>` : ""}</table></div>`;
 }
 async function tdVouchers(out) {
   let gone = false, epoch = 0, offset = 0, last = null, rows = [], size = tdSize(), deb = 0;
@@ -294,7 +294,7 @@ async function tdVouchers(out) {
 /* ======================= Ledger Explorer ======================= */
 /* Ledger Explorer: movement inside the period only; opening/closing balances are on the Parties page. */
 const TD_STMT_MAX = 3000;
-const tdNet = (dr, cr) => { const n = (Number(dr) || 0) - (Number(cr) || 0); return (n < 0 ? "−" : "") + money0(Math.abs(n)) + (n === 0 ? "" : n > 0 ? " Dr" : " Cr"); };
+const tdNet = (dr, cr) => { const n = (Number(dr) || 0) - (Number(cr) || 0); return n === 0 ? "0" : n > 0 ? drH(money0(n) + " Dr") : crH(money0(-n) + " Cr"); };
 function tdDemoLedgerAgg(f) {
   const m = {};
   for (const x of tdDemoVouchers()) { if (x.cancelled || (f.company && x.company !== f.company) || (f.from && x.vdate < f.from) || (f.to && x.vdate > f.to)) continue;
@@ -337,7 +337,7 @@ async function tdLedgers(out) {
     </form>
     <div class="card" style="margin-top:12px"><div class="td-vh"><div id="tl-cnt" class="mut sm" aria-live="polite"></div></div>
       ${tdPager()}
-      <div class="tw td-scroll"><table class="td-t td-vt"><thead><tr><th>${bi("লেজার", "Ledger")}</th><th>${bi("গ্রুপ", "Group")}</th><th>${bi("কোম্পানি", "Company")}</th><th class="r">${bi("ডেবিট", "Debit")}</th><th class="r">${bi("ক্রেডিট", "Credit")}</th><th class="r">${bi("নিট", "Net")}</th><th class="r">${bi("লাইন", "Lines")}</th></tr></thead><tbody id="tl-body"></tbody></table></div>
+      <div class="tw td-scroll"><table class="td-t td-vt"><thead><tr><th>${bi("লেজার", "Ledger")}</th><th>${bi("গ্রুপ", "Group")}</th><th>${bi("কোম্পানি", "Company")}</th><th class="r">${drH(bi("ডেবিট", "Debit"))}</th><th class="r">${crH(bi("ক্রেডিট", "Credit"))}</th><th class="r">${bi("নিট", "Net")}</th><th class="r">${bi("লাইন", "Lines")}</th></tr></thead><tbody id="tl-body"></tbody></table></div>
       ${tdPager()}
       <p class="mut xs" style="margin:10px 0 0">${bi("Tally থেকে opening balance আসে না, তাই এখানে সব সংখ্যা নির্বাচিত সময়ের মধ্যের লেনদেন (ডেবিট, ক্রেডিট, নিট) — ক্লোজিং ব্যালেন্স নয়। বাতিল ও মুছে ফেলা ভাউচার বাদ। Sales/Purchase লেজারের লাইন Bridge 1.2.1 দিয়ে আবার সিঙ্ক না হওয়া পর্যন্ত অসম্পূর্ণ থাকতে পারে।", "Opening balances are not mirrored from Tally, so every figure here is movement inside the chosen period (debit, credit, net), not a closing balance. Cancelled and deleted vouchers are excluded. Sales/Purchase ledger lines can be incomplete until Bridge 1.2.1 has re-synced.")}</p></div></div>
     <div id="tl-stmt" hidden></div>`;
@@ -349,7 +349,7 @@ async function tdLedgers(out) {
     cnt.textContent = bi(`মোট ${money0(total)}টি লেজার`, `${money0(total)} ledgers`) + ` · ${f.from ? dmy(f.from) : "…"} → ${f.to ? dmy(f.to) : "…"}`;
     tdPagerSet(L, offset, size, total, run);
     $b.innerHTML = rows.map((x, i) => `<tr class="td-vr" data-i="${i}" tabindex="0" role="button" aria-label="${bi("লেজারের বিবরণ খুলুন", "Open ledger statement")}"><td class="td-pt"><b>${esc(x.ledger)}</b></td><td class="sm">${esc(x.parent || "—")}</td><td class="sm">${esc(tallyLbl(x.company))}</td>
-      <td class="r num">${money0(x.dr)}</td><td class="r num">${money0(x.cr)}</td><td class="r num">${tdNet(x.dr, x.cr)}</td><td class="r num">${money0(x.n)}</td></tr>`).join("") ||
+      <td class="r num">${drH(money0(x.dr))}</td><td class="r num">${crH(money0(x.cr))}</td><td class="r num">${tdNet(x.dr, x.cr)}</td><td class="r num">${money0(x.n)}</td></tr>`).join("") ||
       `<tr><td colspan="7" class="mut" style="white-space:normal">${bi("এই সময়ে কোনো লেজার মেলেনি।", "No ledger has activity in this period.")}</td></tr>`;
   }
   async function run(off = 0) {
@@ -368,13 +368,13 @@ async function tdLedgers(out) {
     if (r.error) { S.innerHTML = `<div style="margin-bottom:10px">${back}</div>` + tdError({ error: r.error, missing: tdRpcMissing(r.error), ledger: true }); $("#ts-back", S).onclick = () => { S.hidden = true; L.hidden = false; }; return; }
     const d = r.data; let run = 0;
     const lines = (d.rows || []).map(t => { run += -t.amt; return `<tr><td class="sm">${dmy(t.vdate)}</td><td>${esc(t.vtype || "—")}</td><td>${esc(t.vno || "—")}</td><td class="td-pt">${esc(t.other || "—")}${t.narration ? `<div class="mut xs td-nar">${esc(t.narration)}</div>` : ""}</td>
-      <td class="r num">${t.amt < 0 ? money0(-t.amt) : ""}</td><td class="r num">${t.amt > 0 ? money0(t.amt) : ""}</td><td class="r num">${tdNet(run > 0 ? run : 0, run < 0 ? -run : 0)}</td></tr>`; }).join("");
+      <td class="r num">${t.amt < 0 ? drH(money0(-t.amt)) : ""}</td><td class="r num">${t.amt > 0 ? crH(money0(t.amt)) : ""}</td><td class="r num">${tdNet(run > 0 ? run : 0, run < 0 ? -run : 0)}</td></tr>`; }).join("");
     S.innerHTML = `<div class="td-vh noprint" style="margin-bottom:10px">${back}<div class="td-vb" style="margin:0"><button class="btn" type="button" id="ts-pr">${ico("print")} ${bi("প্রিন্ট", "Print")}</button><button class="btn" type="button" id="ts-xl">${ico("dl")} ${bi("এক্সেল", "Excel")}</button></div></div>
       <div class="card"><h3 style="margin:0">${esc(x.ledger)}</h3><div class="mut sm">${esc(x.company)}${d.parent ? " · " + esc(d.parent) : ""} · ${dmy(f.from)} → ${dmy(f.to)}</div>
-        <div class="as-metrics" style="margin-block:12px"><div class="card as-kpi"><span>${bi("ডেবিট", "Debit")}</span><strong>${money0(d.dr)}</strong></div><div class="card as-kpi"><span>${bi("ক্রেডিট", "Credit")}</span><strong>${money0(d.cr)}</strong></div>
+        <div class="as-metrics" style="margin-block:12px"><div class="card as-kpi"><span>${bi("ডেবিট", "Debit")}</span><strong>${drH(money0(d.dr))}</strong></div><div class="card as-kpi"><span>${bi("ক্রেডিট", "Credit")}</span><strong>${crH(money0(d.cr))}</strong></div>
           <div class="card as-kpi"><span>${bi("নিট লেনদেন", "Net movement")}</span><strong>${tdNet(d.dr, d.cr)}</strong></div><div class="card as-kpi"><span>${bi("লাইন", "Lines")}</span><strong>${money0(d.n)}</strong></div></div>
         ${d.truncated ? `<div class="alert am" style="margin-bottom:10px"><span>${bi(`প্রথম ${money0(TD_STMT_MAX)}টি লাইন দেখানো হচ্ছে; মোট সংখ্যা ওপরে। সময় ছোট করুন।`, `Showing the first ${money0(TD_STMT_MAX)} lines; the totals above cover all. Narrow the period.`)}</span></div>` : ""}
-        <div class="tw td-scroll"><table class="td-t td-vt"><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("ধরন", "Type")}</th><th>${bi("নং", "No.")}</th><th>${bi("বিপরীত লেজার", "Particulars")}</th><th class="r">${bi("ডেবিট", "Debit")}</th><th class="r">${bi("ক্রেডিট", "Credit")}</th><th class="r">${bi("চলতি নিট", "Running net")}</th></tr></thead><tbody>${lines || `<tr><td colspan="7" class="mut">—</td></tr>`}</tbody></table></div>
+        <div class="tw td-scroll"><table class="td-t td-vt"><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("ধরন", "Type")}</th><th>${bi("নং", "No.")}</th><th>${bi("বিপরীত লেজার", "Particulars")}</th><th class="r">${drH(bi("ডেবিট", "Debit"))}</th><th class="r">${crH(bi("ক্রেডিট", "Credit"))}</th><th class="r">${bi("চলতি নিট", "Running net")}</th></tr></thead><tbody>${lines || `<tr><td colspan="7" class="mut">—</td></tr>`}</tbody></table></div>
         <p class="mut xs" style="margin:10px 0 0">${bi("‘চলতি নিট’ শুরুর তারিখ থেকে জমা নিট লেনদেন; opening balance ধরা নেই।", "‘Running net’ accumulates movement from the start date; no opening balance is included.")}</p></div>`;
     $("#ts-back", S).onclick = () => { S.hidden = true; L.hidden = false; };
     $("#ts-pr", S).onclick = () => { document.body.classList.add("td-print"); const done = () => { document.body.classList.remove("td-print"); window.removeEventListener("afterprint", done); }; window.addEventListener("afterprint", done); window.print(); };
@@ -409,7 +409,7 @@ const tdRpc = (name, args) => {
   const p = (async () => { try { const { data, error } = await sb.rpc(name, args); const v = { data, error, missing: tdRpcMissing(error) }; if (ttl && !error) { tdMem.set(key, { t: Date.now(), v }); tdTrim(); } return v; } finally { tdFly.delete(key); } })();
   tdFly.set(key, p); return p;
 };
-const tdPct = (a, b) => b ? Math.round(a * 1000 / b) / 10 : 0;
+const tdPct = (a, b) => (b ? a * 100 / b : 0).toFixed(2);
 const tdNA = () => `<span class="mut">${bi("পাওয়া যায়নি", "Not available")}</span>`;
 const tdBars = (items, lab, val, drill) => { const max = Math.max(1, ...items.map(x => +x[val] || 0)), tot = items.reduce((s, x) => s + (+x[val] || 0), 0);
   return items.length ? items.map(x => { const inner = `<span class="td-bl" title="${esc(x[lab])}">${esc(x[lab] || "—")}</span><i style="--w:${Math.max(1, Math.round((+x[val] || 0) * 100 / max))}%"></i><b>${money0(x[val])}</b><em>${tdPct(+x[val] || 0, tot)}%</em>`;
@@ -700,7 +700,7 @@ const tdReconPanes = {
         <div class="td-grid2" style="margin-top:0">
           <div class="card"><h3 style="margin:0 0 8px">${bi("কোম্পানি অনুযায়ী", "By company")}</h3><div class="tw"><table class="td-t"><thead><tr><th>${bi("কোম্পানি", "Company")}</th><th class="r">${bi("মোট", "Total")}</th><th class="r">${bi("পার্থক্য", "Difference")}</th><th class="r">${bi("লাইন নেই", "No lines")}</th><th>${bi("অবস্থা", "State")}</th></tr></thead><tbody>${comp.map(c => `<tr><td><b>${esc(tallyLbl(c.company))}</b></td><td class="r num">${money0(c.total)}</td><td class="r num">${money0(c.unbalanced)}</td><td class="r num">${money0(neMap[c.company] || 0)}</td><td><span class="st ${c.unbalanced ? "rd" : "gr"}">${c.unbalanced ? bi("পর্যালোচনা", "Review") : bi("সমান", "Balanced")}</span></td></tr>`).join("") || `<tr><td colspan="5" class="mut">—</td></tr>`}</tbody></table></div></div>
           <div class="card"><h3 style="margin:0 0 8px">${bi("ভাউচারের ধরন অনুযায়ী", "By voucher type")}</h3><div class="tw"><table class="td-t"><thead><tr><th>${bi("ধরন", "Type")}</th><th class="r">${bi("মোট", "Total")}</th><th class="r">${bi("সমান", "Balanced")}</th><th class="r">${bi("পার্থক্য", "Difference")}</th><th class="r">%</th></tr></thead><tbody>${rows.map(x => `<tr><td>${esc(x.vtype || "—")}</td><td class="r num">${money0(x.total)}</td><td class="r num">${money0(x.balanced)}</td><td class="r num">${money0(x.unbalanced)}</td><td class="r num"><span class="st ${x.unbalanced ? "am" : "gr"}">${tdPct(x.balanced, x.total)}%</span></td></tr>`).join("")}</tbody></table></div></div></div>
-        ${(d.unbalanced_sample || []).length ? `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">${bi("পার্থক্যসহ ভাউচার (বড় থেকে ছোট, সর্বোচ্চ ২০০)", "Vouchers with a difference (largest first, up to 200)")}</h3><div class="tw td-scroll"><table class="td-t"><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("কোম্পানি", "Company")}</th><th>${bi("ধরন", "Type")}</th><th>${bi("নং", "No.")}</th><th class="r">${bi("পরিমাণ", "Amount")}</th><th class="r">${bi("পার্থক্য", "Difference")}</th></tr></thead><tbody>${d.unbalanced_sample.map(x => `<tr><td class="sm">${dmy(x.vdate)}</td><td>${esc(tallyLbl(x.company))}</td><td>${esc(x.vtype || "—")}</td><td><button type="button" class="td-link" ${tdDvAttr({ company: x.company, from: x.vdate, to: x.vdate, q: x.vno || "" })}>${esc(x.vno || "—")} ›</button></td><td class="r num">${money0(x.amount)}</td><td class="r num">${money0(Math.abs(x.diff))} ${x.diff < 0 ? "Dr" : "Cr"}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+        ${(d.unbalanced_sample || []).length ? `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">${bi("পার্থক্যসহ ভাউচার (বড় থেকে ছোট, সর্বোচ্চ ২০০)", "Vouchers with a difference (largest first, up to 200)")}</h3><div class="tw td-scroll"><table class="td-t"><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("কোম্পানি", "Company")}</th><th>${bi("ধরন", "Type")}</th><th>${bi("নং", "No.")}</th><th class="r">${bi("পরিমাণ", "Amount")}</th><th class="r">${bi("পার্থক্য", "Difference")}</th></tr></thead><tbody>${d.unbalanced_sample.map(x => `<tr><td class="sm">${dmy(x.vdate)}</td><td>${esc(tallyLbl(x.company))}</td><td>${esc(x.vtype || "—")}</td><td><button type="button" class="td-link" ${tdDvAttr({ company: x.company, from: x.vdate, to: x.vdate, q: x.vno || "" })}>${esc(x.vno || "—")} ›</button></td><td class="r num">${money0(x.amount)}</td><td class="r num">${x.diff < 0 ? drH(money0(-x.diff) + " Dr") : crH(money0(x.diff) + " Cr")}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
         <p class="mut xs" style="margin:10px 0 0">${bi("Tally ডেবিটকে ঋণাত্মক রাখে; প্রতিটি ভাউচারের সব লাইনের যোগফল ০ হলে ‘সমান’। পার্থক্য পেলে Bridge-এর পরের full load-এর পর আবার দেখুন; কিছুই নিজে থেকে ঠিক করা হয় না।", "Tally stores a debit as negative; a voucher is ‘balanced’ when its lines sum to 0. If a difference appears, re-check after the next Bridge full load; nothing is corrected automatically.")}</p>`;
       o.querySelectorAll("[data-dv]").forEach(b => b.onclick = () => { try { TD.go("vouchers", JSON.parse(b.dataset.dv)); } catch { } });
     };

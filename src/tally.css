@@ -411,7 +411,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .pt-k .tx{display:flex;flex-direction:column;min-width:0;line-height:1.2} .pt-k small{font-size:var(--fs-xs);font-weight:700;color:var(--mut);white-space:nowrap}
 .pt-k b{font-size:clamp(var(--fs-md),1.25vw,var(--fs-xl));font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums} .pt-k b small{font-size:.7em;color:inherit}
 .pt-k i{font-style:normal;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pt-k.t{--c:var(--g-violet)} .pt-k.o{--c:linear-gradient(135deg,var(--mut),var(--txt2))} .pt-k.d{--c:var(--g-amber)} .pt-k.c{--c:var(--g-green)} .pt-k.l{--c:var(--g-blue)} .pt-k.b{--c:linear-gradient(135deg,color-mix(in srgb,var(--gr) 55%,var(--pri)),var(--pri))}
+.pt-k.t{--c:var(--g-violet)} .pt-k.o{--c:linear-gradient(135deg,var(--mut),var(--txt2))} .pt-k.d{--c:var(--g-red)} .pt-k.c{--c:var(--g-green)} .pt-k.l{--c:var(--g-blue)} .pt-k.b{--c:linear-gradient(135deg,color-mix(in srgb,var(--gr) 55%,var(--pri)),var(--pri))}
 .pt-fresh{display:flex;flex-wrap:wrap;gap:4px;align-items:center;line-height:1.5} .pt-fresh svg{width:13px;height:13px}
 .pt-card .ch{flex-wrap:wrap;gap:8px} .pt-tg{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:600;color:var(--txt2);cursor:pointer;white-space:nowrap}
 .pt-tw{max-height:70vh;overflow:auto}
@@ -422,9 +422,9 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .pt-gm{float:right;font-size:var(--fs-sm);color:var(--txt2)}
 .pt-lk{font-weight:700;color:var(--txt);cursor:pointer} .pt-lk:hover{color:var(--pri)}
 .pt-gc b{display:block;font-weight:600;font-size:var(--fs-sm)} .pt-gc small{display:block;color:var(--mut);font-size:var(--fs-xs)}
-.pt-sd{font-size:.72em;font-weight:800;margin-left:2px} .pt-sd.dr{color:var(--vi)} .pt-sd.cr{color:var(--gr)}
+.pt-sd{font-size:var(--fs-xs);font-weight:800;margin-left:2px}
 .pt-stc{white-space:nowrap} .pt-st{display:inline-block;min-width:32px;text-align:center;font-size:var(--fs-xs);font-weight:800;padding:2px 8px;border-radius:99px}
-.pt-st.dr{background:var(--vi-soft);color:var(--vi)} .pt-st.cr{background:var(--gr-soft);color:var(--gr)} .pt-st.nil{background:var(--surface2);color:var(--mut)}
+.pt-st.dr{background:var(--rd-soft);color:var(--rd)} .pt-st.cr{background:var(--gr-soft);color:var(--gr)} .pt-st.nil{background:var(--surface2);color:var(--mut)}
 .pt-n{display:inline-block;margin-left:6px;font-size:var(--fs-xs);font-weight:700;color:var(--pri);background:var(--pri-soft);padding:2px 7px;border-radius:99px}
 .pt-idle{margin-left:6px;font-size:var(--fs-xs);color:var(--mut)}
 .pt-off{position:fixed;left:-12000px;top:0;width:794px;pointer-events:none}
@@ -434,10 +434,10 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .pt-mf{align-items:end;flex-wrap:wrap}
 .pt-mk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pt-mk>div{position:relative;overflow:hidden;min-width:0;padding:12px 14px;border-radius:14px;color:#fff;background:var(--c);box-shadow:0 8px 20px rgba(15,23,42,.14)}
-.pt-mk span{display:block;font-size:var(--fs-xs);font-weight:700;opacity:.92;text-transform:uppercase;letter-spacing:.4px}
+.pt-mk>div>span{display:block;font-size:var(--fs-xs);font-weight:700;opacity:.92;text-transform:uppercase;letter-spacing:.4px}
 .pt-mk b{display:block;margin-top:4px;font-size:clamp(var(--fs-md),2.1vw,var(--fs-2xl));font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .pt-mk i{display:block;font-style:normal;font-size:var(--fs-xs);opacity:.88;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pt-mk .o{--c:var(--g-violet)} .pt-mk .d{--c:var(--g-green)} .pt-mk .c{--c:var(--g-amber)} .pt-mk .l{--c:var(--g-blue)}
+.pt-mk .o{--c:var(--g-violet)} .pt-mk .d{--c:var(--g-red)} .pt-mk .c{--c:var(--g-green)} .pt-mk .l{--c:var(--g-blue)}
 .pt-mt{max-height:46vh;overflow:auto} .pt-mt thead th{position:sticky;top:0;z-index:1;background:var(--surface2)} .pt-mt tfoot td{position:sticky;bottom:0;background:var(--surface2)}
 .pt-mt tbody tr.pt-ob td{background:color-mix(in srgb,var(--pri) 6%,var(--surface))}
 .modal .modal-actions.pt-ma{display:grid;grid-template-columns:repeat(3,1fr) 1.2fr;gap:8px}
@@ -461,3 +461,8 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .grp-grid.sep .grp-t:not(table){background:var(--surface2)}
 @media (min-width:901px) and (max-width:1300px){.grp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){.grp-tn{white-space:normal;overflow-wrap:anywhere}}
+/* debit red, credit green (drH / crH in app.js). Paper is always white, so it does not follow the dark theme */
+.m-dr{color:var(--rd)} .m-cr{color:var(--gr)}
+:root[data-theme="dark"][data-theme] .rep .rep-t th{background:ghostwhite} .rep .m-dr{color:firebrick} .rep .m-cr{color:darkgreen} .pt-mk .m-dr,.pt-mk .m-cr,.pt-mk b .mut{color:inherit}
+.pl-mk .d{--c:var(--g-green)} .pl-mk .c{--c:var(--g-amber)}
+.hq .m-dr{color:lightcoral} .hq .m-cr{color:lightgreen} :root[data-theme="dark"] .hq .m-dr{color:firebrick} :root[data-theme="dark"] .hq .m-cr{color:darkgreen}

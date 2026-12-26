@@ -129,12 +129,12 @@ async function vBoss(v) {
     return V;
   };
   const kpis = V => {
-    const { a, b, isPl } = V, L = [], was = (x, pc) => x == null ? "" : `${bi("আগে", "was")} ${pc ? x.toFixed(1) + "%" : "৳ " + plS(x)}`, add = (cls, ic, lab, k, x, y, sub) => L.push({ cls, ic, lab, k, x, y, off: !["due", "col"].includes(k) && !V.cmpOk, sub: sub ?? was(y) });
+    const { a, b, isPl } = V, L = [], was = (x, pc) => x == null ? "" : `${bi("আগে", "was")} ${pc ? x.toFixed(2) + "%" : "৳ " + plS(x)}`, add = (cls, ic, lab, k, x, y, sub) => L.push({ cls, ic, lab, k, x, y, off: !["due", "col"].includes(k) && !V.cmpOk, sub: sub ?? was(y) });
     if (a) {
       add("s", "coins", bi("বিক্রি", "Sales"), "sales", +a.sales || 0, b ? +b.sales || 0 : null);
       if (isPl) { const st = a.stock ? "" : bi(" (stock ছাড়া)", " (before stock)");
-        add("g" + (a.gross < 0 ? " neg" : ""), "trend", bi("মোট লাভ", "Gross profit") + st, "gross", a.gross, b ? b.gross : null, a.gmargin == null ? null : `${a.gmargin.toFixed(1)}% ${bi("মার্জিন", "margin")}`);
-        add("n" + (a.net < 0 ? " neg" : ""), "pulse", (a.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit")) + st, "net", a.net, b ? b.net : null, a.margin == null ? null : `${a.margin.toFixed(1)}% ${bi("মার্জিন", "margin")}`);
+        add("g" + (a.gross < 0 ? " neg" : ""), "trend", bi("মোট লাভ", "Gross profit") + st, "gross", a.gross, b ? b.gross : null, a.gmargin == null ? null : `${a.gmargin.toFixed(2)}% ${bi("মার্জিন", "margin")}`);
+        add("n" + (a.net < 0 ? " neg" : ""), "pulse", (a.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit")) + st, "net", a.net, b ? b.net : null, a.margin == null ? null : `${a.margin.toFixed(2)}% ${bi("মার্জিন", "margin")}`);
         add("e", "wallet", bi("মোট খরচ", "Total expenses"), "exp", a.exp, b ? b.exp : null);
       } else {
         add("p", "ivbox", bi("ক্রয়", "Purchase"), "purchase", +a.purchase || 0, b ? +b.purchase || 0 : null);
@@ -153,13 +153,13 @@ async function vBoss(v) {
     const { P, isPl, sc, a, b } = V, L = [], tot = b ? +b.sales || 0 : 0;
     if (isPl) sc.filter(x => x.a && x.a.stock && x.a.net < 0).sort((x, y) => x.a.net - y.a.net).slice(0, 3).forEach(x => L.push(["rd", "trend", bi(`${x.name} লোকসানে`, `${x.name} made a loss`), bi(`নিট −৳ ${plS(-x.a.net)}, বিক্রি ৳ ${plS(x.a.sales)}।`, `Net −৳ ${plS(-x.a.net)} on sales of ৳ ${plS(x.a.sales)}.`), "#/pl", bi("লাভ-ক্ষতি দেখুন", "Open Profit & Loss")]));
     V.fresh && sc.filter(x => both(x) && bsPct(+x.a.sales, +x.b.sales) <= -20 && +x.b.sales - +x.a.sales >= tot * 0.02).sort((x, y) => (+x.a.sales - +x.b.sales) - (+y.a.sales - +y.b.sales)).slice(0, 3)
-      .forEach(x => L.push(["am", "coins", bi(`${x.name}-এর বিক্রি ${Math.abs(bsPct(+x.a.sales, +x.b.sales)).toFixed(0)}% কমেছে`, `${x.name} sales fell ${Math.abs(bsPct(+x.a.sales, +x.b.sales)).toFixed(0)}%`), `৳ ${plS(x.b.sales)} → ৳ ${plS(x.a.sales)} (${bi("তুলনা", "vs")} ${P.lc})`, "", ""]));
-    const dp = bsPct(V.due, V.dueB); if (dp != null && dp >= 10) L.push([dp >= 20 ? "rd" : "am", "users", bi(`বাজারের বাকি ${dp.toFixed(0)}% বেড়েছে`, `Customer dues are up ${dp.toFixed(0)}%`), `৳ ${plS(V.dueB)} → ৳ ${plS(V.due)}`, can("dparty") ? "#/dparty" : "", bi("পার্টি দেখুন", "See the parties")]);
+      .forEach(x => L.push(["am", "coins", bi(`${x.name}-এর বিক্রি ${Math.abs(bsPct(+x.a.sales, +x.b.sales)).toFixed(2)}% কমেছে`, `${x.name} sales fell ${Math.abs(bsPct(+x.a.sales, +x.b.sales)).toFixed(2)}%`), `৳ ${plS(x.b.sales)} → ৳ ${plS(x.a.sales)} (${bi("তুলনা", "vs")} ${P.lc})`, "", ""]));
+    const dp = bsPct(V.due, V.dueB); if (dp != null && dp >= 10) L.push([dp >= 20 ? "rd" : "am", "users", bi(`বাজারের বাকি ${dp.toFixed(2)}% বেড়েছে`, `Customer dues are up ${dp.toFixed(2)}%`), `৳ ${plS(V.dueB)} → ৳ ${plS(V.due)}`, can("dparty") ? "#/dparty" : "", bi("পার্টি দেখুন", "See the parties")]);
     const stale = sc.filter(x => x.c && (!x.last || daysBetween(x.last, t) > 7)); if (stale.length) L.push(["am", "refresh", bi(`${stale.length}টি কোম্পানির Tally এন্ট্রি ৭ দিনের বেশি পুরনো`, `${stale.length} ${stale.length > 1 ? "companies have" : "company has"} no Tally entry for over 7 days`), stale.map(x => `${x.name}: ${x.last ? dmy(x.last) : "—"}`).join(" · "), "", ""]);
     if (V.noStock.length) L.push(["am", "ivbox", bi(`${V.noStock.length}টি কোম্পানির stock নেই, লাভ আনুমানিক`, `No stock figure for ${V.noStock.length} ${V.noStock.length > 1 ? "companies" : "company"}: profit is an estimate`), names(V.noStock), "#/pl", bi("লাভ-ক্ষতি দেখুন", "Open Profit & Loss")]);
     V.sec.forEach(s => s.att && L.push(s.att));
     if (V.cmpOk) { const up = isPl && a.stock && b.stock ? ["net", bsPct(a.net, b.net), bi("নিট লাভ", "Net profit")] : ["sales", bsPct(+a.sales, +b.sales), bi("বিক্রি", "Sales")];
-      if (up[1] != null && up[1] >= 5) L.push(["gr", "trend", bi(`${up[2]} ${up[1].toFixed(1)}% বেশি`, `${up[2]} up ${up[1].toFixed(1)}%`), `${bi("তুলনা", "vs")} ${P.lc}`, "", ""]); }
+      if (up[1] != null && up[1] >= 5) L.push(["gr", "trend", bi(`${up[2]} ${up[1].toFixed(2)}% বেশি`, `${up[2]} up ${up[1].toFixed(2)}%`), `${bi("তুলনা", "vs")} ${P.lc}`, "", ""]); }
     const rank = { rd: 0, am: 1, gr: 2 }; return L.sort((x, y) => rank[x[0]] - rank[y[0]]);
   };
   /* state of every section as of today; { ic, name, st: [tone, word], txt, go, att } */
@@ -184,7 +184,7 @@ async function vBoss(v) {
   };
   const headline = V => {
     const { a, b, P } = V; if (!a) return bi(`${P.ll}: এই সময়ের কোনো data নেই।`, `${P.ll}: no data for this period.`);
-    const p = V.cmpOk ? bsPct(+a.sales, +b.sales) : null, s = [bi(`${P.ll}: বিক্রি ৳ ${plS(+a.sales || 0)}${p == null ? "" : Math.abs(p) < 0.05 ? `, ${P.lc}-এর সমান` : `, ${P.lc}-এর চেয়ে ${Math.abs(p).toFixed(1)}% ${p >= 0 ? "বেশি" : "কম"}`}।`, `${P.ll}: sales ৳ ${plS(+a.sales || 0)}${p == null ? "" : Math.abs(p) < 0.05 ? `, the same as ${P.lc}` : `, ${Math.abs(p).toFixed(1)}% ${p >= 0 ? "above" : "below"} ${P.lc}`}.`)];
+    const p = V.cmpOk ? bsPct(+a.sales, +b.sales) : null, s = [bi(`${P.ll}: বিক্রি ৳ ${plS(+a.sales || 0)}${p == null ? "" : Math.abs(p) < 0.05 ? `, ${P.lc}-এর সমান` : `, ${P.lc}-এর চেয়ে ${Math.abs(p).toFixed(2)}% ${p >= 0 ? "বেশি" : "কম"}`}।`, `${P.ll}: sales ৳ ${plS(+a.sales || 0)}${p == null ? "" : Math.abs(p) < 0.05 ? `, the same as ${P.lc}` : `, ${Math.abs(p).toFixed(2)}% ${p >= 0 ? "above" : "below"} ${P.lc}`}.`)];
     if (V.isPl) s.push(bi(`${a.net < 0 ? "নিট ক্ষতি" : "নিট লাভ"} ৳ ${plS(Math.abs(a.net))}${a.stock ? "" : " (stock ছাড়া, আনুমানিক)"}।`, `${a.net < 0 ? "Net loss" : "Net profit"} ৳ ${plS(Math.abs(a.net))}${a.stock ? "" : " (before stock, an estimate)"}.`));
     const w = V.att.find(x => x[0] === "rd") || V.att.find(x => x[0] === "am"); if (w) s.push(bi(`আগে দেখুন: ${w[2]}।`, `Look at first: ${w[2]}.`));
     return s.join(" ");
@@ -193,7 +193,7 @@ async function vBoss(v) {
   /* ---------- screen ---------- */
   /* dues: a rise is bad; the P&L badge treats unknown heads that way already */
   const badge = k => k.x == null || k.y == null || k.off ? "" : plBadge(k.k === "col" ? "sales" : k.k, k.x, k.y);
-  const val = k => k.x == null ? "—" : k.k === "margin" ? k.x.toFixed(1) + "%" : "৳ " + plS(k.x);
+  const val = k => k.x == null ? "—" : k.k === "margin" ? k.x.toFixed(2) + "%" : "৳ " + plS(k.x);
   const FIRM = () => ({ ok: ["gr", bi("চূড়ান্ত: মাস শেষ, stock আছে", "Final: month closed, stock in")], est: ["am", bi("আনুমানিক: কিছু কোম্পানির stock নেই", "Estimate: stock missing for some companies")], part: ["am", bi("কিছু কোম্পানির পুরো সময়ের data নেই", "Data is incomplete for some companies")], day: ["am", bi("দিনের হিসাব: লাভ মাস শেষে জানা যায়", "By date: profit is known at month end")], none: ["am", bi("data নেই", "No data")] });
   const pills = V => { const { P } = V, lv = V.sc.map(x => x.last).filter(Boolean).sort().pop(), [ft, fl] = FIRM()[V.firm];
     return `<span class="pl-pill pri">${ico("cal")} ${P.ll}${P.part ? ` <small>${bi("(শেষ হওয়া মাস পর্যন্ত)", "(closed months)")}</small>` : P.run ? ` <small>${bi("(গতকাল পর্যন্ত)", "(up to yesterday)")}</small>` : ""}</span><span class="pl-pill">${bi("তুলনা", "vs")} ${P.lc}</span>
@@ -208,7 +208,7 @@ async function vBoss(v) {
       <div class="lgd"><span><i class="pl-la"></i>${bsLbl(V.P.tf, V.P.tt)}</span><span><i class="pl-lb"></i>${bi("তার আগের বছর", "year before")}</span>${V.tFull ? "" : `<span class="mut">${NOFULL()}</span>`}</div>` : `<div class="empty">${bi("ছবির data আনা যায়নি।", "The chart data could not be loaded.")}</div>`}</div>`; };
   const NOFULL = () => bi("আগের বছরে কিছু কোম্পানির data নেই", "some companies have no data for the year before");
   const cols = V => V.isPl ? [["gross", bi("মোট লাভ", "Gross")], ["net", bi("নিট", "Net")], ["margin", bi("মার্জিন", "Margin")]] : [["purchase", bi("ক্রয়", "Purchase")], ["expense", bi("খরচ", "Expense")]];
-  const table = V => { const K = cols(V), cell = (k, x) => x == null ? "—" : k === "margin" ? x.toFixed(1) + "%" : plS(x), neg = (k, x) => K.length === 3 && x != null && x < 0 ? " pl-hn" : "";
+  const table = V => { const K = cols(V), cell = (k, x) => x == null ? "—" : k === "margin" ? x.toFixed(2) + "%" : plS(x), neg = (k, x) => K.length === 3 && x != null && x < 0 ? " pl-hn" : "";
     const row = (x, tot) => `<tr class="${tot ? "pl-tot" : ""}"><th scope="row">${tot || V.one || !x.c ? esc(x.name) : `<button type="button" class="bs-co" data-co="${x.i}" title="${bi("শুধু এই কোম্পানি দেখুন", "Show only this company")}">${esc(x.name)}</button>`}</th><td class="r num">${x.a ? plS(+x.a.sales || 0) : "—"}</td><td class="r">${V.fresh && both(x) ? chg("sales", +x.a.sales || 0, +x.b.sales || 0) : ""}</td>${K.map(([k]) => `<td class="r num${neg(k, x.a?.[k])}">${x.a ? cell(k, x.a[k]) : "—"}</td>`).join("")}<td class="r num">${x.due == null ? "—" : plS(x.due) + (tot || x.dueOk ? "" : "*")}</td><td>${x.last ? dmy(x.last) : ""}</td><td>${x.st ? `<span class="pl-pill ${x.st[0]}">${x.st[1]}</span>` : ""}</td></tr>`;
     return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("grid")} ${bi("কোন কোম্পানি কেমন করছে", "How each company is doing")}</h3><span class="mut sm">${V.P.ll}</span></div><div class="rep-scroll pl-wide"><table class="pl-t"><thead><tr><th scope="col">${bi("কোম্পানি", "Company")}</th><th scope="col" class="r">${bi("বিক্রি", "Sales")}</th><th scope="col" class="r">${bi("পরিবর্তন", "Change")}</th>${K.map(([, l]) => `<th scope="col" class="r">${l}</th>`).join("")}<th scope="col" class="r">${bi("বাজারের বাকি", "Dues")}</th><th scope="col">${bi("শেষ এন্ট্রি", "Last entry")}</th><th scope="col">${bi("অবস্থা", "Status")}</th></tr></thead>
       <tbody>${V.sc.map(x => row({ ...x, st: coState(V, x) })).join("")}${V.one ? "" : row({ name: V.who, a: V.a, b: V.b, due: V.due }, 1)}</tbody></table></div>
@@ -240,8 +240,8 @@ async function vBoss(v) {
   const fname = () => `Business_Status_${F.co === "all" ? "Group" : GRP_CO[+F.co][1].replace(/[^A-Za-z0-9]+/g, "_")}_${D.P.from}_${D.P.to}`;
   const pgs = () => {
     const V = D.V, { P } = V, K = cols(V), td = (x, r) => `<td${r ? ' class="r"' : ""}>${x}</td>`, tone = { rd: bi("জরুরি", "Urgent"), am: bi("দেখুন", "Check"), gr: bi("ভালো", "Good") };
-    const pc = (x, y) => { const p = bsPct(x, y); return p == null ? "" : `${p > 0 ? "+" : ""}${p.toFixed(1)}%`; }, num = (k, x) => x == null ? "—" : k === "margin" ? x.toFixed(1) + "%" : plS(x), title = `${bi("ব্যবসার অবস্থা", "Business status")} · ${esc(V.who)}`;
-    const kp = repBox(`${P.ll} · ${bi("তুলনা", "vs")} ${P.lc}`, [bi("মূল অঙ্ক", "Key figure"), P.ll, P.lc, bi("পরিবর্তন", "Change")], V.kpi.map(k => `<tr>${td(k.lab)}${td(val(k), 1)}${td(k.y == null ? "—" : val({ ...k, x: k.y }), 1)}${td(k.x == null || k.y == null || k.off ? "" : k.k === "margin" ? `${k.x >= k.y ? "+" : "−"}${Math.abs(k.x - k.y).toFixed(1)} pp` : pc(k.x, k.y), 1)}</tr>`).join(""));
+    const pc = (x, y) => { const p = bsPct(x, y); return p == null ? "" : `${p > 0 ? "+" : ""}${p.toFixed(2)}%`; }, num = (k, x) => x == null ? "—" : k === "margin" ? x.toFixed(2) + "%" : plS(x), title = `${bi("ব্যবসার অবস্থা", "Business status")} · ${esc(V.who)}`;
+    const kp = repBox(`${P.ll} · ${bi("তুলনা", "vs")} ${P.lc}`, [bi("মূল অঙ্ক", "Key figure"), P.ll, P.lc, bi("পরিবর্তন", "Change")], V.kpi.map(k => `<tr>${td(k.lab)}${td(val(k), 1)}${td(k.y == null ? "—" : val({ ...k, x: k.y }), 1)}${td(k.x == null || k.y == null || k.off ? "" : k.k === "margin" ? `${k.x >= k.y ? "+" : "−"}${Math.abs(k.x - k.y).toFixed(2)} pp` : pc(k.x, k.y), 1)}</tr>`).join(""));
     const at = repBox(bi("আজ নজর দিন", "Needs attention"), [bi("গুরুত্ব", "Level"), "~" + bi("বিষয়", "Item"), "~" + bi("বিস্তারিত", "Detail")], V.att.map(x => `<tr>${td(tone[x[0]])}${td(esc(x[2]))}${td(esc(x[3]))}</tr>`).join(""));
     const se = repBox(`${bi("কোন section-এ কী অবস্থা", "State of every section")} · ${dmy(t)}`, [bi("Section", "Section"), "~" + bi("অবস্থা", "State"), "~" + bi("বিস্তারিত", "Detail")], V.sec.map(s => `<tr>${td(s.name)}${td(s.st[1])}${td(esc(s.txt))}</tr>`).join(""));
     const line = (x, tot) => `<tr${tot ? ' class="tot"' : ""}>${td(esc(x.name))}${td(x.a ? plS(+x.a.sales || 0) : "—", 1)}${td(V.fresh && both(x) ? pc(+x.a.sales, +x.b.sales) : "", 1)}${K.map(([k]) => td(x.a ? num(k, x.a[k]) : "—", 1)).join("")}${td(x.due == null ? "—" : plS(x.due) + (tot || x.dueOk ? "" : "*"), 1)}${td(tot ? "" : coState(V, x)[1])}</tr>`;
@@ -255,7 +255,7 @@ async function vBoss(v) {
     try { await document.fonts?.ready; await Promise.all($$("img", w).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 2000); })));
       const pages = []; for (const el of [...w.children]) { const cv = await dcCanvas(el), bl = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("render failed")), "image/jpeg", 0.92)); pages.push({ bytes: new Uint8Array(await bl.arrayBuffer()), width: cv.width, height: cv.height }); }
       dlBlob(cbRegisterPdf(pages), fname() + ".pdf"); } finally { w.remove(); } };
-  const xl = () => { const V = D.V, { P } = V, K = cols(V), r0 = x => x == null ? "" : Math.round(x), rk = (k, x) => x == null ? "" : k === "margin" ? +x.toFixed(1) : Math.round(x);
+  const xl = () => { const V = D.V, { P } = V, K = cols(V), r0 = x => x == null ? "" : Math.round(x), rk = (k, x) => x == null ? "" : k === "margin" ? +x.toFixed(2) : Math.round(x);
     return exportXlsx({ Summary: [[bi("মূল অঙ্ক", "Key figure"), P.ll, P.lc], ...V.kpi.map(k => [k.lab, rk(k.k, k.x), rk(k.k, k.y)]), [], [bi("হিসাবের অবস্থা", "Basis"), FIRM()[V.firm][1]], ...notesOf(V).map(n => [n])],
       Companies: [[bi("কোম্পানি", "Company"), bi("বিক্রি", "Sales"), `${bi("বিক্রি", "Sales")} ${P.lc}`, ...K.map(x => x[1]), bi("বাজারের বাকি", "Dues"), bi("শেষ এন্ট্রি", "Last entry"), bi("অবস্থা", "Status")], ...V.sc.map(x => [x.name, r0(x.a?.sales), r0(x.b?.sales), ...K.map(([k]) => rk(k, x.a?.[k])), r0(x.due), x.last ? dmy(x.last) : "", coState(V, x)[1]])],
       Months: [[bi("মাস", "Month"), bi("বিক্রি", "Sales"), bi("আগের বছর", "Year before")], ...V.ms.map(r => [r.k, r0(r.a?.sales), r0(r.b?.sales)])],

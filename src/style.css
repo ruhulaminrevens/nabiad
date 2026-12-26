@@ -301,7 +301,7 @@ tr.tot td{font-weight:800;background:linear-gradient(90deg,#fff7d6,#fff2c2)!impo
 .rep-hd .dt{margin-left:auto;text-align:right} .rep-hd .dt b{display:block;font-size:var(--fs-xl)} .rep-hd .dt span{font-size:var(--fs-sm);opacity:.85}
 .rep-kpi{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #e5e7eb;background:#fff}
 .rep-kpi div{padding:9px 16px;border-right:1px solid #e5e7eb} .rep-kpi div:last-child{border-right:0}
-.rep-kpi span{display:block;font-size:var(--fs-xs);font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.6px}
+.rep-kpi div>span{display:block;font-size:var(--fs-xs);font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.6px}
 .rep-kpi b{font-size:var(--fs-2xl);font-variant-numeric:tabular-nums;color:#111827}
 .rep-kpi .k1 b{color:#1e3a8a} .rep-kpi .k2 b{color:#be123c} .rep-kpi .k3 b{color:#047857}
 .rep-t{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
@@ -2863,8 +2863,8 @@ td:has(> .cp-row-actions) { width: 1%; white-space: nowrap; }
 .sn-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .sn-kp{display:grid;gap:1px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--surface);min-width:0;position:relative;overflow:hidden}
 .sn-kp::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--pri)}
-.sn-kp.sn-k2::before{background:var(--mut)} .sn-kp.up::before{background:var(--gr)} .sn-kp.dn::before{background:var(--rd)} .sn-kp.sn-k6::before{background:var(--vi)} .sn-kp.sn-k7::before{background:var(--am)} .sn-kp.sn-k8::before{background:var(--gr)}
-.sn-kp span{font-size:var(--fs-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+.sn-kp.sn-k2::before{background:var(--mut)} .sn-kp.up::before{background:var(--gr)} .sn-kp.dn::before{background:var(--rd)} .sn-kp.sn-k6::before{background:var(--vi)} .sn-kp.sn-k7::before{background:var(--rd)} .sn-kp.sn-k8::before{background:var(--gr)}
+.sn-kp>span{font-size:var(--fs-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
 .sn-kp b{font-size:var(--fs-lg);font-weight:800;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sn-kp em{font-style:normal;font-size:var(--fs-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sn-kp.sn-k2.up b,.sn-kp.sn-k2.up em{color:var(--gr)} .sn-kp.sn-k2.dn b,.sn-kp.sn-k2.dn em{color:var(--rd)}

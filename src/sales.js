@@ -181,17 +181,17 @@ async function slTreeView(v) {
     const walk = (n, lv) => {
       if (!keep(n)) return; const on = q ? true : !!open[n.k], all = q && K(n.name).includes(q);
       flat.push({ lv, g: 1, name: n.name, r: n });
-      h += `<tr class="sg-g sg-l${Math.min(lv, 4)}" data-gk="${esc(n.k)}"><td><button type="button" class="sg-tg" aria-expanded="${on}">${ico("chev")}</button><b>${typeof ivHl === "function" ? ivHl(n.name, F.q) : esc(n.name)}</b> <span class="mut xs">${n.n}</span></td><td class="r num">${ptBal(n.opening)}</td><td class="r num">${amt(n.dr)}</td><td class="r num">${amt(n.cr)}</td><td class="r num">${ptBal(n.closing)}</td></tr>`;
+      h += `<tr class="sg-g sg-l${Math.min(lv, 4)}" data-gk="${esc(n.k)}"><td><button type="button" class="sg-tg" aria-expanded="${on}">${ico("chev")}</button><b>${typeof ivHl === "function" ? ivHl(n.name, F.q) : esc(n.name)}</b> <span class="mut xs">${n.n}</span></td><td class="r num">${ptBalH(n.opening)}</td><td class="r num">${drH(amt(n.dr))}</td><td class="r num">${crH(amt(n.cr))}</td><td class="r num">${ptBalH(n.closing)}</td></tr>`;
       if (!on) return;
       n.kids.forEach(x => walk(x, lv + 1));
       n.leds.filter(r => all || hit(r)).forEach(r => { flat.push({ lv: lv + 1, g: 0, name: r.ledger, r });
-        h += `<tr class="sg-p sg-l${Math.min(lv + 1, 4)}" data-li="${flat.length - 1}"><td><span class="sg-lk">${typeof ivHl === "function" ? ivHl(r.ledger, F.q) : esc(r.ledger)}</span></td><td class="r num">${ptBal(r.opening)}</td><td class="r num">${amt(r.dr)}</td><td class="r num">${amt(r.cr)}</td><td class="r num">${ptBal(r.closing)}</td></tr>`; });
+        h += `<tr class="sg-p sg-l${Math.min(lv + 1, 4)}" data-li="${flat.length - 1}"><td><span class="sg-lk">${typeof ivHl === "function" ? ivHl(r.ledger, F.q) : esc(r.ledger)}</span></td><td class="r num">${ptBalH(r.opening)}</td><td class="r num">${drH(amt(r.dr))}</td><td class="r num">${crH(amt(r.cr))}</td><td class="r num">${ptBalH(r.closing)}</td></tr>`; });
     };
     roots.forEach(n => walk(n, 0));
     const tot = f => roots.reduce((s, n) => s + n[f], 0), nL = roots.reduce((s, n) => s + n.n, 0);
     $("#pg-cnt", v).textContent = `${co} · ${dmy(F.f)} → ${dmy(F.t)} · ${bi(`${nL}টি লেজার`, `${nL} ledgers`)}`;
-    out.innerHTML = roots.length ? `<div class="tw sg-tw"><table class="sg-t"><thead><tr><th>${bi("বিবরণ (গ্রুপ / পার্টি)", "Particulars (group / party)")}</th><th class="r">${bi("ওপেনিং", "Opening")}</th><th class="r">${bi("ডেবিট", "Debit")}</th><th class="r">${bi("ক্রেডিট", "Credit")}</th><th class="r">${bi("ক্লোজিং", "Closing")}</th></tr></thead>
-      <tbody>${h}</tbody><tfoot><tr><td><b>${bi("মোট", "Grand total")}</b></td><td class="r num"><b>${ptBal(tot("opening"))}</b></td><td class="r num"><b>${amt(tot("dr"))}</b></td><td class="r num"><b>${amt(tot("cr"))}</b></td><td class="r num"><b>${ptBal(tot("closing"))}</b></td></tr></tfoot></table></div>`
+    out.innerHTML = roots.length ? `<div class="tw sg-tw"><table class="sg-t"><thead><tr><th>${bi("বিবরণ (গ্রুপ / পার্টি)", "Particulars (group / party)")}</th><th class="r">${bi("ওপেনিং", "Opening")}</th><th class="r">${drH(bi("ডেবিট", "Debit"))}</th><th class="r">${crH(bi("ক্রেডিট", "Credit"))}</th><th class="r">${bi("ক্লোজিং", "Closing")}</th></tr></thead>
+      <tbody>${h}</tbody><tfoot><tr><td><b>${bi("মোট", "Grand total")}</b></td><td class="r num"><b>${ptBalH(tot("opening"))}</b></td><td class="r num"><b>${drH(amt(tot("dr")))}</b></td><td class="r num"><b>${crH(amt(tot("cr")))}</b></td><td class="r num"><b>${ptBalH(tot("closing"))}</b></td></tr></tfoot></table></div>`
       : `<div class="empty">${q ? bi("কিছু মেলেনি", "Nothing matches") : bi("এই সময়ে কোনো লেজার নেই", "No ledger in this period")}</div>`;
   }
   async function load() {
@@ -213,10 +213,10 @@ async function slTreeView(v) {
   const fname = () => `My_parties_groups_${F.f}_${F.t}`, sum = f => roots.reduce((s, n) => s + n[f], 0);
   const pad = lv => "    ".repeat(lv);
   $("#pg-pr", v).onclick = () => { if (!flat.length) return toast(bi("ডাটা নেই", "No data"), "err");
-    const body = repBox(esc(co), ["~" + bi("বিবরণ", "Particulars"), bi("ওপেনিং", "Opening"), bi("ডেবিট", "Debit"), bi("ক্রেডিট", "Credit"), bi("ক্লোজিং", "Closing")],
-      flat.map(x => `<tr${x.g ? ' style="font-weight:700"' : ""}><td>${pad(x.lv)}${x.g ? "" : "<i>"}${esc(x.name)}${x.g ? "" : "</i>"}</td><td class="r">${ptBal(x.r.opening)}</td><td class="r">${amt(x.r.dr)}</td><td class="r">${amt(x.r.cr)}</td><td class="r">${ptBal(x.r.closing)}</td></tr>`).join(""),
-      `<tr class="tot"><td><b>${bi("মোট", "Grand total")}</b></td><td class="r"><b>${ptBal(sum("opening"))}</b></td><td class="r"><b>${amt(sum("dr"))}</b></td><td class="r"><b>${amt(sum("cr"))}</b></td><td class="r"><b>${ptBal(sum("closing"))}</b></td></tr>`);
-    printSheet(repSheet("sg-sheet", bi("গ্রুপ সারাংশ (আমার পার্টি)", "Group summary (my parties)"), F.f, F.t, repKpi([[bi("ওপেনিং", "Opening"), ptBal(sum("opening"))], [bi("ডেবিট", "Debit"), ptAmt(sum("dr"))], [bi("ক্রেডিট", "Credit"), ptAmt(sum("cr"))], [bi("ক্লোজিং", "Closing"), ptBal(sum("closing"))]]), body), fname()); };
+    const body = repBox(esc(co), ["~" + bi("বিবরণ", "Particulars"), bi("ওপেনিং", "Opening"), drH(bi("ডেবিট", "Debit")), crH(bi("ক্রেডিট", "Credit")), bi("ক্লোজিং", "Closing")],
+      flat.map(x => `<tr${x.g ? ' style="font-weight:700"' : ""}><td>${pad(x.lv)}${x.g ? "" : "<i>"}${esc(x.name)}${x.g ? "" : "</i>"}</td><td class="r">${ptBalH(x.r.opening)}</td><td class="r">${drH(amt(x.r.dr))}</td><td class="r">${crH(amt(x.r.cr))}</td><td class="r">${ptBalH(x.r.closing)}</td></tr>`).join(""),
+      `<tr class="tot"><td><b>${bi("মোট", "Grand total")}</b></td><td class="r"><b>${ptBalH(sum("opening"))}</b></td><td class="r"><b>${drH(amt(sum("dr")))}</b></td><td class="r"><b>${crH(amt(sum("cr")))}</b></td><td class="r"><b>${ptBalH(sum("closing"))}</b></td></tr>`);
+    printSheet(repSheet("sg-sheet", bi("গ্রুপ সারাংশ (আমার পার্টি)", "Group summary (my parties)"), F.f, F.t, repKpi([[bi("ওপেনিং", "Opening"), ptBalH(sum("opening"))], [bi("ডেবিট", "Debit"), drH(ptAmt(sum("dr")))], [bi("ক্রেডিট", "Credit"), crH(ptAmt(sum("cr")))], [bi("ক্লোজিং", "Closing"), ptBalH(sum("closing"))]]), body), fname()); };
   $("#pg-xl", v).onclick = () => { if (!flat.length) return toast(bi("ডাটা নেই", "No data"), "err");
     exportXlsx({ Groups: [["Particulars", "Type", "Level", "Opening (Dr-/Cr+)", "Debit", "Credit", "Closing (Dr-/Cr+)", "Side"], ...flat.map(x => [pad(x.lv) + x.name, x.g ? "Group" : "Party ledger", x.lv, x.r.opening, x.r.dr, x.r.cr, x.r.closing, ptSide(x.r.closing) || "Nil"]), ["Grand total", "", "", sum("opening"), sum("dr"), sum("cr"), sum("closing"), ptSide(sum("closing")) || "Nil"]] }, fname() + ".xlsx"); };
   seRangeWire(v, "pg", F, { m: "month", d: today() }, load); load();
