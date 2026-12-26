@@ -72,12 +72,53 @@ const plSpark = vals => { if (!vals || vals.length < 2) return ""; const mx = Ma
   const pts = vals.map((x, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${(H - 3 - (x - mn) / rg * (H - 6)).toFixed(1)}`).join(" ");
   return `<svg class="pl-spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`; };
 
+/* v6.290 one KPI tile for every MIS page: label, figure, then change and note on one line, trend line top right.
+   o.at (extra attributes) makes the tile a button that opens a breakdown or another page. */
+const plTile = o => { const tag = o.at ? "button" : "div";
+  return `<${tag}${o.at ? ` type="button" ${o.at}` : ""} class="pl-k ${o.cls || ""}"><span class="pl-kh"><span class="si">${ico(o.ic)}</span><small${o.labT ? ` title="${esc(o.labT)}"` : ""}>${o.lab}</small></span><b class="num">${o.val}</b><span class="pl-kr">${o.badge || ""}<i class="pl-ks"${o.subT ? ` title="${esc(o.subT)}"` : ""}>${o.sub || ""}</i></span>${o.spark || ""}${o.at ? `<span class="pl-go" aria-hidden="true">${ico("chev")}</span>` : ""}</${tag}>`; };
+
+/* ---------- v6.290 drill-down: a statement head opens into companies, Tally groups and ledgers ----------
+   Read-only: the ledger movements come from tally_ledger_balances (schema_tally_ledger_balances.sql), the same function as the Parties page.
+   A ledger is put under a head by the rule group_pl uses: its primary group through the Tally group tree, or, without a tree, its parent. */
+const PL_DDK = ["sales", "dinc", "close_stock", "open_stock", "purchase", "dexp", "iinc", "iexp", "xexp"];
+const PL_PRI = { sales: "Sales Accounts", dinc: "Direct Incomes", purchase: "Purchase Accounts", dexp: "Direct Expenses", iinc: "Indirect Incomes", iexp: "Indirect Expenses" };
+const PL_CRK = ["sales", "dinc", "iinc"];   // credit-side heads: credit minus debit
+const PL_BI_OTHER = ["Direct Incomes", "Indirect Incomes", "Sundry Debtors", "Sundry Creditors", "Current Assets", "Current Liabilities", "Capital Account", "Loans (Liability)", "Loans & Advances (Asset)", "Fixed Assets", "Investments",
+  "Duties & Taxes", "Provisions", "Stock-in-Hand", "Deposits (Asset)", "Misc. Expenses (ASSET)", "Secured Loans", "Unsecured Loans", "Reserves & Surplus", "Suspense A/c", "Branch / Divisions"];
+/* tally_bi_class(parent) = 'xexp': the company's own expense sub-groups, for companies without a group tree */
+const plBiX = p => !!p && !["Sales Accounts", "Purchase Accounts", "Direct Expenses", "Indirect Expenses", "Cash-in-hand", "Bank Accounts", "Bank OD A/c"].includes(p) && !/^bank (od|cc)/i.test(p) && !PL_BI_OTHER.includes(p) && !/\(asset\)/i.test(p) && /(exp|salar|bank charge|interest)/i.test(p);
+const plHeadOf = (r, tree) => { if (DEMO && r.x) return r.x; const g = tree ? r.grp : r.parent; for (const k in PL_PRI) if (PL_PRI[k] === g) return k; return !tree && plBiX(r.parent) ? "xexp" : null; };
+const plAmt = (k, r) => PL_CRK.includes(k) ? (+r.cr || 0) - (+r.dr || 0) : (+r.dr || 0) - (+r.cr || 0);
+/* groups of one head: Map(group -> { g, v, L: [{ n, v }] }) */
+const plGroups = (d, k) => { const tree = !!d.tree, G = new Map();
+  (d.rows || []).forEach(r => { if (plHeadOf(r, tree) !== k) return; const v = plAmt(k, r), g = r.parent || "—", o = G.get(g) || { g, v: 0, L: [] }; o.v += v; o.L.push({ n: r.ledger, v }); G.set(g, o); });
+  return G; };
+/* demo: the P&L demo heads split into made-up groups and ledgers that add up to the same figures */
+const PL_DD_DEMO = { sales: [["Sales Accounts", ["Local Sales", "Corporate Sales"]], ["Dhaka Zone Sales", ["Mirpur Sales", "Uttara Sales", "Savar Sales"]], ["Outside Dhaka Sales", ["Gazipur Sales", "Narayanganj Sales"]]],
+  dinc: [["Direct Incomes", ["Scrap Sales", "Job Work Income"]]], purchase: [["Purchase Accounts", ["Local Purchase"]], ["Import Purchase", ["LC Purchase China", "LC Purchase India"]], ["Raw Material Purchase", ["Chemicals", "Packing Material"]]],
+  dexp: [["Direct Expenses", ["Carriage Inward", "Factory Wages"]], ["Factory Overhead", ["Factory Electricity", "Machine Repair"]]], iinc: [["Indirect Incomes", ["Bank Interest Received", "Discount Received"]]],
+  iexp: [["Indirect Expenses", ["Office Rent", "Utility Bills"]], ["Salary & Allowances", ["Office Salary", "Sales Team Salary", "Festival Bonus"]], ["Selling & Distribution", ["Delivery Van Fuel", "Sales Commission", "Advertisement"]], ["Finance Cost", ["Bank Charges", "Bank Interest"]]],
+  xexp: [["Savar All Expenses", ["Staff Food", "Local Conveyance"]]] };
+function plDdDemo(company, from, to) {
+  const c = plDemo(from, to).companies.find(x => x.company === company), p = c && c.cur, rows = [], h = s => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
+  if (p && p.cov !== "none") Object.entries(PL_DD_DEMO).forEach(([k, gs]) => { const v = +p[k] || 0; if (!v) return;
+    const L = gs.flatMap(([g, ls]) => ls.map(n => ({ g, n, w: 1 + h(company + n) % 7 }))), W = L.reduce((s, l) => s + l.w, 0); let left = Math.round(v * 100) / 100;
+    L.forEach((l, j) => { const amt = j === L.length - 1 ? left : Math.round(v * l.w / W * 100) / 100, cr = PL_CRK.includes(k); left = Math.round((left - amt) * 100) / 100;
+      rows.push({ ledger: l.n, parent: l.g, grp: PL_PRI[k] || l.g, x: k === "xexp" ? "xexp" : undefined, dr: cr ? 0 : amt, cr: cr ? amt : 0, n: 1 + h(l.n) % 40 }); }); });
+  return { company, from, to, tree: true, rows };
+}
+const plLedgerRpc = (company, from, to) => ptRpc("tally_ledger_balances", { p_company: company, p_from: from, p_to: to }, () => plDdDemo(company, from, to));
+/* the tiles that open statement heads */
+const PL_TILE_DD = { sales: ["sales"], purchase: ["purchase"], exp: ["dexp", "iexp", "xexp"] };
+
 async function vPl(v) {
   const t = today(), ty = +t.slice(0, 4), tm = +t.slice(5, 7);
   let F = { y: ty, fm: 1, tm, cmp: "ly", cy: ty - 1, cfm: 1, ctm: tm, co: "all", view: "st", sort: "net" };
   try { F = { ...F, ...JSON.parse(localStorage.getItem(PL_KEY) || "{}") }; } catch { }
   if (F.co !== "all" && !grpSeen(F.co)) F.co = "all";
   const save = () => { try { localStorage.setItem(PL_KEY, JSON.stringify(F)); } catch { } };
+  /* open statement heads (the Business status page can ask for some), and which groups show all their ledgers */
+  const DD = { open: new Set(Array.isArray(F.dd) ? F.dd.filter(k => PL_DDK.includes(k)).map(k => "h:" + k) : []), more: new Set(), jump: Array.isArray(F.dd) && F.dd.length ? "h:" + F.dd[0] : "" }; delete F.dd;
   const yrs = []; for (let y = ty; y >= 2023; y--) yrs.push(y);
   const M = PL_MON(), mo = sel => M.map((l, i) => `<option value="${i + 1}"${i + 1 === sel ? " selected" : ""}>${l}</option>`).join(""), yo = sel => yrs.map(y => `<option${y === sel ? " selected" : ""}>${y}</option>`).join("");
   const QK = [["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["q", bi("এই কোয়ার্টার", "This quarter")], ["ytd", bi("বছর শুরু থেকে", "Year to date")], ["fy", bi("পুরো বছর", "Full year")], ["ly", bi("গত বছর", "Last year")]];
@@ -133,19 +174,91 @@ async function vPl(v) {
   /* a head is shown when it has a value in some period (Sales, Purchase and the totals always) */
   const showRow = (k, ps) => ["sales", "purchase", "gross", "net", "margin"].includes(k) || ps.some(p => p && p[k] != null && (k !== "xexp" || +p.xexp > 0));
 
+  /* ---------- v6.290 drill-down rows under a statement head ---------- */
+  const LB = new Map();   // company|from|to -> { st: load | ok | err, d, e }
+  let ST = null;          // the statement on screen: { a, b, cmp, rows, sb0 }
+  const lb = (co, f, t2) => { const key = `${co}|${f}|${t2}`, hit = LB.get(key); if (hit) return hit; const o = { st: "load" }; LB.set(key, o);
+    plLedgerRpc(co, f, t2).then(r => { if (r.error || !r.data) Object.assign(o, { st: "err", e: r.error }); else Object.assign(o, { st: "ok", d: r.data }); }, e => Object.assign(o, { st: "err", e })).finally(() => redrawSt());
+    return o; };
+  const STK_NOTE = () => bi("Stock-এর group বা item অনুযায়ী ভাগ Tally Bridge এখনো পাঠায় না; শুধু মাস শেষের মোট stock আসে।", "Tally Bridge does not send stock by group or item yet; only the month-end total comes in.");
+  const dShare = (x, sb0) => !sb0 || x == null ? "" : `<span class="pl-dsh"><i style="width:${Math.min(100, Math.abs(x) / sb0 * 100).toFixed(1)}%"></i></span>${(x / sb0 * 100).toFixed(2)}%`;
+  const ddTr = o => { const [d, pc] = o.cmp && o.y != null ? plChg(o.k, o.x, o.y) : ["", ""];
+    const lab = o.id ? `<button type="button" class="pl-x" data-ddx="${esc(o.id)}" aria-expanded="${!!o.open}"><span class="pl-ch">${ico("chev")}</span><span>${o.lab}</span></button>` : o.lab;
+    return `<tr class="pl-dd l${o.lv}${o.cls ? " " + o.cls : ""}" style="--lv:${o.lv}"><th scope="row">${lab}</th><td class="r num">${plFmt(o.k, o.x)}</td><td class="r num pl-pc">${dShare(o.x, o.sb0)}</td>${o.cmp ? `<td class="r num pl-cv">${plFmt(o.k, o.y)}</td><td class="r num">${d}</td><td class="r num">${pc}</td>` : ""}</tr>`; };
+  const ddMsg = (lv, cmp, html) => `<tr class="pl-dd pl-dm l${lv}" style="--lv:${lv}"><th scope="row" colspan="${cmp ? 6 : 3}">${html}</th></tr>`;
+  const ddErr = e => ptMissing(e) ? bi("Ledger-এর হিসাব এখনো চালু হয়নি (SQL বাকি: schema_tally_ledger_balances.sql)।", "Ledger figures are not set up yet (SQL pending: schema_tally_ledger_balances.sql).") : `${bi("Ledger আনা যায়নি", "Could not load the ledgers")}: ${ptErr(e)}`;
+  const nz = x => x != null && Math.abs(x) >= 0.5;
+  /* ledgers of one group, largest first; 12 unless "show all" */
+  const ddLedgers = (k, o, lv, cmp, sb0, gid, bOk) => { const m = new Map();
+    (o.A ? o.A.L : []).forEach(l => m.set(l.n, { n: l.n, x: (m.get(l.n)?.x || 0) + l.v, y: bOk ? 0 : null }));
+    (o.B ? o.B.L : []).forEach(l => { const e = m.get(l.n) || { n: l.n, x: 0, y: 0 }; e.y = (e.y || 0) + l.v; m.set(l.n, e); });
+    const L = [...m.values()].filter(e => nz(e.x) || nz(e.y)).sort((p, q) => Math.abs(q.x) - Math.abs(p.x) || Math.abs(q.y || 0) - Math.abs(p.y || 0)), all = DD.more.has(gid), N = 12;
+    return L.slice(0, all ? L.length : N).map(e => ddTr({ k, lv, lab: esc(e.n), x: e.x, y: cmp ? e.y : null, cmp, sb0 })).join("")
+      + (L.length > N ? ddMsg(lv, cmp, `<button type="button" class="btn sm" data-ddm="${esc(gid)}">${all ? bi("কম দেখান", "Show fewer") : bi(`আরো ${L.length - N}টি ledger দেখুন`, `Show ${L.length - N} more ledgers`)}</button>`) : ""); };
+  /* Tally groups of one head in one company, each opening into its ledgers; head = the statement's own figures, to show any difference */
+  const ddGroups = (k, i, co, lv, cmp, sb0, head) => {
+    const A = lb(co, D.R.from, D.R.to), B = cmp ? lb(co, D.R.cf, D.R.ct) : null;
+    if (A.st === "load" || (B && B.st === "load")) return ddMsg(lv, cmp, `<span class="mut">${bi("Tally ledger আনা হচ্ছে…", "Loading the Tally ledgers…")}</span>`);
+    if (A.st === "err") return ddMsg(lv, cmp, ddErr(A.e));
+    const bOk = !!B && B.st === "ok", ga = plGroups(A.d, k), gb = bOk ? plGroups(B.d, k) : null;
+    const L = [...new Set([...ga.keys(), ...(gb ? gb.keys() : [])])].map(g => ({ g, A: ga.get(g), B: gb && gb.get(g), x: ga.get(g)?.v ?? 0, y: bOk ? gb.get(g)?.v ?? 0 : null }))
+      .filter(o => nz(o.x) || nz(o.y)).sort((p, q) => Math.abs(q.x) - Math.abs(p.x) || Math.abs(q.y || 0) - Math.abs(p.y || 0));
+    let h = L.length ? "" : ddMsg(lv, cmp, bi("এই খাতে এই সময়ে কোনো ledger-এ লেনদেন নেই।", "No ledger under this head has entries in this period."));
+    h += L.map(o => { const id = `g:${k}:${i}:${encodeURIComponent(o.g)}`, open = DD.open.has(id), n = new Set([...(o.A ? o.A.L : []), ...(o.B ? o.B.L : [])].filter(l => nz(l.v)).map(l => l.n)).size;
+      return ddTr({ k, lv, lab: `${esc(o.g === PL_PRI[k] ? bi(`সরাসরি ${o.g}-এ`, `Directly under ${o.g}`) : o.g)} <small class="mut">· ${bi(`${n}টি ledger`, `${n} ledger${n === 1 ? "" : "s"}`)}</small>`, x: o.x, y: cmp ? o.y : null, id, open, cmp, sb0 }) + (open ? ddLedgers(k, o, lv + 1, cmp, sb0, id, bOk) : ""); }).join("");
+    const sx = L.reduce((q, o) => q + o.x, 0), sy = bOk ? L.reduce((q, o) => q + o.y, 0) : null, dx = head.x != null ? head.x - sx : null, dy = bOk && head.y != null ? head.y - sy : null;
+    if ((dx != null && Math.abs(dx) >= 1) || (dy != null && Math.abs(dy) >= 1)) h += ddTr({ k, lv, lab: `<span class="mut">${bi("Statement-এর সাথে পার্থক্য", "Difference from the statement")}</span>`, x: dx, y: cmp ? dy : null, cmp, sb0, cls: "pl-dm" });
+    if (B && B.st === "err") h += ddMsg(lv, cmp, `${bi("তুলনার সময়ের", "Comparison period")}: ${ddErr(B.e)}`);
+    return h; };
+  /* what opens under a head: the companies (combined view) or the company's Tally groups */
+  const ddHead = (k, a, b, cmp, sb0) => {
+    const stock = k === "open_stock" || k === "close_stock";
+    if (F.co === "all") {
+      const L = scope().map(x => { const pa = grpPart(x.i, x.c, "cur"), pb = cmp ? grpPart(x.i, x.c, "cmp") : null; return { x, va: pa ? pa[k] ?? null : null, vb: pb ? pb[k] ?? null : null }; })
+        .filter(o => nz(o.va) || nz(o.vb)).sort((p, q) => Math.abs(q.va || 0) - Math.abs(p.va || 0) || Math.abs(q.vb || 0) - Math.abs(p.vb || 0));
+      return (L.length ? "" : ddMsg(1, cmp, bi("কোনো কোম্পানির এই খাতে অঙ্ক নেই।", "No company has a figure under this head."))) + L.map(o => { const id = stock ? "" : `c:${k}:${o.x.i}`, open = !!id && DD.open.has(id);
+        return ddTr({ k, lv: 1, lab: esc(o.x.name), x: o.va, y: cmp ? o.vb : null, id, open, cmp, sb0 }) + (open ? ddGroups(k, o.x.i, o.x.c.company, 2, cmp, sb0, { x: o.va, y: o.vb }) : ""); }).join("") + (stock ? ddMsg(1, cmp, STK_NOTE()) : "");
+    }
+    const x = cos()[+F.co]; if (!x || !x.c) return ddMsg(1, cmp, bi("এই কোম্পানির Tally data নেই।", "No Tally data for this company."));
+    if (stock) return ddMsg(1, cmp, `${k === "open_stock" ? bi(`${dmy(addDays(D.R.from, -1))} তারিখের closing stock।`, `Closing stock on ${dmy(addDays(D.R.from, -1))}.`) : bi(`${dmy(D.R.to)} তারিখের closing stock।`, `Closing stock on ${dmy(D.R.to)}.`)} ${STK_NOTE()}`);
+    return ddGroups(k, x.i, x.c.company, 1, cmp, sb0, { x: a ? a[k] ?? null : null, y: b ? b[k] ?? null : null }); };
+  const stBody = () => { if (!ST) return ""; const { a, b, cmp, rows, sb0 } = ST, share = (k, x) => !sb0 || x == null || k === "margin" ? "" : `<span class="pl-sh"><i style="width:${Math.min(100, Math.abs(x) / sb0 * 100).toFixed(1)}%"></i></span>${(x / sb0 * 100).toFixed(2)}%`;
+    let sec = "";
+    return rows.map(([k, l, sg, s]) => { const x = a ? a[k] : null, y = b ? b[k] : null, [d, pc] = cmp ? plChg(k, x, y) : ["", ""], tot = k === "gross" || k === "net", can = PL_DDK.includes(k) && (x != null || y != null), id = "h:" + k, open = can && DD.open.has(id);
+      const hd = s !== sec ? (sec = s, `<tr class="pl-sec"><th scope="rowgroup" colspan="${cmp ? 6 : 3}"><span>${s === "t" ? bi("Trading account — বিক্রি থেকে মোট লাভ", "Trading account — sales to gross profit") : bi("Profit & Loss account — মোট লাভ থেকে নিট", "Profit & Loss account — gross to net")}</span></th></tr>`) : "";
+      const sgn = `<span class="pl-sg ${sg === -1 ? "m" : sg === 1 && k !== "sales" ? "p" : tot ? "e" : ""}">${sg === -1 ? "−" : sg === 1 && k !== "sales" ? "+" : tot ? "=" : ""}</span>`, lab = rowLbl(k, l, a || b);
+      return hd + `<tr class="${tot ? "pl-tot" : ""}${tot && x != null && x < 0 ? " neg" : ""}${k === "margin" ? " pl-mg" : ""}"><th scope="row">${can ? `<button type="button" class="pl-x" data-ddx="${id}" aria-expanded="${open}" title="${esc(bi("ভেঙে দেখুন", "Break it down"))}"><span class="pl-ch">${ico("chev")}</span>${sgn}<span>${lab}</span></button>` : sgn + lab}</th><td class="r num">${a ? plFmt(k, x) : "—"}</td><td class="r num pl-pc">${a ? share(k, x) : ""}</td>${cmp ? `<td class="r num pl-cv">${b ? plFmt(k, y) : "—"}</td><td class="r num">${d}</td><td class="r num">${pc}</td>` : ""}</tr>`
+        + (open ? ddHead(k, a, b, cmp, sb0) : ""); }).join(""); };
+  const redrawSt = () => { const tb = out.isConnected && F.view === "st" && $("#pl-stb", out); if (!tb) return; tb.innerHTML = stBody();
+    $$("[data-dd]", out).forEach(t => t.setAttribute("aria-expanded", (PL_TILE_DD[t.dataset.dd] || []).filter(k => tb.querySelector(`[data-ddx="h:${k}"]`)).every(k => DD.open.has("h:" + k)))); };
+  /* one click handler for tiles, heads, groups and "show all" */
+  out.addEventListener("click", e => {
+    const tile = e.target.closest("[data-dd]"), row = e.target.closest("[data-ddx]"), more = e.target.closest("[data-ddm]");
+    if (more) { const g = more.dataset.ddm; DD.more.has(g) ? DD.more.delete(g) : DD.more.add(g); redrawSt(); return; }
+    if (row) { const id = row.dataset.ddx, [lv, k, i] = id.split(":");
+      if (DD.open.has(id)) { DD.open.delete(id); const sub = lv === "h" ? [`c:${k}:`, `g:${k}:`] : lv === "c" ? [`g:${k}:${i}:`] : []; [...DD.open].forEach(x => { if (sub.some(p => x.startsWith(p))) DD.open.delete(x); }); }
+      else DD.open.add(id);
+      redrawSt(); return; }
+    if (tile) { const ks = (PL_TILE_DD[tile.dataset.dd] || []).map(k => "h:" + k), shown = F.view === "st" ? ks.filter(id => out.querySelector(`[data-ddx="${id}"]`)) : ks, close = F.view === "st" && shown.length && shown.every(id => DD.open.has(id));
+      shown.forEach(id => close ? DD.open.delete(id) : DD.open.add(id)); if (!close) DD.jump = shown[0] || ks[0];
+      if (F.view !== "st") setView("st"); else { redrawSt(); jump(); } }
+  });
+  const jump = () => { const id = DD.jump; DD.jump = ""; const el = id && out.querySelector(`[data-ddx="${id}"]`); if (el) el.closest("tr").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+
   /* ---------- KPI tiles ---------- */
   const tiles = (a, b) => {
     const ms = (a && a.months || []).map(plMrow), sp = k => plSpark(ms.map(r => k === "margin" ? (+r.sales ? r.net / r.sales * 100 : 0) : +(r[k] || 0)));
     const pc = (x, of) => of ? `${(x / of * 100).toFixed(2)}% ${bi("বিক্রির", "of sales")}` : "";
-    const T = (cls, ic, lab, k, val, sub) => `<div class="pl-k ${cls}"><div class="pl-kh"><span class="si">${ico(ic)}</span><small>${lab}</small></div><b class="num">${val}</b><div class="pl-kf">${b ? plBadge(k, a[k], b[k]) : ""}${sp(k)}</div><i class="pl-ks">${sub}</i></div>`;
+    const ddOn = g => (PL_TILE_DD[g] || []).filter(k => a[k] != null || (b && b[k] != null)), at = g => { const ks = ddOn(g); return ks.length ? `data-dd="${g}" aria-expanded="${F.view === "st" && ks.every(k => DD.open.has("h:" + k))}" title="${esc(bi("Statement-এ ভেঙে দেখুন", "Break it down in the statement"))}"` : ""; };
+    const T = (cls, ic, lab, k, val, sub, g) => plTile({ cls, ic, lab, val, badge: b ? plBadge(k, a[k], b[k]) : "", sub, subT: String(sub || "").replace(/<[^>]+>/g, ""), spark: sp(k), at: g ? at(g) : "" });
     const was = k => b && b[k] != null ? `${bi("আগে", "was")} ${k === "margin" ? b[k].toFixed(2) + "%" : "৳ " + plS(b[k])}` : "";
     return `<div class="pl-kpi">${[
-      T("s", "coins", bi("বিক্রি", "Sales"), "sales", "৳ " + plS(a.sales), was("sales") || bi("Sales Accounts", "Sales Accounts")),
+      T("s", "coins", bi("বিক্রি", "Sales"), "sales", "৳ " + plS(a.sales), was("sales") || bi("Sales Accounts", "Sales Accounts"), "sales"),
       T("g" + (a.gross < 0 ? " neg" : ""), "trend", bi("মোট লাভ", "Gross profit") + (a.stock ? "" : " *"), "gross", "৳ " + plS(a.gross), a.gmargin == null ? was("gross") : `${a.gmargin.toFixed(2)}% ${bi("মার্জিন", "margin")}`),
       T("n" + (a.net < 0 ? " neg" : ""), "pulse", (a.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit")) + (a.stock ? "" : " *"), "net", "৳ " + plS(a.net), was("net")),
       T("m" + (a.margin != null && a.margin < 0 ? " neg" : ""), "chart", bi("নিট মার্জিন", "Net margin"), "margin", a.margin == null ? "—" : a.margin.toFixed(2) + "%", a.margin == null ? bi("বিক্রি নেই", "no sales") : was("margin")),
-      T("p", "ivbox", bi("ক্রয়", "Purchase"), "purchase", "৳ " + plS(a.purchase), pc(+a.purchase || 0, +a.sales) || was("purchase")),
-      T("e", "wallet", bi("মোট খরচ", "Total expenses"), "exp", "৳ " + plS(a.exp), pc(a.exp, +a.sales) || was("exp"))].join("")}</div>`;
+      T("p", "ivbox", bi("ক্রয়", "Purchase"), "purchase", "৳ " + plS(a.purchase), pc(+a.purchase || 0, +a.sales) || was("purchase"), "purchase"),
+      T("e", "wallet", bi("মোট খরচ", "Total expenses"), "exp", "৳ " + plS(a.exp), pc(a.exp, +a.sales) || was("exp"), "exp")].join("")}</div>`;
   };
   /* ---------- smart notes ---------- */
   const insights = (a, b) => {
@@ -188,15 +301,10 @@ async function vPl(v) {
   const drawSt = () => {
     const a = plCalc(pick("cur")), b = D.R.cf ? plCalc(pick("cmp")) : null, cmp = !!D.R.cf;
     if (!a && !b) return `<div class="card"><div class="empty">${bi("এই সময়ের কোনো data নেই।", "No data for this period.")}</div></div>`;
-    const rows = PL_ROWS().filter(([k]) => showRow(k, [a, b])), sb0 = a ? (+a.sales || 0) + (+a.dinc || 0) : 0;
-    const share = (k, x) => !sb0 || x == null || k === "margin" ? "" : `<span class="pl-sh"><i style="width:${Math.min(100, Math.abs(x) / sb0 * 100).toFixed(1)}%"></i></span>${(x / sb0 * 100).toFixed(2)}%`;
-    let sec = "";
-    const body = rows.map(([k, l, sg, s]) => { const x = a ? a[k] : null, y = b ? b[k] : null, [d, pc] = cmp ? plChg(k, x, y) : ["", ""], tot = k === "gross" || k === "net";
-      const hd = s !== sec ? (sec = s, `<tr class="pl-sec"><th scope="rowgroup" colspan="${cmp ? 6 : 3}"><span>${s === "t" ? bi("Trading account — বিক্রি থেকে মোট লাভ", "Trading account — sales to gross profit") : bi("Profit & Loss account — মোট লাভ থেকে নিট", "Profit & Loss account — gross to net")}</span></th></tr>`) : "";
-      return hd + `<tr class="${tot ? "pl-tot" : ""}${tot && x != null && x < 0 ? " neg" : ""}${k === "margin" ? " pl-mg" : ""}"><th scope="row"><span class="pl-sg ${sg === -1 ? "m" : sg === 1 && k !== "sales" ? "p" : tot ? "e" : ""}">${sg === -1 ? "−" : sg === 1 && k !== "sales" ? "+" : tot ? "=" : ""}</span>${rowLbl(k, l, a || b)}</th><td class="r num">${a ? plFmt(k, x) : "—"}</td><td class="r num pl-pc">${a ? share(k, x) : ""}</td>${cmp ? `<td class="r num pl-cv">${b ? plFmt(k, y) : "—"}</td><td class="r num">${d}</td><td class="r num">${pc}</td>` : ""}</tr>`; }).join("");
+    const rows = PL_ROWS().filter(([k]) => showRow(k, [a, b])), sb0 = a ? (+a.sales || 0) + (+a.dinc || 0) : 0; ST = { a, b, cmp, rows, sb0 };
     const tbl = `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("list")} ${esc(coName())}</h3><span class="mut sm">${D.R.ll}${cmp ? ` · ${bi("তুলনা", "vs")} ${D.R.lc}` : ""}</span></div>
       <div class="rep-scroll pl-wide"><table class="pl-t"><thead><tr><th scope="col">${bi("খাত", "Head")}</th><th scope="col" class="r">${D.R.ll} ${covNote(a)}</th><th scope="col" class="r">${bi("বিক্রির %", "% of sales")}</th>${cmp ? `<th scope="col" class="r">${D.R.lc} ${covNote(b)}</th><th scope="col" class="r">${bi("পরিবর্তন", "Change")}</th><th scope="col" class="r">%</th>` : ""}</tr></thead>
-      <tbody>${body}</tbody></table></div>${notes([a, b])}</div>`;
+      <tbody id="pl-stb">${stBody()}</tbody></table></div>${notes([a, b])}${PL_DDK.some(k => rows.some(r => r[0] === k)) ? `<p class="mut sm pl-ddh">${ico("info")} ${bi("খাতের নামে চাপ দিলে কোম্পানি, Tally group আর ledger অনুযায়ী ভাগ দেখা যাবে।", "Tap a head to see it by company, Tally group and ledger.")}</p>` : ""}</div>`;
     if (!a) return tbl;
     return `${tiles(a, b)}${insights(a, b)}<div class="pl-grid">${tbl}<div class="pl-side">
       <div class="card pl-card"><div class="ch ch-in"><h3>${ico("chart")} ${bi("বিক্রি থেকে নিট লাভ", "Sales to net profit")}</h3></div>${waterfall(a)}</div>
@@ -243,7 +351,7 @@ async function vPl(v) {
       <tbody>${keys.map(([k, l]) => { const s = ms.reduce((q, r) => q + +(r[k] || 0), 0); return `<tr class="${k === "gross" || k === "net" ? "pl-tot" : ""}"><th scope="row">${l}</th>${ms.map(r => `<td class="r num">${plFmt(k, r[k])}</td>`).join("")}<td class="r num pl-ct">${plFmt(k, s)}</td>${ms.length > 1 ? `<td class="r num mut">${plFmt(k, s / ms.length)}</td>` : ""}</tr>`; }).join("")}</tbody></table></div></div>`; };
     return `<div class="pl-two">${chart("sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"))}${chart("net", bi("মাসভিত্তিক নিট লাভ (stock ছাড়া)", "Net profit by month (before stock)"))}</div>${tbl(am, D.R.ll)}${cmp ? tbl(bm, D.R.lc) : ""}<div class="pl-notes mut sm"><p>${bi("* প্রতি মাসের লাভ stock adjustment ছাড়া (stock শুধু সময়ের শুরু আর শেষে জানা যায়)।", "* Monthly profit is before stock adjustment (stock is known only at the period ends).")}</p></div>`;
   };
-  const draw = () => { if (!D) return; $("#pl-sum", v).innerHTML = sumLine(); out.innerHTML = F.view === "co" ? drawCo() : F.view === "mo" ? drawMo() : drawSt();
+  const draw = () => { if (!D) return; $("#pl-sum", v).innerHTML = sumLine(); ST = null; out.innerHTML = F.view === "co" ? drawCo() : F.view === "mo" ? drawMo() : drawSt(); if (F.view === "st") jump();
     $$("[data-co]", out).forEach(b => b.onclick = () => { F.co = b.dataset.co; $("#pl-co", v).value = F.co; setView("st"); });
     const srt = $("#pl-srt", out); if (srt) srt.onchange = () => { F.sort = srt.value; save(); draw(); }; };
   const setView = k => { F.view = k; $$("[data-v]", v).forEach(x => x.setAttribute("aria-selected", x.dataset.v === k)); save(); draw(); };

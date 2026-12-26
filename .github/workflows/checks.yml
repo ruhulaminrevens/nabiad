@@ -132,3 +132,13 @@ jobs:
         run: node tests/ui/boss-page-test.js
       - name: App-wide polish rules (no underlines, one-row phone headers, sticky columns, full-width PDF)
         run: node tests/ui/polish-test.js
+      - name: MIS dashboards (sidebar hover, one tile size, P&L drill-down, equal-height cards)
+        run: node tests/ui/mis-dashboard-test.js mis-shots
+      - name: Keep the MIS dashboard screenshots (demo data) for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mis-dashboard-screenshots
+          path: mis-shots
+          retention-days: 7
+          if-no-files-found: ignore

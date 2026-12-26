@@ -160,7 +160,7 @@ const tdPagerBusy = root => root.querySelectorAll(".td-pg [data-pv], .td-pg [dat
 /* "computed at" pill: amber once older than the expected cadence x1.5 */
 const tdFresh = (label, at, everyMin) => { if (!at) return ""; const ageMin = (Date.now() - new Date(at)) / 6e4, old = everyMin && ageMin > everyMin * 1.5;
   return `<span class="td-fresh ${old ? "am" : ""}" title="${esc(tdTime(at))}"><i aria-hidden="true"></i>${label}: ${esc(relTime(at))}${everyMin ? ` <span class="mut">· ${bi(`প্রতি ${everyMin} মিনিটে`, `every ${everyMin} min`)}</span>` : ""}</span>`; };
-const tdTimeoutHint = r => r?.error && (r.error.code === "57014" || /statement timeout/i.test(r.error.message || "")) ? `<div class="alert am" style="margin-top:8px"><span>${bi("সার্ভার ৮ সেকেন্ডের মধ্যে উত্তর দিতে পারেনি। সময়সীমা ছোট করুন (যেমন ‘এ মাস’)। স্থায়ী সমাধান: <code>schema_tally_perf_v4.sql</code>।", "The server could not answer within 8 seconds. Narrow the period (e.g. ‘This month’). Permanent fix: <code>schema_tally_perf_v4.sql</code>.")}</span></div>` : "";
+const tdTimeoutHint = r => r?.error && (r.error.code === "57014" || /statement timeout/i.test(r.error.message || "")) ? `<div class="alert am" style="margin-top:8px"><span>${bi("সার্ভার ৮ সেকেন্ডের মধ্যে উত্তর দিতে পারেনি। এখনই দেখতে একটি কোম্পানি বা ছোট সময় বাছুন। স্থায়ী সমাধান: <code>schema_tally_overview_fast.sql</code> (ব্যাকআপ নিয়ে Supabase SQL Editor-এ একবার চালাতে হবে)।", "The server could not answer within 8 seconds. To see it now, pick one company or a shorter period. Permanent fix: <code>schema_tally_overview_fast.sql</code> (run once in the Supabase SQL Editor after a backup).")}</span> <button type="button" class="btn sm" data-td-retry>${ico("refresh")} ${bi("আবার", "Retry")}</button></div>` : "";
 
 /* demo: fictional vouchers filtered in the browser (demo mode has no Supabase) */
 function tdDemoVouchers() {
@@ -463,7 +463,7 @@ async function tdOverview(out) {
     try { [o, h] = DEMO ? [{ data: tdDemoOverview(TD) }, { data: tdDemoHealth() }] : await Promise.all([tdRpc("tally_overview", args), tdRpc("tally_sync_health", { p_days: 7 })]); } catch (e) { o = { error: e }; }
     if (gone || my !== epoch || !body.isConnected) return;
     if (o.missing) { body.innerHTML = `<div class="alert am" style="margin:12px 0"><span>⚠ <b>${bi("Overview ফাংশন বসানো হয়নি", "The Overview function is not installed")}</b> — <code>schema_tally_dashboard_v2.sql</code></span></div>`; return; }
-    if (o.error) { body.innerHTML = tdError(o); return; }
+    if (o.error) { body.innerHTML = tdError(o) + tdTimeoutHint(o); const rb = $("[data-td-retry]", body); if (rb) rb.onclick = () => load(); return; }
     body.innerHTML = tdOverviewView(o.data, h?.data);
     if (o.data && !o.data.collisions) tdRpc("tally_recon_shared", { p_limit: 1, p_offset: 0, p_only_differing: false }).then(r => { const el = !gone && my === epoch && $("#to-col", body); if (el && r.data) el.innerHTML = `<b>${money0(r.data.total)}</b> ${bi("GUID একাধিক কোম্পানিতে আছে; এর মধ্যে বিষয়বস্তু হুবহু এক", "GUIDs appear in more than one company; of these the content is identical for")} <b>${money0(r.data.identical)}</b>.`; else if (el) el.textContent = "—"; });
     tdWireDrill(body);
