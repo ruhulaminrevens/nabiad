@@ -120,3 +120,71 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
   .rep .dcs-one,.rep .dcs-two{padding-inline:8px} .rep-t td,.rep-t th{padding-inline:6px} .rep-kpi div{padding-inline:10px} .rep-hd{padding-inline:12px}
   .pl-sec span{position:static}
 }
+
+/* ---------- 7. sidebar (v6.290): hover and focus stay inside the menu, clear of the scrollbar ---------- */
+/* the scrollbar gets its own lane (same width whether it shows or not), items keep a 6 px gap to it, and nothing slides sideways */
+.nav:not(.navfix){scrollbar-gutter:stable;padding-right:6px}
+.nav a:hover,.nav a:active{transform:none}
+.nav :is(a,button):focus-visible,.ng-h:focus-visible{outline:2px solid color-mix(in srgb,var(--surface) 75%,transparent);outline-offset:-2px}
+.ng-bi a.on::before{left:-10px}
+
+/* ---------- 8. one KPI tile for every MIS page (v6.290): Business status, Profit & Loss, Company ROI, Tally Dashboard ---------- */
+/* same height everywhere: label, figure, then change and note on one line; the trend line sits top right */
+.pl-kpi,.pl-kpi.ro-kpi{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:10px;margin-bottom:12px}
+.pl-k{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;text-align:left;font:inherit;color:var(--txt)}
+.pl-kh{padding-right:2px} .pl-kr{display:flex;align-items:center;gap:6px;min-width:0;min-height:20px} .pl-kr>.pl-ks{flex:1 1 auto}
+.pl-k .si{width:24px;height:24px;border-radius:8px} .pl-k .si svg{width:13px;height:13px}
+.pl-k>b{font-size:var(--fs-3xl);line-height:1.15}
+.pl-k .pl-spk{position:absolute;top:10px;right:10px;width:54px;height:20px;margin:0;opacity:.7}
+.pl-k:has(>.pl-spk)>.pl-kh{padding-right:58px}
+.pl-k .pl-dl{font-size:var(--fs-xs);padding:1px 7px}
+.ro-kpi .pl-k{background:var(--surface)}
+button.pl-k{cursor:pointer;transition:border-color .16s var(--ease),box-shadow .16s var(--ease)}
+button.pl-k:hover,button.pl-k:focus-visible{border-color:color-mix(in srgb,var(--pri) 45%,var(--line));box-shadow:var(--sh-pri)}
+button.pl-k[aria-expanded="true"]{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-soft)}
+.pl-k .pl-go{position:absolute;right:10px;bottom:9px;width:14px;height:14px;color:var(--mut);opacity:0;transition:opacity .16s var(--ease)} .pl-k .pl-go svg{width:14px;height:14px;transform:rotate(180deg)} button.pl-k .pl-kr{padding-right:16px}
+button.pl-k:is(:hover,:focus-visible) .pl-go{opacity:1}
+.td-root .as-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:10px}
+.td-root .as-kpi{padding:10px 12px 12px;border-radius:14px;gap:3px}
+.td-root .as-kpi .td-ki{width:24px;height:24px;border-radius:8px;inset-block-start:10px;inset-inline-end:10px} .td-root .as-kpi .td-ki svg{width:13px;height:13px}
+.td-root .as-kpi>span{font-size:var(--fs-xs);padding-inline-end:32px}
+.td-root .as-kpi strong{font-size:var(--fs-3xl);line-height:1.15}
+.td-root .as-kpi small,.td-root .as-kpi small.mut{font-size:var(--fs-xs);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:1101px) and (max-width:1700px){.td-root .as-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))}}
+@media (max-width:700px){.pl-kpi,.pl-kpi.ro-kpi,.td-root .as-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .pl-k{padding:9px 10px} .pl-k>b,.td-root .as-kpi strong{font-size:var(--fs-2xl)} .pl-k:has(>.pl-spk)>.pl-kh{padding-right:0}}
+
+/* ---------- 9. no empty space beside a shorter card (v6.290) ---------- */
+/* cards in a row stretch to the tallest one; a chart grows into the extra height, a list scrolls inside its card */
+.mis-row{display:grid;gap:14px;align-items:stretch;margin-bottom:14px} .mis-row>.card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
+.mis-row>.card>.bvw{flex:1 1 auto;display:flex;flex-direction:column} .mis-row>.card>.lgd,.mis-row>.card>.pl-notes{margin-top:auto}
+@container (min-width:600px){.mis-row>.card>.bvw>.pl-bars{flex:1 1 auto;height:auto;min-height:190px}}
+.mis-row>.card>.rep-scroll{flex:none}
+@media (min-width:1101px){
+  .bs-grid.mis-row{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr)}
+  .bs-grid.mis-row>.card:last-child>.bs-att{flex:1 1 0;height:0;min-height:220px;max-height:none}
+}
+.ro-trio{grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr))}
+@media (max-width:1500px){.ro-trio{grid-template-columns:repeat(2,minmax(0,1fr))} .ro-trio>:first-child{grid-column:1/-1}}
+@media (max-width:900px){.ro-trio{grid-template-columns:minmax(0,1fr)}}
+.pl-grid{align-items:stretch} .pl-grid>.pl-side{align-content:start}
+
+/* ---------- 10. drill-down rows in the P&L statement (v6.290) ---------- */
+.pl-t th .pl-x{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:-6px 0;padding:0 8px 0 0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:8px;text-align:left}
+.pl-t th .pl-x:hover,.pl-t th .pl-x:focus-visible{color:var(--pri-ink)}
+.pl-x .pl-ch{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:6px;background:var(--pri-soft);color:var(--pri);transition:transform .2s var(--ease)} .pl-x .pl-ch svg{width:12px;height:12px;transform:rotate(180deg)}
+.pl-x[aria-expanded="true"] .pl-ch svg{transform:rotate(-90deg)}
+.pl-t tbody tr.pl-dd>*{background:color-mix(in srgb,var(--pri) 3%,var(--surface));font-size:var(--fs-sm)}
+.pl-t tbody tr.pl-dd>th{padding-left:calc(10px + var(--lv,1)*22px);font-weight:500;color:var(--txt2);white-space:normal;max-width:420px}
+.pl-t tbody tr.pl-dd.l1>th{font-weight:650;color:var(--txt)}
+.pl-t tbody tr.pl-dd.l2>*{font-size:var(--fs-sm);color:var(--txt2)}
+.pl-t tbody tr.pl-dd .pl-x{font-weight:inherit}
+.pl-t tbody tr.pl-dm>th,.pl-t tbody tr.pl-dm>td{color:var(--mut);font-style:normal;white-space:normal}
+.pl-t tbody tr.pl-dm .btn{margin-left:6px}
+.pl-dsh{display:inline-block;width:40px;height:5px;margin-right:6px;border-radius:99px;background:var(--surface2);overflow:hidden;vertical-align:1px} .pl-dsh i{display:block;height:100%;background:var(--pri);opacity:.55}
+.pl-ddh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}
+.pl-ddh .btn{min-height:32px}
+@media print{.pl-x .pl-ch{display:none}}
+/* month columns that open a month (Company ROI, Business status) */
+button.pl-bc{min-height:34px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:6px}
+button.pl-bc:hover,button.pl-bc:focus-visible{background:var(--pri-soft)}
+.pl-t tbody tr.pl-dm .btn{min-height:32px}

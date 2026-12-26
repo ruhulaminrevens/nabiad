@@ -139,7 +139,7 @@ async function vRoi(v) {
   /* ---------- tiles ---------- */
   const tiles = a => {
     const f = a.fin, no = finWhy(a), sp = k => plSpark(a.months.map(r => r[k]).filter(x => x !== null));
-    const T = (cls, ic, lab, val, sub, k) => `<div class="pl-k ${cls}"><div class="pl-kh"><span class="si">${ico(ic)}</span><small>${lab}</small></div><b class="num">${val}</b><i class="pl-ks" title="${esc(sub)}">${sub}</i>${k ? `<div class="pl-kf">${sp(k)}</div>` : ""}</div>`;
+    const T = (cls, ic, lab, val, sub, k) => plTile({ cls, ic, lab, labT: lab, val, sub, subT: sub, spark: k ? sp(k) : "" });
     const yr = x => f.days >= 360 && f.days <= 370 ? "" : `${bi("বছরে", "yearly")} ≈ ${pct(x)}`;
     return `<div class="pl-kpi ro-kpi">${[
       T("s", "wallet", bi("গড় Investment", "Average investment"), f ? tk(f.avg) : "—", f ? `${bi("শেষে", "at the end")} ${tk(f.inv)}` : no, "inv"),
@@ -183,13 +183,15 @@ async function vRoi(v) {
       ${rates(f).map(([l, x, y]) => `<tr class="pl-tot"><th scope="row"><span class="pl-sg e">%</span>${l}</th><td class="r num">${pct(x)}<small class="pl-sub">${bi("বছরে", "yearly")} ≈ ${pct(y)}</small></td></tr>`).join("")}</tbody></table></div>
       <div class="pl-notes mut sm"><p>${bi("ROI = লাভ ÷ গড় investment। শুধু বন্ধ হওয়া মাস ধরা হয়। Tally mirror থেকে; বাতিল আর মুছে ফেলা voucher বাদ।", "ROI = profit ÷ average investment. Only closed months count. From the Tally mirror; cancelled and deleted vouchers left out.")}</p></div></div>`; };
   /* ---------- month charts ---------- */
-  const chart = (a, k, lab, ic, fmt) => { const cols = a.months.map(r => ({ l: PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}` }));
-    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div>${barChart(cols, { pc: fmt === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}
+  /* v6.290: with more than one month, a column opens that month on its own */
+  const chart = (a, k, lab, ic, fmt) => { const btn = a.months.length > 1, cols = a.months.map(r => ({ l: PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}${btn ? " · " + bi("চাপ দিলে শুধু এই মাস", "tap to open this month") : ""}`, at: btn ? ` data-rm="${r.m.slice(0, 7)}"` : "" }));
+    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div>${barChart(cols, { btn, pc: fmt === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}
       <div class="lgd"><span class="mut">${k === "net" || k === "roi" ? bi("লাল = ক্ষতি; ফাঁকা = মাস বন্ধ হয়নি", "red = loss; empty = month not closed") : bi("মাসের শেষে", "at the month end")}</span></div></div>`; };
-  const drawOne = a => tiles(a) + notes(a) + `<div class="pl-two">${how(a) || chart(a, "sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"), "coins", tk)}<div class="pl-side ro-side">${chart(a, "roi", bi("মাসের ROI", "ROI by month"), "pulse", pct)}${chart(a, "debt", bi("Customer বাকি", "Customer dues"), "users", tk)}</div></div>`;
+  /* v6.290: the sum and the two month charts side by side, all as tall as the tallest (no empty space under the shorter one) */
+  const drawOne = a => tiles(a) + notes(a) + `<div class="mis-row ro-trio">${how(a) || chart(a, "sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"), "coins", tk)}${chart(a, "roi", bi("মাসের ROI", "ROI by month"), "pulse", pct)}${chart(a, "debt", bi("Customer বাকি", "Customer dues"), "users", tk)}</div>`;
   const COLS = () => [["sales", bi("বিক্রি", "Sales"), full], ["net", bi("নিট লাভ", "Net profit"), full], ["interest", "Interest", full], ["pre", bi("Interest-এর আগে", "Before interest"), full], ["inv", "Investment", full], ["roi", "ROI", x => x === null ? full(null) : pct(x)], ["roiPre", bi("ROI (আগে)", "ROI before"), x => x === null ? full(null) : pct(x)], ["debt", bi("Customer বাকি", "Dues"), full], ["dso", bi("বাকি দিন", "Debtor days"), x => x === null ? full(null) : String(Math.round(x))], ["stock", "Stock", full]];
   const drawMo = a => { const C = COLS(), f = a.fin, tot = f ? { sales: f.sales, net: f.net, interest: f.interest, pre: f.pre, inv: f.avg, roi: f.roi, roiPre: f.roiPre } : null;
-    return noteHtml(alerts(a)) + `<div class="pl-two">${chart(a, "inv", bi("Investment", "Investment"), "wallet", tk)}${chart(a, "net", bi("নিট লাভ", "Net profit"), "trend", tk)}</div>
+    return noteHtml(alerts(a)) + `<div class="pl-two mis-row">${chart(a, "inv", bi("Investment", "Investment"), "wallet", tk)}${chart(a, "net", bi("নিট লাভ", "Net profit"), "trend", tk)}</div>
       <div class="card pl-card"><div class="ch ch-in"><h3>${ico("table")} ${bi("মাসভিত্তিক হিসাব", "Month by month")}</h3><span class="mut sm">${esc(one().name)}</span></div><div class="rep-scroll pl-wide"><table class="pl-t"><thead><tr><th scope="col">${bi("মাস", "Month")}</th>${C.map(([, l]) => `<th scope="col" class="r">${l}</th>`).join("")}</tr></thead>
       <tbody>${a.months.map(r => `<tr><th scope="row">${ML(r.m)}${r.closed ? "" : ` <span class="pl-cov part">${bi("খোলা", "open")}</span>`}</th>${C.map(([k, , fm]) => `<td class="r num${(k === "net" || k === "roi") && r[k] < 0 ? " pl-hn" : ""}">${fm(r[k])}</td>`).join("")}</tr>`).join("")}
       ${tot ? `<tr class="pl-tot"><th scope="row">${bi("বন্ধ মাসের মোট*", "Closed months*")}</th>${C.map(([k, , fm]) => `<td class="r num">${k in tot ? fm(tot[k]) : ""}</td>`).join("")}</tr>` : ""}</tbody></table></div>
@@ -203,7 +205,8 @@ async function vRoi(v) {
       ${on.length ? `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("table")} ${bi("পাশাপাশি", "Side by side")}</h3></div><div class="rep-scroll pl-wide"><table class="pl-t pl-cot"><thead><tr><th scope="col">${bi("খাত", "Head")}</th>${on.map(x => `<th scope="col" class="r">${esc(x.name)}</th>`).join("")}</tr></thead><tbody>${CO().map(([l, fn]) => `<tr><th scope="row">${l}</th>${on.map(x => `<td class="r num">${fn(x.a)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}`; };
   const draw = () => { if (!D) return; $("#ro-sum", v).innerHTML = sumLine(); const x = one();
     out.innerHTML = F.view === "co" ? drawCo() : !x.a ? `<div class="card"><div class="empty">${why(x)}</div></div>` : F.view === "mo" ? drawMo(x.a) : drawOne(x.a);
-    $$("[data-co]", out).forEach(b => b.onclick = () => { F.co = +b.dataset.co; $("#ro-co", v).value = F.co; setView("one"); }); };
+    $$("[data-co]", out).forEach(b => b.onclick = () => { F.co = +b.dataset.co; $("#ro-co", v).value = F.co; setView("one"); });
+    $$("[data-rm]", out).forEach(b => b.onclick = () => setMonth(b.dataset.rm)); };
   const setView = k => { F.view = k; $$("[data-v]", v).forEach(x => x.setAttribute("aria-selected", x.dataset.v === k)); save(); draw(); };
   const setRange = (a, b) => { F.q = ""; F.from = a; F.to = b > t ? t : b; if (F.from > F.to) F.from = mStart(F.to.slice(0, 7)); load(); };
   const setMonth = m => { if (/^\d{4}-\d\d$/.test(m) && m <= cur) setRange(mStart(m), mEnd(m)); };

@@ -148,3 +148,13 @@ createdb "$db10"
 trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10"; do dropdb --if-exists "$d"; done' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db10" -f tests/db/supabase-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db10" -f tests/db/bot-chat-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping\|already exists, skipping'
+
+# Tally Dashboard Overview with filters: lifetime counts from the snapshot (own throw-away database)
+db11="nabiad_test_tov_$$"
+createdb "$db11"
+trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10" "$db11"; do dropdb --if-exists "$d"; done' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db11" -f tests/db/supabase-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db11" -f tests/db/tally-overview-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db11" -f database/migrations/schema_tally_overview_fast.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db11" -f database/migrations/schema_tally_overview_fast.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db11" -f tests/db/tally-overview-fast-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

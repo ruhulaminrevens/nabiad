@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.290
+
+**MIS dashboards: one tile size, no empty space, and every P&L head opens down to the ledger**
+
+- Profit & Loss statement: Sales, Direct incomes, Opening and Closing stock, Purchase, Direct and Indirect expenses, Indirect incomes and own expense groups open with one tap. All companies: first the companies, then a company's Tally groups, then a group's ledgers (12 largest, "show more" for the rest). One company: straight to its Tally groups. Each line has the amount, its share of sales and, with a comparison, the earlier figure and the change. If the ledgers do not add up to the statement line, the difference is shown on its own line. Read-only, from `tally_ledger_balances` (the Parties page function, already applied); the grouping follows the same rule as `group_pl`. Stock has no group or item breakdown yet (the Bridge sends only the month-end total); the page says so.
+- The Sales, Purchase and Total expenses tiles open those heads in the statement. On Business status, the Sales, Gross, Net, Total expenses and Margin tiles open the same months on Profit & Loss with that head open (month, quarter and year views).
+- One KPI tile on Business status, Profit & Loss, Company ROI and Tally Dashboard: label, figure, then change and note on one line; the trend line top right. Tiles are about 100 px tall (were about 140), fill the row (all eight ROI tiles in one row on a wide screen) and are two to a row on a phone. Tally Dashboard notes stop at two lines.
+- No empty space beside a shorter card: on Business status the chart and the attention list are equally tall (the list scrolls inside), on Company ROI the sum and both month charts sit side by side, equally tall. A ROI month column opens that month.
+- Sidebar: a hovered or focused item stays inside the menu, 6 px clear of the scrollbar, and no longer slides sideways; the scrollbar keeps its own lane.
+- Tally Dashboard Overview with a filter (for example All companies + Physical Stock + This month) stopped with "statement timeout". New `database/migrations/schema_tally_overview_fast.sql` (manifest order 61, not applied by this merge): the lifetime counts come from the 10-minute snapshot instead of being counted again on every call, plus two partial indexes. Same result fields; 16 times faster on a 1.5 million voucher test. Until it is applied, the page says what to do and offers Retry.
+
 ## v6.289
 
 **One Cash & Bank in every company list, and values on the bars**

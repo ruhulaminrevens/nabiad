@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+/* v6.290 MIS dashboards (demo mode, made-up figures, no network):
+ *   1. sidebar: a hovered menu item stays inside the menu, clear of the scrollbar lane, and does not slide sideways
+ *   2. one KPI tile size on Business status, Profit & Loss, Company ROI and Tally Dashboard
+ *   3. Profit & Loss: a head opens into companies, a company into its Tally groups, a group into its ledgers, and the parts add up
+ *   4. a Business status tile opens the same months on Profit & Loss with that head open
+ *   5. cards in a row are as tall as the tallest (Business status, Company ROI), and a ROI month column opens that month
+ *   node tests/ui/mis-dashboard-test.js [folder for screenshots] */
+"use strict";
+const fs = require("fs"), { chromium } = require("playwright"), { serve } = require("./ui-smoke-test.js");
+const SHOTS = process.argv[2]; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+const num = s => { const t = String(s || "").replace(/[,\s৳]/g, ""); if (!t || t === "—") return null; return (t.startsWith("−") || t.startsWith("-") ? -1 : 1) * +t.replace(/^[−-]/, ""); };
+
+async function open(browser, base, width, height = 900) {
+  const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", reducedMotion: "reduce", deviceScaleFactor: SHOTS ? 1.5 : 1 });
+  await ctx.addInitScript(() => { localStorage.setItem("nabiad_lang", "en"); localStorage.removeItem("nabiad_pl"); }); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(String(e)));
+  await p.goto(base); await p.click("[data-demo^='admin']"); await p.waitForSelector(".shell"); await p.waitForTimeout(400); await p.keyboard.press("Escape");
+  p.go = async (k, sel) => { await p.evaluate(h => { location.hash = h; }, "#/" + k); await p.waitForSelector(sel, { timeout: 15000 }); await p.waitForTimeout(250); };
+  p.shot = async n => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true }); };
+  return p;
+}
+const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi", ts => ts.filter(t => t.offsetWidth).map(t => Math.round(t.getBoundingClientRect().height)));
+
+(async () => {
+  const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`, browser = await chromium.launch();
+  const p = await open(browser, base, 1440);
+
+  /* 1. sidebar */
+  await p.evaluate(() => { document.querySelectorAll(".nav .ng:not(.open) > .ng-h").forEach(b => b.click()); });
+  await p.waitForTimeout(400);
+  const links = await p.$$(".side .nav:not(.navfix) a");
+  let worst = null;
+  for (const a of links.slice(0, 40)) {
+    if (!(await a.isVisible())) continue;
+    await a.scrollIntoViewIfNeeded(); await a.hover(); await p.waitForTimeout(60);
+    const g = await a.evaluate(el => { const nav = el.closest(".nav"), n = nav.getBoundingClientRect(), r = el.getBoundingClientRect(), lane = nav.offsetWidth - nav.clientWidth, cs = getComputedStyle(el);
+      return { gap: Math.round(n.right - lane - r.right), lane, t: cs.transform, name: el.textContent.trim().slice(0, 20) }; });
+    if (!worst || g.gap < worst.gap) worst = g;
+    if (g.t !== "none") { worst = { ...g, gap: -99 }; break; }
+  }
+  ok(worst && worst.gap >= 4 && worst.lane > 0, `sidebar: hovered items stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
+  if (SHOTS) { await links[Math.min(10, links.length - 1)].hover(); await p.screenshot({ path: `${SHOTS}/sidebar-hover.png`, clip: { x: 0, y: 0, width: 280, height: 900 } }); }
+
+  /* 2 + 3. Profit & Loss */
+  await p.go("pl", "#pl-out .pl-kpi");
+  let hs = await tileHeights(p);
+  ok(hs.length === 6 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `P&L: six tiles of one height ${hs.join(", ")}`);
+  const tile = await p.$("[data-dd='sales']");
+  ok(!!tile, "P&L: the Sales tile is a button");
+  await tile.click(); await p.waitForSelector("tr.pl-dd.l1");
+  const head = await p.$eval("[data-ddx='h:sales']", b => b.closest("tr").querySelector("td").textContent);
+  const cos = await p.$$eval("tr.pl-dd.l1", rs => rs.map(r => r.querySelector("td").textContent));
+  ok(cos.length >= 3 && Math.abs(cos.reduce((s, x) => s + num(x), 0) - num(head)) <= cos.length, `P&L: Sales ${head} = sum of ${cos.length} company rows`);
+  ok(await p.$eval("[data-dd='sales']", b => b.getAttribute("aria-expanded")) === "true", "P&L: the tile shows that Sales is open");
+  await p.click("tr.pl-dd.l1 [data-ddx^='c:sales:']"); await p.waitForSelector("tr.pl-dd.l2 [data-ddx^='g:sales:']");
+  const coVal = await p.$eval("tr.pl-dd.l1:has([aria-expanded='true']) td", td => td.textContent);
+  const grs = await p.$$eval("tr.pl-dd.l2", rs => rs.filter(r => r.querySelector("[data-ddx^='g:']")).map(r => r.querySelector("td").textContent));
+  ok(grs.length >= 2 && Math.abs(grs.reduce((s, x) => s + num(x), 0) - num(coVal)) <= 1 && !(await p.$("tr.pl-dd.pl-dm td")), `P&L: the company's ${grs.length} Tally groups add up to ${coVal}, no difference row`);
+  await p.click("tr.pl-dd.l2 [data-ddx^='g:sales:']"); await p.waitForSelector("tr.pl-dd.l3");
+  ok(await p.$$eval("tr.pl-dd.l3", rs => rs.length) >= 1, "P&L: a group opens into its ledgers");
+  await p.shot("desk-pl-drill");
+  await p.click("[data-ddx='h:sales']");
+  ok(!(await p.$("tr.pl-dd")), "P&L: closing the head closes everything under it");
+  await p.click("[data-ddx='h:close_stock']").catch(() => {}); await p.waitForTimeout(150);
+  ok(/Bridge/.test(await p.$$eval("tr.pl-dm", rs => rs.map(r => r.textContent).join(" "))), "P&L: closing stock opens by company with a note that groups and items are not sent yet");
+  await p.click("[data-ddx='h:close_stock']").catch(() => {});
+  await p.selectOption("#pl-co", "3"); await p.waitForSelector("#pl-stb");
+  await p.click("[data-ddx='h:iexp']"); await p.waitForSelector("tr.pl-dd.l1 [data-ddx^='g:iexp:3:']");
+  ok(await p.$$eval("tr.pl-dd.l1 [data-ddx^='g:iexp:3:']", b => b.length) >= 2, "P&L: one company opens straight into its Tally groups");
+  await p.shot("desk-pl-company");
+
+  /* 4. Business status → Profit & Loss */
+  await p.evaluate(() => localStorage.removeItem("nabiad_pl"));
+  await p.go("boss", "#bs-out .pl-kpi");
+  hs = await tileHeights(p);
+  ok(hs.length >= 5 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `Business status: tiles of one height ${hs.join(", ")}`);
+  const grid = await p.$$eval(".bs-grid > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
+  ok(grid.length === 2 && Math.abs(grid[0] - grid[1]) <= 2, `Business status: chart and attention cards equally tall ${grid.join(", ")}`);
+  await p.shot("desk-boss");
+  await p.click("[data-pl='sales']"); await p.waitForFunction(() => location.hash === "#/pl"); await p.waitForSelector("tr.pl-dd.l1", { timeout: 15000 });
+  ok(await p.$eval("[data-ddx='h:sales']", b => b.getAttribute("aria-expanded")) === "true", "Business status: the Sales tile opens Profit & Loss with Sales broken down");
+
+  /* 5. Company ROI */
+  await p.go("roi", "#pl-out .pl-kpi");
+  hs = await tileHeights(p);
+  ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);
+  const trio = await p.$$eval(".ro-trio > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
+  ok(trio.length === 3 && Math.max(...trio) - Math.min(...trio) <= 2, `ROI: the sum and both charts equally tall ${trio.join(", ")}`);
+  await p.shot("desk-roi");
+  const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});
+  ok(await p.$eval("#ro-m", i => i.value) === m, `ROI: a month column opens that month (${m})`);
+
+  /* 2. Tally Dashboard tiles */
+  await p.go("tallydash", ".td-root .as-metrics .as-kpi");
+  hs = await tileHeights(p);
+  ok(hs.length >= 6 && Math.max(...hs) <= 120, `Tally Dashboard: tiles at most 120 px ${hs.join(", ")}`);
+  await p.shot("desk-tally");
+  ok(!p.errs.length, `desktop: no page error ${p.errs.join(" | ")}`);
+
+  /* phone */
+  const q = await open(browser, base, 390, 860);
+  await q.go("pl", "#pl-out .pl-kpi");
+  const cols = await q.$$eval(".pl-kpi .pl-k", ts => new Set(ts.map(t => Math.round(t.getBoundingClientRect().left))).size);
+  ok(cols === 2, `phone P&L: tiles in two columns (${cols})`);
+  await q.click("[data-dd='exp']"); await q.waitForSelector("tr.pl-dd.l1");
+  ok(await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "phone P&L: opening expenses causes no sideways scroll");
+  await q.shot("phone-pl-drill");
+  await q.go("boss", "#bs-out .pl-kpi"); await q.shot("phone-boss");
+  await q.go("roi", "#pl-out .pl-kpi"); await q.shot("phone-roi");
+  ok(!q.errs.length, `phone: no page error ${q.errs.join(" | ")}`);
+
+  await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

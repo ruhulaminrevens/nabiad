@@ -219,15 +219,22 @@ async function vBoss(v) {
   const draw = () => {
     const V = D.V, n = V.att.filter(x => x[0] !== "gr").length; sumEl.innerHTML = pills(V);
     out.innerHTML = `<p class="bs-line">${esc(V.line)}</p>
-      <div class="pl-kpi">${V.kpi.map(k => `<div class="pl-k ${k.cls}"><div class="pl-kh"><span class="si">${ico(k.ic)}</span><small title="${esc(k.lab)}">${k.lab}</small></div><b class="num">${val(k)}</b><div class="pl-kf">${badge(k)}</div><i class="pl-ks">${k.sub || ""}</i></div>`).join("")}</div>
-      <div class="pl-grid bs-grid">${chart(V)}
+      <div class="pl-kpi">${V.kpi.map(k => plTile({ cls: k.cls, ic: k.ic, lab: k.lab, labT: k.lab, val: val(k), badge: badge(k), sub: k.sub || "", subT: String(k.sub || "").replace(/<[^>]+>/g, ""), at: toPlOk(V, k.k) ? `data-pl="${k.k}" title="${esc(bi("লাভ-ক্ষতির পাতায় ভেঙে দেখুন", "Break it down on the Profit & Loss page"))}"` : "" })).join("")}</div>
+      <div class="pl-grid bs-grid mis-row">${chart(V)}
         <div class="card pl-card"><div class="ch ch-in"><h3>${ico("flag")} ${bi("আজ নজর দিন", "Needs your attention")}</h3><span class="tag ${n ? "t-due" : ""}">${n}</span></div>${V.att.length ? `<div class="bs-att" role="list">${V.att.map(([c, ic, h, d, go, gl]) => `<div class="pl-in ${c}" role="listitem"><span>${ico(ic)}</span><p><b>${esc(h)}</b>${d ? `<br>${esc(d)}` : ""}${go ? ` <a href="${go}">${gl}</a>` : ""}</p></div>`).join("")}</div>` : `<div class="empty">${bi("নজর দেওয়ার মতো কিছু নেই।", "Nothing needs attention.")}</div>`}</div></div>
       ${table(V)}
       <div class="card pl-card"><div class="ch ch-in"><h3>${ico("check")} ${bi("কোন section-এ কাজের কী অবস্থা", "State of every section")}</h3><span class="mut sm">${bi("আজকের অবস্থা", "As of today")} · ${dmy(t)}</span></div>
         <div class="bs-secs">${V.sec.map(s => { const tag = s.go ? "a" : "div"; return `<${tag} class="bs-s"${s.go ? ` href="${s.go}"` : ""}><span class="bs-si">${ico(s.ic)}</span><span class="bs-sb"><b>${s.name}</b><small>${esc(s.txt)}</small></span><span class="pl-pill ${s.st[0]}">${s.st[1]}</span></${tag}>`; }).join("")}</div></div>`;
     $$("[data-t]", out).forEach(b => { const show = () => { $("#bs-rd", out).textContent = b.dataset.t; }; b.onpointerenter = b.onfocus = b.onclick = show; });
     $$("[data-co]", out).forEach(b => b.onclick = () => setCo(b.dataset.co));
+    $$("[data-pl]", out).forEach(b => b.onclick = () => toPl(b.dataset.pl));
   };
+  /* v6.290: a figure tile opens the same months on the Profit & Loss page, with that head broken down by company, Tally group and ledger */
+  const PL_OF = { sales: ["sales"], gross: [], net: [], margin: [], exp: ["dexp", "iexp", "xexp"] };
+  const toPlOk = (V, k) => V.isPl && k in PL_OF && D.P.from.slice(0, 4) === D.P.to.slice(0, 4) && allowed().includes("pl");
+  const toPl = k => { const P = D.P; let s = {}; try { s = JSON.parse(localStorage.getItem(PL_KEY) || "{}") || {}; } catch { }
+    try { localStorage.setItem(PL_KEY, JSON.stringify({ ...s, y: +P.from.slice(0, 4), fm: +P.from.slice(5, 7), tm: +P.to.slice(5, 7), cmp: F.cmp === "ly" ? "ly" : "prev", co: F.co, view: "st", dd: PL_OF[k] || [] })); } catch { }
+    location.hash = "#/pl"; };
   const setCo = co => { F.co = co; $("#bs-o", v).value = co; save(); if (D) { D.V = view(); draw(); } };
   const go = a => { F.a = a; load(); };
   $$("[data-g]", v).forEach(b => b.onclick = () => { F.g = b.dataset.g; go(bsStart(F.g, t)); });
