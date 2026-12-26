@@ -136,20 +136,20 @@ async function vRoi(v) {
       ${F.view !== "co" && lv ? `<span class="pl-pill ${lv < F.to ? "am" : "gr"}">${ico("refresh")} ${bi("Tally data", "Tally data to")} ${dmy(lv)}</span>` : ""}
       <span class="pl-pill mut">${ico("clock")} ${bi("হালনাগাদ", "Updated")} ${D.refreshed_at ? relTime(D.refreshed_at) : "—"}</span>`; };
 
-  /* ---------- tiles ---------- */
+  /* ---------- tiles (v6.294: no mini sparklines so every label and figure has full width) ---------- */
   const tiles = a => {
-    const f = a.fin, no = finWhy(a), sp = k => plSpark(a.months.map(r => r[k]).filter(x => x !== null));
-    const T = (cls, ic, lab, val, sub, k) => plTile({ cls, ic, lab, labT: lab, val, sub, subT: sub, spark: k ? sp(k) : "" });
+    const f = a.fin, no = finWhy(a);
+    const T = (cls, ic, lab, val, sub) => plTile({ cls, ic, lab, labT: lab, val, sub, subT: sub });
     const yr = x => f.days >= 360 && f.days <= 370 ? "" : `${bi("বছরে", "yearly")} ≈ ${pct(x)}`;
     return `<div class="pl-kpi ro-kpi">${[
-      T("s", "wallet", bi("গড় Investment", "Average investment"), f ? tk(f.avg) : "—", f ? `${bi("শেষে", "at the end")} ${tk(f.inv)}` : no, "inv"),
-      T("g" + (f && f.net < 0 ? " neg" : ""), "trend", f && f.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit"), f ? tk(f.net) : "—", f ? `${bi("Interest", "Interest")} ${tk(f.interest)}` : no, "net"),
-      T("n" + (f && f.roi < 0 ? " neg" : ""), "pulse", bi("ROI (interest-এর পরে)", "ROI after interest"), f ? pct(f.roi) : "—", f ? yr(f.roiY) : no, "roi"),
-      T("m" + (f && f.roiPre < 0 ? " neg" : ""), "chart", bi("ROI (interest-এর আগে)", "ROI before interest"), f ? pct(f.roiPre) : "—", f ? yr(f.roiPreY) : no, "roiPre"),
-      T("p", "users", bi("Customer বাকি", "Customer dues"), tk(a.debt), a.debt === null ? bi("Customer group ঠিক করা হয়নি", "no customer group set") : dmy(a.end), "debt"),
-      T("e", "clock", bi("বাকি কত দিনের", "Debtor days"), dN(a.dso), a.dso === null ? bi("বিক্রি নেই", "no sales") : bi("বিক্রির তুলনায়", "of sales"), "dso"),
-      T("p", "ivbox", "Stock", tk(a.stock), a.stockAt ? dmy(a.stockAt) : bi("এই সময়ে নেই", "none in this period"), "stock"),
-      T("s", "coins", bi("বিক্রি", "Sales"), tk(a.sales), `${a.days} ${bi("দিনে", "days")}`, "sales")].join("")}</div>`;
+      T("s", "wallet", bi("গড় Investment", "Average investment"), f ? tk(f.avg) : "—", f ? `${bi("শেষে", "at the end")} ${tk(f.inv)}` : no),
+      T("g" + (f && f.net < 0 ? " neg" : ""), "trend", f && f.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit"), f ? tk(f.net) : "—", f ? `${bi("Interest", "Interest")} ${tk(f.interest)}` : no),
+      T("n" + (f && f.roi < 0 ? " neg" : ""), "pulse", bi("ROI (interest-এর পরে)", "ROI after interest"), f ? pct(f.roi) : "—", f ? yr(f.roiY) : no),
+      T("m" + (f && f.roiPre < 0 ? " neg" : ""), "chart", bi("ROI (interest-এর আগে)", "ROI before interest"), f ? pct(f.roiPre) : "—", f ? yr(f.roiPreY) : no),
+      T("p", "users", bi("Customer বাকি", "Customer dues"), tk(a.debt), a.debt === null ? bi("Customer group ঠিক করা হয়নি", "no customer group set") : dmy(a.end)),
+      T("e", "clock", bi("বাকি কত দিনের", "Debtor days"), dN(a.dso), a.dso === null ? bi("বিক্রি নেই", "no sales") : bi("বিক্রির তুলনায়", "of sales")),
+      T("p", "ivbox", "Stock", tk(a.stock), a.stockAt ? dmy(a.stockAt) : bi("এই সময়ে নেই", "none in this period")),
+      T("s", "coins", bi("বিক্রি", "Sales"), tk(a.sales), `${a.days} ${bi("দিনে", "days")}`)].join("")}</div>`;
   };
   /* ---------- notes ---------- */
   /* anything here means the figures may be wrong: shown in every view and on every export */
@@ -178,7 +178,7 @@ async function vRoi(v) {
     [bi(`গড় Investment (${f.n} মাসের শেষের গড়)`, `Average investment (${f.n} month ends)`), f.avg], [`${bi("নিট লাভ", "Net profit")} · ${dmy(f.from)} – ${dmy(f.to)}`, f.net, "e"], [bi("Interest খরচ", "Interest cost"), f.interest, "p"], [bi("Interest-এর আগের লাভ", "Profit before interest"), f.pre, "e"]];
   const rates = f => [[bi("ROI (interest-এর পরে)", "ROI after interest"), f.roi, f.roiY], [bi("ROI (interest-এর আগে)", "ROI before interest"), f.roiPre, f.roiPreY]];
   const how = a => { const f = a.fin; if (!f) return "";
-    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("list")} ${bi("ROI কীভাবে এলো", "How the ROI is worked out")}</h3></div><div class="rep-scroll"><table class="pl-t ro-how"><tbody>
+    return `<div class="card pl-card ro-how-card"><div class="ch ch-in"><h3>${ico("list")} ${bi("ROI কীভাবে এলো", "How the ROI is worked out")}</h3><span class="mut sm">${dmy(f.from)} – ${dmy(f.to)}</span></div><div class="rep-scroll" tabindex="0" role="region" aria-label="${bi("ROI হিসাব", "ROI calculation")}"><table class="pl-t ro-how"><tbody>
       ${steps(f).map(([l, x, k]) => `<tr class="${k === "e" ? "pl-tot" : ""}${x < 0 ? " neg" : ""}"><th scope="row"><span class="pl-sg ${k || ""}">${k === "p" ? "+" : k === "e" ? "=" : ""}</span>${l}</th><td class="r num">${full(x)}</td></tr>`).join("")}
       ${rates(f).map(([l, x, y]) => `<tr class="pl-tot"><th scope="row"><span class="pl-sg e">%</span>${l}</th><td class="r num">${pct(x)}<small class="pl-sub">${bi("বছরে", "yearly")} ≈ ${pct(y)}</small></td></tr>`).join("")}</tbody></table></div>
       <div class="pl-notes mut sm"><p>${bi("ROI = লাভ ÷ গড় investment। শুধু বন্ধ হওয়া মাস ধরা হয়। Tally mirror থেকে; বাতিল আর মুছে ফেলা voucher বাদ।", "ROI = profit ÷ average investment. Only closed months count. From the Tally mirror; cancelled and deleted vouchers left out.")}</p></div></div>`; };
@@ -187,8 +187,8 @@ async function vRoi(v) {
   const chart = (a, k, lab, ic, fmt) => { const btn = a.months.length > 1, cols = a.months.map(r => ({ l: PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}${btn ? " · " + bi("চাপ দিলে শুধু এই মাস", "tap to open this month") : ""}`, at: btn ? ` data-rm="${r.m.slice(0, 7)}"` : "" }));
     return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div>${barChart(cols, { btn, pc: fmt === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}
       <div class="lgd"><span class="mut">${k === "net" || k === "roi" ? bi("লাল = ক্ষতি; ফাঁকা = মাস বন্ধ হয়নি", "red = loss; empty = month not closed") : bi("মাসের শেষে", "at the month end")}</span></div></div>`; };
-  /* v6.290: the sum and the two month charts side by side, all as tall as the tallest (no empty space under the shorter one) */
-  const drawOne = a => tiles(a) + notes(a) + `<div class="mis-row ro-trio">${how(a) || chart(a, "sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"), "coins", tk)}${chart(a, "roi", bi("মাসের ROI", "ROI by month"), "pulse", pct)}${chart(a, "debt", bi("Customer বাকি", "Customer dues"), "users", tk)}</div>`;
+  /* v6.294: bottom three sections reorganized — full-width ROI breakdown on top, two wide equal-height monthly charts below */
+  const drawOne = a => tiles(a) + notes(a) + (how(a) || chart(a, "sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"), "coins", tk)) + `<div class="mis-row ro-charts">${chart(a, "roi", bi("মাসের ROI", "ROI by month"), "pulse", pct)}${chart(a, "debt", bi("Customer বাকি", "Customer dues"), "users", tk)}</div>`;
   const COLS = () => [["sales", bi("বিক্রি", "Sales"), full], ["net", bi("নিট লাভ", "Net profit"), full], ["interest", "Interest", full], ["pre", bi("Interest-এর আগে", "Before interest"), full], ["inv", "Investment", full], ["roi", "ROI", x => x === null ? full(null) : pct(x)], ["roiPre", bi("ROI (আগে)", "ROI before"), x => x === null ? full(null) : pct(x)], ["debt", bi("Customer বাকি", "Dues"), full], ["dso", bi("বাকি দিন", "Debtor days"), x => x === null ? full(null) : String(Math.round(x))], ["stock", "Stock", full]];
   const drawMo = a => { const C = COLS(), f = a.fin, tot = f ? { sales: f.sales, net: f.net, interest: f.interest, pre: f.pre, inv: f.avg, roi: f.roi, roiPre: f.roiPre } : null;
     return noteHtml(alerts(a)) + `<div class="pl-two mis-row">${chart(a, "inv", bi("Investment", "Investment"), "wallet", tk)}${chart(a, "net", bi("নিট লাভ", "Net profit"), "trend", tk)}</div>
@@ -199,7 +199,7 @@ async function vRoi(v) {
   const CO = () => [[bi("গড় Investment", "Average investment"), a => a.fin ? full(a.fin.avg) : full(null)], [bi("নিট লাভ", "Net profit"), a => a.fin ? full(a.fin.net) : full(null)], [bi("ROI (interest-এর পরে)", "ROI after interest"), a => a.fin ? pct(a.fin.roi) : full(null)], [bi("ROI (interest-এর আগে)", "ROI before interest"), a => a.fin ? pct(a.fin.roiPre) : full(null)],
     [bi("বাকি কত দিনের", "Debtor days"), a => dN(a.dso)], [bi("Customer বাকি", "Customer dues"), a => full(a.debt)], ["Stock", a => full(a.stock)], [bi("বিক্রি", "Sales"), a => full(a.sales)], [bi("ROI কোন তারিখ পর্যন্ত", "ROI runs to"), a => a.fin ? dmy(a.fin.to) : full(null)]];
   const drawCo = () => { const L = cos().filter(x => grpSeen(x.i)), on = L.filter(x => x.a).sort((x, y) => ((y.a.fin && y.a.fin.roi) ?? -1e9) - ((x.a.fin && x.a.fin.roi) ?? -1e9)), off = L.filter(x => !x.a);
-    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("grid")} ${bi("কোম্পানি", "Companies")}</h3><span class="mut sm">${bi(`${on.length}টির হিসাব আছে, ${off.length}টির বাকি`, `${on.length} ready, ${off.length} to set up`)}</span></div><div class="pl-cgrid">
+    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("grid")} ${bi("কোম্পানি", "Companies")}</h3><span class="mut sm">${bi(`${on.length}টির হিসাব আছে, ${off.length}টির বাকি`, `${on.length} ready, ${off.length} to set up`)}</span></div><div class="pl-cgrid ro-cgrid">
       ${on.map((x, j) => `<button type="button" class="pl-cco${x.a.fin && x.a.fin.roi < 0 ? " neg" : ""}" data-co="${x.i}"><span class="pl-rk">${j + 1}</span><span class="pl-cn">${esc(x.name)}${alerts(x.a).length ? ` <span class="pl-cov none">${bi("সতর্কতা", "check")}</span>` : ""}</span><b class="num">${x.a.fin ? pct(x.a.fin.roi) : "—"}</b><span class="pl-cm"><span>${bi("লাভ", "Profit")} ${x.a.fin ? tk(x.a.fin.net) : "—"}</span><span>${dN(x.a.dso)}</span></span></button>`).join("")}
       ${off.map(x => `<div class="pl-cc0"><b>${esc(x.name)}</b><small>${!x.c ? bi("Tally data আসে না", "No Tally data") : !x.c.ready ? bi("Ledger যাচাই বাকি", "Ledgers to be confirmed") : bi("এই সময়ের data নেই", "No data for this period")}</small></div>`).join("")}</div></div>
       ${on.length ? `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("table")} ${bi("পাশাপাশি", "Side by side")}</h3></div><div class="rep-scroll pl-wide"><table class="pl-t pl-cot"><thead><tr><th scope="col">${bi("খাত", "Head")}</th>${on.map(x => `<th scope="col" class="r">${esc(x.name)}</th>`).join("")}</tr></thead><tbody>${CO().map(([l, fn]) => `<tr><th scope="row">${l}</th>${on.map(x => `<td class="r num">${fn(x.a)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}`; };

@@ -98,16 +98,29 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.click("[data-pl='sales']"); await p.waitForFunction(() => location.hash === "#/pl"); await p.waitForSelector("tr.pl-dd.l1", { timeout: 15000 });
   ok(await p.$eval("[data-ddx='h:sales']", b => b.getAttribute("aria-expanded")) === "true", "Business status: the Sales tile opens Profit & Loss with Sales broken down");
 
-  /* 5. Company ROI */
+  /* 5. Company ROI (v6.294: no sparklines on tiles, full labels, breakdown card above two equal-height monthly charts) */
   await p.go("roi", "#pl-out .pl-kpi");
   hs = await tileHeights(p);
   ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);
-  const trio = await p.$$eval(".ro-trio > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
-  ok(trio.length === 3 && Math.max(...trio) - Math.min(...trio) <= 2, `ROI: the sum and both charts equally tall ${trio.join(", ")}`);
+  ok(await p.locator(".ro-kpi .pl-spk").count() === 0, "ROI: no mini sparklines on KPI tiles");
+  ok(await p.locator(".ro-how-card").count() === 1, "ROI: full-width breakdown card rendered");
+  const charts = await p.$$eval(".ro-charts > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
+  ok(charts.length === 2 && Math.max(...charts) - Math.min(...charts) <= 2, `ROI: both monthly charts equally tall ${charts.join(", ")}`);
   await icons(p, "ROI");
   await p.shot("desk-roi");
   const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});
   ok(await p.$eval("#ro-m", i => i.value) === m, `ROI: a month column opens that month (${m})`);
+
+  /* 5b. Boss reporting suite: Ratio Analysis, Balance Flow (Cash & Fund Flow), Trial Balance, Balance Sheet */
+  for (const [k, sel] of [["ratios", "#ra-out .pl-kpi"], ["bflow", "#bf-out .pl-kpi"], ["tbal", "#tb-out .pl-kpi"], ["bsheet", "#bsh-out .pl-kpi"]]) {
+    await p.go(k, sel);
+    hs = await tileHeights(p);
+    ok(hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `${k}: four tiles of one height ${hs.join(", ")}`);
+    await icons(p, k);
+  }
+  await p.go("bflow", "#bf-out .pl-kpi");
+  await p.click('[data-tab="fund"]'); await p.waitForSelector("#bf-out table");
+  ok(/Working Capital|ওয়ার্কিং ক্যাপিটাল/.test(await p.textContent("#bf-out")), "Balance Flow: Fund Flow tab renders Working Capital schedule");
 
   /* 2. Tally Dashboard tiles */
   await p.go("tallydash", ".td-root .as-metrics .as-kpi");

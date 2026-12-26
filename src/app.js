@@ -1105,7 +1105,13 @@ const acItems = (all = false) => (all ? S.accounts : activeAccounts()).map(a => 
 /* ---------- shell / router ---------- */
 const ROUTES = {
   dash: { t: "ড্যাশবোর্ড", ic: "home", roles: "asb", sec: "top", f: () => vDash },
-  boss: { t: "ব্যবসার অবস্থা", ic: "pulse", roles: "ab", sec: "top", f: () => vBoss },
+  boss: { t: "ব্যবসার সারসংক্ষেপ", ic: "pulse", roles: "ab", sec: "biz", f: () => vBoss },
+  pl: { t: "লাভ-ক্ষতি", ic: "trend", roles: "ab", sec: "biz", f: () => vPl },
+  roi: { t: "কোম্পানির ROI", ic: "coins", roles: "a", sec: "biz", f: () => vRoi },
+  ratios: { t: "অনুপাত বিশ্লেষণ", ic: "chart", roles: "ab", sec: "biz", f: () => vRatios },
+  bflow: { t: "ব্যালেন্স ফ্লো", ic: "wallet", roles: "ab", sec: "biz", f: () => vBflow },
+  tbal: { t: "ট্রায়াল ব্যালেন্স", ic: "table", roles: "ab", sec: "biz", f: () => vTbal },
+  bsheet: { t: "ব্যালেন্স শিট", ic: "list", roles: "ab", sec: "biz", f: () => vBsheet },
   entry: { t: "চেক পোস্টিং", ic: "plus", roles: "as", sec: "main", f: () => vEntry },
   status: { t: "চেক স্ট্যাটাস", ic: "flag", roles: "as", sec: "main", f: () => vStatus },
   cheques: { t: "চেক রেজিস্টার", ic: "list", roles: "asb", sec: "main", f: () => vCheques },
@@ -1125,13 +1131,11 @@ const ROUTES = {
   dparty: { t: "পার্টি তালিকা", ic: "users", roles: "asb", sec: "more", f: () => vDparty },
   rem: { t: "রিমাইন্ডার", ic: "bell", roles: "asb", sec: "more", f: () => vRem },
   settings: { t: "সেটিংস", ic: "gear", roles: "asb", sec: "more", f: () => vSettings },
-  pl: { t: "লাভ-ক্ষতি", ic: "trend", roles: "ab", sec: "more", f: () => vPl },
-  roi: { t: "কোম্পানির ROI", ic: "coins", roles: "a", sec: "more", f: () => vRoi },
   recon: { t: "Tally মিলানো", ic: "check", roles: "ab", sec: "cash", f: () => vRecon },
   audit: { t: "অডিট ও সিকিউরিটি", ic: "shield", roles: "b", sec: "more", f: () => vSecurity },
   admin: { t: "অ্যাডমিন", ic: "sliders", roles: "a", sec: "more", f: () => vAdmin }
 };
-const SECS = { top: "", main: "চেক", bank: "ব্যাংক", cash: "ক্যাশ", dist: "ডিস্ট্রিবিউশন কালেকশন", sales: "সেলস টিম", more: "অন্যান্য" };
+const SECS = { top: "", biz: "ব্যবসার অবস্থা", main: "চেক", bank: "ব্যাংক", cash: "ক্যাশ", dist: "ডিস্ট্রিবিউশন কালেকশন", sales: "সেলস টিম", more: "অন্যান্য" };
 const roleKey = () => ({ admin: "a", staff: "s", boss: "b", sales: "r" }[S.me.role]);
 const isSales = () => S.me?.role === "sales";
 const WRITE_ROUTES = {
@@ -1151,10 +1155,10 @@ function shell() {
   loadBot();
   const keys = allowed(), bd = badges();
   const link = k => { const r = ROUTES[k]; const n = bd[k]; return `<a href="#/${k}" data-k="${k}" title="${esc(r.t)}">${ico(r.ic)}<span>${r.t}</span>${n ? `<span class="badge">${n}</span>` : ""}</a>`; };
-  /* v6.49: accordion sidebar — Dashboard · 5 collapsible groups · pinned utilities */
-  const UTIL = ["rem", "settings", "audit", "admin"], GR = [["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
+  /* v6.49: accordion sidebar — Dashboard · collapsible groups (v6.294 adds Business status) · pinned utilities */
+  const UTIL = ["rem", "settings", "audit", "admin"], GR = [["biz", bi("ব্যবসার অবস্থা", "Business status"), "pulse", "#a78bfa"], ["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
   const inGroup = g => keys.filter(k => ROUTES[k].sec === g && !UTIL.includes(k) && !ROUTES[k].hid);
-  let nav = ["dash", "boss"].filter(k => keys.includes(k)).map(link).join("");
+  let nav = ["dash"].filter(k => keys.includes(k)).map(link).join("");
   GR.forEach(([g, lab, ic, col]) => { const ks = inGroup(g); if (!ks.length) return; const n = ks.reduce((a, k) => a + (bd[k] || 0), 0);
     nav += `<div class="ng" data-g="${g}" data-ks="${ks.join(",")}" style="--gc:${col}"><button type="button" class="ng-h" aria-expanded="false" title="${esc(lab)}"><span class="gi">${ico(ic)}</span><span class="gl">${lab}</span><span class="gb badge" ${n ? "" : "hidden"}>${n || ""}</span><span class="chv">${ico("chev")}</span></button><div class="ng-b"><div class="ng-bi">${ks.map(link).join("")}</div></div></div>`; });
   const ut = UTIL.filter(k => keys.includes(k)), navFix = ut.length ? `<div class="nsep"></div>` + ut.map(link).join("") : "";
@@ -1421,6 +1425,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.294", d: "2026-12-26", items: [
+    ["মেনুতে নতুন আলাদা 'ব্যবসার অবস্থা' (Business status) বিভাগ: এর ভেতরেই ব্যবসার সারসংক্ষেপ, লাভ-ক্ষতি, কোম্পানির ROI (শুধু Admin), অনুপাত বিশ্লেষণ, ব্যালেন্স ফ্লো (ক্যাশ ফ্লো ও ফান্ড ফ্লো), ট্রায়াল ব্যালেন্স আর ব্যালেন্স শিট।", "New 'Business status' section in the menu: Business Overview, Profit & Loss, Company ROI (Admin only), Ratio Analysis, Balance Flow (Cash Flow & Fund Flow), Trial Balance and Balance Sheet all live together."],
+    ["কোম্পানির ROI পাতা আরও পরিষ্কার: উপরের কার্ড থেকে ছোট দাগের চার্ট বাদ, কাটা নামগুলো পুরো দেখা যায়, আর নিচের হিসাব ও দুটি মাসভিত্তিক চার্ট নতুন করে সাজানো হয়েছে।", "Cleaner Company ROI page: removed mini sparklines from top tiles, full untruncated labels and company names, and reorganized the breakdown and monthly charts below."]
+  ] },
   { v: "6.293", d: "2026-12-26", items: [
     ["ইসলামী ব্যাংকের Kawranbazar Branch এখন Kawran Bazar, Karwan Bazar বা Kawranbazar লিখে খুঁজে পাওয়া যায়। শাখা বাছলে খালি Routing ও SWIFT পূরণ হয়।", "Find Islami Bank's Kawranbazar Branch using Kawran Bazar, Karwan Bazar or Kawranbazar. Selection fills missing routing and SWIFT details."]
   ] },
@@ -1773,7 +1781,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#skip")) { const m = $("#main"); if (m) m.focus({ preventScroll: false }); } });
 let CUR = "dash";
 /* v6.66 — one page header for every page: section-coloured icon, breadcrumb, title, one-line purpose, actions */
-const PH_SEC = { top: ["", ""], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], sales: ["সেলস টিম", "Sales team"], more: ["আরও", "More"] };
+const PH_SEC = { top: ["", ""], biz: ["ব্যবসার অবস্থা", "Business status"], main: ["চেক", "Cheque"], bank: ["ব্যাংক", "Bank"], cash: ["ক্যাশ", "Cash"], dist: ["কালেকশন", "Collection"], sales: ["সেলস টিম", "Sales team"], more: ["আরও", "More"] };
 /* v6.243 entry-card header shared by Cheque Posting, Collection Entry and Inventory entry: icon, title, one-line guide, key hints */
 const entHead = (ic, title, sub, keys = [], id = "", tag = "h3") => `<div class="ent-h"><span class="ent-ic">${ico(ic)}</span><div class="ent-ht"><${tag}${id ? ` id="${id}"` : ""}>${title}</${tag}><p>${sub}</p></div>${keys.length ? `<div class="ent-keys" aria-hidden="true">${keys.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("")}</div>` : ""}</div>`;
 const entN = n => `<i class="ent-n" aria-hidden="true">${n}</i>`;
