@@ -124,3 +124,5 @@ jobs:
         run: node tests/ui/outbox-lock-test.js
       - name: Page speed cache test
         run: node tests/ui/nav-cache-test.js
+      - name: Group Finance totals add the approved companies once
+        run: node tests/ui/group-total-test.js

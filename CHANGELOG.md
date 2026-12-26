@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.284
+
+**Group Finance: combined totals count each company once**
+
+- The combined sales, purchase and expense add only the approved list of 10 group companies. Before, every company the Bridge synced was added, so a second copy of Cash & Bank was counted twice and companies outside the group were included.
+- Companies that sync but are not counted are named under the cards.
+- The Cash & Bank and Bhulta Gausia patterns now fit exactly one Tally company each. Profit & Loss uses the same list. No database change.
+
 ## v6.282
 
 **RAR-AI bot: a clear button in the header, a shorter greeting, voice panel always in view**

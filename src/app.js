@@ -1418,6 +1418,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.284", d: "2026-12-26", items: [
+    ["Group Finance-এর মোট এখন শুধু Group-এর ১০ কোম্পানির যোগফল। Tally-তে Cash & Bank-এর দ্বিতীয় কপি বা বাইরের কোনো কোম্পানি sync হলেও মোটে যোগ হয় না; কোনগুলো বাদ, তা নিচে লেখা থাকে।", "Group Finance totals now add only the group's 10 companies. A second copy of Cash & Bank or an outside company synced from Tally is never counted; the ones left out are named below."]
+  ] },
   { v: "6.282", d: "2026-12-25", items: [
     ["RAR-AI bot-এর উপরের দিকে ↻ button: চাপলে আগে জিজ্ঞেস করে, তারপর chat মুছে দেয়। Voice mode-এ bot আর panel-এর button ঢেকে দেয় না।", "The RAR-AI bot has a clear button (↻) in its header: it asks first, then clears the chat. In voice mode the bot no longer covers the panel's buttons."]
   ] },
@@ -5155,10 +5158,12 @@ function dashLine(el, rows) {
 const SEG_C = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#ef4444", Stopped: "#8b5cf6", Cancelled: "#94a3b8" };
 
 /* =================== v6.221 Group Finance (Command Center CC-2): one card per group company from the Tally mirror; Admin + Boss =================== */
-const GRP_CO = [[/cash\s*&\s*bank/i, "NABIAD CASH & BANK", ["কেন্দ্রীয় ট্রেজারি", "Central Treasury"]], [/distribution ltd/i, "Distribution Ltd.", ["ডিস্ট্রিবিউশন", "Distribution"]], [/niramoy/i, "Niramoy Traders", ["ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & Distribution"]],
+/* v6.284: the approved group list. Each pattern must fit exactly one Tally company: the Bridge also syncs a second copy of Cash & Bank
+   (same name in capitals) and a second Vulta/Gausia factory, so those two patterns are strict. */
+const GRP_CO = [[/^Nabiad-Cash & Bank$/, "NABIAD CASH & BANK", ["কেন্দ্রীয় ট্রেজারি", "Central Treasury"]], [/distribution ltd/i, "Distribution Ltd.", ["ডিস্ট্রিবিউশন", "Distribution"]], [/niramoy/i, "Niramoy Traders", ["ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & Distribution"]],
   [/chawk/i, "Chawkbazar", ["ট্রেডিং", "Trading"]], [/zaman\s*ch/i, "N. Zaman Chem.", ["কেমিক্যাল", "Chemical Business"]], [/zaman\s*veg/i, "N. Zaman Veg.", ["বিজনেস ইউনিট", "Business Unit"]],
   [/savar|coil/i, "Savar Coil Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]], [/detergent/i, "Detergent Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]], [/lalmatia/i, "Lalmatia Depo", ["ডিস্ট্রিবিউশন ডিপো", "Distribution Depot"]],
-  [/bhulta|gausia/i, "Bhulta Gausia Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]]];
+  [/new factory|bhulta/i, "Bhulta Gausia Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"]]];
 const tkS = n => { if (n === null || n === undefined) return `<span class="mut" title="${bi("Tally mirror-এ এই ধরনের ledger নেই", "No ledger of this kind in the Tally mirror")}">—</span>`; const a = Math.abs(n || 0), sg = n < 0 ? "−" : ""; return "৳ " + sg + (a >= 1e7 ? (a / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? (a / 1e5).toFixed(2) + " L" : money0(a)); };
 function grpRange(k) {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), p2 = n => String(n).padStart(2, "0"), last = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
@@ -5192,7 +5197,8 @@ function grpRender(box, d) {
   const rows = GRP_CO.map(([re, name, cat], i) => ({ i, name, cat, c: (d.companies || []).find(c => re.test(c.company)) }));
   const extra = (d.companies || []).filter(c => !GRP_CO.some(([re]) => re.test(c.company)));
   const hub = rows[0], units = rows.slice(1), cm = c => c && c.sales != null && c.purchase != null && c.expense != null ? c.sales - c.purchase - c.expense : null;
-  const tot = k => { const v = (d.companies || []).map(c => c[k]).filter(x => x !== null && x !== undefined); return v.length ? v.reduce((a, x) => a + +x, 0) : null; }, anyX = (d.companies || []).some(c => +c.xexp > 0);
+  const inTot = rows.filter(r => r.c).map(r => r.c);   // totals add the approved list only, so a second copy or an outside company never counts
+  const tot = k => { const v = inTot.map(c => c[k]).filter(x => x !== null && x !== undefined); return v.length ? v.reduce((a, x) => a + +x, 0) : null; }, anyX = inTot.some(c => +c.xexp > 0);
   $("#d-grp-s", box.closest(".card")).textContent = `${dmy(d.from)} – ${dmy(d.to)}`;
   const okAt = c => c.last_ok_sync || null;
   const fresh = c => c ? `<span class="grp-f ${okAt(c) ? lv(okAt(c)) : "bad"}"><i aria-hidden="true"></i><span>${bi("শেষ এন্ট্রি", "Last entry")} ${c.last_vdate ? `<em class="${(Date.parse(today()) - Date.parse(c.last_vdate)) / 864e5 > 3 ? "grp-old" : ""}">${dmy(c.last_vdate)}</em>` : "—"} · Sync ${okAt(c) ? relTime(okAt(c)) : bi("নেই", "none")}</span></span>` : "";
@@ -5200,11 +5206,12 @@ function grpRender(box, d) {
       <span class="grp-kv"><small>${bi("নিট বিক্রি", "Net sales")}</small><b class="num">${tkS(c.sales)}</b></span><span class="grp-kv"><small>${bi("খরচ", "Expense")}${+c.xexp > 0 ? "*" : ""}</small><b class="num">${tkS(c.expense)}</b></span>${fresh(c)}</button>`
     : `<div class="grp-t off"><span class="grp-tn">${esc(name)}</span><small class="grp-tc">${bi(...cat)}</small><span class="grp-pend">${bi("Bridge-এ যোগ বাকি", "Bridge pending")}</span></div>`;
   const hc = hub.c;
-  box.innerHTML = `<div class="grp-cap mut sm">${bi("সব company-র যোগফল (Combined): company-র মধ্যে বিক্রি/ক্রয় বাদ দেওয়া হয়নি, তাই এটা Group-এর আসল বাইরের বিক্রি নয়।", "Combined totals of all companies: internal sales/purchases are NOT eliminated, so this is not the group's external sales.")}</div><div class="grp-sum">${[[bi("নিট বিক্রি (Combined)", "Net sales (combined)"), tot("sales")], [bi("ক্রয় (Combined)", "Purchase (combined)"), tot("purchase")], [bi("খরচ (Combined)", "Expense (combined)") + (anyX ? "*" : ""), tot("expense")]].map(([l, n]) => `<div><small>${l}</small><b class="num">${tkS(n)}</b></div>`).join("")}<div><small>${bi("কোম্পানি", "Companies")}</small><b class="num">${rows.filter(r => r.c).length + extra.length}/${rows.length}</b></div></div>
+  box.innerHTML = `<div class="grp-cap mut sm">${bi("Group-এর company-গুলোর যোগফল (Combined): company-র মধ্যে বিক্রি/ক্রয় বাদ দেওয়া হয়নি, তাই এটা Group-এর আসল বাইরের বিক্রি নয়।", "Combined totals of the group's companies: internal sales/purchases are NOT eliminated, so this is not the group's external sales.")}</div><div class="grp-sum">${[[bi("নিট বিক্রি (Combined)", "Net sales (combined)"), tot("sales")], [bi("ক্রয় (Combined)", "Purchase (combined)"), tot("purchase")], [bi("খরচ (Combined)", "Expense (combined)") + (anyX ? "*" : ""), tot("expense")]].map(([l, n]) => `<div><small>${l}</small><b class="num">${tkS(n)}</b></div>`).join("")}<div><small>${bi("কোম্পানি", "Companies")}</small><b class="num">${inTot.length}/${rows.length}</b></div></div>
     ${hc ? `<button type="button" class="grp-hub" data-i="0"><span class="grp-hi">${ico("bank")}</span><span class="grp-hn"><b>${esc(hub.name)}</b><small>${bi("কেন্দ্রীয় ফান্ড ও ট্রেজারি", "Central fund & treasury")}</small></span>
       <span class="grp-kv"><small>${bi("ক্যাশ মুভমেন্ট ইন / আউট", "Cash movement in / out")}</small><b class="num">${tkS(hc.cash_in)} / ${tkS(hc.cash_out)}</b></span><span class="grp-kv"><small>${bi("ব্যাংক মুভমেন্ট ইন / আউট", "Bank movement in / out")}</small><b class="num">${tkS(hc.bank_in)} / ${tkS(hc.bank_out)}</b></span>${fresh(hc)}</button>` : tile(hub)}
     <div class="grp-link" aria-hidden="true">↕ Receipt · Payment · Journal</div>
     <div class="grp-grid">${units.map(tile).join("")}</div>
+    ${extra.length ? `<p class="mut sm grp-note grp-out">${bi("Tally থেকে আসে, কিন্তু Group-এর মোটে ধরা হয় না:", "Synced from Tally but not counted in the group totals:")} ${extra.map(c => esc(c.company)).join(" · ")}</p>` : ""}
     <p class="mut sm grp-note">${anyX ? bi("* কিছু খরচ কোম্পানির নিজস্ব sub-group-এর নাম দেখে ধরা (আনুমানিক); Bridge-এ group tree এলে হুবহু Tally-র মতো হবে। ", "* Some expense is counted from the company's own sub-group names (approximate); exact once the Bridge sends the group tree. ") : ""}${bi("ইন/আউট মানে এই সময়ের লেনদেন, ব্যালেন্স নয়; ব্যালেন্স, collection, market due আর company-র মধ্যে পাওনা আসবে opening balance ও mapping যাচাইয়ের পরে।", "In/out is movement in the period, not a balance; balances, collection, market due and inter-company dues come after opening balances and mappings are verified.")}</p>`;
   $$("[data-i]", box).forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r.c) grpModal(r, d, cm(r.c)); });
 }
