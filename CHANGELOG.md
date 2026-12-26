@@ -3,6 +3,21 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.287
+
+**Every Tally Bridge company in the app, and company ROI**
+
+- `GRP_CO` now lists all 18 companies the Bridge sends, in four groups: treasury, trading and distribution, factories, separate books. The pickers in Profit & Loss, Business status and ROI and the Group Finance card use the groups.
+- CM Factory, RM Factory, Sub-Contact Cosmetics and EZ Trade Link are new and count in the combined figures (14 companies). The last three have books that start in late 2026, so an earlier period counts as zero, not as missing.
+- The second copy of Cash & Bank, Dragon Mart, NZ Corporation and the personal book can be opened on their own and are never added to a total.
+- A company that is not in the list yet is still named under the Group Finance cards.
+
+- New page "কোম্পানির ROI" (More, Group Finance card, Tally Dashboard) for the Admin only, until the figures are matched with Tally: average investment, net profit, ROI after and before interest, debtor days, customer dues, stock and sales. One month, several months or any dates; one company, month by month, or companies side by side; Excel, Print A4 and Share.
+- Investment = net balance of all group ledgers + accumulated profit, average of the month ends. The page shows the sum line by line, for the period and as a yearly rate.
+- Only closed months (with a closing stock) count for profit and ROI. An open month is named, never shown as zero.
+- Chawkbazar is set up first. Other companies say "Ledger যাচাই বাকি" until the owner confirms their ledgers. The Admin keeps the ledger list on the page; a listed ledger that is renamed in Tally is reported.
+- Needs `database/migrations/schema_group_roi.sql` (manifest order 58): one small table and two functions, no change to existing data. Until it is applied the page says so.
+
 ## v6.286
 
 **RAR-AI bot: RAR-AI gets the chat's context, never a figure**
