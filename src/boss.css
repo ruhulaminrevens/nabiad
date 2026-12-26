@@ -1,0 +1,32 @@
+/* Business status page (v6.285). Tiles, pills, notes and tables come from the P&L styles in tally.css. */
+.bs-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--pri) 7%,var(--surface)),var(--surface) 60%)}
+.bs-g button[aria-pressed="true"]{background:var(--grad);color:var(--surface);box-shadow:var(--sh-pri)}
+:root[data-theme="dark"] .bs-g button[aria-pressed="true"]{color:var(--txt)}
+.bs-g button{min-height:36px}
+.bs-nav .pbw{width:auto;min-width:210px;padding:0 14px;font-weight:700;white-space:nowrap}
+.bs-f{flex:1 1 170px;max-width:240px}
+.bs-sum{margin-bottom:10px}
+.bs-line{margin:0 2px 14px;font-size:var(--fs-xl);line-height:1.55;font-weight:600;max-width:74ch;text-wrap:pretty}
+.bs-retry{margin-top:12px}
+.bs-rd{margin:0 0 4px;font-size:var(--fs-sm);font-weight:700;color:var(--txt2)}
+.bs-grid .pl-bars{height:210px}
+.bs-grid button.pl-bc{border:0;background:none;padding:0;font:inherit;cursor:pointer;border-radius:6px 6px 0 0}
+.bs-grid button.pl-bc:hover,.bs-grid button.pl-bc:focus-visible{background:var(--pri-soft)}
+.bs-att{display:grid;gap:8px;max-height:330px;overflow:auto}
+.bs-att b{color:var(--txt)} .bs-att a{font-weight:700;white-space:nowrap}
+.bs-co{border:0;background:none;padding:6px 0;margin:-6px 0;font:inherit;font-weight:700;color:var(--pri);cursor:pointer;text-align:left}
+.bs-co:hover{text-decoration:underline}
+.bs-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.bs-s{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--txt);text-decoration:none}
+a.bs-s:hover{border-color:var(--pri)}
+.bs-si{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--pri-soft);color:var(--pri)} .bs-si svg{width:16px;height:16px}
+.bs-sb{flex:1;min-width:0;display:grid;gap:1px} .bs-sb small{font-size:var(--fs-xs);color:var(--mut);line-height:1.4;overflow-wrap:anywhere}
+#bs-out>.card,#bs-out>.pl-grid{margin-bottom:16px} #bs-out>.pl-grid>.card{margin-bottom:0}
+.pl-pill.rd{background:var(--rd-soft);color:var(--rd);border-color:transparent}
+#bs-s1 .dcs-note,#bs-s2 .dcs-note{margin-top:12px}
+@media (min-width:1101px){.bs-grid{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr)}}
+@media (max-width:1100px){.bs-grid>.card:last-child{order:-1}}
+@media (max-width:700px){
+  .bs-bar{gap:10px} .bs-bar .bs-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%} .bs-bar .bs-nav{width:100%} .bs-nav .pbw{min-width:0;padding:0 6px;font-size:var(--fs-sm)}
+  .bs-f{flex:1 1 40%;max-width:none;min-width:0} .bs-line{font-size:var(--fs-lg)} .bs-secs{grid-template-columns:minmax(0,1fr)} .bs-grid .pl-bars{height:160px;gap:3px} .bs-att{max-height:none}
+}

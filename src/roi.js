@@ -41,7 +41,7 @@ function roiCalc(c, pTo) {
 
 /* made-up figures for the demo: only Chawkbazar has its ledger list, as on the first day */
 function roiDemo(from, to) {
-  const names = ["Nabiad-Cash & Bank", "Nabiad Distribution Ltd.", "Niramoy Traders", "Nabiad-ChawkBazar-2026", "N.Zaman Ch.", "N.Zaman Veg.", "Nabiad Savar Coil Factory", "Nabiad Detergent Factory", "Lalmatia Depo"];
+  const names = ["Nabiad-Cash & Bank", "Nabiad Distribution Ltd.", "Niramoy Traders", "Nabiad-ChawkBazar-2026", "N.Zaman Ch.", "N.Zaman Veg.", "Nabiad Savar Coil Factory", "Nabiad Detergent Factory", "Lalmatia Depo", "Nabiad New Factory-Vulta, Gausia", "Nabiad CM Factory", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad Sub-Contact Cosmetics", "EZ Trade Link", "NABIAD-CASH & BANK", "Dragon Mart-Dubai", "NZ Corporation", "MD. NURUZZAMAN"];
   const now = today(), y0 = `${now.slice(0, 4)}-01-01`, rows = [];
   let hq = 4.4e7, cum = -1.6e7, stock = 1.64e7, open = { t: from, start: from <= y0, hq: 0, cum: 0, debt: 0, oth: 0, stock: null };
   for (let d = new Date(y0 + "T00:00:00Z"), i = 0; d.toISOString().slice(0, 10) <= to; d.setUTCMonth(d.getUTCMonth() + 1), i++) {
@@ -106,7 +106,7 @@ async function vRoi(v) {
         <div class="ro-nav"><label class="f" for="ro-m">${bi("এক মাস", "One month")}</label><div class="dnav"><button type="button" class="btn" id="ro-pv" aria-label="${bi("আগের মাস", "Previous month")}">‹ ${bi("আগের", "Prev")}</button><input class="in" type="month" id="ro-m" max="${cur}"><button type="button" class="btn" id="ro-nx" aria-label="${bi("পরের মাস", "Next month")}">${bi("পরের", "Next")} ›</button></div></div>
         <div><label class="f" for="ro-fr">${bi("থেকে", "From")}</label><input class="in" type="date" id="ro-fr" max="${t}"></div>
         <div><label class="f" for="ro-to">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="ro-to" max="${t}"></div>
-        <div class="pl-fco"><label class="f" for="ro-co">${bi("কোম্পানি", "Company")}</label><select class="in" id="ro-co">${GRP_CO.map(([, n], i) => `<option value="${i}"${i === F.co ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+        <div class="pl-fco"><label class="f" for="ro-co">${bi("কোম্পানি", "Company")}</label><select class="in" id="ro-co">${grpOpts(F.co)}</select></div>
       </div>
       <div class="pl-sum" id="ro-sum" aria-live="polite"></div>
     </div>

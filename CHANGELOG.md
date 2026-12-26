@@ -3,15 +3,37 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.283
+## v6.287
 
-**Company ROI: how much each company earns on the money the group has in it**
+**Every Tally Bridge company in the app, and company ROI**
+
+- `GRP_CO` now lists all 18 companies the Bridge sends, in four groups: treasury, trading and distribution, factories, separate books. The pickers in Profit & Loss, Business status and ROI and the Group Finance card use the groups.
+- CM Factory, RM Factory, Sub-Contact Cosmetics and EZ Trade Link are new and count in the combined figures (14 companies). The last three have books that start in late 2026, so an earlier period counts as zero, not as missing.
+- The second copy of Cash & Bank, Dragon Mart, NZ Corporation and the personal book can be opened on their own and are never added to a total.
+- A company that is not in the list yet is still named under the Group Finance cards.
 
 - New page "কোম্পানির ROI" (More, Group Finance card, Tally Dashboard) for the Admin and the Boss: average investment, net profit, ROI after and before interest, debtor days, customer dues, stock and sales. One month, several months or any dates; one company, month by month, or companies side by side; Excel, Print A4 and Share.
 - Investment = net balance of all group ledgers + accumulated profit, average of the month ends. The page shows the sum line by line, for the period and as a yearly rate.
 - Only closed months (with a closing stock) count for profit and ROI. An open month is named, never shown as zero.
 - Chawkbazar is set up first. Other companies say "Ledger যাচাই বাকি" until the owner confirms their ledgers. The Admin keeps the ledger list on the page; a listed ledger that is renamed in Tally is reported.
 - Needs `database/migrations/schema_group_roi.sql` (manifest order 58): one small table and two functions, no change to existing data. Until it is applied the page says so.
+
+## v6.285
+
+**Business status: one summary page for the Boss (Boss and Admin)**
+
+- New page `src/boss.js`: one bar for the period (day, week, month, quarter, year), the comparison (previous period or same time last year) and the company. Key figures, 12-month sales, what needs attention, a table of every company and the state of every section.
+- Whole months use the same functions as Profit & Loss, so both pages show the same profit. A running quarter or year counts closed months only. The page says when a profit is an estimate because a stock figure is missing.
+- Snapshot (PNG), PDF, Excel, Print and Share.
+- New read-only database function `group_pulse` (`schema_group_pulse.sql`, order 59) for days, weeks, the running month and customer dues. Without it the page still works for closed months.
+
+## v6.284
+
+**Group Finance: combined totals count each company once**
+
+- The combined sales, purchase and expense add only the approved list of 10 group companies. Before, every company the Bridge synced was added, so a second copy of Cash & Bank was counted twice and companies outside the group were included.
+- Companies that sync but are not counted are named under the cards.
+- The Cash & Bank and Bhulta Gausia patterns now fit exactly one Tally company each. Profit & Loss uses the same list. No database change.
 
 ## v6.282
 

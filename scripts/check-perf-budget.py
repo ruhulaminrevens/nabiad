@@ -4,7 +4,7 @@ that protect the v6.175-6.177 fixes from being undone by accident. Raise a budge
 import gzip, pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "src"   # app JS/CSS live in src/ since v6.198
-BUDGET_GZ = {"boot-theme.js": 1_500, "app.js": 290_000, "audit.js": 26_000, "collection.js": 40_000, "parties.js": 16_000, "sales.js": 11_000, "sales-login.js": 6_000, "sales-entry.js": 18_000, "party-requests.js": 13_000, "pl.js": 16_000, "roi.js": 14_000, "cash.js": 32_000, "reports.js": 20_000, "inv.js": 80_000, "cashbook.js": 36_000, "tally.js": 36_000, "reconcile.js": 20_000, "i18n.js": 40_000, "pulsoicon.js": 14_000, "style.css": 60_000, "tally.css": 14_000, "pulsoicon.css": 3_000, "admin.css": 8_000, "entry.css": 6_000, "dash.css": 6_000, "tone.css": 4_000, "motion.js": 3_500, "motion.css": 1_500, "rarbot.js": 35_000, "rarbot-talk.js": 30_000}
+BUDGET_GZ = {"boot-theme.js": 1_500, "app.js": 290_000, "audit.js": 26_000, "collection.js": 40_000, "parties.js": 16_000, "sales.js": 11_000, "sales-login.js": 6_000, "sales-entry.js": 18_000, "party-requests.js": 13_000, "pl.js": 16_000, "roi.js": 14_000, "boss.js": 15_000, "cash.js": 32_000, "reports.js": 20_000, "inv.js": 80_000, "cashbook.js": 36_000, "tally.js": 36_000, "reconcile.js": 20_000, "i18n.js": 40_000, "pulsoicon.js": 14_000, "style.css": 60_000, "tally.css": 14_000, "boss.css": 1_500, "pulsoicon.css": 3_000, "admin.css": 8_000, "entry.css": 6_000, "dash.css": 6_000, "tone.css": 4_000, "motion.js": 3_500, "motion.css": 1_500, "rarbot.js": 35_000, "rarbot-talk.js": 30_000}
 bad = []
 for f, cap in BUDGET_GZ.items():
     p = src / f

@@ -79,6 +79,10 @@ psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_roi.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-roi-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_roi.sql  # applying twice must also work
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -c "do \$\$ begin if exists (select 1 from public.tally_roi_rules where name = 'ROI Interest Exp.') or not exists (select 1 from public.tally_roi_rules where company = 'ROI Co') then raise exception 'FAIL: second run changed the Admin list'; end if; end \$\$"
+# Boss page: day/week figures and customer balance (same database)
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pulse.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pulse.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-pulse-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
 db5="nabiad_test_cb_$$"
