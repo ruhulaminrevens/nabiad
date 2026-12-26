@@ -4,6 +4,10 @@
    "hex": 0,
    "important": 0
   },
+  "boss.css": {
+   "hex": 0,
+   "important": 0
+  },
   "cashbook.css": {
    "hex": 18,
    "important": 3
@@ -19,6 +23,14 @@
   "inv.css": {
    "hex": 24,
    "important": 16
+  },
+  "motion.css": {
+   "hex": 0,
+   "important": 3
+  },
+  "polish.css": {
+   "hex": 0,
+   "important": 1
   },
   "pulsoicon.css": {
    "hex": 0,
@@ -48,6 +60,15 @@
     "btnKinds": 2,
     "lowContrast": 0
    },
+   "boss": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 8,
+    "btnKinds": 2,
+    "lowContrast": 0
+   },
    "entry": {
     "overflow": 0,
     "hscroll": 0,
@@ -228,6 +249,15 @@
     "btnKinds": 2,
     "lowContrast": 0
    },
+   "roi": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 7,
+    "btnKinds": 3,
+    "lowContrast": 0
+   },
    "recon": {
     "overflow": 0,
     "hscroll": 0,
@@ -298,6 +328,15 @@
     "small": 0,
     "fonts": 7,
     "btnKinds": 4,
+    "lowContrast": 0
+   },
+   "preq": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 6,
+    "btnKinds": 2,
     "lowContrast": 0
    }
   },
@@ -311,6 +350,15 @@
     "btnKinds": 2,
     "lowContrast": 0
    },
+   "boss": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 12,
+    "fonts": 7,
+    "btnKinds": 2,
+    "lowContrast": 0
+   },
    "entry": {
     "overflow": 0,
     "hscroll": 0,
@@ -326,7 +374,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 4,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "cheques": {
@@ -335,7 +383,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 6,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "closing": {
@@ -362,7 +410,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 8,
-    "btnKinds": 4,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "cash": {
@@ -380,7 +428,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 2,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "cashsum": {
@@ -388,7 +436,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 6,
+    "fonts": 5,
     "btnKinds": 3,
     "lowContrast": 1
    },
@@ -452,7 +500,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 4,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "dparty": {
@@ -487,8 +535,17 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 7,
+    "fonts": 6,
     "btnKinds": 2,
+    "lowContrast": 0
+   },
+   "roi": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 7,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "recon": {
@@ -496,7 +553,7 @@
     "hscroll": 0,
     "noName": 0,
     "small": 0,
-    "fonts": 5,
+    "fonts": 4,
     "btnKinds": 2,
     "lowContrast": 0
    },
@@ -524,7 +581,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 7,
-    "btnKinds": 4,
+    "btnKinds": 5,
     "lowContrast": 0
    },
    "ivdist": {
@@ -533,7 +590,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 9,
-    "btnKinds": 5,
+    "btnKinds": 7,
     "lowContrast": 0
    },
    "ivrm": {
@@ -542,7 +599,7 @@
     "noName": 0,
     "small": 0,
     "fonts": 6,
-    "btnKinds": 5,
+    "btnKinds": 4,
     "lowContrast": 0
    },
    "ivrep": {
@@ -562,10 +619,22 @@
     "fonts": 7,
     "btnKinds": 4,
     "lowContrast": 0
+   },
+   "preq": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 6,
+    "btnKinds": 2,
+    "lowContrast": 0
    }
   },
   "desk-dark": {
    "dash": {
+    "lowContrast": 0
+   },
+   "boss": {
     "lowContrast": 0
    },
    "entry": {
@@ -628,6 +697,9 @@
    "pl": {
     "lowContrast": 0
    },
+   "roi": {
+    "lowContrast": 0
+   },
    "recon": {
     "lowContrast": 0
    },
@@ -651,6 +723,9 @@
    },
    "tallydash": {
     "lowContrast": 0
+   },
+   "preq": {
+    "lowContrast": 0
    }
   },
   "phone-en": {
@@ -658,6 +733,11 @@
     "hscroll": 0,
     "overflow": 0,
     "small": 0
+   },
+   "boss": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 12
    },
    "entry": {
     "hscroll": 0,
@@ -759,6 +839,11 @@
     "overflow": 0,
     "small": 0
    },
+   "roi": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
    "recon": {
     "hscroll": 0,
     "overflow": 0,
@@ -795,6 +880,11 @@
     "small": 0
    },
    "tallydash": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
+   "preq": {
     "hscroll": 0,
     "overflow": 0,
     "small": 0

@@ -37,7 +37,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 body{background:radial-gradient(900px 420px at 85% -120px,rgba(124,58,237,.10),transparent 70%),radial-gradient(800px 380px at 20% -140px,rgba(14,165,233,.10),transparent 70%),var(--bg);background-attachment:fixed}
-a{color:var(--pri);text-decoration:none} a:hover{text-decoration:underline}
+:where(a){color:var(--pri);text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 svg{flex:none}
 ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 35%,transparent);border-radius:99px;border:2px solid transparent;background-clip:padding-box} ::-webkit-scrollbar-track{background:transparent}
@@ -670,7 +670,7 @@ details summary{cursor:pointer;list-style:none} details summary::-webkit-details
 .cmp .bar i,.cmpl .bar i{display:block;height:100%;border-radius:9px}
 .cmpl{display:flex;flex-direction:column;gap:3px}.cmpl .bar{margin:0}.cmpl .bar i{background:var(--g-amber,#f59e0b)}
 .accf-bar{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.lnkb{background:none;border:0;padding:0 2px;color:var(--pri);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer;text-decoration:underline}
+.lnkb{background:none;border:0;padding:0 2px;color:var(--pri);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer}
 .acc .rt{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-md);color:var(--mut)}.acc .rt b{color:var(--ink);font-variant-numeric:tabular-nums}
 .acc .nomiss{font-size:var(--fs-md);color:var(--am,#b45309);border:1px dashed currentColor;border-radius:9px;padding:6px 10px}
 .acc .nomiss svg{width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px}
@@ -1488,7 +1488,7 @@ html[data-theme="dark"] .lk.blank{color:#fca5a5}html[data-theme="dark"] .lk.lost
 /* period bar: one tidy row — segmented control left, ‹ date › right */
 .pb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .pb>.pbm,.pb.pb6>.pbm{display:inline-grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,auto);flex:0 0 auto;width:auto;padding:4px;gap:3px;border-radius:13px}
-.pb .pbm .chip{padding:8px 16px;font-size:var(--fs-md);font-weight:600;border-radius:var(--seg-r);transition:background .15s,color .15s,box-shadow .15s}
+.pb .pbm .chip{padding:8px clamp(10px,1vw,16px);font-size:var(--fs-md);font-weight:600;border-radius:var(--seg-r);transition:background .15s,color .15s,box-shadow .15s}
 .pb .pbm .chip:not(.on):hover{background:var(--pri-soft);color:var(--pri-ink)}
 .pb .pbm .chip.on{box-shadow:0 4px 12px rgba(79,70,229,.3)}
 .pb>.pbnav{flex:1 1 340px;min-width:0;margin:0}
@@ -1895,7 +1895,7 @@ body:has(#modal-root .mback) { overflow: hidden; }
   overflow-wrap: anywhere;
   text-align: start;
 }
-.cq-link:hover { text-decoration: underline; }
+.cq-link:hover { color: var(--pri-ink); }
 .cq-link:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; border-radius: 4px; }
 .cq-state, .cq-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .cq-value > strong { display: block; margin-bottom: 4px; }
@@ -3234,7 +3234,7 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 /* ===== v6.142 — Posting: full-width book error with action, one-line recent row ===== */
 .cp-nberr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:7px 12px}
 .cp-nberr b{font-weight:800}
-.cp-nblink{all:unset;cursor:pointer;font-weight:800;text-decoration:underline;text-underline-offset:2px;color:var(--rd)}
+.cp-nblink{all:unset;cursor:pointer;font-weight:800;color:var(--rd)}
 .cp-nblink:hover{filter:brightness(.8)}
 .cp-nblink:focus-visible{outline:2px solid var(--rd);outline-offset:2px;border-radius:4px}
 

@@ -1420,6 +1420,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.288", d: "2026-12-26", items: [
+    ["পুরো app-এর design গোছানো হয়েছে: লেখার ওপর চাপ দিলে বা mouse নিলে আর underline আসে না, হালকা রঙের ছোঁয়া আসে।", "Tidier design across the whole app: links and names no longer get an underline on tap or hover, they get a soft tint."],
+    ["ফোনে পাতার উপরের সব button এক সারিতে; filter আর তথ্যের ঘর ফাঁকা জায়গা ফেলে নিচে নামে না। টেবিলের বাঁ পাশ দিয়ে আর লেখা বেরিয়ে থাকে না।", "On phones all header buttons sit in one row, and filters and info boxes no longer drop to a new line beside empty space. Wide tables no longer show text sliding past their left edge."],
+    ["দুই পাশের বাড়তি ফাঁক কমেছে: পাতা, রিপোর্ট, PDF আর Print এখন পুরো চওড়া জায়গা ব্যবহার করে।", "Less empty space at the sides: pages, reports, PDF and Print now use the full width."]
+  ] },
   { v: "6.287", d: "2026-12-26", items: [
     ["Tally Bridge-এর সব company এখন app-এ: লাভ-ক্ষতি, Group Finance, ব্যবসার অবস্থা আর ROI-তে ট্রেজারি, ট্রেডিং, ফ্যাক্টরি আর আলাদা বই ভাগ করে সাজানো। নতুন এসেছে CM Factory, RM Factory, Sub-Contact Cosmetics আর EZ Trade Link। Cash & Bank-এর ২য় কপি, পুরনো আর ব্যক্তিগত বই আলাদা দেখা যায়, মোটে ধরা হয় না।", "Every Tally Bridge company is now in the app: Profit & Loss, Group Finance, Business status and ROI list them as treasury, trading, factories and separate books. CM Factory, RM Factory, Sub-Contact Cosmetics and EZ Trade Link are new. The second copy of Cash & Bank, earlier businesses and the personal book are shown on their own and never added to the totals."],
     ["Admin-এর জন্য নতুন পাতা \"কোম্পানির ROI\": investment, নিট লাভ, ROI (interest-এর আগে আর পরে), বাকি কত দিনের আর stock। প্রথমে Chawkbazar।", "A new \"Company ROI\" page for the Admin: investment, net profit, ROI after and before interest, debtor days and stock. Chawkbazar comes first."]

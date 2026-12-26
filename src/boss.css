@@ -14,8 +14,7 @@
 .bs-grid button.pl-bc:hover,.bs-grid button.pl-bc:focus-visible{background:var(--pri-soft)}
 .bs-att{display:grid;gap:8px;max-height:330px;overflow:auto}
 .bs-att b{color:var(--txt)} .bs-att a{font-weight:700;white-space:nowrap}
-.bs-co{border:0;background:none;padding:6px 0;margin:-6px 0;font:inherit;font-weight:700;color:var(--pri);cursor:pointer;text-align:left}
-.bs-co:hover{text-decoration:underline}
+.bs-co{border:0;background:none;min-width:32px;padding:9px 0;margin:-9px 0;font:inherit;font-weight:700;color:var(--pri);cursor:pointer;text-align:left}
 .bs-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .bs-s{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--txt);text-decoration:none}
 a.bs-s:hover{border-color:var(--pri)}

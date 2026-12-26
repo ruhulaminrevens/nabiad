@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.288
+
+**One polish pass over the whole app: hover, headers, side gaps and paper margins**
+
+- New `src/polish.css`, loaded last. Links and names get a soft tint on hover or tap instead of an underline, everywhere.
+- Page headers: on phones every action sits in one row (icon above the label from four actions up); on tablets the actions stay beside the title.
+- Period bars, filters, status chips and the Collection Entry week strip use the row they have instead of wrapping beside empty space.
+- Wide tables (Business status, Profit & Loss): the first column stays flush with the edge, so nothing shows to its left while scrolling, and the hovered row is tinted as one piece.
+- Smaller side gaps on phones and large screens. Print margin 6 mm (was 8). PDF pages always fill the page width; a full page used to be shrunk to about 90%. Printing from a phone no longer shrinks the sheet.
+- `group_pulse` (order 59) recorded as applied.
+
 ## v6.287
 
 **Every Tally Bridge company in the app, and company ROI**

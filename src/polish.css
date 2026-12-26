@@ -1,0 +1,122 @@
+/* Polish layer (v6.288), loaded last. One place for the app-wide rules on: hover without underlines, headers and toolbars
+   that use the row they have, tight side gaps, sticky table columns, and the paper margins of print. No hex colours (UI ratchet). */
+
+/* ---------- 1. hover: soft tint, never an underline ---------- */
+/* :where keeps the weight at zero, so a card, tab or button that has its own background or colour keeps it */
+:where(a){border-radius:6px;transition:background-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease)}
+:where(a:hover){color:var(--pri-ink);background:var(--pri-soft);box-shadow:0 0 0 3px var(--pri-soft)}
+:is(.lnkb,.td-link,.pt-lk,.bs-co,.cq-link,.cp-nblink,.bt-lnk){border-radius:7px;transition:background-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease)}
+:is(.lnkb,.td-link,.pt-lk,.bs-co,.cq-link,.bt-lnk):hover{color:var(--pri-ink);background:var(--pri-soft);box-shadow:0 0 0 4px var(--pri-soft)}
+.cp-nblink:hover{background:var(--rd-soft);box-shadow:0 0 0 4px var(--rd-soft)}
+tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:none;color:var(--pri-ink)}   /* the row already carries the tint */
+
+/* ---------- 2. page width and side gaps ---------- */
+.main{max-width:1960px;margin-inline:auto;padding-inline:clamp(14px,1.7vw,26px)}
+.topbar{padding-inline:clamp(14px,1.7vw,26px)}
+@media (max-width:900px){.main{padding-inline:12px}.topbar{padding-inline:12px}}
+@media (max-width:600px){
+  .main{padding-inline:8px} .topbar{padding-inline:10px}
+  .card.rep-wrap{padding:6px} .rep-wrap .rep-scroll{padding:0}
+  .ent>.dcx-grid,.ent>.fgrid,.ent>.ent-g,.ent>.cp-flow,.ent>.entry-error{margin-inline:10px}
+  .ent .dcx-grid>.ent-f{margin-inline:-10px} .ent>#pq-f{margin-inline:10px} .ent .ent-f{padding-inline:12px}
+  .card.flush .tw.cards{padding:8px}
+}
+
+/* ---------- 3. wide tables: the first column stays flush with the edge, nothing slides past its left side ---------- */
+.rep-scroll.pl-wide{padding:0;border:1px solid var(--line);border-radius:12px;overscroll-behavior-x:contain}
+.pl-wide .pl-t tbody tr:last-child>*{border-bottom:0}
+.pl-wide .pl-t tbody tr:not(.pl-sec):hover>*{background:color-mix(in srgb,var(--pri) 8%,var(--surface))}
+.pl-wide .pl-t tbody tr:nth-child(even):not(.pl-sec,.pl-tot,:hover)>th{background:color-mix(in srgb,var(--surface2) 70%,var(--surface))}
+.pl-wide .pl-t tr.pl-tot>*{background:color-mix(in srgb,var(--pri) 9%,var(--surface))}
+.pl-wide .pl-t tr.pl-sec>th{position:static;box-shadow:none} .pl-sec span{position:sticky;left:10px;display:inline-block}
+@media (max-width:600px){.pl-wide .pl-t tr:not(.pl-sec)>th:first-child{min-width:118px;max-width:46vw;white-space:normal;overflow-wrap:anywhere} .pl-wide .pl-t tr:not(.pl-sec)>th:first-child:has(.pl-sg){min-width:158px}}
+
+/* ---------- 4. page header ---------- */
+@media (min-width:601px) and (max-width:900px){
+  .top.ph:not(.tc){flex-wrap:wrap} .top.ph:not(.tc) .ph-l{flex:1 1 auto}
+  .top.ph:not(.tc) .acts{flex:0 1 auto;width:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+  .top.ph:not(.tc) .acts>.btn{flex:0 0 auto;width:auto;padding-inline:13px;white-space:nowrap}
+}
+@media (max-width:600px){
+  /* phone: every action in one row. Up to three: icon beside the label. Four or more: icon above the label, like a phone toolbar */
+  .top.ph:not(.tc){padding:11px 12px;gap:10px}
+  .top.ph:not(.tc) .acts:not(:has(>.hide)){display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+  .top.ph:not(.tc) .acts>.btn{flex:1 1 0;width:auto;min-width:0;min-height:var(--btn-h);padding:5px 6px;gap:5px;line-height:1.2;white-space:normal;overflow-wrap:normal}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn):not(:has(>:not(.btn))){flex-wrap:nowrap} .top .acts #rg-map{flex:1 1 auto;width:auto;min-width:min-content}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn)>.btn{flex:1 1 auto;min-width:min-content;font-size:var(--fs-md)}
+  .top.ph:not(.tc) .acts>.btn svg{display:block;width:15px;height:15px;flex:none}
+  .top.ph:not(.tc) .acts>:not(.btn){flex:1 1 100%}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn{flex-direction:column;gap:3px;min-height:50px;padding:6px 2px;font-size:var(--fs-sm)}
+  .top.ph:not(.tc) .acts:has(>.btn~.btn~.btn~.btn)>.btn svg{width:17px;height:17px}
+  .top.ph:not(.tc) .acts>.btn:only-child{flex:0 1 auto;padding-inline:16px}
+  .top.ph:not(.tc):has(.acts>.btn:only-child){flex-wrap:nowrap} .top.ph:not(.tc) .acts:has(>.btn:only-child){flex:none;width:auto}
+}
+
+/* ---------- 5. toolbars and filters ---------- */
+.dnav .btn{padding-inline:12px}
+.dnav input.in,.dnav select.in{width:172px} .dnav .pbw{width:180px}
+.bs-bar>.bs-nav{flex:1 1 300px;display:flex} .bs-bar .bs-nav .pbw{flex:1 1 auto;min-width:120px} .bs-bar .bs-f{flex:1 1 150px;max-width:none}
+.pb>.pbm,.pb.pb6>.pbm{flex:0 1 auto}
+.st-sum{gap:14px 20px} .st-me .pill{justify-self:start}
+.st-chips{flex:1 1 520px;display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:end}
+.st-chips .stx{min-width:0} .st-chips .stx>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.acc-grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))} .acc-grid>:only-child{max-width:560px}
+.navcard>#cs-refresh{flex:none}
+.dcx-week{max-width:none}
+@media (min-width:1181px){   /* Collection Summary and Reports: the labelled fields share the first row with the period */
+  .fx2-r:has(>.pb){gap:10px} .fx2-r>.pb .pbm .chip{padding-inline:9px} .fx2-r>.pb{gap:10px} .dcx-filt .fx2-r .fx-fld{flex:1 1 150px;max-width:220px} .fx-fld .fx-k{padding-inline:9px} .dcx-filt .fx2-r .fx-fld select.in{flex:1 1 auto;width:100%;min-width:0;padding-inline:8px 24px;background-position:right 8px center}
+  .dcx-filt.fx2 label.keep{padding-inline:9px} .fx-lnk{padding-inline:7px} .fx2-sels>.fx2-g>select.in{min-width:92px}
+}
+@media (min-width:1101px){
+  /* Collection Entry: date and totals on the left, the 7-day strip beside them instead of alone on a second row */
+  .card.tbar.dcx-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:10px 16px}
+  .dcx-bar>.dcx-week{grid-column:2;grid-row:1 / span 2}
+}
+@media (min-width:601px) and (max-width:1100px){
+  .pb>.pbnav{flex:1 1 300px;display:flex} .pb>.pbnav :is(input.in,select.in,.pbw){flex:1 1 auto;width:auto;min-width:0}
+  .pb>.pbm,.pb.pb6>.pbm{display:inline-grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:auto;width:auto}
+  .pb .pbm .chip{padding-inline:12px}
+  .st-chips{flex-basis:100%;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch}
+  .card.tbar .row>*{flex:1 1 150px;max-width:none} .card.tbar .row>div:only-child{max-width:none}
+  .cq-queue-head{flex-wrap:nowrap}
+}
+@media (min-width:601px) and (max-width:1180px){   /* tablets and small laptops: one leftover chip never takes a line of its own */
+  .k-quick,.sn-top,#rg-source{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} :is(.k-quick,.sn-top,#rg-source)>*{flex:none}
+  :is(.k-quick,.sn-top,#rg-source)>.chip,.sn-top>.sn-chip{padding-inline:9px}
+  .fx2-sels{gap:8px} .fx2-sels>.fx2-g>select.in{flex:1 1 92px;min-width:92px;padding-inline:9px 24px} .dcx-filt .fx2-sels .fx-fld select.in{min-width:100px}
+}
+.st-btns>.btn{flex:1 1 auto}
+@media (max-width:1100px){.card.tbar.tb-inl>.br-fl{flex:1 1 260px;max-width:none} .card.tbar .br-fl>div{flex:1 1 0;max-width:none}}
+@media (min-width:901px) and (max-width:1180px){.enquiry-toolbar{padding-inline:10px} .enquiry-actions{gap:6px} .enquiry-actions .in{max-width:112px;padding-inline:8px 22px} .enquiry-actions .chip{padding-inline:9px}}
+@media (max-width:900px){.dsh-cks>:last-child:nth-child(odd){grid-column:1/-1}}
+@media (min-width:901px){.dsh-cks{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))} .dsh-ck{padding:8px} .dsh-ck b{white-space:normal;line-height:1.2}}
+@media (max-width:600px){
+  .st-chips{flex-basis:100%;grid-template-columns:repeat(6,minmax(0,1fr));justify-content:stretch;gap:6px}
+  .st-chips>.stx{grid-column:span 2;padding:7px 8px;gap:6px} .st-chips>.stx:nth-last-child(-n+2):nth-child(n+4){grid-column:span 3}
+  .st-sum .stx small{text-transform:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
+  .bs-bar .bs-f select.in{padding-inline:10px 24px;background-position:right 9px center}
+  .navcard:has(>#cs-refresh)>.dnav{flex:1 1 0;width:auto} .navcard>#cs-refresh{padding-inline:10px}
+  .navcard:has(>#cs-refresh)>.dnav .btn{padding-inline:8px} .navcard:has(>#cs-refresh)>.dnav input.in{padding-inline:4px}
+  .dnav .btn{padding-inline:10px}
+  /* a filter row is one line that slides sideways; it does not break into half-empty lines */
+  .pr-stack{grid-template-columns:minmax(0,1fr)} #pt-pre,#po-st,.td-pre,.ivd-chips,.sn-top{max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  :is(#pt-pre,#po-st,.td-pre,.ivd-chips,.sn-top)::-webkit-scrollbar{display:none}
+  :is(#pt-pre,#po-st,.td-pre)>.chip{flex:1 0 auto;padding-inline:10px;justify-content:center} :is(.ivd-chips,.sn-top)>*{flex:none}
+  #rc-tabs{display:flex;flex-wrap:nowrap} #rc-tabs .chip{flex:1 1 auto;padding-inline:6px;font-size:var(--fs-sm)}
+  #rg-source{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px} #rg-source>.chip{height:auto;min-height:38px;padding:5px 6px;justify-content:center;gap:5px;font-size:var(--fs-sm);white-space:normal;line-height:1.15;text-align:center}
+  .pbm.iv-seg:has(>.chip:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))} .pbm.iv-seg:has(>.chip:nth-child(3):last-child)>.chip{grid-column:auto;font-size:var(--fs-sm)}
+  .td-hlinks{flex-wrap:nowrap} .td-hlinks .td-hl{flex:1 1 auto;min-width:0;padding-inline:5px;gap:4px;white-space:normal;line-height:1.15;text-align:center}
+  .rc-f{grid-template-columns:repeat(2,minmax(0,1fr))} .rc-f>:last-child:nth-child(odd){grid-column:1/-1}
+  .csec.c-open .csh{flex-direction:row;align-items:center;justify-content:space-between}
+}
+
+/* ---------- 6. paper: use the A4 width ---------- */
+.rep-hd{padding-inline:16px} .rep .dcs-one{padding-inline:12px} .rep .dcs-two{padding-inline:12px}
+@media print{
+  @page{size:A4 portrait;margin:6mm}
+  .main,.shell,.mainwrap{margin:0;padding:0;max-width:none} .card,.card.rep-wrap{padding:0;margin:0}
+  body.print-rep #view .rep-wrap{margin:0;border:0} body.print-rep #view{margin:0;padding:0}
+  .rep{min-height:280mm;zoom:1!important} .rep+.rep{break-before:page}   /* dcFit shrinks the sheet on phones; paper always gets full size */
+  .rep .dcs-one,.rep .dcs-two{padding-inline:8px} .rep-t td,.rep-t th{padding-inline:6px} .rep-kpi div{padding-inline:10px} .rep-hd{padding-inline:12px}
+  .pl-sec span{position:static}
+}

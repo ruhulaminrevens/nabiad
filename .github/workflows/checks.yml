@@ -130,3 +130,5 @@ jobs:
         run: node tests/ui/group-total-test.js
       - name: Boss page periods, figures and exports
         run: node tests/ui/boss-page-test.js
+      - name: App-wide polish rules (no underlines, one-row phone headers, sticky columns, full-width PDF)
+        run: node tests/ui/polish-test.js

@@ -275,7 +275,7 @@ button.adm-kpi.on{border-color:var(--tn);box-shadow:0 0 0 3px color-mix(in srgb,
 .bt-hero small{font-size:var(--fs-sm);opacity:.9} .bt-hero b{font-size:var(--fs-2xl)}
 .bt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bt-row .btn,.bt-row .chip{pointer-events:none}
-.bt-lnk{color:var(--pri);font-weight:700;text-decoration:underline}
+.bt-lnk{color:var(--pri);font-weight:700}
 .bt-tb{width:100%;border-collapse:collapse;border-radius:10px;overflow:hidden;background:var(--surface)}
 .bt-tb th{position:static}
 .bt-tb td{padding:8px 12px;border-top:1px solid var(--line2)}
