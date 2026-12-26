@@ -43,18 +43,18 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
   await page.evaluate(() => { location.hash = "#/boss"; }); await ready(page);
   ok(await page.locator(".nav > a").evaluateAll(a => a.slice(0, 2).map(x => x.dataset.k).join()) === "dash,boss", "the page is second in the menu, after the Dashboard");
   /* the same month on the P&L page gives the same money */
-  const same = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = plDemo(p.from, p.to, p.cf, p.ct), a = plCalc(plSum(GRP_CO.map(([re]) => d.companies.find(c => re.test(c.company))).map(c => c && c.cur)));
+  const same = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = plDemo(p.from, p.to, p.cf, p.ct), a = plCalc(plSum(GRP_CO.map(([re], i) => grpPart(i, d.companies.find(c => re.test(c.company)), "cur"))));
     return { want: [a.sales, a.gross, a.net, a.exp].map(x => "৳ " + plS(x)), got: [...document.querySelectorAll("#bs-out .pl-k > b")].map(b => b.textContent) }; });
   ok(same.want.every((x, i) => same.got[i] === x), `sales, gross, net and expense equal the P&L figures: ${same.got.slice(0, 4)}`);
   ok(same.got.length === 6 && !same.got.slice(0, 5).includes("—"), "six tiles, the Tally ones filled");
-  ok(await page.locator("#bs-out tbody tr").count() === await page.evaluate(() => GRP_CO.length + 1), "company table lists every company and the total");
+  ok(await page.locator("#bs-out tbody tr").count() === await page.evaluate(() => GRP_CO.filter(x => x[4]).length + 1), "company table lists every counted company and the total");
   ok(await page.locator(".bs-s").count() >= 7 && await page.locator(".bs-att [role=listitem]").count() > 0, "sections and attention list are shown");
   ok((await page.locator(".bs-att").innerText()).length > 20 && !/undefined|NaN|null/.test(await page.locator("#view").innerText()), "no undefined, NaN or null on the page");
   if (SHOTS) await page.waitForTimeout(1500);
   if (SHOTS) await page.screenshot({ path: SHOTS + "/desk-month.png", fullPage: true });
 
   /* dues: a company whose customers are mostly in credit stays out of the total */
-  const due = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = bsPulseDemo(p.to, p.to, p.ct, p.ct).companies, live = d.filter(c => GRP_CO.some(([re]) => re.test(c.company)) && c.cur.cov !== "none"), good = live.filter(c => c.cur.adv <= c.cur.owed / 2);
+  const due = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = bsPulseDemo(p.to, p.to, p.ct, p.ct).companies, live = d.filter(c => GRP_CO.some(([re, , , , n]) => n && re.test(c.company)) && c.cur.cov !== "none"), good = live.filter(c => c.cur.adv <= c.cur.owed / 2);
     return { left: live.length - good.length, want: "৳ " + plS(good.reduce((s, c) => s + c.cur.owed - c.cur.adv, 0)), got: document.querySelectorAll("#bs-out .pl-k > b")[4].textContent }; });
   ok(due.left === 1 && due.want === due.got, `customer dues total ${due.got}, ${due.left} unmatched company left out`);
 

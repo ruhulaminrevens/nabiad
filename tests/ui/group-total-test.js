@@ -27,21 +27,25 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
   const res = await page.evaluate(() => {
     const co = (company, sales, vouchers) => ({ company, sales, purchase: sales / 2, expense: sales / 10, xexp: 0, vouchers, months: [], top_exp: [], last_vdate: "2026-12-24" });
     const list = [co("Outside Trading", 700000, 5), co("NABIAD-CASH & BANK", 300000, 40), co("Nabiad-Cash & Bank", 300000, 100), co("Nabiad-RM Factory-Vulta, Gausia", 900000, 2),
-      co("Nabiad New Factory-Vulta, Gausia", 200000, 50), co("Nabiad Distribution Ltd.", 500000, 80)];
+      co("Nabiad New Factory-Vulta, Gausia", 200000, 50), co("Nabiad Distribution Ltd.", 500000, 80), co("MD. NURUZZAMAN", 400000, 3)];
     const box = document.querySelector("#d-grp-b"), out = [];
     for (const companies of [list, [...list].reverse()]) {   // the server's order must not matter
       grpRender(box, { from: "2026-12-01", to: "2026-12-24", companies });
-      out.push({ sums: [...box.querySelectorAll(".grp-sum b")].map(b => b.textContent), left: (box.querySelector(".grp-out") || {}).textContent || "" });
+      out.push({ sums: [...box.querySelectorAll(".grp-sum b")].map(b => b.textContent), left: (box.querySelector(".grp-out") || {}).textContent || "", sep: (box.querySelector(".grp-grid.sep") || {}).textContent || "" });
     }
     const names = ["Lalmatia Depo", "N.Zaman Ch.", "N.Zaman Veg. Cr.", "Nabiad Detergent Factory", "Nabiad Distribution Ltd.", "Nabiad New Factory-Vulta, Gausia", "Nabiad Savar Coil Factory",
-      "Nabiad-Cash & Bank", "Nabiad-ChawkBazar-2026", "Niramoy Traders- Naogaon", "NABIAD-CASH & BANK", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad CM Factory"];
-    return { out, hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), want: tkS(1000000), wantP: tkS(500000), wantE: tkS(100000) };
+      "Nabiad-Cash & Bank", "Nabiad-ChawkBazar-2026", "Niramoy Traders- Naogaon", "NABIAD-CASH & BANK", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad CM Factory", "Nabiad Sub-Contact Cosmetics", "EZ Trade Link", "Dragon Mart-Dubai", "NZ Corporation", "MD. NURUZZAMAN"];
+    return { out, hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [[14, "2026-11-01", "2026-11-30", "full"], [13, "2026-09-01", "2026-09-30", "none"], [13, "2026-10-01", "2026-12-31", "partial"], [13, "2026-12-01", "2026-12-31", "none"], [1, "2026-10-01", "2026-12-31", "partial"]]
+        .map(([i, from, to, cov]) => (grpPart(i, { first_vdate: "2026-10-26", cur: { from, to, cov } }, "cur") || { cov: null }).cov),
+      want: tkS(1900000), wantP: tkS(950000), wantE: tkS(190000) };
   });
-  ok(res.hits.length === 10 && res.hits.every(n => n === 1), "each of the 10 patterns fits exactly one Tally company: " + res.hits);
+  ok(res.hits.length === 18 && res.hits.every(n => n === 1) && res.first.every(n => n === 1), "18 patterns and 18 Tally companies fit one to one: " + res.hits);
+  ok(JSON.stringify(res.part) === '[null,null,"full","none","partial"]', "combined sums: a copy never counts, a late-starting book is not a gap, a period after its last entry and a real gap stay gaps: " + JSON.stringify(res.part));
   res.out.forEach((o, i) => {
     ok(o.sums[0] === res.want && o.sums[1] === res.wantP && o.sums[2] === res.wantE, `order ${i + 1}: totals add the listed companies once: ${o.sums}`);
-    ok(o.sums[3] === "3/10", `order ${i + 1}: company count ${o.sums[3]}`);
-    ok(["Outside Trading", "NABIAD-CASH & BANK", "Nabiad-RM Factory"].every(n => o.left.includes(n)) && !o.left.includes("Nabiad-Cash & Bank"), `order ${i + 1}: companies left out are named`);
+    ok(o.sums[3] === "4/14", `order ${i + 1}: company count ${o.sums[3]}`);
+    ok(o.left.includes("Outside Trading") && !/cash|nuruzzaman/i.test(o.left), `order ${i + 1}: an unknown company is named`);
+    ok(["2nd copy", "Nuruzzaman"].every(n => o.sep.includes(n)) && !o.sep.includes("RM Factory"), `order ${i + 1}: separate books have their own section`);
   });
   if (process.argv[2]) await page.locator("#d-grp-b").screenshot({ path: process.argv[2] });
   await browser.close(); srv.close(); process.exit(bad ? 1 : 0);

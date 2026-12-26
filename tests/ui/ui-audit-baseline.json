@@ -64,7 +64,7 @@
     "overflow": 0,
     "hscroll": 0,
     "noName": 0,
-    "small": 9,
+    "small": 0,
     "fonts": 8,
     "btnKinds": 2,
     "lowContrast": 0
@@ -249,6 +249,15 @@
     "btnKinds": 2,
     "lowContrast": 0
    },
+   "roi": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 7,
+    "btnKinds": 3,
+    "lowContrast": 0
+   },
    "recon": {
     "overflow": 0,
     "hscroll": 0,
@@ -345,7 +354,7 @@
     "overflow": 0,
     "hscroll": 0,
     "noName": 0,
-    "small": 18,
+    "small": 12,
     "fonts": 7,
     "btnKinds": 2,
     "lowContrast": 0
@@ -528,6 +537,15 @@
     "small": 0,
     "fonts": 6,
     "btnKinds": 2,
+    "lowContrast": 0
+   },
+   "roi": {
+    "overflow": 0,
+    "hscroll": 0,
+    "noName": 0,
+    "small": 0,
+    "fonts": 7,
+    "btnKinds": 3,
     "lowContrast": 0
    },
    "recon": {
@@ -679,6 +697,9 @@
    "pl": {
     "lowContrast": 0
    },
+   "roi": {
+    "lowContrast": 0
+   },
    "recon": {
     "lowContrast": 0
    },
@@ -716,7 +737,7 @@
    "boss": {
     "hscroll": 0,
     "overflow": 0,
-    "small": 18
+    "small": 12
    },
    "entry": {
     "hscroll": 0,
@@ -818,6 +839,11 @@
     "overflow": 0,
     "small": 0
    },
+   "roi": {
+    "hscroll": 0,
+    "overflow": 0,
+    "small": 0
+   },
    "recon": {
     "hscroll": 0,
     "overflow": 0,
@@ -859,7 +885,7 @@
     "small": 0
    },
    "preq": {
-    "hscroll": 29,
+    "hscroll": 0,
     "overflow": 0,
     "small": 0
    }

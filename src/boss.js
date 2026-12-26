@@ -77,7 +77,7 @@ async function vBoss(v) {
       <div class="pl-seg bs-g" role="group" aria-label="${bi("সময়ের ধরন", "Period")}">${BS_G().map(([k, l]) => `<button type="button" data-g="${k}">${l}</button>`).join("")}</div>
       <div class="dnav bs-nav"><button type="button" class="btn" id="bs-p" aria-label="${bi("আগের সময়", "Previous period")}">‹ ${bi("আগের", "Prev")}</button><span class="pbw" id="bs-l" aria-live="polite"></span><button type="button" class="btn" id="bs-n" aria-label="${bi("পরের সময়", "Next period")}">${bi("পরের", "Next")} ›</button></div>
       <div class="bs-f"><label class="f" for="bs-c">${bi("তুলনা", "Compare with")}</label><select class="in" id="bs-c"><option value="prev">${bi("ঠিক আগের সময়", "Previous period")}</option><option value="ly">${bi("গত বছরের একই সময়", "Same time last year")}</option></select></div>
-      <div class="bs-f"><label class="f" for="bs-o">${bi("কোম্পানি", "Company")}</label><select class="in" id="bs-o"><option value="all">${bi("পুরো group", "Whole group")}</option>${GRP_CO.map(([, n], i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select></div>
+      <div class="bs-f"><label class="f" for="bs-o">${bi("কোম্পানি", "Company")}</label><select class="in" id="bs-o"><option value="all">${bi("পুরো group", "Whole group")}</option>${grpOpts(F.co)}</select></div>
     </div><div class="pl-sum bs-sum" id="bs-sum" aria-live="polite"></div>
     <div id="bs-out"></div>`;
   const out = $("#bs-out", v), sumEl = $("#bs-sum", v); let D = null, seq = 0;
@@ -109,10 +109,10 @@ async function vBoss(v) {
   const view = () => {
     const { P } = D, isPl = P.mode === "pl", find = (d, re) => d && (d.companies || []).find(c => re.test(c.company));
     /* net customer balance; when credits are more than half of the debits the ledgers are not matched yet, so that company stays out of the total */
-    const net = p => p && p.owed != null ? +p.owed - +p.adv : null, cos = GRP_CO.map(([re, name], i) => { const c = find(D.main, re), q = find(D.due, re), calc = p => isPl ? plCalc(p) : p && p.cov !== "none" && p.sales != null ? p : null;
-      return { i, name, c, a: c ? calc(c.cur) : null, b: c ? calc(c.cmp) : null, last: c?.last_vdate || null, dueOk: !!q?.cur && +q.cur.adv <= +q.cur.owed / 2, due: net(q?.cur), dueB: net(q?.cmp), dueN: q?.cur?.owed_n ?? null, adv: q?.cur?.adv ?? null }; });
-    const sc = F.co === "all" ? cos : [cos[+F.co]], one = F.co !== "all";
-    const sum = w => one ? sc[0][w] : isPl ? plCalc(plSum(cos.map(x => x.c && x.c[w === "a" ? "cur" : "cmp"]))) : bsSum(cos.map(x => x.c && x.c[w === "a" ? "cur" : "cmp"]));
+    const one0 = F.co !== "all", net = p => p && p.owed != null ? +p.owed - +p.adv : null, cos = GRP_CO.map(([re, name], i) => { const c = find(D.main, re), q = find(D.due, re), calc = p => isPl ? plCalc(p) : p && p.cov !== "none" && p.sales != null ? p : null;
+      return { i, name, c, a: c ? calc(c.cur) : null, b: c ? calc(c.cmp) : null, last: c?.last_vdate || null, dueOk: !!q?.cur && +q.cur.adv <= +q.cur.owed / 2, due: net(q?.cur), dueB: net(q?.cmp) ?? (!one0 && grpEarly(i, q, D.P.ct) ? 0 : null), dueN: q?.cur?.owed_n ?? null, adv: q?.cur?.adv ?? null }; });
+    const sc = F.co === "all" ? cos.filter(x => GRP_CO[x.i][4]) : [cos[+F.co]], one = F.co !== "all";
+    const sum = w => one ? sc[0][w] : (isPl ? p => plCalc(plSum(p)) : bsSum)(cos.map(x => grpPart(x.i, x.c, w === "a" ? "cur" : "cmp")));
     const a = sum("a"), b = sum("b"), dueCo = sc.filter(x => x.dueOk && x.due != null), noDue = sc.filter(x => !x.dueOk && x.due != null);
     const due = dueCo.length ? dueCo.reduce((s, x) => s + +x.due, 0) : null, dueB = dueCo.length && dueCo.every(x => x.dueB != null) ? dueCo.reduce((s, x) => s + +x.dueB, 0) : null;
     /* the app's own collection entries (Distribution); compared only when the earlier period was already being entered */
@@ -123,7 +123,7 @@ async function vBoss(v) {
     const newest = sc.map(x => x.last).filter(Boolean).sort().pop(), fresh = isPl || (!!newest && workGap(newest, addDays(P.to, 1)) === 0);
     const V = { P, isPl, one, fresh, newest, sc, a, b, due, dueB, dueN: dueCo.reduce((s, x) => s + (+x.dueN || 0), 0), noDue, cmpOk: fresh && !!a && !!b && a.cov === "full" && b.cov === "full", hasCol, col: cA && cA.length ? dcSum(cA) : null, colN: cA ? cA.length : 0, colB: cB ? dcSum(cB) : null, noStock, lack,
       firm: !a ? "none" : !isPl ? "day" : a.cov !== "full" ? "part" : a.stock ? "ok" : "est", who: one ? sc[0].name : bi("পুরো group", "Whole group") };
-    const tr1 = w => { const p = one ? find(D.trend, GRP_CO[+F.co][0])?.[w] : D.trend && plSum(GRP_CO.map(([re]) => find(D.trend, re)?.[w])); if (w === "cmp") V.tFull = !!p && p.cov === "full"; return p && p.cov !== "none" ? (p.months || []).map(plMrow) : []; };
+    const tr1 = w => { const p = one ? find(D.trend, GRP_CO[+F.co][0])?.[w] : D.trend && plSum(GRP_CO.map(([re], i) => grpPart(i, find(D.trend, re), w))); if (w === "cmp") V.tFull = !!p && p.cov === "full"; return p && p.cov !== "none" ? (p.months || []).map(plMrow) : []; };
     V.tA = tr1("cur"); V.tB = tr1("cmp"); V.ms = []; for (let i = 0; i < 12; i++) { const [y, m] = bsYm(+P.tf.slice(0, 4), +P.tf.slice(5, 7) + i), k = `${y}-${plP2(m)}`, k2 = `${y - 1}-${plP2(m)}`; V.ms.push({ k, m, a: V.tA.find(r => r.m === k) || null, b: V.tB.find(r => r.m === k2) || null }); }
     V.kpi = kpis(V); V.sec = sections(V); V.att = attention(V); V.line = headline(V);
     return V;
@@ -213,7 +213,7 @@ async function vBoss(v) {
     return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("grid")} ${bi("কোন কোম্পানি কেমন করছে", "How each company is doing")}</h3><span class="mut sm">${V.P.ll}</span></div><div class="rep-scroll pl-wide"><table class="pl-t"><thead><tr><th scope="col">${bi("কোম্পানি", "Company")}</th><th scope="col" class="r">${bi("বিক্রি", "Sales")}</th><th scope="col" class="r">${bi("পরিবর্তন", "Change")}</th>${K.map(([, l]) => `<th scope="col" class="r">${l}</th>`).join("")}<th scope="col" class="r">${bi("বাজারের বাকি", "Dues")}</th><th scope="col">${bi("শেষ এন্ট্রি", "Last entry")}</th><th scope="col">${bi("অবস্থা", "Status")}</th></tr></thead>
       <tbody>${V.sc.map(x => row({ ...x, st: coState(V, x) })).join("")}${V.one ? "" : row({ name: V.who, a: V.a, b: V.b, due: V.due }, 1)}</tbody></table></div>
       <div class="pl-notes mut sm">${notesOf(V).map(n => `<p>${n}</p>`).join("")}</div></div>`; };
-  const notesOf = V => [V.one ? "" : bi("মোট মানে কোম্পানিগুলোর যোগফল। নিজেদের মধ্যে বেচাকেনা বাদ দেওয়া হয়নি।", "The total adds the companies. Sales between them are not taken out."),
+  const notesOf = V => [V.one ? "" : bi("মোট মানে কোম্পানিগুলোর যোগফল। নিজেদের মধ্যে বেচাকেনা বাদ দেওয়া হয়নি।", "The total adds the companies. Sales between them are not taken out.") + " " + bi("মোটে ধরা হয় না:", "Not in the total:") + " " + GRP_CO.filter(x => !x[4]).map(x => esc(x[1])).join(", ") + bi("।", "."),
     V.noStock.length ? bi("যে কোম্পানির stock নেই, তার লাভ stock adjustment ছাড়া। একটিরও না থাকলে group-এর মোট লাভও stock ছাড়া দেখানো হয়।", "A company without a stock figure shows profit before stock adjustment; if any is missing, so does the group total.") : "",
     V.due != null ? bi("বাজারের বাকি থেকে নিজেদের কোম্পানির হিসাব বাদ, আর অগ্রিম টাকা বিয়োগ করা।", "Customer dues leave out our own companies and are net of advances.") : "", V.noDue.length ? bi("* অনেক পার্টির ব্যালেন্স উল্টো (ক্রেডিট), তাই হিসাব মিলানোর আগে মোট বাকিতে ধরা হয়নি।", "* Many parties here are in credit, so this company is not in the total dues until the ledgers are matched.") : ""].filter(Boolean);
   const draw = () => {
