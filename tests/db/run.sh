@@ -74,6 +74,10 @@ PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_ledger_balances.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_ledger_balances.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-ledger-balances-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Boss page: day/week figures and customer balance (same database)
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pulse.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_group_pulse.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/group-pulse-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
 db5="nabiad_test_cb_$$"

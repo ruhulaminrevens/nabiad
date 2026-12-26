@@ -1104,6 +1104,7 @@ const acItems = (all = false) => (all ? S.accounts : activeAccounts()).map(a => 
 /* ---------- shell / router ---------- */
 const ROUTES = {
   dash: { t: "ড্যাশবোর্ড", ic: "home", roles: "asb", sec: "top", f: () => vDash },
+  boss: { t: "ব্যবসার অবস্থা", ic: "pulse", roles: "ab", sec: "top", f: () => vBoss },
   entry: { t: "চেক পোস্টিং", ic: "plus", roles: "as", sec: "main", f: () => vEntry },
   status: { t: "চেক স্ট্যাটাস", ic: "flag", roles: "as", sec: "main", f: () => vStatus },
   cheques: { t: "চেক রেজিস্টার", ic: "list", roles: "asb", sec: "main", f: () => vCheques },
@@ -1151,7 +1152,7 @@ function shell() {
   /* v6.49: accordion sidebar — Dashboard · 5 collapsible groups · pinned utilities */
   const UTIL = ["rem", "settings", "audit", "admin"], GR = [["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
   const inGroup = g => keys.filter(k => ROUTES[k].sec === g && !UTIL.includes(k) && !ROUTES[k].hid);
-  let nav = keys.includes("dash") ? link("dash") : "";
+  let nav = ["dash", "boss"].filter(k => keys.includes(k)).map(link).join("");
   GR.forEach(([g, lab, ic, col]) => { const ks = inGroup(g); if (!ks.length) return; const n = ks.reduce((a, k) => a + (bd[k] || 0), 0);
     nav += `<div class="ng" data-g="${g}" data-ks="${ks.join(",")}" style="--gc:${col}"><button type="button" class="ng-h" aria-expanded="false" title="${esc(lab)}"><span class="gi">${ico(ic)}</span><span class="gl">${lab}</span><span class="gb badge" ${n ? "" : "hidden"}>${n || ""}</span><span class="chv">${ico("chev")}</span></button><div class="ng-b"><div class="ng-bi">${ks.map(link).join("")}</div></div></div>`; });
   const ut = UTIL.filter(k => keys.includes(k)), navFix = ut.length ? `<div class="nsep"></div>` + ut.map(link).join("") : "";
@@ -1418,6 +1419,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.285", d: "2026-12-26", items: [
+    ["নতুন পাতা 'ব্যবসার অবস্থা' (Boss ও Admin): দিন, সপ্তাহ, মাস, কোয়ার্টার বা বছর বেছে বিক্রি, লাভ, খরচ, বাজারের বাকি আর কালেকশন এক জায়গায়; ঠিক আগের সময় বা গত বছরের সঙ্গে তুলনা।", "New page 'Business status' (Boss and Admin): pick a day, week, month, quarter or year and see sales, profit, expenses, customer dues and collection together, compared with the previous period or last year."],
+    ["একই পাতায় আজ কোথায় নজর দিতে হবে, কোন section-এ কাজ কোথায় আছে আর কোন কোম্পানি কেমন করছে। Snapshot, PDF, Excel, Print আর Share এক চাপে।", "The same page shows what needs attention, the state of every section and how each company is doing. Snapshot, PDF, Excel, Print and Share in one tap."]
+  ] },
   { v: "6.284", d: "2026-12-26", items: [
     ["Group Finance-এর মোট এখন শুধু Group-এর ১০ কোম্পানির যোগফল। Tally-তে Cash & Bank-এর দ্বিতীয় কপি বা বাইরের কোনো কোম্পানি sync হলেও মোটে যোগ হয় না; কোনগুলো বাদ, তা নিচে লেখা থাকে।", "Group Finance totals now add only the group's 10 companies. A second copy of Cash & Bank or an outside company synced from Tally is never counted; the ones left out are named below."]
   ] },

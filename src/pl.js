@@ -21,7 +21,7 @@ function plDemo(from, to, cf, ct) {
   const co = [["Nabiad-Cash & Bank", 0.6, 0, 0], ["Nabiad Distribution Ltd.", 6, 1, 1], ["Niramoy Traders", 5, 0, 1], ["Nabiad-ChawkBazar", 7, 1, 1], ["N.Zaman Ch.", 3, 0, 0], ["N.Zaman Veg.", 2, 0, 0], ["Nabiad Savar Coil Factory", 8, 1, 1], ["Nabiad Detergent Factory", 1, 0, 0], ["Lalmatia Depo", 0.4, 0, 0]];
   const first = i => i === 8 ? "2024-07-01" : i === 3 || i === 4 || i === 5 || i === 7 ? "2026-01-01" : "2023-01-01";
   const per = (i, w, x, a, b) => { if (!a) return null; const f0 = first(i), cov = b < f0 ? "none" : a < f0 ? "partial" : "full";
-    const ms = cov === "none" ? [] : months(a, b).filter(m => m + "-01" >= f0.slice(0, 8) + "01").map((m, j) => { const f = 1 + Math.sin(i * 2 + j + +m.slice(2, 4)) * 0.16, s = Math.round(w * 3.1e6 * f);
+    const ms = cov === "none" ? [] : months(a, b).filter(m => m + "-01" >= f0.slice(0, 8) + "01").map(m => { const j = +m.slice(5, 7), f = 1 + Math.sin(i * 2 + j + +m.slice(2, 4)) * 0.16, s = Math.round(w * 3.1e6 * f);
       return { m, sales: s, dinc: i === 6 ? Math.round(s * 0.01) : 0, purchase: Math.round(s * (0.7 + 0.04 * Math.cos(j))), dexp: Math.round(s * 0.05), iinc: i === 0 ? 1.2e5 : 0, iexp: Math.round(s * (x ? 0.07 : 0.11)), xexp: x ? Math.round(s * 0.04) : 0 }; });
     const T = k => cov === "none" ? null : ms.reduce((q, r) => q + r[k], 0), stk = !!a && i % 2 === 1 ? 1 : 0;
     return { from: a, to: b, cov, sales: T("sales"), dinc: i === 6 ? T("dinc") : null, purchase: i ? T("purchase") : null, dexp: T("dexp"), iinc: i === 0 ? T("iinc") : null, iexp: T("iexp"), xexp: x ? T("xexp") : null,
