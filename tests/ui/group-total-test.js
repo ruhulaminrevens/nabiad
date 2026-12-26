@@ -31,22 +31,33 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
     const box = document.querySelector("#d-grp-b"), out = [];
     for (const companies of [list, [...list].reverse()]) {   // the server's order must not matter
       grpRender(box, { from: "2026-12-01", to: "2026-12-24", companies });
-      out.push({ sums: [...box.querySelectorAll(".grp-sum b")].map(b => b.textContent), left: (box.querySelector(".grp-out") || {}).textContent || "", sep: (box.querySelector(".grp-grid.sep") || {}).textContent || "" });
+      out.push({ sums: [...box.querySelectorAll(".grp-sum b")].map(b => b.textContent), left: (box.querySelector(".grp-out") || {}).textContent || "", all: box.textContent, sep: (box.querySelector(".grp-grid.sep") || {}).textContent || "" });
     }
     const names = ["Lalmatia Depo", "N.Zaman Ch.", "N.Zaman Veg. Cr.", "Nabiad Detergent Factory", "Nabiad Distribution Ltd.", "Nabiad New Factory-Vulta, Gausia", "Nabiad Savar Coil Factory",
       "Nabiad-Cash & Bank", "Nabiad-ChawkBazar-2026", "Niramoy Traders- Naogaon", "NABIAD-CASH & BANK", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad CM Factory", "Nabiad Sub-Contact Cosmetics", "EZ Trade Link", "Dragon Mart-Dubai", "NZ Corporation", "MD. NURUZZAMAN"];
-    return { out, hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [[14, "2026-11-01", "2026-11-30", "full"], [13, "2026-09-01", "2026-09-30", "none"], [13, "2026-10-01", "2026-12-31", "partial"], [13, "2026-12-01", "2026-12-31", "none"], [1, "2026-10-01", "2026-12-31", "partial"]]
+    return { out, opts: [...new DOMParser().parseFromString(`<select>${grpOpts(14)}</select>`, "text/html").querySelectorAll("option")].map(o => o.value), shown: tallyShown(names.map(company => ({ company }))).map(c => c.company), seen: [0, 14, 17, 18, "all"].map(grpSeen),
+      fmt: [[[39100000, 5200000], 0], [[391000000, 0], 0], [[1234567890, -9000000], 0], [[912000, -45000], 0], [[4200], 0], [[391000000, 45000, -45000], 0], [[7.44, -1.26, null], 1], [[], 0]].map(([v, p]) => { const [f] = barFmt(v, p); return v.map(f).join("|"); }), hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [[14, "2026-11-01", "2026-11-30", "full"], [13, "2026-09-01", "2026-09-30", "none"], [13, "2026-10-01", "2026-12-31", "partial"], [13, "2026-12-01", "2026-12-31", "none"], [1, "2026-10-01", "2026-12-31", "partial"]]
         .map(([i, from, to, cov]) => (grpPart(i, { first_vdate: "2026-10-26", cur: { from, to, cov } }, "cur") || { cov: null }).cov),
       want: tkS(1900000), wantP: tkS(950000), wantE: tkS(190000) };
   });
   ok(res.hits.length === 18 && res.hits.every(n => n === 1) && res.first.every(n => n === 1), "18 patterns and 18 Tally companies fit one to one: " + res.hits);
   ok(JSON.stringify(res.part) === '[null,null,"full","none","partial"]', "combined sums: a copy never counts, a late-starting book is not a gap, a period after its last entry and a real gap stay gaps: " + JSON.stringify(res.part));
+  ok(res.opts.length === 17 && !res.opts.includes("14") && res.shown.length === 17 && !res.shown.includes("NABIAD-CASH & BANK") && res.shown.includes("Nabiad-Cash & Bank"), "pickers list 17 companies, Cash & Bank once");
+  ok(JSON.stringify(res.seen) === "[true,false,true,false,false]", "a saved filter on the copy is refused: " + res.seen);
+  ok(JSON.stringify(res.fmt) === JSON.stringify(["3.91|0.52", "39.1|0", "123|−1", "9.12|−0.45", "4.20", "39.1|≈0|≈0", "7.4|−1.3|", ""]), "bar values: one unit per chart, short: " + JSON.stringify(res.fmt));
   res.out.forEach((o, i) => {
     ok(o.sums[0] === res.want && o.sums[1] === res.wantP && o.sums[2] === res.wantE, `order ${i + 1}: totals add the listed companies once: ${o.sums}`);
     ok(o.sums[3] === "4/14", `order ${i + 1}: company count ${o.sums[3]}`);
     ok(o.left.includes("Outside Trading") && !/cash|nuruzzaman/i.test(o.left), `order ${i + 1}: an unknown company is named`);
-    ok(["2nd copy", "Nuruzzaman"].every(n => o.sep.includes(n)) && !o.sep.includes("RM Factory"), `order ${i + 1}: separate books have their own section`);
+    ok(o.sep.includes("Nuruzzaman") && !/RM Factory|cash/i.test(o.sep) && !/2nd copy/.test(o.all), `order ${i + 1}: separate books have their own section, the copy of Cash & Bank is nowhere`);
   });
+  /* a month without entries must not shift the comparison under another month */
+  const mo = await page.evaluate(async () => { const old = plDemo; plDemo = (...a) => { const d = old(...a); d.companies.forEach(c => { if (c.cmp) c.cmp.months = c.cmp.months.filter(r => +r.m.slice(5) > 3); }); return d; };
+    localStorage.setItem(PL_KEY, JSON.stringify({ co: 14 })); location.hash = "#/pl"; await new Promise(r => setTimeout(r, 900)); const set = async (id, x) => { const e = document.querySelector(id); e.value = x; e.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 400)); };
+    const co = document.querySelector("#pl-co").value; await set("#pl-c", [...document.querySelector("#pl-c").options].find(o => /year|বছর/.test(o.textContent)).value); document.querySelector("[data-v=mo]").click(); await new Promise(r => setTimeout(r, 400));
+    return { co, n: document.querySelector(".pl-bars").children.length, em: [...document.querySelector(".pl-bars").children].map(c => c.querySelector("em.bv") ? 1 : 0).join("") }; });
+  ok(mo.co === "all", "P&L with a saved filter on the copy opens on all companies");
+  ok(/^0001+$/.test(mo.em), "P&L month chart: comparison months without data stay empty in their own place: " + JSON.stringify(mo));
   if (process.argv[2]) await page.locator("#d-grp-b").screenshot({ path: process.argv[2] });
   await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -121,7 +121,7 @@ async function ptTallyView(v, seg) {
     out.innerHTML = ptMissing(c.error) ? `<div class="alert am" style="margin:12px"><span>⚠ <b>${bi("Tally লেজার ব্যালান্সের ফাংশন এখনো বসানো হয়নি", "The Tally ledger balance functions are not installed yet")}</b> — ${bi(`Admin: Supabase SQL Editor-এ আগে <code>select make_backup('manual');</code>, তারপর <code>${ptFile()}</code> চালান। এটি শুধু পড়ে, কোনো ডেটা বদলায় না। ততক্ষণ “অ্যাপ পার্টি” দেখুন।`, `Admin: run <code>select make_backup('manual');</code> in the Supabase SQL Editor first, then <code>${ptFile()}</code>. It only reads; no data changes. Meanwhile use “App parties”.`)}</span></div>` : `<div class="alert rd" style="margin:12px">${ptErr(c.error)}</div>`;
     co.innerHTML = ""; return () => { gone = true; };
   }
-  const cos = c.data?.companies || [];
+  const cos = tallyShown(c.data?.companies);
   if (!cos.some(x => x.company === F.company)) F.company = (cos.find(x => /distribution/i.test(x.company)) || cos[0] || {}).company || "";
   co.innerHTML = cos.map(x => `<option value="${esc(x.company)}" ${x.company === F.company ? "selected" : ""}>${esc(x.company)} · ${money0(x.ledgers)}</option>`).join("") || `<option value="">${bi("কোনো Tally কোম্পানি নেই", "No Tally company")}</option>`;
   try { dpLoad().catch(() => { }); } catch { }

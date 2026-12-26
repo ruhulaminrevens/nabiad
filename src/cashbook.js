@@ -1209,7 +1209,7 @@ async function cbIcMapModal(ledger, after) {
   if (S.me.role !== "admin") return;
   let TL;
   try { TL = await cbTallyLedgers(); } catch (e) { return toast(e.message || String(e), "err"); }
-  const companies = [...new Set(TL.rows.map(r => r.company))].filter(c => c !== "Nabiad-Cash & Bank").sort((a, b) => a.localeCompare(b));
+  const companies = [...new Set(tallyShown(TL.rows).map(r => r.company))].filter(c => c !== "Nabiad-Cash & Bank").sort((a, b) => a.localeCompare(b));
   const co0 = ledger.ic_company || ledger.ic_hint || "";
   modal(`<h2>${ico("link")} ${bi("ইন্টার-কোম্পানি লেজার ম্যাপ", "Inter-company ledger map")}</h2>
     <p class="mut sm">${bi("Nabiad-Cash & Bank-এর এই লেজারটি কোন কোম্পানির কোন লেজারের সাথে মিলবে, তা বেছে নিন। Reconcile-এর সময় এই জোড়া দেখা যাবে।", "Choose the unit company and its own ledger that pairs with this Nabiad-Cash & Bank ledger. Reconcile uses this pair.")}</p>
@@ -1225,7 +1225,7 @@ async function cbIcMapModal(ledger, after) {
     const same = r => pick && pick.company === r.company && pick.name === r.name;
     const draw = () => {
       const c = co.value, nq = norm(q.value);
-      const rows = TL.rows.filter(r => r.company !== "Nabiad-Cash & Bank" && (!c || r.company === c) && (!nq || norm(r.name).includes(nq)));
+      const rows = tallyShown(TL.rows).filter(r => r.company !== "Nabiad-Cash & Bank" && (!c || r.company === c) && (!nq || norm(r.name).includes(nq)));
       rows.sort((a, b) => (cbIsCbLedger(b.name) - cbIsCbLedger(a.name)) || a.name.localeCompare(b.name));   /* the unit's own "Cash & Bank" ledger first */
       list.innerHTML = rows.slice(0, 80).map(r => `<button type="button" class="cb-icm-r${same(r) ? " on" : ""}" role="option" aria-selected="${!!same(r)}" data-co="${esc(r.company)}" data-n="${esc(r.name)}"><b>${esc(r.name)}</b><span class="mut xs">${esc(r.company)}${r.parent ? " · " + esc(r.parent) : ""}</span></button>`).join("")
         || `<div class="empty">${bi("কোনো লেজার মেলেনি", "No ledgers match")}</div>`;

@@ -27,5 +27,5 @@ a.bs-s:hover{border-color:var(--pri)}
 @media (max-width:1100px){.bs-grid>.card:last-child{order:-1}}
 @media (max-width:700px){
   .bs-bar{gap:10px} .bs-bar .bs-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%} .bs-bar .bs-nav{width:100%} .bs-nav .pbw{min-width:0;padding:0 6px;font-size:var(--fs-sm)}
-  .bs-f{flex:1 1 40%;max-width:none;min-width:0} .bs-line{font-size:var(--fs-lg)} .bs-secs{grid-template-columns:minmax(0,1fr)} .bs-grid .pl-bars{height:160px;gap:3px} .bs-att{max-height:none}
+  .bs-f{flex:1 1 40%;max-width:none;min-width:0} .bs-line{font-size:var(--fs-lg)} .bs-secs{grid-template-columns:minmax(0,1fr)} .bs-grid .pl-bars{height:190px} .bs-att{max-height:none}
 }

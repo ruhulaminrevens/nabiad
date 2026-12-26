@@ -42,7 +42,7 @@ async function salesGroupsModal(u) {
   let all, mine;
   try { [all, mine] = await Promise.all([API.tallyGroupList(), API.salesGroupsOf(u.id)]); }
   catch (e) { toast(/sales_group_access|schema cache|does not exist|PGRST/i.test(e?.message || "") ? bi("আগে schema_sales_role.sql চালাতে হবে", "Run schema_sales_role.sql first") : (e.message || String(e)), "err"); return; }
-  const cos = [...new Set(all.map(g => g.company))].sort(), pick = new Set(mine.map(g => g.company + "\u0001" + g.grp));
+  const cos = [...new Set(tallyShown(all).map(g => g.company))].sort(), pick = new Set(mine.map(g => g.company + "\u0001" + g.grp));
   if (!cos.length) return toast(bi("Tally group পাওয়া যায়নি (Bridge sync দেখুন)", "No Tally groups found (check the Bridge sync)"), "err");
   let co = mine[0]?.company || cos.find(c => /distribution/i.test(c)) || cos[0];
   /* groups under Sundry Debtors come first: party ledgers live there */

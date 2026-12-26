@@ -76,7 +76,7 @@ async function vPl(v) {
   const t = today(), ty = +t.slice(0, 4), tm = +t.slice(5, 7);
   let F = { y: ty, fm: 1, tm, cmp: "ly", cy: ty - 1, cfm: 1, ctm: tm, co: "all", view: "st", sort: "net" };
   try { F = { ...F, ...JSON.parse(localStorage.getItem(PL_KEY) || "{}") }; } catch { }
-  if (F.co !== "all" && !GRP_CO[F.co]) F.co = "all";
+  if (F.co !== "all" && !grpSeen(F.co)) F.co = "all";
   const save = () => { try { localStorage.setItem(PL_KEY, JSON.stringify(F)); } catch { } };
   const yrs = []; for (let y = ty; y >= 2023; y--) yrs.push(y);
   const M = PL_MON(), mo = sel => M.map((l, i) => `<option value="${i + 1}"${i + 1 === sel ? " selected" : ""}>${l}</option>`).join(""), yo = sel => yrs.map(y => `<option${y === sel ? " selected" : ""}>${y}</option>`).join("");
@@ -128,7 +128,7 @@ async function vPl(v) {
       ${lv ? `<span class="pl-pill ${lv < end ? "am" : "gr"}" title="${bi("Tally mirror-এ শেষ voucher-এর তারিখ", "Date of the last voucher in the Tally mirror")}">${ico("refresh")} ${bi("Tally data", "Tally data to")} ${dmy(lv)}</span>` : ""}
       <span class="pl-pill mut">${ico("clock")} ${bi("হালনাগাদ", "Updated")} ${D.refreshed_at ? relTime(D.refreshed_at) : "—"}</span>`; };
   const notes = ps => { const anyX = ps.some(p => p && +p.xexp > 0), noStk = ps.some(p => p && p.cov !== "none" && !p.stock);
-    return `<div class="pl-notes mut sm">${noStk ? `<p>${bi("Opening/Closing stock এখনো Tally থেকে আসেনি, তাই লাভ <b>stock adjustment ছাড়া</b> (Bridge আপডেটের পরে Tally P&L-এর মতো হবে)।", "Opening/closing stock has not come from Tally for this period, so profit is <b>before stock adjustment</b>.")}</p>` : ""}${anyX ? `<p>${bi("* কোম্পানির নিজস্ব খরচের sub-group নাম দেখে ধরা (আনুমানিক)।", "* Counted from the company's own expense sub-group names (approximate).")}</p>` : ""}${F.co === "all" ? `<p>${bi("Combined = company-গুলোর যোগ; company-র মধ্যে বিক্রি/ক্রয় বাদ দেওয়া হয়নি।", "Combined = sum of companies; inter-company sales/purchases are not eliminated.")} ${bi("মোটে ধরা হয় না:", "Not in the total:")} ${cos().filter(x => !x.n).map(x => esc(x.name)).join(", ")}।</p>` : ""}<p>${bi("Tally mirror থেকে; বাতিল, মুছে ফেলা ও non-accounting voucher বাদ।", "From the Tally mirror; cancelled, deleted and non-accounting vouchers left out.")}</p></div>`; };
+    return `<div class="pl-notes mut sm">${noStk ? `<p>${bi("Opening/Closing stock এখনো Tally থেকে আসেনি, তাই লাভ <b>stock adjustment ছাড়া</b> (Bridge আপডেটের পরে Tally P&L-এর মতো হবে)।", "Opening/closing stock has not come from Tally for this period, so profit is <b>before stock adjustment</b>.")}</p>` : ""}${anyX ? `<p>${bi("* কোম্পানির নিজস্ব খরচের sub-group নাম দেখে ধরা (আনুমানিক)।", "* Counted from the company's own expense sub-group names (approximate).")}</p>` : ""}${F.co === "all" ? `<p>${bi("Combined = company-গুলোর যোগ; company-র মধ্যে বিক্রি/ক্রয় বাদ দেওয়া হয়নি।", "Combined = sum of companies; inter-company sales/purchases are not eliminated.")} ${bi("মোটে ধরা হয় না:", "Not in the total:")} ${cos().filter(x => !x.n && grpSeen(x.i)).map(x => esc(x.name)).join(", ")}${bi("।", ".")}</p>` : ""}<p>${bi("Tally mirror থেকে; বাতিল, মুছে ফেলা ও non-accounting voucher বাদ।", "From the Tally mirror; cancelled, deleted and non-accounting vouchers left out.")}</p></div>`; };
   const rowLbl = (k, l, p) => k === "gross" || k === "net" ? (p && !p.stock ? `${l} <small class="mut">${bi("(stock ছাড়া)", "(before stock)")}</small>` : l) : l;
   /* a head is shown when it has a value in some period (Sales, Purchase and the totals always) */
   const showRow = (k, ps) => ["sales", "purchase", "gross", "net", "margin"].includes(k) || ps.some(p => p && p[k] != null && (k !== "xexp" || +p.xexp > 0));
@@ -205,7 +205,7 @@ async function vPl(v) {
   /* ---------- Companies view: leaderboard + side-by-side table ---------- */
   const drawCo = () => {
     const list = cos(), cmp = !!D.R.cf, every = list.map(x => ({ ...x, a: x.c ? plCalc(x.c.cur) : null, b: x.c && cmp ? plCalc(x.c.cmp) : null }));
-    const cols = every.filter(c => c.n), sep = every.filter(c => !c.n), tot1 = { name: bi("Combined", "Combined"), a: plCalc(all("cur")), b: cmp ? plCalc(all("cmp")) : null, tot: true };
+    const cols = every.filter(c => c.n), sep = every.filter(c => !c.n && grpSeen(c.i)), tot1 = { name: bi("Combined", "Combined"), a: plCalc(all("cur")), b: cmp ? plCalc(all("cmp")) : null, tot: true };
     const idle = c => !c.n && c.a && !["sales", "purchase", "exp", "net"].some(k => +c.a[k]);   // an old book with no entry in this period
     const C = [tot1, ...cols, ...sep.filter(c => c.a && !idle(c))], rows = PL_ROWS().filter(([k]) => showRow(k, C.map(c => c.a)));
     const sk = { net: c => c.a ? c.a.net : -Infinity, sales: c => c.a ? +c.a.sales || 0 : -Infinity, margin: c => c.a && c.a.margin != null ? c.a.margin : -Infinity }[F.sort] || (c => 0);
@@ -229,11 +229,15 @@ async function vPl(v) {
     const a = pick("cur"), b = D.R.cf ? pick("cmp") : null, cmp = !!b;
     const am = (a && a.cov !== "none" ? a.months : []).map(plMrow), bm = (b && b.cov !== "none" ? b.months : []).map(plMrow);
     if (!am.length && !bm.length) return `<div class="card"><div class="empty">${bi("এই সময়ের কোনো data নেই।", "No data for this period.")}</div></div>`;
-    const ML = m => `${PL_MON()[+m.slice(5, 7) - 1]} ${m.slice(2, 4)}`, n = Math.max(am.length, bm.length);
-    const chart = (k, lab) => { const mx = Math.max(1, ...am.concat(bm).map(r => Math.abs(r[k])));
-      return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(k === "net" ? "pulse" : "coins")} ${lab}</h3></div><div class="pl-bars" role="img" aria-label="${esc(lab)}">${Array.from({ length: n }, (_, i) => { const x = am[i], y = bm[i];
-        const bar = (r, c) => r ? `<i class="${c}${r[k] < 0 ? " neg" : ""}" style="height:${Math.max(2, Math.abs(r[k]) / mx * 100)}%" title="${ML(r.m)}: ৳ ${plS(r[k])}"></i>` : `<i class="${c} nil"></i>`;
-        return `<div class="pl-bc">${cmp ? bar(y, "b") : ""}${bar(x, "a")}<small>${x ? PL_MON()[+x.m.slice(5, 7) - 1] : y ? PL_MON()[+y.m.slice(5, 7) - 1] : ""}</small></div>`; }).join("")}</div>
+    const ML = m => `${PL_MON()[+m.slice(5, 7) - 1]} ${m.slice(2, 4)}`, mon = (d, i) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + i, 1)).toISOString().slice(0, 7);
+    /* one slot per calendar month, so a month without entries never shifts the comparison under another month */
+    const slots = []; for (let i = 0; mon(D.R.from, i) <= D.R.to.slice(0, 7) || (cmp && mon(D.R.cf, i) <= D.R.ct.slice(0, 7)); i++) slots.push([mon(mon(D.R.from, i) <= D.R.to.slice(0, 7) ? D.R.from : D.R.cf, i), am.find(r => r.m === mon(D.R.from, i)), cmp ? bm.find(r => r.m === mon(D.R.cf, i)) : null]);
+    while (slots.length && !slots.at(-1)[1] && !slots.at(-1)[2]) slots.pop();
+    const n = slots.length;
+    const chart = (k, lab) => { const vals = am.concat(bm).map(r => r[k]), mx = Math.max(1, ...vals.map(Math.abs)), [f, u] = barFmt(vals), h = r => Math.max(2, Math.abs(r[k]) / mx * 100), top = L => Math.max(...L.filter(Boolean).map(h));
+      return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(k === "net" ? "pulse" : "coins")} ${lab}</h3><span class="mut sm">${u}</span></div><div class="pl-bars${cmp ? " two" : ""}${n > 13 ? " many" : ""}" role="img" aria-label="${esc(`${lab}: ${am.map(r => `${ML(r.m)} ${plS(r[k])}`).join(", ")}`)}">${slots.map(([m, x, y]) => {
+        const bar = (r, c) => r ? `<i class="${c}${r[k] < 0 ? " neg" : ""}" style="height:${h(r)}%" title="${ML(r.m)}: ৳ ${plS(r[k])}"></i>` : `<i class="${c} nil"></i>`;
+        return `<div class="pl-bc">${cmp ? bar(y, "b") : ""}${bar(x, "a")}${x ? `<b class="bv num${x[k] < 0 ? " neg" : ""}" style="bottom:${top([x, y])}%">${f(x[k])}</b>` : ""}<small>${PL_MON()[+m.slice(5) - 1]}</small>${y ? `<em class="bv num">${f(y[k])}</em>` : ""}</div>`; }).join("")}</div>
         <div class="lgd"><span><i class="pl-la"></i>${D.R.ll}</span>${cmp ? `<span><i class="pl-lb"></i>${D.R.lc}</span>` : ""}${k === "net" ? `<span class="mut">${bi("লাল = ক্ষতি", "red = loss")}</span>` : ""}</div></div>`; };
     const keys = [["sales", bi("বিক্রি", "Sales")], ["purchase", bi("ক্রয়", "Purchase")], ["dexp", "Direct exp."], ["gross", bi("মোট লাভ*", "Gross*")], ["iinc", "Indirect inc."], ["iexp", "Indirect exp."], ["xexp", bi("নিজস্ব খরচ*", "Own exp.*")], ["net", bi("নিট*", "Net*")]].filter(([k]) => k !== "xexp" || am.concat(bm).some(r => +r.xexp > 0));
     const tbl = (ms, lab) => { if (!ms.length) return ""; const best = ms.reduce((p, r) => r.net > p.net ? r : p), worst = ms.reduce((p, r) => r.net < p.net ? r : p);
@@ -272,7 +276,7 @@ async function vPl(v) {
     await ptShareSheet(sheet(), fname(), `${coName().replace(/<[^>]+>/g, "")} · ${D.R.ll}${a ? ` · ${bi("বিক্রি", "Sales")} ৳ ${plS(a.sales)} · ${a.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit")} ৳ ${plS(a.net)}` : ""}`); };
   $("#pl-x", v).onclick = async () => {
     if (!D) return toast(bi("ডাটা নেই", "No data"), "err");
-    const nm = x => x.n ? x.name : `${x.name} (${bi("মোটে নেই", "not in total")})`, list = cos(), cmp = !!D.R.cf, hd = PL_ROWS().map(([k, l]) => [k, l.replace(/<[^>]+>/g, "")]), val = (p, k) => p ? (p[k] == null ? "" : k === "margin" ? +p[k].toFixed(1) : Math.round(p[k])) : "";
+    const nm = x => x.n ? x.name : `${x.name} (${bi("মোটে নেই", "not in total")})`, list = cos().filter(x => grpSeen(x.i)), cmp = !!D.R.cf, hd = PL_ROWS().map(([k, l]) => [k, l.replace(/<[^>]+>/g, "")]), val = (p, k) => p ? (p[k] == null ? "" : k === "margin" ? +p[k].toFixed(1) : Math.round(p[k])) : "";
     const st = [[bi("কোম্পানি", "Company"), bi("খাত", "Head"), D.R.ll, ...(cmp ? [D.R.lc] : [])]];
     [...list.map(x => [nm(x), x.c && plCalc(x.c.cur), x.c && cmp && plCalc(x.c.cmp)]), ["Combined", plCalc(all("cur")), cmp && plCalc(all("cmp"))]].forEach(([n, a, b]) => hd.forEach(([k, l]) => st.push([n, l, val(a, k), ...(cmp ? [val(b, k)] : [])])));
     const mo = [[bi("কোম্পানি", "Company"), bi("মাস", "Month"), "Sales", "Direct Incomes", "Purchase", "Direct Expenses", "Indirect Incomes", "Indirect Expenses", "Own expense groups (approx.)"]];

@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.289
+
+**One Cash & Bank in every company list, and values on the bars**
+
+- `NABIAD-CASH & BANK` (capitals) is the same Tally book as `Nabiad-Cash & Bank`, read twice by the Bridge. It is no longer shown in Group Finance, Profit & Loss, Business status, Company ROI, Parties, the Dashboard's Bridge status or the Tally company pickers. It was never in a total, so no total changes. A saved filter on it falls back to the default. The Admin's technical Tally tables keep it, marked "same book, sent twice".
+- Month and day charts write the value on each bar, in one unit per chart (Cr, L, K or %) named beside the title. With two series the second value stands under the month. More than 13 months scroll sideways instead of squeezing.
+- The Dashboard's 14-day cash and 7-day collection charts are drawn the same way and follow the theme colours.
+
 ## v6.288
 
 **One polish pass over the whole app: hover, headers, side gaps and paper margins**
