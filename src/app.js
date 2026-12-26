@@ -1421,6 +1421,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.293", d: "2026-12-26", items: [
+    ["ইসলামী ব্যাংকের Kawranbazar Branch এখন Kawran Bazar, Karwan Bazar বা Kawranbazar লিখে খুঁজে পাওয়া যায়। শাখা বাছলে খালি Routing ও SWIFT পূরণ হয়।", "Find Islami Bank's Kawranbazar Branch using Kawran Bazar, Karwan Bazar or Kawranbazar. Selection fills missing routing and SWIFT details."]
+  ] },
   { v: "6.292", d: "2026-12-26", items: [
     ["ব্যবসার অবস্থা, লাভ-ক্ষতি, কোম্পানির ROI আর Tally Dashboard-এর উপরের ঘরগুলো এখন সমান সারিতে বসে, পাশে ফাঁকা থাকে না।", "The figure tiles on Business status, Profit & Loss, Company ROI and Tally Dashboard now sit in even rows, with no gap beside them."],
     ["Distribution অর্ডার, Niramoy ডেলিভারি আর ব্যাংক সামারিতে টাকার অঙ্ক আর কেটে যায় না।", "Amounts are no longer cut off on Distribution Orders, Niramoy Delivery and Bank Summary."],
