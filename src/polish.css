@@ -166,7 +166,6 @@ button.pl-k:is(:hover,:focus-visible) .pl-go{opacity:1}
 .ro-trio{grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr))}
 @media (max-width:1500px){.ro-trio{grid-template-columns:repeat(2,minmax(0,1fr))} .ro-trio>:first-child{grid-column:1/-1}}
 @media (max-width:900px){.ro-trio{grid-template-columns:minmax(0,1fr)}}
-.pl-grid{align-items:stretch} .pl-grid>.pl-side{align-content:start}
 
 /* ---------- 10. drill-down rows in the P&L statement (v6.290) ---------- */
 .pl-t th .pl-x{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:-6px 0;padding:0 8px 0 0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;border-radius:8px;text-align:left}

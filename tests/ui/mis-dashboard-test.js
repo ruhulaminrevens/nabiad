@@ -28,20 +28,22 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   const p = await open(browser, base, 1440);
 
   /* 1. sidebar */
-  await p.evaluate(() => { document.querySelectorAll(".nav .ng:not(.open) > .ng-h").forEach(b => b.click()); });
-  await p.waitForTimeout(400);
-  const links = await p.$$(".side .nav:not(.navfix) a");
-  let worst = null;
-  for (const a of links.slice(0, 40)) {
-    if (!(await a.isVisible())) continue;
-    await a.scrollIntoViewIfNeeded(); await a.hover(); await p.waitForTimeout(60);
+  /* every visible menu row: plain links, group headers and the links of an open group (headless Chromium hides scrollbars, so the lane can be 0) */
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300); await p.keyboard.press("Escape");
+  const links = (await p.$$(".side .nav:not(.navfix) :is(a, .ng-h)")).slice(0, 40);
+  let worst = null, seen = 0;
+  for (const a of links) {
+    const shown = await a.evaluate(el => !el.closest(".ng:not(.open) > .ng-b") && el.getBoundingClientRect().height > 0);
+    if (!shown) continue;
+    await a.scrollIntoViewIfNeeded().catch(() => {}); if (!(await a.hover({ timeout: 2000 }).then(() => true, () => false))) continue; await p.waitForTimeout(60); seen++;
     const g = await a.evaluate(el => { const nav = el.closest(".nav"), n = nav.getBoundingClientRect(), r = el.getBoundingClientRect(), lane = nav.offsetWidth - nav.clientWidth, cs = getComputedStyle(el);
       return { gap: Math.round(n.right - lane - r.right), lane, t: cs.transform, name: el.textContent.trim().slice(0, 20) }; });
     if (!worst || g.gap < worst.gap) worst = g;
     if (g.t !== "none") { worst = { ...g, gap: -99 }; break; }
   }
-  ok(worst && worst.gap >= 4 && worst.lane > 0, `sidebar: hovered items stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
-  if (SHOTS) { await links[Math.min(10, links.length - 1)].hover(); await p.screenshot({ path: `${SHOTS}/sidebar-hover.png`, clip: { x: 0, y: 0, width: 280, height: 900 } }); }
+  ok(seen >= 5, `sidebar: ${seen} menu rows hovered`);
+  ok(worst && worst.gap >= 4, `sidebar: hovered items stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
+  if (SHOTS) { await links[Math.min(6, links.length - 1)].hover({ timeout: 2000 }).catch(() => {}); await p.screenshot({ path: `${SHOTS}/sidebar-hover.png`, clip: { x: 0, y: 0, width: 280, height: 900 } }); }
 
   /* 2 + 3. Profit & Loss */
   await p.go("pl", "#pl-out .pl-kpi");
