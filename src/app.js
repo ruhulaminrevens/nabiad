@@ -1422,7 +1422,7 @@ function shortcutsHelp() {
 const RELEASE_NOTES = [
   { v: "6.289", d: "2026-12-26", items: [
     ["Company-র তালিকায় Cash & Bank আর দুইবার আসে না। একই বই Tally থেকে দুই নামে আসছিল; এখন শুধু একটাই দেখা যায়।", "Cash & Bank no longer appears twice in the company lists. The same book was coming from Tally under two spellings; only one is shown now."],
-    ["ছবির প্রতিটি bar-এ এখন অঙ্ক লেখা থাকে: কোম্পানির ROI, লাভ-ক্ষতি, ব্যবসার অবস্থা, Group Finance আর Dashboard-এ। তুলনা থাকলে আগের সময়ের অঙ্ক মাসের নিচে।", "Every bar now shows its value: Company ROI, Profit & Loss, Business status, Group Finance and the Dashboard. When comparing, the earlier figure is under the month."]
+    ["ছবির প্রতিটি bar-এ এখন অঙ্ক লেখা থাকে: কোম্পানির ROI, লাভ-ক্ষতি, ব্যবসার অবস্থা, Group Finance আর Dashboard-এ। সাথে unit: %, L বা Cr।", "Every bar now shows its value: Company ROI, Profit & Loss, Business status, Group Finance and the Dashboard. The unit is on the number: %, L or Cr."]
   ] },
   { v: "6.288", d: "2026-12-26", items: [
     ["পুরো app-এর design গোছানো হয়েছে: লেখার ওপর চাপ দিলে বা mouse নিলে আর underline আসে না, হালকা রঙের ছোঁয়া আসে।", "Tidier design across the whole app: links and names no longer get an underline on tap or hover, they get a soft tint."],
@@ -5134,19 +5134,23 @@ function spark(vals, color = "#6366f1", h = 64) {
   const p = vals.map((v, i) => [i / (vals.length - 1) * w, h - 5 - (v - mn) / rg * (h - 10)]), d = p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)).join("");
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="spark" style="height:${h}px"><path d="${d}L${w},${h}L0,${h}Z" fill="${color}" opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${p[p.length - 1][0]}" cy="${p[p.length - 1][1]}" r="3.5" fill="${color}"/></svg>`;
 }
-/* values on bars (v6.289): one unit for the whole chart, so a label stays short enough for 12 bars on a phone.
-   barFmt(values) gives [label of a value, unit in words] */
-function barFmt(vals, pc) {
-  const m = Math.max(0, ...vals.map(x => Math.abs(+x || 0)));
-  const [d, u] = pc ? [1, "%"] : m >= 1e7 ? [1e7, bi("কোটি টাকায়", "in ৳ Cr")] : m >= 1e5 ? [1e5, bi("লাখ টাকায়", "in ৳ L")] : m >= 1e3 ? [1e3, bi("হাজার টাকায়", "in ৳ K")] : [1, bi("টাকায়", "in ৳")];
-  const dp = !pc && (d === 1 || m / d >= 100) ? 0 : pc || m / d >= 10 ? 1 : 2;
-  return [n => { if (n === null || n === undefined || isNaN(n)) return ""; const t = Math.abs(n / d).toFixed(dp); return !+n ? "0" : !+t ? "≈0" : (n < 0 ? "−" : "") + t; }, u];
+/* values on bars (v6.289), always two decimals with the unit on the number: 0.00% · 0.00L · 0.00Cr. Under ৳ 1,000 the plain amount */
+const barVal = (n, pc) => { if (n === null || n === undefined || isNaN(n)) return ""; const a = Math.abs(n), t = pc ? a.toFixed(2) : a >= 9999500 ? (a / 1e7).toFixed(2) : a >= 1e3 ? (a / 1e5).toFixed(2) : String(Math.round(a));
+  return (n < 0 && +t ? "−" : "") + t + (pc ? "%" : a >= 9999500 ? "Cr" : a >= 1e3 ? "L" : ""); };
+/* month or day bars. cols: { l: label, v: main value, w: second value, t: tooltip, at: extra attributes }; null = no bar.
+   o: { lab: name for screen readers, pc: percent, c: [class of main, class of second], btn: columns are buttons }.
+   Wide: upright bars, main value on top, second under the label. Narrow (phone): one line per month, the value at the end of its bar */
+function barChart(cols, o = {}) {
+  const has = x => x !== null && x !== undefined && !isNaN(x), all = cols.flatMap(c => [c.v, c.w]).filter(has).map(x => Math.abs(x)), mx = Math.max(1e-9, ...all), h = x => has(x) ? Math.max(.012, Math.abs(x) / mx).toFixed(4) : 0;
+  const [ca, cb] = o.c || ["a", "b"], two = cols.some(c => has(c.w)), T = o.btn ? "button" : "div";
+  const one = (x, c, tag, top) => has(x) ? `<i class="${c}${x < 0 ? " neg" : ""}" style="--h:${h(x)}"></i><${tag} class="bv num ${c}${x < 0 ? " neg" : ""}" style="--h:${h(x)};--t:${top}">${barVal(x, o.pc)}</${tag}>` : "";
+  return `<div class="bvw"><div class="pl-bars${two ? " two" : ""}" role="${o.btn ? "group" : "img"}" aria-label="${esc(o.lab || "")}">${cols.map(c => `<${T}${o.btn ? ` type="button"` : ""} class="pl-bc" title="${esc(c.t || "")}"${c.at || ""}>${one(c.v, ca, "b", Math.max(h(c.v), h(c.w)))}${one(c.w, cb, "em", 0)}<small>${c.l}</small></${T}>`).join("")}</div></div>`;
 }
-/* two bars a day; the first value stands above the bars, the second under the day */
+/* two bars a day */
 function bars2(rows, names = ["Receipt", "Payment"]) {
   if (!rows.length) return `<div class="mut sm" style="padding:18px 0">এই সময়ে কোনো রেকর্ড নেই</div>`;
-  const all = rows.flatMap(r => [r.a, r.b]), mx = Math.max(1, ...all), [f, u] = barFmt(all), h = x => (x / mx * 100).toFixed(1);
-  return `<div class="grp-bars two" role="img" aria-label="${esc(rows.map(r => `${r.l}: ${names[0]} ${money0(r.a)}, ${names[1]} ${money0(r.b)}`).join("; "))}">${rows.map(r => `<div class="grp-bc" title="${r.l} · ${names[0]} ${money0(r.a)} · ${names[1]} ${money0(r.b)}"><i class="g" style="height:${h(r.a)}%"></i><i class="r" style="height:${h(r.b)}%"></i><b class="bv num g" style="bottom:${h(Math.max(r.a, r.b))}%">${f(r.a)}</b><small>${r.l.slice(0, 2)}</small><em class="bv num r">${f(r.b)}</em></div>`).join("")}</div><div class="lgd"><span><i style="background:var(--gr)"></i>${names[0]}</span><span><i style="background:var(--rd)"></i>${names[1]}</span><span class="mut">${bi("অঙ্ক", "Figures")} ${u}</span></div>`;
+  const cols = rows.map(r => ({ l: r.l.slice(0, 2), v: r.a, w: r.b, t: `${r.l} · ${names[0]} ${money0(r.a)} · ${names[1]} ${money0(r.b)}` }));
+  return barChart(cols, { c: ["g", "r"], lab: cols.map(c => c.t).join("; ") }) + `<div class="lgd"><span><i style="background:var(--gr)"></i>${names[0]}</span><span><i style="background:var(--rd)"></i>${names[1]}</span></div>`;
 }
 const delta = (a, b) => { if (b == null || a == null) return ""; const d = a - b; if (Math.abs(d) < 1) return `<span class="dl0">— আগের মতো</span>`; return `<span class="${d > 0 ? "dlu" : "dld"}">${d > 0 ? "▲" : "▼"} ${money0(Math.abs(d))}</span>`; };
 function balSeries(rows) {
@@ -5269,9 +5273,9 @@ function grpRender(box, d) {
   $$("[data-i]", box).forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r.c) grpModal(r, d, cm(r.c)); });
 }
 function grpModal(r, d, cm) {
-  const c = r.c, ms = c.months || [], mv = ms.flatMap(m => [m.sales, m.expense]), mx = Math.max(1, ...mv), [bf, bu] = barFmt(mv), bh = x => Math.max(2, x / mx * 100);
-  const bars = ms.length ? `<div class="grp-bars two" role="img" aria-label="${bi("মাসভিত্তিক বিক্রি ও খরচ", "Monthly sales and expense")}">${ms.map(m => `<div class="grp-bc" title="${m.m}: ${bi("বিক্রি", "Sales")} ${tkS(m.sales)} · ${bi("খরচ", "Expense")} ${tkS(m.expense)}"><i class="s" style="height:${bh(m.sales)}%"></i><i class="e" style="height:${bh(m.expense)}%"></i><b class="bv num s" style="bottom:${bh(Math.max(m.sales, m.expense))}%">${bf(m.sales)}</b><small>${m.m.slice(5)}</small><em class="bv num e">${bf(m.expense)}</em></div>`).join("")}</div>
-    <div class="lgd"><span><i style="background:var(--pri)"></i>${bi("বিক্রি", "Sales")}</span><span><i style="background:var(--am)"></i>${bi("খরচ", "Expense")}</span><span class="mut">${bi("অঙ্ক", "Figures")} ${bu}</span></div>` : "";
+  const c = r.c, ms = c.months || [];
+  const bars = ms.length ? `${barChart(ms.map(m => ({ l: m.m.slice(5), v: m.sales, w: m.expense, t: `${m.m}: ${bi("বিক্রি", "Sales")} ${barVal(m.sales)} · ${bi("খরচ", "Expense")} ${barVal(m.expense)}` })), { c: ["s", "e"], lab: bi("মাসভিত্তিক বিক্রি ও খরচ", "Monthly sales and expense") })}
+    <div class="lgd"><span><i style="background:var(--pri)"></i>${bi("বিক্রি", "Sales")}</span><span><i style="background:var(--am)"></i>${bi("খরচ", "Expense")}</span></div>` : "";
   const kv = [[bi("নিট বিক্রি (Sales Accounts)", "Net sales (Sales Accounts)"), c.sales], [bi("ক্রয় (Purchase Accounts)", "Purchase (Purchase Accounts)"), c.purchase], [bi("খরচ (Direct + Indirect)", "Expense (Direct + Indirect)"), c.expense], [bi("বিক্রি − ক্রয় − খরচ (stock বাদে, লাভ নয়)", "Sales − purchase − expense (before stock, not profit)"), cm], [bi("ক্যাশ মুভমেন্ট ইন / আউট", "Cash movement in / out"), null, `${tkS(c.cash_in)} / ${tkS(c.cash_out)}`], [bi("ব্যাংক মুভমেন্ট ইন / আউট", "Bank movement in / out"), null, `${tkS(c.bank_in)} / ${tkS(c.bank_out)}`]];
   modal(`<h2>${esc(r.name)} <small class="mut">${bi(...r.cat)}</small></h2>
     <p class="mut sm">${esc(c.company)} · ${dmy(d.from)} – ${dmy(d.to)}${c.last_vdate ? ` · ${bi("শেষ এন্ট্রি", "Last entry")} ${dmy(c.last_vdate)}` : ""}</p>

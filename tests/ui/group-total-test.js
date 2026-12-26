@@ -36,7 +36,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
     const names = ["Lalmatia Depo", "N.Zaman Ch.", "N.Zaman Veg. Cr.", "Nabiad Detergent Factory", "Nabiad Distribution Ltd.", "Nabiad New Factory-Vulta, Gausia", "Nabiad Savar Coil Factory",
       "Nabiad-Cash & Bank", "Nabiad-ChawkBazar-2026", "Niramoy Traders- Naogaon", "NABIAD-CASH & BANK", "Nabiad-RM Factory-Vulta, Gausia", "Nabiad CM Factory", "Nabiad Sub-Contact Cosmetics", "EZ Trade Link", "Dragon Mart-Dubai", "NZ Corporation", "MD. NURUZZAMAN"];
     return { out, opts: [...new DOMParser().parseFromString(`<select>${grpOpts(14)}</select>`, "text/html").querySelectorAll("option")].map(o => o.value), shown: tallyShown(names.map(company => ({ company }))).map(c => c.company), seen: [0, 14, 17, 18, "all"].map(grpSeen),
-      fmt: [[[39100000, 5200000], 0], [[391000000, 0], 0], [[1234567890, -9000000], 0], [[912000, -45000], 0], [[4200], 0], [[391000000, 45000, -45000], 0], [[7.44, -1.26, null], 1], [[], 0]].map(([v, p]) => { const [f] = barFmt(v, p); return v.map(f).join("|"); }), hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [[14, "2026-11-01", "2026-11-30", "full"], [13, "2026-09-01", "2026-09-30", "none"], [13, "2026-10-01", "2026-12-31", "partial"], [13, "2026-12-01", "2026-12-31", "none"], [1, "2026-10-01", "2026-12-31", "partial"]]
+      fmt: [39100000, 110300000, 9999600, 912000, 45000, -45000, 640, 0, null].map(n => barVal(n)).concat([7.44, -1.262, 0, -0.001].map(n => barVal(n, 1))), hits: GRP_CO.map(([re]) => names.filter(n => re.test(n)).length), first: names.map(n => GRP_CO.filter(([re]) => re.test(n)).length), part: [[14, "2026-11-01", "2026-11-30", "full"], [13, "2026-09-01", "2026-09-30", "none"], [13, "2026-10-01", "2026-12-31", "partial"], [13, "2026-12-01", "2026-12-31", "none"], [1, "2026-10-01", "2026-12-31", "partial"]]
         .map(([i, from, to, cov]) => (grpPart(i, { first_vdate: "2026-10-26", cur: { from, to, cov } }, "cur") || { cov: null }).cov),
       want: tkS(1900000), wantP: tkS(950000), wantE: tkS(190000) };
   });
@@ -44,7 +44,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
   ok(JSON.stringify(res.part) === '[null,null,"full","none","partial"]', "combined sums: a copy never counts, a late-starting book is not a gap, a period after its last entry and a real gap stay gaps: " + JSON.stringify(res.part));
   ok(res.opts.length === 17 && !res.opts.includes("14") && res.shown.length === 17 && !res.shown.includes("NABIAD-CASH & BANK") && res.shown.includes("Nabiad-Cash & Bank"), "pickers list 17 companies, Cash & Bank once");
   ok(JSON.stringify(res.seen) === "[true,false,true,false,false]", "a saved filter on the copy is refused: " + res.seen);
-  ok(JSON.stringify(res.fmt) === JSON.stringify(["3.91|0.52", "39.1|0", "123|−1", "9.12|−0.45", "4.20", "39.1|≈0|≈0", "7.4|−1.3|", ""]), "bar values: one unit per chart, short: " + JSON.stringify(res.fmt));
+  ok(res.fmt.join("|") === "3.91Cr|11.03Cr|1.00Cr|9.12L|0.45L|−0.45L|640|0||7.44%|−1.26%|0.00%|0.00%", "bar values carry their unit with two decimals: " + res.fmt.join("|"));
   res.out.forEach((o, i) => {
     ok(o.sums[0] === res.want && o.sums[1] === res.wantP && o.sums[2] === res.wantE, `order ${i + 1}: totals add the listed companies once: ${o.sums}`);
     ok(o.sums[3] === "4/14", `order ${i + 1}: company count ${o.sums[3]}`);

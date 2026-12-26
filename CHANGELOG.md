@@ -8,7 +8,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 **One Cash & Bank in every company list, and values on the bars**
 
 - `NABIAD-CASH & BANK` (capitals) is the same Tally book as `Nabiad-Cash & Bank`, read twice by the Bridge. It is no longer shown in Group Finance, Profit & Loss, Business status, Company ROI, Parties, the Dashboard's Bridge status or the Tally company pickers. It was never in a total, so no total changes. A saved filter on it falls back to the default. The Admin's technical Tally tables keep it, marked "same book, sent twice".
-- Month and day charts write the value on each bar, in one unit per chart (Cr, L, K or %) named beside the title. With two series the second value stands under the month. More than 13 months scroll sideways instead of squeezing.
+- Month and day charts write the value on each bar, with two decimals and the unit on the number: 0.00%, 0.00L, 0.00Cr. On a phone the chart is one line per month with the value at the end of the bar. On a wide screen the bars stand upright; with two series the second value is under the month. ROI percentages have two decimals across the ROI page.
 - The Dashboard's 14-day cash and 7-day collection charts are drawn the same way and follow the theme colours.
 
 ## v6.288

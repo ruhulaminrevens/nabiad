@@ -233,11 +233,9 @@ async function vPl(v) {
     /* one slot per calendar month, so a month without entries never shifts the comparison under another month */
     const slots = []; for (let i = 0; mon(D.R.from, i) <= D.R.to.slice(0, 7) || (cmp && mon(D.R.cf, i) <= D.R.ct.slice(0, 7)); i++) slots.push([mon(mon(D.R.from, i) <= D.R.to.slice(0, 7) ? D.R.from : D.R.cf, i), am.find(r => r.m === mon(D.R.from, i)), cmp ? bm.find(r => r.m === mon(D.R.cf, i)) : null]);
     while (slots.length && !slots.at(-1)[1] && !slots.at(-1)[2]) slots.pop();
-    const n = slots.length;
-    const chart = (k, lab) => { const vals = am.concat(bm).map(r => r[k]), mx = Math.max(1, ...vals.map(Math.abs)), [f, u] = barFmt(vals), h = r => Math.max(2, Math.abs(r[k]) / mx * 100), top = L => Math.max(...L.filter(Boolean).map(h));
-      return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(k === "net" ? "pulse" : "coins")} ${lab}</h3><span class="mut sm">${u}</span></div><div class="pl-bars${cmp ? " two" : ""}${n > 13 ? " many" : ""}" role="img" aria-label="${esc(`${lab}: ${am.map(r => `${ML(r.m)} ${plS(r[k])}`).join(", ")}`)}">${slots.map(([m, x, y]) => {
-        const bar = (r, c) => r ? `<i class="${c}${r[k] < 0 ? " neg" : ""}" style="height:${h(r)}%" title="${ML(r.m)}: ৳ ${plS(r[k])}"></i>` : `<i class="${c} nil"></i>`;
-        return `<div class="pl-bc">${cmp ? bar(y, "b") : ""}${bar(x, "a")}${x ? `<b class="bv num${x[k] < 0 ? " neg" : ""}" style="bottom:${top([x, y])}%">${f(x[k])}</b>` : ""}<small>${PL_MON()[+m.slice(5) - 1]}</small>${y ? `<em class="bv num">${f(y[k])}</em>` : ""}</div>`; }).join("")}</div>
+    const chart = (k, lab) => {
+      const cols = slots.map(([m, x, y]) => ({ l: PL_MON()[+m.slice(5) - 1], v: x ? x[k] : null, w: y ? y[k] : null, t: [x, y].filter(Boolean).map(r => `${ML(r.m)}: ৳ ${plS(r[k])}`).join(" · ") }));
+      return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(k === "net" ? "pulse" : "coins")} ${lab}</h3></div>${barChart(cols, { lab: `${lab}: ${cols.map(c => c.t).filter(Boolean).join("; ")}` })}
         <div class="lgd"><span><i class="pl-la"></i>${D.R.ll}</span>${cmp ? `<span><i class="pl-lb"></i>${D.R.lc}</span>` : ""}${k === "net" ? `<span class="mut">${bi("লাল = ক্ষতি", "red = loss")}</span>` : ""}</div></div>`; };
     const keys = [["sales", bi("বিক্রি", "Sales")], ["purchase", bi("ক্রয়", "Purchase")], ["dexp", "Direct exp."], ["gross", bi("মোট লাভ*", "Gross*")], ["iinc", "Indirect inc."], ["iexp", "Indirect exp."], ["xexp", bi("নিজস্ব খরচ*", "Own exp.*")], ["net", bi("নিট*", "Net*")]].filter(([k]) => k !== "xexp" || am.concat(bm).some(r => +r.xexp > 0));
     const tbl = (ms, lab) => { if (!ms.length) return ""; const best = ms.reduce((p, r) => r.net > p.net ? r : p), worst = ms.reduce((p, r) => r.net < p.net ? r : p);
