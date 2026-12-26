@@ -54,4 +54,6 @@ Verify `main` again, then read the task record and open pull requests for the ar
 
 ## Task checkpoint (2026-12-26)
 
-- Bank Branch Master / search fix: `.rar-ai/tasks/bank-branch-master.md`. Base `dd5c303967d1a3d6ed971a4db6703a6062d2fe4b`; PR #304; focused local tests and initial GitHub Checks/Pages passed (run 51966467279). Owner authorized merge and production deployment on 2026-12-26. Cache-safe release 6.293 prepared; final CI and deployment verification pending. No database changes.
+- Bank Branch Master / search fix: `.rar-ai/tasks/bank-branch-master.md`. Base `dd5c303967d1a3d6ed971a4db6703a6062d2fe4b`; PR #304 merged (`dafbcee`, v6.293).
+- Boss Reporting Suite & Company ROI polish (v6.294): `.rar-ai/tasks/boss-reporting-suite.md`. Base `dafbcee`; branch `ai/boss-reporting-suite-v6294`. Adds dedicated `Business status` sidebar section (`boss`, `pl`, `roi` [Admin-only], `ratios`, `bflow`, `tbal`, `bsheet`), `src/boss-reports.js`, and Company ROI polish (no card sparklines, untruncated labels, reorganized bottom sections). No database migrations. Local unit tests and scripts passed; CI verification via PR.
+

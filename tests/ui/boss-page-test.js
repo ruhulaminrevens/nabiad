@@ -41,7 +41,8 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
   for (const k in want) ok(P[k] === want[k], `period ${k}: ${P[k]}${P[k] === want[k] ? "" : "  (expected " + want[k] + ")"}`);
 
   await page.evaluate(() => { location.hash = "#/boss"; }); await ready(page);
-  ok(await page.locator(".nav > a").evaluateAll(a => a.slice(0, 2).map(x => x.dataset.k).join()) === "dash,boss", "the page is second in the menu, after the Dashboard");
+  ok(await page.locator('.nav > .ng').first().getAttribute('data-g') === "biz", "Business status is the first collapsible section in the menu, after Dashboard");
+  ok(await page.locator('.nav > .ng[data-g="biz"] a').evaluateAll(a => a.map(x => x.dataset.k).join()) === "boss,pl,ratios,bflow,tbal,bsheet", "Boss sees Overview, P&L, Ratios, Balance Flow, Trial Balance and Balance Sheet inside Business status (ROI stays Admin-only)");
   /* the same month on the P&L page gives the same money */
   const same = await page.evaluate(() => { const p = bsPlan({ g: "m", a: bsStart("m", today()), cmp: "prev" }, today()), d = plDemo(p.from, p.to, p.cf, p.ct), a = plCalc(plSum(GRP_CO.map(([re], i) => grpPart(i, d.companies.find(c => re.test(c.company)), "cur"))));
     return { want: [a.sales, a.gross, a.net, a.exp].map(x => "৳ " + plS(x)), got: [...document.querySelectorAll("#bs-out .pl-k > b")].map(b => b.textContent) }; });

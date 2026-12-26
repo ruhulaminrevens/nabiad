@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.294
+
+**Business status section, Boss Reporting Suite & Company ROI polish**
+
+- Added a dedicated collapsible **Business status** section in the sidebar (like Cheque and Bank) bringing all executive financial reports together: Business Overview (`#/boss`), Profit & Loss (`#/pl`), Company ROI (`#/roi`, kept Admin-only until verified against Tally), Ratio Analysis (`#/ratios`), Balance Flow (`#/bflow` with Cash Flow and Fund Flow tabs), Trial Balance (`#/tbal`) and Balance Sheet (`#/bsheet`).
+- Built all four new read-only reports on top of the existing applied Tally mirror RPCs (`tally_ledger_balances`, `group_pl`, `tally_ledger_book`) with zero new SQL migrations: expandable Tally group → sub-group → ledger drill-down, voucher book modal on ledger click, transparent pending-stock notices, and Excel / Print A4 / Share exports.
+- Polished Company ROI (`#/roi`): removed mini sparklines from the 8 KPI tiles, preserved full untruncated tile labels and company names, and reorganized the bottom three sections into a spacious full-width breakdown card above two wide equal-height monthly charts.
+- Added unit tests (`tests/unit/boss-reports-test.js`) verifying Trial Balance, Balance Sheet, Cash Flow, Fund Flow, Ratio Analysis and DEMO double-entry identities, and updated UI regression tests (`tests/ui/boss-page-test.js`, `tests/ui/mis-dashboard-test.js`).
+
 ## v6.293
 
 **Bank Branch Master: Islami Bank Kawranbazar Branch**
