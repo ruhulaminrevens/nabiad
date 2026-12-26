@@ -1,0 +1,11 @@
+# Bank Branch Master — Kawranbazar
+- Task: bank-branch-master | Owner: Ruhul / Codex (local implementation)
+- Base: ruhulaminrevens/nabiad main dd5c303967d1a3d6ed971a4db6703a6062d2fe4b
+- Branch: ai/bank-branch-master-kawranbazar
+- Status: Review — owner authorized commit/push and PR, merge/deploy not authorized.
+- Date: 2026-12-26 (UTC).
+- Root cause: accountModal branch datalist was sourced only from existing account rows.
+- Scope: one bank-scoped canonical record in src/app.js; alias search, deduplicated branch options, selected branch fills empty routing/SWIFT and offers explicit correction of conflicting values. Keeps manual branch entry, account code, schema, and existing save path. No account records or database migrations changed.
+- Official sources: https://www.islamibankbd.com/index.php/branch/kawranbazar-branch and https://www.islamibankbd.com/branch-search (name, routing, SWIFT and code verified).
+- Tests: node --check src/app.js PASS; node tests/unit/bank-branch-master-test.js PASS; browser regression test authored and syntax checked, execution BLOCKED (Chromium binary missing locally). CI checks and ui-flows updated to run focused tests.
+- Next: review the PR and CI; merge/deploy is separately authorized. No new release/version proposed in this task.

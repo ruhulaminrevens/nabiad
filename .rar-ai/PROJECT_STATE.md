@@ -51,3 +51,7 @@ Production database objects and 2FA enrolment, live Tally posting, the installed
 ## Next safe action
 
 Verify `main` again, then read the task record and open pull requests for the area you will change.
+
+## Task checkpoint (2026-12-26)
+
+- Bank Branch Master / search fix: `.rar-ai/tasks/bank-branch-master.md`. Base `dd5c303967d1a3d6ed971a4db6703a6062d2fe4b`; focused local tests passed, owner authorized branch/PR; CI pending. No production changes.
