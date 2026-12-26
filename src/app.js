@@ -1420,6 +1420,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.289", d: "2026-12-26", items: [
+    ["Company-র তালিকায় Cash & Bank আর দুইবার আসে না। একই বই Tally থেকে দুই নামে আসছিল; এখন শুধু একটাই দেখা যায়।", "Cash & Bank no longer appears twice in the company lists. The same book was coming from Tally under two spellings; only one is shown now."],
+    ["ছবির প্রতিটি bar-এ এখন অঙ্ক লেখা থাকে: কোম্পানির ROI, লাভ-ক্ষতি, ব্যবসার অবস্থা, Group Finance আর Dashboard-এ। সাথে unit: %, L বা Cr।", "Every bar now shows its value: Company ROI, Profit & Loss, Business status, Group Finance and the Dashboard. The unit is on the number: %, L or Cr."],
+    ["পুরো app-এ একই নিয়ম: ছোট করে লেখা টাকা 0.00L বা 0.00Cr, শতকরা 0.00%। Debit (Dr) সবসময় লাল আর Credit (Cr) সবুজ: পাতা, PDF, print আর Excel-এ।", "One rule across the app: short money is 0.00L or 0.00Cr and a percentage is 0.00%. Debit (Dr) is always red and credit (Cr) green: on pages, PDF, print and Excel."]
+  ] },
   { v: "6.288", d: "2026-12-26", items: [
     ["পুরো app-এর design গোছানো হয়েছে: লেখার ওপর চাপ দিলে বা mouse নিলে আর underline আসে না, হালকা রঙের ছোঁয়া আসে।", "Tidier design across the whole app: links and names no longer get an underline on tap or hover, they get a soft tint."],
     ["ফোনে পাতার উপরের সব button এক সারিতে; filter আর তথ্যের ঘর ফাঁকা জায়গা ফেলে নিচে নামে না। টেবিলের বাঁ পাশ দিয়ে আর লেখা বেরিয়ে থাকে না।", "On phones all header buttons sit in one row, and filters and info boxes no longer drop to a new line beside empty space. Wide tables no longer show text sliding past their left edge."],
@@ -2632,9 +2637,16 @@ async function vStatus(v) {
 }
 
 /* ---------- export helpers ---------- */
+/* debit columns red, credit columns green, and a signed balance written as Dr or Cr. Cells stay real numbers */
+function xlDrCr(ws, rows) {
+  const D = '[Red]#,##0.00" Dr"', C = '[Color10]#,##0.00" Cr"';
+  const h = rows.findIndex(r => r.some(x => /^(debit|credit)$/i.test(x))); if (h < 0) return;
+  const f = rows[h].map(x => /^debit$/i.test(x) ? "[Red]#,##0.00;[Red]-#,##0.00;0.00" : /^credit$/i.test(x) ? "[Color10]#,##0.00;[Color10]-#,##0.00;0.00" : /\(Dr-\/Cr\+\)/.test(x) ? `${C};${D};0.00` : /\(Dr\+\/Cr-\)/.test(x) ? `${D};${C};0.00` : "");
+  for (let r = h + 1; r < rows.length; r++) f.forEach((z, c) => { const cell = z && ws[XLSX.utils.encode_cell({ r, c })]; if (cell && cell.t === "n") cell.z = z; });
+}
 async function exportXlsx(sheets, filename) {
   await loadScript("vendor/xlsx.min.js"); const wb = XLSX.utils.book_new();
-  for (const [name, rows] of Object.entries(sheets)) { const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = (rows[0] || []).map((_, i) => ({ wch: Math.min(40, Math.max(10, ...rows.slice(0, 60).map(r => String(r[i] ?? "").length + 2))) })); XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); }
+  for (const [name, rows] of Object.entries(sheets)) { const ws = XLSX.utils.aoa_to_sheet(rows); xlDrCr(ws, rows); ws["!cols"] = (rows[0] || []).map((_, i) => ({ wch: Math.min(40, Math.max(10, ...rows.slice(0, 60).map(r => String(r[i] ?? "").length + 2))) })); XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31)); }
   XLSX.writeFile(wb, filename);
 }
 /* Excel with the uploaded cheque photos embedded (ExcelJS, loaded on demand) */
@@ -3476,7 +3488,7 @@ function hLabel(m, k) {
   if (m === "yearly") return k;
   return `FY ${k}-${String(+k + 1).slice(2)}`;
 }
-const compactN = n => { const a = Math.abs(n), s = n < 0 ? "-" : ""; return a >= 1e7 ? s + (a / 1e7).toFixed(2).replace(/\.?0+$/, "") + "Cr" : a >= 1e5 ? s + (a / 1e5).toFixed(1).replace(/\.0$/, "") + "L" : a >= 1e3 ? s + (a / 1e3).toFixed(1).replace(/\.0$/, "") + "k" : s + Math.round(a); };
+const compactN = n => barVal(n);
 /* rows: [{date,total,block,remark}] ascending → grouped periods + overall stats. A "txn" = a saved day on which the balance moved. */
 function hGroup(rows, m) {
   const gs = [], map = new Map(); let prev = null, moves = 0, deb = 0, cre = 0;
@@ -3511,7 +3523,7 @@ function hChartBind(root, gs, m, lbl, pre) {
     const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, i = n === 1 ? 0 : Math.round(Math.min(1, Math.max(0, (x - L) / (W - L - R))) * (n - 1)), g = gs[i];
     const cx = L + (n === 1 ? (W - L - R) / 2 : i / (n - 1) * (W - L - R)), cy = T + (1 - (g.total - lo) / (hi - lo)) * (H - T - B);
     cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); cd.setAttribute("cx", cx); cd.setAttribute("cy", cy); cur.style.opacity = cd.style.opacity = 1;
-    tip.hidden = false; tip.innerHTML = `<b>${hLabel(m, g.k)}</b><span>${lbl || bi("ব্যালেন্স", "Balance")} <strong>${pre ?? "৳ "}${money0(g.total)}</strong></span>${g.deb ? `<span>${bi("ডেবিট", "Debit")} ${money0(g.deb)}</span>` : ""}${g.cre ? `<span>${bi("ক্রেডিট", "Credit")} ${money0(g.cre)}</span>` : ""}`;
+    tip.hidden = false; tip.innerHTML = `<b>${hLabel(m, g.k)}</b><span>${lbl || bi("ব্যালেন্স", "Balance")} <strong>${pre ?? "৳ "}${money0(g.total)}</strong></span>${g.deb ? `<span>${bi("ডেবিট", "Debit")} ${drH(money0(g.deb))}</span>` : ""}${g.cre ? `<span>${bi("ক্রেডিট", "Credit")} ${crH(money0(g.cre))}</span>` : ""}`;
     const tw = tip.offsetWidth; tip.style.left = Math.min(r.width - tw - 4, Math.max(4, cx / W * r.width - tw / 2)) + "px";
   };
   const out = () => { tip.hidden = true; cur.style.opacity = cd.style.opacity = 0; };
@@ -3587,11 +3599,11 @@ async function vCrep(v) {
     const strip = `<div class="sn-sel"><span class="sn-bd" style="background:linear-gradient(135deg,${br.c1},${br.c2})">${esc(br.s)}</span><div class="sn-si"><b>${esc(a.code)}</b><span>${esc(a.holder || "")}</span><em>${esc([a.bank, a.branch, a.type].filter(Boolean).join(" · "))}</em></div></div>`;
     if (!rows.length) { hData = null; hOut().innerHTML = strip + `<div class="sn-hmsg">${bi("এই সময়ে কোনো ডাটা নেই", "No data in this period")}</div>`; return; }
     const G = hGroup(rows, m), up = G.chg > 0 ? "up" : G.chg < 0 ? "dn" : "", sg = n => n > 0 ? "+" + money0(n) : n < 0 ? "−" + money0(-n) : "—";
-    const kp = [["sn-k1", bi("সর্বশেষ ব্যালেন্স", "Closing"), "৳ " + money0(G.last.total), dmy(G.last.date), ""], ["sn-k2", bi("পরিবর্তন", "Change"), sg(G.chg), (G.pct == null ? "" : (G.pct > 0 ? "+" : "") + G.pct.toFixed(1) + "% · ") + bi("শুরু থেকে", "since start"), up], ["sn-k3", bi("সর্বোচ্চ", "Highest"), money0(G.hi), dmy(G.hiD), "up"], ["sn-k4", bi("সর্বনিম্ন", "Lowest"), money0(G.lo), dmy(G.loD), "dn"], ["sn-k5", bi("গড়", "Average"), money0(G.avg), `${G.days} ${bi("দিন", "days")}`, ""], ["sn-k6", bi("লেনদেন", "Txns"), String(G.moves), bi("ব্যালেন্স বদলেছে", "balance moved"), ""], ["sn-k7", bi("মোট ডেবিট", "Total debit"), money0(G.deb), bi("ব্যালেন্স কমেছে", "balance went down"), "dn"], ["sn-k8", bi("মোট ক্রেডিট", "Total credit"), money0(G.cre), bi("ব্যালেন্স বেড়েছে", "balance went up"), "up"]];
+    const kp = [["sn-k1", bi("সর্বশেষ ব্যালেন্স", "Closing"), "৳ " + money0(G.last.total), dmy(G.last.date), ""], ["sn-k2", bi("পরিবর্তন", "Change"), sg(G.chg), (G.pct == null ? "" : (G.pct > 0 ? "+" : "") + G.pct.toFixed(2) + "% · ") + bi("শুরু থেকে", "since start"), up], ["sn-k3", bi("সর্বোচ্চ", "Highest"), money0(G.hi), dmy(G.hiD), "up"], ["sn-k4", bi("সর্বনিম্ন", "Lowest"), money0(G.lo), dmy(G.loD), "dn"], ["sn-k5", bi("গড়", "Average"), money0(G.avg), `${G.days} ${bi("দিন", "days")}`, ""], ["sn-k6", bi("লেনদেন", "Txns"), String(G.moves), bi("ব্যালেন্স বদলেছে", "balance moved"), ""], ["sn-k7", bi("মোট ডেবিট", "Total debit"), drH(money0(G.deb)), bi("ব্যালেন্স কমেছে", "balance went down"), "dn"], ["sn-k8", bi("মোট ক্রেডিট", "Total credit"), crH(money0(G.cre)), bi("ব্যালেন্স বেড়েছে", "balance went up"), "up"]];
     const mx = Math.max(...G.gs.map(g => g.total), 1), list = [...G.gs].reverse();
     hData = { a, m, G };
     hOut().innerHTML = strip + `<div class="sn-kpis">${kp.map(([c, l, val, sub, t]) => `<div class="sn-kp ${c} ${t}"><span>${l}</span><b>${val}</b><em>${sub}</em></div>`).join("")}</div>` + hChart(G.gs, m) +
-      `<div class="tw sn-ht"><table><thead><tr><th>${bi("সময়", "Period")}</th><th class="r">${bi("ক্লোজিং", "Closing")}</th><th class="r">${bi("ডেবিট", "Debit")}</th><th class="r">${bi("ক্রেডিট", "Credit")}</th><th class="r" title="${bi("যতবার ব্যালেন্স বদলেছে", "How many times the balance changed")}">${bi("লেনদেন", "Txns")}</th></tr></thead><tbody>${list.map(g => `<tr><td class="sn-pd">${hLabel(m, g.k)}${m === "daily" && g.remark ? `<small>${esc(g.remark)}</small>` : ""}</td><td class="r num sn-cb" style="--w:${Math.max(2, Math.round(Math.max(0, g.total) / mx * 100))}%">${money0(g.total)}</td><td class="r num ${g.deb ? "dn" : "z"}">${g.deb ? money0(g.deb) : "—"}</td><td class="r num ${g.cre ? "up" : "z"}">${g.cre ? money0(g.cre) : "—"}</td><td class="r num">${g.moves || "—"}</td></tr>`).join("")}</tbody></table></div>`;
+      `<div class="tw sn-ht"><table><thead><tr><th>${bi("সময়", "Period")}</th><th class="r">${bi("ক্লোজিং", "Closing")}</th><th class="r">${drH(bi("ডেবিট", "Debit"))}</th><th class="r">${crH(bi("ক্রেডিট", "Credit"))}</th><th class="r" title="${bi("যতবার ব্যালেন্স বদলেছে", "How many times the balance changed")}">${bi("লেনদেন", "Txns")}</th></tr></thead><tbody>${list.map(g => `<tr><td class="sn-pd">${hLabel(m, g.k)}${m === "daily" && g.remark ? `<small>${esc(g.remark)}</small>` : ""}</td><td class="r num sn-cb" style="--w:${Math.max(2, Math.round(Math.max(0, g.total) / mx * 100))}%">${money0(g.total)}</td><td class="r num ${g.deb ? "dn" : "z"}">${g.deb ? money0(g.deb) : "—"}</td><td class="r num ${g.cre ? "up" : "z"}">${g.cre ? money0(g.cre) : "—"}</td><td class="r num">${g.moves || "—"}</td></tr>`).join("")}</tbody></table></div>`;
     hChartBind(hOut(), G.gs, m);
   }
   $("#h-m", v).onchange = () => { const r = hRange(mode()); $("#h-f", v).value = r.from; $("#h-t", v).value = r.to; hist(); };
@@ -5130,10 +5142,26 @@ function spark(vals, color = "#6366f1", h = 64) {
   const p = vals.map((v, i) => [i / (vals.length - 1) * w, h - 5 - (v - mn) / rg * (h - 10)]), d = p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)).join("");
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="spark" style="height:${h}px"><path d="${d}L${w},${h}L0,${h}Z" fill="${color}" opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${p[p.length - 1][0]}" cy="${p[p.length - 1][1]}" r="3.5" fill="${color}"/></svg>`;
 }
-function bars2(rows, h = 90, names = ["Receipt", "Payment"], minCols = 12) {
+/* Debit is red and credit green everywhere: screen, PDF, print and Excel (exportXlsx). A credit is always "1,234 Cr" in green after a space;
+   crore is joined to its number and never green for that reason: 1.23Cr */
+const drH = t => t ? `<span class="m-dr">${t}</span>` : "", crH = t => t ? `<span class="m-cr">${t}</span>` : "";
+/* short money and percent for the whole app, bars included: always two decimals with the unit on the number: 0.00% · 0.00L · 0.00Cr. Under one lakh the full amount */
+const barVal = (n, pc) => { if (n === null || n === undefined || isNaN(n)) return ""; const a = Math.abs(n), cr = a >= 9999500, l = a >= 99999.5, t = pc ? a.toFixed(2) : cr ? (a / 1e7).toFixed(2) : l ? (a / 1e5).toFixed(2) : money0(a);
+  return (n < 0 && t !== "0" && t !== "0.00" ? "−" : "") + t + (pc ? "%" : cr ? "Cr" : l ? "L" : ""); };
+/* month or day bars. cols: { l: label, v: main value, w: second value, t: tooltip, at: extra attributes }; null = no bar.
+   o: { lab: name for screen readers, pc: percent, c: [class of main, class of second], btn: columns are buttons }.
+   Wide: upright bars, main value on top, second under the label. Narrow (phone): one line per month, the value at the end of its bar */
+function barChart(cols, o = {}) {
+  const has = x => x !== null && x !== undefined && !isNaN(x), all = cols.flatMap(c => [c.v, c.w]).filter(has).map(x => Math.abs(x)), mx = Math.max(1e-9, ...all), h = x => has(x) ? Math.max(.012, Math.abs(x) / mx).toFixed(4) : 0;
+  const [ca, cb] = o.c || ["a", "b"], two = cols.some(c => has(c.w)), T = o.btn ? "button" : "div";
+  const one = (x, c, tag, top) => has(x) ? `<i class="${c}${x < 0 ? " neg" : ""}" style="--h:${h(x)}"></i><${tag} class="bv num ${c}${x < 0 ? " neg" : ""}" style="--h:${h(x)};--t:${top}">${barVal(x, o.pc)}</${tag}>` : "";
+  return `<div class="bvw"><div class="pl-bars${two ? " two" : ""}" role="${o.btn ? "group" : "img"}" aria-label="${esc(o.lab || "")}">${cols.map(c => `<${T}${o.btn ? ` type="button"` : ""} class="pl-bc" title="${esc(c.t || "")}"${c.at || ""}>${one(c.v, ca, "b", Math.max(h(c.v), h(c.w)))}${one(c.w, cb, "em", 0)}<small>${c.l}</small></${T}>`).join("")}</div></div>`;
+}
+/* two bars a day */
+function bars2(rows, names = ["Receipt", "Payment"]) {
   if (!rows.length) return `<div class="mut sm" style="padding:18px 0">এই সময়ে কোনো রেকর্ড নেই</div>`;
-  const mx = Math.max(1, ...rows.flatMap(r => [r.a, r.b])), w = 300, bw = w / Math.max(rows.length, minCols);
-  return `<svg viewBox="0 0 ${w} ${h + 14}" preserveAspectRatio="none" class="spark" style="height:${h + 14}px">${rows.map((r, i) => { const x = i * bw, ha = r.a / mx * h, hb = r.b / mx * h, q = Math.max(1, bw * 0.34); return `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${(h - ha).toFixed(1)}" width="${q.toFixed(1)}" height="${ha.toFixed(1)}" rx="2" fill="#10b981"><title>${r.l} · ${names[0]} ${money0(r.a)}</title></rect><rect x="${(x + bw * 0.14 + q + 1).toFixed(1)}" y="${(h - hb).toFixed(1)}" width="${q.toFixed(1)}" height="${hb.toFixed(1)}" rx="2" fill="#f43f5e"><title>${r.l} · ${names[1]} ${money0(r.b)}</title></rect>`; }).join("")}<line x1="0" x2="${w}" y1="${h}" y2="${h}" stroke="currentColor" opacity=".15"/></svg>`;
+  const cols = rows.map(r => ({ l: r.l.slice(0, 2), v: r.a, w: r.b, t: `${r.l} · ${names[0]} ${money0(r.a)} · ${names[1]} ${money0(r.b)}` }));
+  return barChart(cols, { c: ["g", "r"], lab: cols.map(c => c.t).join("; ") }) + `<div class="lgd"><span><i style="background:var(--gr)"></i>${names[0]}</span><span><i style="background:var(--rd)"></i>${names[1]}</span></div>`;
 }
 const delta = (a, b) => { if (b == null || a == null) return ""; const d = a - b; if (Math.abs(d) < 1) return `<span class="dl0">— আগের মতো</span>`; return `<span class="${d > 0 ? "dlu" : "dld"}">${d > 0 ? "▲" : "▼"} ${money0(Math.abs(d))}</span>`; };
 function balSeries(rows) {
@@ -5180,15 +5208,20 @@ const SEG_C = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#ef4444", Stop
    (same name in capitals) and a second Vulta/Gausia factory, so those two patterns are strict. */
 /* every Tally company the Bridge sends: [pattern (fits one Tally company), name, kind, group, count].
    count: 1 = added in the group's combined figures; "new" = added, and its books really start late, so an earlier period is zero, not missing;
-   0 = shown on its own only (a copy of another book, a closed business, a personal book). Saved filters keep the row number: add new rows at the end. */
+   0 = shown on its own only (a closed business, a personal book). Group -1 = never listed: the capitals-only Cash & Bank is the same Tally book as row 0, read twice by the Bridge (v6.289).
+   Saved filters keep the row number: add new rows at the end. */
 const GRP_CO = [[/^Nabiad-Cash & Bank$/, "NABIAD CASH & BANK", ["কেন্দ্রীয় ট্রেজারি", "Central Treasury"], 0, 1], [/distribution ltd/i, "Distribution Ltd.", ["ডিস্ট্রিবিউশন", "Distribution"], 1, 1], [/niramoy/i, "Niramoy Traders", ["ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & Distribution"], 1, 1],
   [/chawk/i, "Chawkbazar", ["ট্রেডিং", "Trading"], 1, 1], [/zaman\s*ch/i, "N. Zaman Chem.", ["কেমিক্যাল", "Chemical Business"], 1, 1], [/zaman\s*veg/i, "N. Zaman Veg.", ["বিজনেস ইউনিট", "Business Unit"], 1, 1],
   [/savar/i, "Savar Coil Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"], 2, 1], [/detergent/i, "Detergent Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"], 2, 1], [/lalmatia/i, "Lalmatia Depo", ["ডিস্ট্রিবিউশন ডিপো", "Distribution Depot"], 1, 1],
   [/new factory|bhulta/i, "Bhulta Gausia Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"], 2, 1],
   [/\bcm factory/i, "CM Factory", ["ম্যানুফ্যাকচারিং", "Manufacturing"], 2, 1], [/\brm factory/i, "RM Factory (Bhulta)", ["কাঁচামাল তৈরি", "Raw material processing"], 2, "new"], [/sub-?\s*cont\w*\s+cosmetics/i, "Sub-Contact Cosmetics", ["কসমেটিকস", "Cosmetics"], 2, "new"],
   [/ez trade/i, "EZ Trade Link", ["কাঁচামাল আমদানি", "Raw material import"], 1, "new"],
-  [/^NABIAD-CASH & BANK$/, "Cash & Bank (2nd copy)", ["একই বইয়ের কপি", "Copy of the same book"], 3, 0], [/dragon mart/i, "Dragon Mart Dubai", ["পুরনো ব্যবসা", "Earlier business"], 3, 0], [/nz corporation/i, "NZ Corporation", ["পুরনো ব্যবসা", "Earlier business"], 3, 0],
+  [/^NABIAD-CASH & BANK$/, "Cash & Bank (2nd copy)", ["একই বইয়ের কপি", "Copy of the same book"], -1, 0], [/dragon mart/i, "Dragon Mart Dubai", ["পুরনো ব্যবসা", "Earlier business"], 3, 0], [/nz corporation/i, "NZ Corporation", ["পুরনো ব্যবসা", "Earlier business"], 3, 0],
   [/^md\.?\s*nuruzzaman/i, "MD. Nuruzzaman", ["ব্যক্তিগত বই", "Personal book"], 3, 0]];
+const grpSeen = i => !!GRP_CO[i] && GRP_CO[i][3] >= 0;   // may this row be shown and picked?
+/* the same rule for lists that carry Tally's own names ({ company }) */
+const tallyShown = L => (L || []).filter(c => !GRP_CO.some(([re, , , g]) => g < 0 && re.test(c.company)));
+const tallyLbl = n => tallyShown([{ company: n }]).length ? n : `${n} (${bi("একই বই, দুইবার আসা", "same book, sent twice")})`;   // technical Tally tables keep it, but say what it is
 const GRP_G = () => [bi("ট্রেজারি", "Treasury"), bi("ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & distribution"), bi("ফ্যাক্টরি", "Factories"), bi("আলাদা বই (মোটে ধরা হয় না)", "Separate books (not in the totals)")];
 /* company picker options in groups; sel = chosen row number */
 const grpOpts = sel => GRP_G().map((g, k) => `<optgroup label="${esc(g)}">${GRP_CO.map(([, n, , gi], i) => gi === k ? `<option value="${i}"${String(i) === String(sel) ? " selected" : ""}>${esc(n)}</option>` : "").join("")}</optgroup>`).join("");
@@ -5196,7 +5229,7 @@ const grpOpts = sel => GRP_G().map((g, k) => `<optgroup label="${esc(g)}">${GRP_
    first entry is zero, not a gap; a period after its last entry stays a gap */
 const grpEarly = (i, c, d) => GRP_CO[i][4] === "new" && !!c && !!c.first_vdate && !!d && d < c.first_vdate;
 const grpPart = (i, c, w) => { const p = c && c[w]; if (!GRP_CO[i][4] || !p) return null; return p.cov === "full" || !grpEarly(i, c, p.from) ? p : grpEarly(i, c, p.to) ? null : { ...p, cov: "full" }; };
-const tkS = n => { if (n === null || n === undefined) return `<span class="mut" title="${bi("Tally mirror-এ এই ধরনের ledger নেই", "No ledger of this kind in the Tally mirror")}">—</span>`; const a = Math.abs(n || 0), sg = n < 0 ? "−" : ""; return "৳ " + sg + (a >= 1e7 ? (a / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? (a / 1e5).toFixed(2) + " L" : money0(a)); };
+const tkS = n => { if (n === null || n === undefined) return `<span class="mut" title="${bi("Tally mirror-এ এই ধরনের ledger নেই", "No ledger of this kind in the Tally mirror")}">—</span>`; return "৳ " + barVal(n); };
 function grpRange(k) {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), p2 = n => String(n).padStart(2, "0"), last = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
   if (k === "m") return [t.slice(0, 8) + "01", t];
@@ -5251,8 +5284,8 @@ function grpRender(box, d) {
   $$("[data-i]", box).forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r.c) grpModal(r, d, cm(r.c)); });
 }
 function grpModal(r, d, cm) {
-  const c = r.c, ms = c.months || [], mx = Math.max(1, ...ms.map(m => Math.max(m.sales, m.expense)));
-  const bars = ms.length ? `<div class="grp-bars" role="img" aria-label="${bi("মাসভিত্তিক বিক্রি ও খরচ", "Monthly sales and expense")}">${ms.map(m => `<div class="grp-bc" title="${m.m}: ${bi("বিক্রি", "Sales")} ${tkS(m.sales)} · ${bi("খরচ", "Expense")} ${tkS(m.expense)}"><i class="s" style="height:${Math.max(2, m.sales / mx * 100)}%"></i><i class="e" style="height:${Math.max(2, m.expense / mx * 100)}%"></i><small>${m.m.slice(5)}</small></div>`).join("")}</div>
+  const c = r.c, ms = c.months || [];
+  const bars = ms.length ? `${barChart(ms.map(m => ({ l: m.m.slice(5), v: m.sales, w: m.expense, t: `${m.m}: ${bi("বিক্রি", "Sales")} ${barVal(m.sales)} · ${bi("খরচ", "Expense")} ${barVal(m.expense)}` })), { c: ["s", "e"], lab: bi("মাসভিত্তিক বিক্রি ও খরচ", "Monthly sales and expense") })}
     <div class="lgd"><span><i style="background:var(--pri)"></i>${bi("বিক্রি", "Sales")}</span><span><i style="background:var(--am)"></i>${bi("খরচ", "Expense")}</span></div>` : "";
   const kv = [[bi("নিট বিক্রি (Sales Accounts)", "Net sales (Sales Accounts)"), c.sales], [bi("ক্রয় (Purchase Accounts)", "Purchase (Purchase Accounts)"), c.purchase], [bi("খরচ (Direct + Indirect)", "Expense (Direct + Indirect)"), c.expense], [bi("বিক্রি − ক্রয় − খরচ (stock বাদে, লাভ নয়)", "Sales − purchase − expense (before stock, not profit)"), cm], [bi("ক্যাশ মুভমেন্ট ইন / আউট", "Cash movement in / out"), null, `${tkS(c.cash_in)} / ${tkS(c.cash_out)}`], [bi("ব্যাংক মুভমেন্ট ইন / আউট", "Bank movement in / out"), null, `${tkS(c.bank_in)} / ${tkS(c.bank_out)}`]];
   modal(`<h2>${esc(r.name)} <small class="mut">${bi(...r.cat)}</small></h2>
@@ -5284,7 +5317,7 @@ async function vDash(v) {
   const monAll = S.cheques.filter(c => c.date.startsWith(ym)), stc = {};
   monAll.forEach(c => { (stc[c.status] ||= { n: 0, a: 0 }); stc[c.status].n++; stc[c.status].a += c.amount; });
   const ORD = ["Pending", "Cleared", "Bounced", "Stopped", "Cancelled"], skeys = ORD.filter(k => stc[k]).concat(Object.keys(stc).filter(k => !ORD.includes(k)));
-  const clearedPct = monAll.length ? Math.round((stc.Cleared?.n || 0) / monAll.length * 100) : 0;
+  const clearedPct = (monAll.length ? (stc.Cleared?.n || 0) / monAll.length * 100 : 0).toFixed(2);
   const pipeline = monAll.length ? `<div class="seg3">${skeys.map(k => `<i style="width:${stc[k].n / monAll.length * 100}%;background:${SEG_C[k] || "#64748b"}" title="${k}"></i>`).join("")}</div>
       <div class="lgl">${skeys.map(k => `<a class="lg" href="#/cheques"><i style="background:${SEG_C[k] || "#64748b"}"></i><span>${k}</span><b class="num">${stc[k].n}</b><em class="num">৳ ${money0(stc[k].a)}</em></a>`).join("")}</div>
       <div class="pfoot"><div><small>সব Pending (মোট)</small><b class="num">৳ ${money0(sumAmt(pend))}</b></div><div><small>আজকের চেক</small><b class="num">৳ ${money0(sumAmt(todayC))}</b></div><div><small>Clear হয়েছে</small><b class="num gr">${clearedPct}%</b></div></div>`
@@ -5387,7 +5420,7 @@ async function vDash(v) {
     if (k in liq) return; liq[k] = n; if (!("b" in liq && "c" in liq)) return; const el = $("#dsh-liq", v); if (!el) return;
     if (liq.b == null && liq.c == null) { $("#dsh-liqs", v).textContent = bi("ডাটা নেই", "No data"); return; }
     const b = Math.max(0, liq.b || 0), c = Math.max(0, liq.c || 0), tt = b + c || 1; el.textContent = "৳ " + money0((liq.b || 0) + (liq.c || 0));
-    $("#dsh-liqs", v).textContent = `${bi("ব্যাংক", "Bank")} ${Math.round(b / tt * 100)}% · ${bi("ক্যাশ", "Cash")} ${Math.round(c / tt * 100)}%`; $("#dsh-lb", v).style.width = (b / tt * 100) + "%"; $("#dsh-lc", v).style.width = (c / tt * 100) + "%";
+    $("#dsh-liqs", v).textContent = `${bi("ব্যাংক", "Bank")} ${(b / tt * 100).toFixed(2)}% · ${bi("ক্যাশ", "Cash")} ${(c / tt * 100).toFixed(2)}%`; $("#dsh-lb", v).style.width = (b / tt * 100) + "%"; $("#dsh-lc", v).style.width = (c / tt * 100) + "%";
   };
   if ("IntersectionObserver" in window && jb) { dashIo = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-att", "d-grp", "d-sec-tr", "d-sec-bk", "d-sec-col", "d-sec-ls"].forEach(id => { const el = $("#" + id, v); if (el) dashIo.observe(el); }); }
   (async () => {
@@ -5413,8 +5446,8 @@ async function vDash(v) {
       $("#d-bt", v).textContent = "৳ " + money0(last.t); $("#d-bs", v).innerHTML = `${dmy(last.date)} · ${delta(last.t, prev?.t)}`;
       $("#d-bu", v).textContent = "৳ " + money0(last.t - last.b); $("#d-bb", v).innerHTML = `Block ${money0(last.b)} · ${last.n} A/C · ${delta(last.t - last.b, prev ? prev.t - prev.b : null)}`;
       if (prev && Math.abs(last.t - prev.t) >= 1) ins("bd", last.t >= prev.t ? "gr" : "rd", "trend", bi(`ব্যাংক ব্যালেন্স আগের ক্লোজিং (${dmy(prev.date)}) থেকে ${last.t >= prev.t ? "বেড়েছে" : "কমেছে"} ${tk(last.t - prev.t)}।`, `Bank balance ${last.t >= prev.t ? "rose" : "fell"} ${tk(last.t - prev.t)} since the previous closing (${dmy(prev.date)}).`), "#/reports", 3);
-      if (ser.length > 7) { const f = ser[Math.max(0, ser.length - 31)], ch = last.t - f.t, pc = f.t ? ch / f.t * 100 : 0; ins("b30", ch >= 0 ? "gr" : "am", "pulse", bi(`${dmy(f.date)} থেকে ব্যাংক ব্যালেন্স ${ch >= 0 ? "▲" : "▼"} ${tk(ch)} (${Math.abs(pc).toFixed(1)}%)।`, `Since ${dmy(f.date)} bank balance is ${ch >= 0 ? "up" : "down"} ${tk(ch)} (${Math.abs(pc).toFixed(1)}%).`), "#/reports", 6); }
-      if (last.b > 0) ins("blk", "am", "lock", bi(`${tk(last.b)} ব্লক আছে, ব্যাংক টাকার ${(last.b / (last.t || 1) * 100).toFixed(0)}%; ব্যবহারযোগ্য ${tk(last.t - last.b)}।`, `${tk(last.b)} is blocked, ${(last.b / (last.t || 1) * 100).toFixed(0)}% of bank money; usable ${tk(last.t - last.b)}.`), "#/reports", 5);
+      if (ser.length > 7) { const f = ser[Math.max(0, ser.length - 31)], ch = last.t - f.t, pc = f.t ? ch / f.t * 100 : 0; ins("b30", ch >= 0 ? "gr" : "am", "pulse", bi(`${dmy(f.date)} থেকে ব্যাংক ব্যালেন্স ${ch >= 0 ? "▲" : "▼"} ${tk(ch)} (${Math.abs(pc).toFixed(2)}%)।`, `Since ${dmy(f.date)} bank balance is ${ch >= 0 ? "up" : "down"} ${tk(ch)} (${Math.abs(pc).toFixed(2)}%).`), "#/reports", 6); }
+      if (last.b > 0) ins("blk", "am", "lock", bi(`${tk(last.b)} ব্লক আছে, ব্যাংক টাকার ${(last.b / (last.t || 1) * 100).toFixed(2)}%; ব্যবহারযোগ্য ${tk(last.t - last.b)}।`, `${tk(last.b)} is blocked, ${(last.b / (last.t || 1) * 100).toFixed(2)}% of bank money; usable ${tk(last.t - last.b)}.`), "#/reports", 5);
       $("#d-sp1", v).innerHTML = msp(ser.slice(-14).map(x => x.t)); $("#d-sp2", v).innerHTML = msp(ser.slice(-14).map(x => x.t - x.b));
       const drawTr = n => {
         const s = ser.slice(-n), tt = s.map(x => x.t); dashLine($("#d-tr", v), s.map(x => ({ date: x.date, t: x.t, u: x.t - x.b })));
@@ -5432,8 +5465,8 @@ async function vDash(v) {
       Object.entries(bm).forEach(([c, r]) => { const a = am[c]; if (!a || !a.daily || r.total == null) return; const k = (a.bank || "—").trim(), o = by.get(k) || { k, t: 0, b: 0, l: [] }; o.t += Number(r.total); o.b += Number(r.block || 0); o.l.push({ c, h: a.holder || "", t: Number(r.total) }); by.set(k, o); });
       const bl = [...by.values()].sort((a, b) => b.t - a.t), tot = bl.reduce((s, x) => s + x.t, 0) || 1, mxb = bl[0]?.t || 1;
       $("#d-bk-d", v).textContent = dmy(last.date);
-      if (bl.length > 1) ins("top", "vi", "bank", bi(`সবচেয়ে বেশি টাকা ${esc(bl[0].k)}-এ: ${tk(bl[0].t)} (${(bl[0].t / tot * 100).toFixed(0)}%), মোট ${bl.length}টি ব্যাংক।`, `Most money is in ${esc(bl[0].k)}: ${tk(bl[0].t)} (${(bl[0].t / tot * 100).toFixed(0)}%) across ${bl.length} banks.`), "#/crep", 8);
-      $("#d-banks", v).innerHTML = bl.length ? `<div class="bkl">${bl.slice(0, 8).map(b => `<details class="bk"><summary><span class="bn">${esc(b.k)}</span><b class="num">৳ ${money0(b.t)}</b><em>${(b.t / tot * 100).toFixed(0)}%</em><span class="bbar"><i style="width:${Math.max(3, b.t / mxb * 100)}%"></i></span></summary><div class="bkd">${b.l.sort((x, y) => y.t - x.t).map(a => `<div><span>${esc(a.c)}${a.h ? ` · ${esc(a.h)}` : ""}</span><b class="num">৳ ${money0(a.t)}</b></div>`).join("")}${b.b ? `<div class="mut"><span>Block</span><b class="num">৳ ${money0(b.b)}</b></div>` : ""}</div></details>`).join("")}</div>${bl.length > 8 ? `<div class="mut sm" style="margin-top:6px">${LANG === "en" ? `${bl.length - 8} more banks` : `আরও ${bl.length - 8}টি ব্যাংক`} — <a href="#/crep">সব দেখুন</a></div>` : ""}` : `<div class="mut sm">ডাটা নেই</div>`;
+      if (bl.length > 1) ins("top", "vi", "bank", bi(`সবচেয়ে বেশি টাকা ${esc(bl[0].k)}-এ: ${tk(bl[0].t)} (${(bl[0].t / tot * 100).toFixed(2)}%), মোট ${bl.length}টি ব্যাংক।`, `Most money is in ${esc(bl[0].k)}: ${tk(bl[0].t)} (${(bl[0].t / tot * 100).toFixed(2)}%) across ${bl.length} banks.`), "#/crep", 8);
+      $("#d-banks", v).innerHTML = bl.length ? `<div class="bkl">${bl.slice(0, 8).map(b => `<details class="bk"><summary><span class="bn">${esc(b.k)}</span><b class="num">৳ ${money0(b.t)}</b><em>${(b.t / tot * 100).toFixed(2)}%</em><span class="bbar"><i style="width:${Math.max(3, b.t / mxb * 100)}%"></i></span></summary><div class="bkd">${b.l.sort((x, y) => y.t - x.t).map(a => `<div><span>${esc(a.c)}${a.h ? ` · ${esc(a.h)}` : ""}</span><b class="num">৳ ${money0(a.t)}</b></div>`).join("")}${b.b ? `<div class="mut"><span>Block</span><b class="num">৳ ${money0(b.b)}</b></div>` : ""}</div></details>`).join("")}</div>${bl.length > 8 ? `<div class="mut sm" style="margin-top:6px">${LANG === "en" ? `${bl.length - 8} more banks` : `আরও ${bl.length - 8}টি ব্যাংক`} — <a href="#/crep">সব দেখুন</a></div>` : ""}` : `<div class="mut sm">ডাটা নেই</div>`;
     } catch (e) { liqSet("b", null); if ($("#d-bs", v)) { $("#d-bs", v).textContent = isNetErr(e) ? "অফলাইন" : "লোড হয়নি"; $("#d-tr", v).innerHTML = `<div class="mut sm">${isNetErr(e) ? "ইন্টারনেট নেই" : esc(e.message)}</div>`; $("#d-banks", v).innerHTML = ""; } }
   })();
   // cash figures
@@ -5457,7 +5490,7 @@ async function vDash(v) {
       const per = days.map(d => ({ l: dmy(d), a: sm(rows, r => r.date === d && r.status === "approved"), b: sm(rows, r => r.date === d && r.status !== "approved") }));
       const peN = rows.filter(r => r.status === "pending").length;
       if (rows.length) ins("col", peN ? "am" : "gr", "coins", peN ? bi(`৭ দিনে কালেকশন ${tk(tot7)}; ${peN}টি এন্ট্রি (${tk(pe7)}) Approve বাকি।`, `Collection in 7 days ${tk(tot7)}; ${peN} entr${peN > 1 ? "ies" : "y"} (${tk(pe7)}) waiting for approval.`) : bi(`৭ দিনে কালেকশন ${tk(tot7)}, সব Approved।`, `Collection in 7 days ${tk(tot7)}, all approved.`), "#/dsum", peN ? 2 : 6);
-      el.innerHTML = rows.length ? `<div class="colk"><div><small>আজ</small><b class="num">৳ ${money0(sm(td, () => true))}</b><em>${td.length}টি এন্ট্রি</em></div><div><small>৭ দিনে মোট</small><b class="num">৳ ${money0(tot7)}</b><em>${rows.length}টি এন্ট্রি</em></div><div><small>Approved</small><b class="num gr">৳ ${money0(ok7)}</b><em>${rows.filter(r => r.status === "approved").length}টি এন্ট্রি</em></div><div><small>Pending</small><b class="num am">৳ ${money0(pe7)}</b><em>${rows.filter(r => r.status === "pending").length}টি এন্ট্রি</em></div></div>${bars2(per, 64, ["Approved", "Pending"], 7)}<div class="bticks">${days.map(d => `<span>${d.slice(8)}</span>`).join("")}</div><div class="lgd"><span><i style="background:#10b981"></i>Approved</span><span><i style="background:#ef4444"></i>Pending</span></div>`
+      el.innerHTML = rows.length ? `<div class="colk"><div><small>আজ</small><b class="num">৳ ${money0(sm(td, () => true))}</b><em>${td.length}টি এন্ট্রি</em></div><div><small>৭ দিনে মোট</small><b class="num">৳ ${money0(tot7)}</b><em>${rows.length}টি এন্ট্রি</em></div><div><small>Approved</small><b class="num gr">৳ ${money0(ok7)}</b><em>${rows.filter(r => r.status === "approved").length}টি এন্ট্রি</em></div><div><small>Pending</small><b class="num am">৳ ${money0(pe7)}</b><em>${rows.filter(r => r.status === "pending").length}টি এন্ট্রি</em></div></div>${bars2(per, ["Approved", "Pending"])}`
         : `<div class="empty" style="padding:18px 0">গত ৭ দিনে কোনো কালেকশন এন্ট্রি নেই${boss ? "" : `<div style="margin-top:10px"><a class="btn sm" href="#/dcol">${ico("plus")} কালেকশন এন্ট্রি</a></div>`}</div>`;
     } catch (e) { if (el) el.innerHTML = `<div class="mut sm" style="padding:14px 0">${isNetErr(e) ? "ইন্টারনেট নেই" : "কালেকশন ডাটা পাওয়া যায়নি"}</div>`; }
   })();
@@ -5471,7 +5504,7 @@ async function vDash(v) {
     if (!el.isConnected) return;
     const hrs = at => at ? (Date.now() - new Date(at)) / 36e5 : Infinity, lvl = (x, fail) => fail || x >= 72 ? "bad" : x >= 26 ? "warn" : "ok";
     const row = (k, name, sub, tip) => `<div class="sysh-r ${k}"${tip ? ` title="${esc(tip)}"` : ""}><i aria-hidden="true"></i><b>${esc(name)}</b><span>${sub}</span></div>`;
-    const cos = (h?.companies || []).map(c => ({ n: c.company, x: hrs(c.last_ok_at), fail: c.last_run_ok === false, at: c.last_ok_at, err: c.last_error })).sort((a, z) => z.x - a.x);
+    const cos = tallyShown(h?.companies).map(c => ({ n: c.company, x: hrs(c.last_ok_at), fail: c.last_run_ok === false, at: c.last_ok_at, err: c.last_error })).sort((a, z) => z.x - a.x);
     const okN = cos.filter(c => lvl(c.x, c.fail) === "ok").length, bx = hrs(b?.at);
     el.innerHTML = `<div class="sysh">${row(lvl(bx), "Backup", b ? relTime(b.at) : bi("এখনো হয়নি", "None yet"))}
       <div class="sysh-h"><b>Tally Bridge</b><span class="mut sm">${h ? bi(`${okN}/${cos.length} company আপ-টু-ডেট`, `${okN}/${cos.length} companies up to date`) : bi("তথ্য পাওয়া যায়নি", "Not available")}</span></div>
@@ -5856,7 +5889,7 @@ function partyLedgerModal(p) {
     let run = 0; const live = data.filter(r => r.status !== "cancelled");
     const tot = live.reduce((a, r) => a + r.amount, 0), ap = data.filter(r => r.status === "approved").reduce((a, r) => a + r.amount, 0), pe = data.filter(r => r.status === "pending").reduce((a, r) => a + r.amount, 0);
     const cn = data.filter(r => r.status === "cancelled").length, last = live.length ? live[live.length - 1].date : "";   /* v6.238: tiles that fit any amount */
-    $("#pl-k", root).innerHTML = `<div class="pt-mk pl-mk"><div class="o"><span>${bi("মোট", "Total")}</span><b class="num">৳ ${money(tot)}</b><i>${bi("বাতিল বাদে", "excl. cancelled")}</i></div><div class="d"><span>Approved</span><b class="num">৳ ${money(ap)}</b><i>${tot ? Math.round(ap / tot * 100) : 0}%</i></div><div class="c"><span>Pending</span><b class="num">৳ ${money(pe)}</b><i>${data.filter(r => r.status === "pending").length} ${bi("টি", "entries")}</i></div><div class="l"><span>${bi("এন্ট্রি", "Entries")}</span><b class="num">${data.length}</b><i>${cn ? bi(`${cn}টি বাতিল`, `${cn} cancelled`) : last ? bi("শেষ ", "Last ") + dmy(last) : "—"}</i></div></div>`;
+    $("#pl-k", root).innerHTML = `<div class="pt-mk pl-mk"><div class="o"><span>${bi("মোট", "Total")}</span><b class="num">৳ ${money(tot)}</b><i>${bi("বাতিল বাদে", "excl. cancelled")}</i></div><div class="d"><span>Approved</span><b class="num">৳ ${money(ap)}</b><i>${(tot ? ap / tot * 100 : 0).toFixed(2)}%</i></div><div class="c"><span>Pending</span><b class="num">৳ ${money(pe)}</b><i>${data.filter(r => r.status === "pending").length} ${bi("টি", "entries")}</i></div><div class="l"><span>${bi("এন্ট্রি", "Entries")}</span><b class="num">${data.length}</b><i>${cn ? bi(`${cn}টি বাতিল`, `${cn} cancelled`) : last ? bi("শেষ ", "Last ") + dmy(last) : "—"}</i></div></div>`;
     $("#pl-t", root).innerHTML = data.length ? `<div class="tw" style="max-height:48vh;overflow:auto"><table><thead><tr><th>${bi("তারিখ", "Date")}</th><th>Account</th><th>${bi("মন্তব্য", "Remarks")}</th><th>${bi("অবস্থা", "Status")}</th><th class="r">${bi("টাকা", "Amount")}</th><th class="r">${bi("জমা যোগফল", "Running")}</th></tr></thead><tbody>${data.map(r => { if (r.status !== "cancelled") run += r.amount; return `<tr class="${r.status === "cancelled" ? "dim" : ""}"><td>${dmy(r.date)}</td><td>${esc(r.account || "—")}</td><td class="mut">${esc(r.remarks || "")}</td><td><span class="dst ${r.status}">${esc(r.status)}</span></td><td class="r num">${money(r.amount)}</td><td class="r num">${r.status === "cancelled" ? "—" : money(run)}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="empty">${bi("এই সময়ে কোনো কালেকশন নেই", "No collections in this period")}</div>`;
   };
   modal(`<h2>📒 ${bi("পার্টি খাতা", "Party ledger")} — ${esc(p.name)}</h2>

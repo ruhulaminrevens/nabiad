@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.289
+
+**One Cash & Bank in every company list, and values on the bars**
+
+- `NABIAD-CASH & BANK` (capitals) is the same Tally book as `Nabiad-Cash & Bank`, read twice by the Bridge. It is no longer shown in Group Finance, Profit & Loss, Business status, Company ROI, Parties, the Dashboard's Bridge status or the Tally company pickers. It was never in a total, so no total changes. A saved filter on it falls back to the default. The Admin's technical Tally tables keep it, marked "same book, sent twice".
+- Month and day charts write the value on each bar, with two decimals and the unit on the number: 0.00%, 0.00L, 0.00Cr. On a phone the chart is one line per month with the value at the end of the bar. On a wide screen the bars stand upright; with two series the second value is under the month. 
+- One number rule for the whole app: short money is `0.00L` / `0.00Cr` (no space, same in Bangla and English); under one lakh the full amount is written, a percentage is `0.00%`. Full amounts in tables are unchanged. Progress meters (to-do, cheque completeness, photo reading, reconcile) stay whole.
+- Debit is red and credit is green wherever they are shown: Parties and ledger statements, Sales group summary, Tally Dashboard, bank history, their PDF and print sheets. In Excel the Debit and Credit columns are coloured and a signed balance reads `1,234.00 Dr` or `1,234.00 Cr`; the cells stay real numbers. Credit is "1,234 Cr" in green after a space, crore is joined to its number (`1.23Cr`).
+- The Dashboard's 14-day cash and 7-day collection charts are drawn the same way and follow the theme colours.
+
 ## v6.288
 
 **One polish pass over the whole app: hover, headers, side gaps and paper margins**

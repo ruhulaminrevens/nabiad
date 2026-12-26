@@ -93,7 +93,7 @@ async function vRoi(v) {
   let F = { q: "ytd", from: "", to: "", co: ROI_CHAWK, view: "one" };
   try { F = { ...F, ...JSON.parse(localStorage.getItem(ROI_KEY) || "{}") }; } catch { }
   if (Q[F.q]) [F.from, F.to] = Q[F.q]; else if (!/^\d{4}-\d\d-\d\d$/.test(F.from) || !/^\d{4}-\d\d-\d\d$/.test(F.to) || F.from > F.to) { F.q = "ytd"; [F.from, F.to] = Q.ytd; }
-  if (!GRP_CO[F.co]) F.co = ROI_CHAWK;
+  if (!grpSeen(F.co)) F.co = ROI_CHAWK;
   const save = () => { try { localStorage.setItem(ROI_KEY, JSON.stringify(F)); } catch { } };
   const canEdit = S.me?.role === "admin" && !S.viewAs;
   v.innerHTML = head(bi("কোম্পানিভিত্তিক ROI", "Company ROI"), `<button class="btn" id="ro-xl">${ico("dl")} Excel</button><button class="btn" id="ro-pdf">${ico("print")} ${bi("প্রিন্ট A4", "Print A4")}</button><button class="btn" id="ro-sh">${ico("share")} ${bi("শেয়ার", "Share")}</button>${canEdit ? `<button class="btn" id="ro-set">${ico("sliders")} ${bi("Ledger তালিকা", "Ledger list")}</button>` : ""}`) +
@@ -112,7 +112,7 @@ async function vRoi(v) {
     </div>
     <div id="pl-out"><div class="card"><div class="skel" style="height:320px"></div></div></div>`;
   const out = $("#pl-out", v); let D = null, seq = 0;
-  const pct = x => x === null || x === undefined ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}%`, tk = x => x === null || x === undefined ? "—" : "৳ " + plS(x), full = x => x === null || x === undefined ? `<span class="mut">${bi("নেই", "none")}</span>` : (x < 0 ? "−" : "") + money0(Math.abs(x));
+  const pct = x => x === null || x === undefined ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(2)}%`, tk = x => x === null || x === undefined ? "—" : "৳ " + plS(x), full = x => x === null || x === undefined ? `<span class="mut">${bi("নেই", "none")}</span>` : (x < 0 ? "−" : "") + money0(Math.abs(x));
   const ML = m => `${PL_MON()[+m.slice(5, 7) - 1]} ${m.slice(2, 4)}`, dN = x => x === null ? "—" : `${Math.round(x)} ${bi("দিন", "days")}`;
   const cos = () => GRP_CO.map(([re, name], i) => { const c = (D.companies || []).find(x => re.test(x.company)); return { i, name, c, a: roiCalc(c, F.to) }; });
   const one = () => cos()[F.co];
@@ -183,8 +183,8 @@ async function vRoi(v) {
       ${rates(f).map(([l, x, y]) => `<tr class="pl-tot"><th scope="row"><span class="pl-sg e">%</span>${l}</th><td class="r num">${pct(x)}<small class="pl-sub">${bi("বছরে", "yearly")} ≈ ${pct(y)}</small></td></tr>`).join("")}</tbody></table></div>
       <div class="pl-notes mut sm"><p>${bi("ROI = লাভ ÷ গড় investment। শুধু বন্ধ হওয়া মাস ধরা হয়। Tally mirror থেকে; বাতিল আর মুছে ফেলা voucher বাদ।", "ROI = profit ÷ average investment. Only closed months count. From the Tally mirror; cancelled and deleted vouchers left out.")}</p></div></div>`; };
   /* ---------- month charts ---------- */
-  const chart = (a, k, lab, ic, fmt) => { const ms = a.months, mx = Math.max(...ms.map(r => Math.abs(r[k] || 0)), 1e-9);
-    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div><div class="pl-bars" role="img" aria-label="${esc(`${lab}: ${ms.filter(r => r[k] !== null).map(r => `${ML(r.m)} ${fmt(r[k])}`).join(", ")}`)}">${ms.map(r => `<div class="pl-bc" title="${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}">${r[k] === null ? `<i class="nil"></i>` : `<i class="${r[k] < 0 ? "neg" : ""}" style="height:${Math.max(2, Math.abs(r[k]) / mx * 100)}%"></i>`}<small>${PL_MON()[+r.m.slice(5, 7) - 1]}</small></div>`).join("")}</div>
+  const chart = (a, k, lab, ic, fmt) => { const cols = a.months.map(r => ({ l: PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}` }));
+    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div>${barChart(cols, { pc: fmt === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}
       <div class="lgd"><span class="mut">${k === "net" || k === "roi" ? bi("লাল = ক্ষতি; ফাঁকা = মাস বন্ধ হয়নি", "red = loss; empty = month not closed") : bi("মাসের শেষে", "at the month end")}</span></div></div>`; };
   const drawOne = a => tiles(a) + notes(a) + `<div class="pl-two">${how(a) || chart(a, "sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"), "coins", tk)}<div class="pl-side ro-side">${chart(a, "roi", bi("মাসের ROI", "ROI by month"), "pulse", pct)}${chart(a, "debt", bi("Customer বাকি", "Customer dues"), "users", tk)}</div></div>`;
   const COLS = () => [["sales", bi("বিক্রি", "Sales"), full], ["net", bi("নিট লাভ", "Net profit"), full], ["interest", "Interest", full], ["pre", bi("Interest-এর আগে", "Before interest"), full], ["inv", "Investment", full], ["roi", "ROI", x => x === null ? full(null) : pct(x)], ["roiPre", bi("ROI (আগে)", "ROI before"), x => x === null ? full(null) : pct(x)], ["debt", bi("Customer বাকি", "Dues"), full], ["dso", bi("বাকি দিন", "Debtor days"), x => x === null ? full(null) : String(Math.round(x))], ["stock", "Stock", full]];
@@ -196,7 +196,7 @@ async function vRoi(v) {
       <div class="pl-notes mut sm"><p>${bi("* মোট লাইনে investment হলো গড়, ROI হলো পুরো সময়ের। \"নেই\" মানে ওই মাসের stock Tally থেকে আসেনি।", "* On the total line, investment is the average and ROI is for the whole period. \"none\" means Tally has no stock for that month.")}</p></div></div>`; };
   const CO = () => [[bi("গড় Investment", "Average investment"), a => a.fin ? full(a.fin.avg) : full(null)], [bi("নিট লাভ", "Net profit"), a => a.fin ? full(a.fin.net) : full(null)], [bi("ROI (interest-এর পরে)", "ROI after interest"), a => a.fin ? pct(a.fin.roi) : full(null)], [bi("ROI (interest-এর আগে)", "ROI before interest"), a => a.fin ? pct(a.fin.roiPre) : full(null)],
     [bi("বাকি কত দিনের", "Debtor days"), a => dN(a.dso)], [bi("Customer বাকি", "Customer dues"), a => full(a.debt)], ["Stock", a => full(a.stock)], [bi("বিক্রি", "Sales"), a => full(a.sales)], [bi("ROI কোন তারিখ পর্যন্ত", "ROI runs to"), a => a.fin ? dmy(a.fin.to) : full(null)]];
-  const drawCo = () => { const L = cos(), on = L.filter(x => x.a).sort((x, y) => ((y.a.fin && y.a.fin.roi) ?? -1e9) - ((x.a.fin && x.a.fin.roi) ?? -1e9)), off = L.filter(x => !x.a);
+  const drawCo = () => { const L = cos().filter(x => grpSeen(x.i)), on = L.filter(x => x.a).sort((x, y) => ((y.a.fin && y.a.fin.roi) ?? -1e9) - ((x.a.fin && x.a.fin.roi) ?? -1e9)), off = L.filter(x => !x.a);
     return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("grid")} ${bi("কোম্পানি", "Companies")}</h3><span class="mut sm">${bi(`${on.length}টির হিসাব আছে, ${off.length}টির বাকি`, `${on.length} ready, ${off.length} to set up`)}</span></div><div class="pl-cgrid">
       ${on.map((x, j) => `<button type="button" class="pl-cco${x.a.fin && x.a.fin.roi < 0 ? " neg" : ""}" data-co="${x.i}"><span class="pl-rk">${j + 1}</span><span class="pl-cn">${esc(x.name)}${alerts(x.a).length ? ` <span class="pl-cov none">${bi("সতর্কতা", "check")}</span>` : ""}</span><b class="num">${x.a.fin ? pct(x.a.fin.roi) : "—"}</b><span class="pl-cm"><span>${bi("লাভ", "Profit")} ${x.a.fin ? tk(x.a.fin.net) : "—"}</span><span>${dN(x.a.dso)}</span></span></button>`).join("")}
       ${off.map(x => `<div class="pl-cc0"><b>${esc(x.name)}</b><small>${!x.c ? bi("Tally data আসে না", "No Tally data") : !x.c.ready ? bi("Ledger যাচাই বাকি", "Ledgers to be confirmed") : bi("এই সময়ের data নেই", "No data for this period")}</small></div>`).join("")}</div></div>
