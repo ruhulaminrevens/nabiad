@@ -98,7 +98,7 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
   .navcard:has(>#cs-refresh)>.dnav .btn{padding-inline:8px} .navcard:has(>#cs-refresh)>.dnav input.in{padding-inline:4px}
   .dnav .btn{padding-inline:10px}
   /* a filter row is one line that slides sideways; it does not break into half-empty lines */
-  #pt-pre,#po-st,.td-pre,.ivd-chips,.sn-top{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  .pr-stack{grid-template-columns:minmax(0,1fr)} #pt-pre,#po-st,.td-pre,.ivd-chips,.sn-top{max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
   :is(#pt-pre,#po-st,.td-pre,.ivd-chips,.sn-top)::-webkit-scrollbar{display:none}
   :is(#pt-pre,#po-st,.td-pre)>.chip{flex:1 0 auto;padding-inline:10px;justify-content:center} :is(.ivd-chips,.sn-top)>*{flex:none}
   #rc-tabs{display:flex;flex-wrap:nowrap} #rc-tabs .chip{flex:1 1 auto;padding-inline:6px;font-size:var(--fs-sm)}
