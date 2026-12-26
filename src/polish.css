@@ -184,7 +184,9 @@ button.pl-k:is(:hover,:focus-visible) .pl-go{opacity:1}
 .pl-t tbody tr.pl-dm>th,.pl-t tbody tr.pl-dm>td{color:var(--mut);font-style:normal;white-space:normal}
 .pl-t tbody tr.pl-dm .btn{margin-left:6px}
 .pl-dsh{display:inline-block;width:40px;height:5px;margin-right:6px;border-radius:99px;background:var(--surface2);overflow:hidden;vertical-align:1px} .pl-dsh i{display:block;height:100%;background:var(--pri);opacity:.55}
-.pl-ddh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}
+.pl-ddh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px} .pl-ddh>svg{width:15px;height:15px;flex:none;color:var(--pri)}
+/* v6.291 safety net: an icon with no size rule of its own never grows past 48px (v6.290 P&L hint icon filled the card) */
+:where(svg.pulsoicon,svg[viewBox="0 0 24 24"]){max-width:48px;max-height:48px}
 .pl-ddh .btn{min-height:32px}
 @media print{.pl-x .pl-ch{display:none}}
 /* month columns that open a month (Company ROI, Business status) */
