@@ -410,7 +410,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .pt-k .si{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c,var(--grad))} .pt-k .si svg{width:17px;height:17px}
 .pt-k .tx{display:flex;flex-direction:column;min-width:0;line-height:1.2} .pt-k small{font-size:var(--fs-xs);font-weight:700;color:var(--mut);white-space:nowrap}
 .pt-k b{font-size:clamp(var(--fs-md),1.25vw,var(--fs-xl));font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums} .pt-k b small{font-size:.7em;color:inherit}
-.pt-k i{font-style:normal;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-k i{font-style:normal;font-size:var(--fs-xs);color:var(--mut);overflow-wrap:anywhere}
 .pt-k.t{--c:var(--g-violet)} .pt-k.o{--c:linear-gradient(135deg,var(--mut),var(--txt2))} .pt-k.d{--c:var(--g-red)} .pt-k.c{--c:var(--g-green)} .pt-k.l{--c:var(--g-blue)} .pt-k.b{--c:linear-gradient(135deg,color-mix(in srgb,var(--gr) 55%,var(--pri)),var(--pri))}
 .pt-fresh{display:flex;flex-wrap:wrap;gap:4px;align-items:center;line-height:1.5} .pt-fresh svg{width:13px;height:13px}
 .pt-card .ch{flex-wrap:wrap;gap:8px} .pt-tg{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:600;color:var(--txt2);cursor:pointer;white-space:nowrap}
@@ -452,7 +452,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 .pt-t .pa{display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-end} .pt-t .pa .iconbtn{width:34px;height:34px}
 .pt-modal h2.pt-mh small{color:rgba(255,255,255,.86)} .pt-mk>div{text-align:left}
 .pt-mi{background:rgba(255,255,255,.18)}
-.pt-k .tx,.pt-k.c{text-align:left;align-items:flex-start}
+.pt-k .tx,.pt-k.c{text-align:left;align-items:flex-start} .pt-kpi .pt-k.c{align-items:center}
 @media (min-width:1101px) and (max-width:1700px){.td-root .as-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* company groups on the Group Finance card and the P&L company view */
 .grp-gh{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:var(--fs-sm);font-weight:700;color:var(--txt2)}
