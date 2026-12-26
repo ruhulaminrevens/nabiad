@@ -95,6 +95,7 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
   .st-sum .stx small{text-transform:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
   .bs-bar .bs-f select.in{padding-inline:10px 24px;background-position:right 9px center}
   .navcard:has(>#cs-refresh)>.dnav{flex:1 1 0;width:auto} .navcard>#cs-refresh{padding-inline:10px}
+  .navcard:has(>#cs-refresh)>.dnav .btn{padding-inline:8px} .navcard:has(>#cs-refresh)>.dnav input.in{padding-inline:4px}
   .dnav .btn{padding-inline:10px}
   /* a filter row is one line that slides sideways; it does not break into half-empty lines */
   #pt-pre,#po-st,.td-pre,.ivd-chips,.sn-top{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
