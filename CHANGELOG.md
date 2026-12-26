@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.291
+
+**Sidebar: no light ring around a hovered item**
+
+- The app-wide link hover from v6.288 also drew a 3 px light ring outside the link. In the sidebar that ring reached the scrollbar (seen on "Accounts" under More). Menu rows now show only their own tint on hover, focus and press; the active row's shadow falls downwards, not sideways.
+- `tests/ui/mis-dashboard-test.js` now counts any ring or outline around a hovered row when it measures the gap to the scrollbar.
+
 ## v6.290
 
 **MIS dashboards: one tile size, no empty space, and every P&L head opens down to the ledger**

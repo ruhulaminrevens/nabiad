@@ -127,6 +127,10 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
 .nav a:hover,.nav a:active{transform:none}
 .nav :is(a,button):focus-visible,.ng-h:focus-visible{outline:2px solid color-mix(in srgb,var(--surface) 75%,transparent);outline-offset:-2px}
 .ng-bi a.on::before{left:-10px}
+/* v6.291: the app-wide link hover (section 1) also draws a 3 px ring outside the link; in the menu that ring reached the scrollbar.
+   Menu rows get only their own tint, and the active row's shadow falls down, not sideways */
+.side :is(a,button):not(.on):is(:hover,:focus-visible,:active),.sidefly a:not(.on):hover{box-shadow:none}
+.nav a.on{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 10px -8px rgba(0,0,0,.4)}
 
 /* ---------- 8. one KPI tile for every MIS page (v6.290): Business status, Profit & Loss, Company ROI, Tally Dashboard ---------- */
 /* same height everywhere: label, figure, then change and note on one line; the trend line sits top right */

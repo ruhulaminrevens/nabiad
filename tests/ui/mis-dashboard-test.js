@@ -37,12 +37,15 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
     if (!shown) continue;
     await a.scrollIntoViewIfNeeded().catch(() => {}); if (!(await a.hover({ timeout: 2000 }).then(() => true, () => false))) continue; await p.waitForTimeout(60); seen++;
     const g = await a.evaluate(el => { const nav = el.closest(".nav"), n = nav.getBoundingClientRect(), r = el.getBoundingClientRect(), lane = nav.offsetWidth - nav.clientWidth, cs = getComputedStyle(el);
-      return { gap: Math.round(n.right - lane - r.right), lane, t: cs.transform, name: el.textContent.trim().slice(0, 20) }; });
+      /* a ring drawn outside the row (box-shadow spread, outline with offset) counts as part of it */
+      const ring = Math.max(0, ...cs.boxShadow.split(/,(?![^(]*\))/).filter(x => !/inset/.test(x) && x.trim() !== "none").map(x => { const n = (x.replace(/rgba?\([^)]*\)|color-mix\([^)]*\)|[a-z]+\([^)]*\)/g, "").match(/-?[\d.]+px/g) || []).map(parseFloat); return (n[0] || 0) + (n[2] || 0) + (n[3] || 0); }),
+        cs.outlineStyle !== "none" ? parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset) : 0);
+      return { gap: Math.round(n.right - lane - r.right - ring), ring, lane, t: cs.transform, name: el.textContent.trim().slice(0, 20) }; });
     if (!worst || g.gap < worst.gap) worst = g;
     if (g.t !== "none") { worst = { ...g, gap: -99 }; break; }
   }
   ok(seen >= 5, `sidebar: ${seen} menu rows hovered`);
-  ok(worst && worst.gap >= 4, `sidebar: hovered items stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
+  ok(worst && worst.gap >= 4, `sidebar: hovered items, with any ring around them (${worst && worst.ring} px), stay ${worst && worst.gap} px clear of the scrollbar lane (${worst && worst.lane} px), no sideways move (${worst && worst.name})`);
   if (SHOTS) { await links[Math.min(6, links.length - 1)].hover({ timeout: 2000 }).catch(() => {}); await p.screenshot({ path: `${SHOTS}/sidebar-hover.png`, clip: { x: 0, y: 0, width: 280, height: 900 } }); }
 
   /* 2 + 3. Profit & Loss */
