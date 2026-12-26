@@ -1419,6 +1419,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.286", d: "2026-12-26", items: [
+    ["RAR-AI bot না জানলে RAR-AI এখন chat-এর শেষ কয়েকটা লাইন আর এই app-এর পেজগুলোর নাম জানে, তাই পরের প্রশ্নও বোঝে। টাকা, নম্বর, তারিখ বা party-র নাম থাকা কোনো লাইন app-এর বাইরে যায় না।", "When the bot asks RAR-AI, RAR-AI now also sees the chat's last lines and this app's pages, so a follow-up question makes sense. No line with an amount, a number, a date or a party's name leaves the app."],
+  ] },
   { v: "6.285", d: "2026-12-26", items: [
     ["নতুন পাতা 'ব্যবসার অবস্থা' (Boss ও Admin): দিন, সপ্তাহ, মাস, কোয়ার্টার বা বছর বেছে বিক্রি, লাভ, খরচ, বাজারের বাকি আর কালেকশন এক জায়গায়; ঠিক আগের সময় বা গত বছরের সঙ্গে তুলনা।", "New page 'Business status' (Boss and Admin): pick a day, week, month, quarter or year and see sales, profit, expenses, customer dues and collection together, compared with the previous period or last year."],
     ["একই পাতায় আজ কোথায় নজর দিতে হবে, কোন section-এ কাজ কোথায় আছে আর কোন কোম্পানি কেমন করছে। Snapshot, PDF, Excel, Print আর Share এক চাপে।", "The same page shows what needs attention, the state of every section and how each company is doing. Snapshot, PDF, Excel, Print and Share in one tap."]
