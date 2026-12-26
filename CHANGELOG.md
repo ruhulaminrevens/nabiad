@@ -3,6 +3,18 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.292
+
+**Cards line up and no amount is cut off**
+
+- Business status, Profit & Loss, Company ROI and Tally Dashboard: the KPI tiles always fill their rows. v6.290 left 5+1 and 5+3 on a laptop; now six tiles sit 3+3 (one row on a wide screen) and eight sit 4+4 (one row on a very wide screen).
+- Distribution Orders and Niramoy Delivery: the three totals use the free space beside the date, so the "All open orders" amount and the labels show in full.
+- Bank Summary: the account figures sit two to a row in the narrow side panel, so the Closing amount shows in full.
+- Dark theme: the total row of a report sheet (Bank Summary, Status & Report and the others) is readable again; it keeps its light paper colour like the rest of the sheet.
+- Tally Dashboard: the dates under the daily activity chart no longer overlap, and all 30 days fit.
+- "What's new" in the app lists v6.290 to v6.292 (it had stopped at v6.289).
+- `tests/ui/mis-dashboard-test.js` checks all of this (tile rows at 820, 1180, 1366, 1600 and 1920 px).
+
 ## v6.291
 
 **Fixes for v6.290: no giant icon on Profit & Loss, no light ring in the sidebar**

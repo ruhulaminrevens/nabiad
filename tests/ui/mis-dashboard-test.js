@@ -130,5 +130,18 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await q.go("roi", "#pl-out .pl-kpi"); await q.shot("phone-roi");
   ok(!q.errs.length, `phone: no page error ${q.errs.join(" | ")}`);
 
+  /* 7. v6.292: tiles fill their rows, no amount is cut, report total row readable in the dark theme, chart dates apart */
+  const rowsOf = (pg, sel) => pg.$$eval(sel, ts => { const m = {}; ts.filter(t => t.offsetWidth).forEach(t => { m[t.offsetTop] = (m[t.offsetTop] || 0) + 1; }); return Object.values(m); });
+  const cut = (pg, sel) => pg.$$eval(sel, bs => bs.filter(b => b.offsetWidth).filter(b => { const g = document.createRange(); g.selectNodeContents(b); const r = g.getBoundingClientRect(), c = b.closest(".dcx-stat,.sn-kp").getBoundingClientRect(); return b.scrollWidth > b.clientWidth + 1 || r.right > c.right - 4; }).map(b => b.textContent.trim()));
+  for (const w of [820, 1180, 1366, 1600, 1920]) { const r = await open(browser, base, w);
+    for (const [k, sel, tile] of [["boss", "#bs-out .pl-kpi", ".pl-kpi .pl-k"], ["pl", "#pl-out .pl-kpi", ".pl-kpi .pl-k"], ["roi", "#pl-out .ro-kpi", ".pl-kpi .pl-k"], ["tallydash", ".td-root .as-metrics .as-kpi", ".td-root .as-metrics .as-kpi"]]) {
+      await r.go(k, sel); const rows = await rowsOf(r, tile); ok(rows.length && new Set(rows).size === 1, `${w}px ${k}: tile rows even (${rows.join("+")})`); }
+    const over = await r.evaluate(() => { const c = document.querySelectorAll(".td-root .td-cols")[1], ls = [...c.querySelectorAll("small")]; return { n: ls.length, wrap: ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().width > l.parentElement.getBoundingClientRect().width + 1).length, hid: c.scrollWidth - c.clientWidth }; });
+    ok(over.n > 20 && !over.wrap && (w < 1300 || over.hid <= 1), `${w}px Tally Dashboard: ${over.n} chart dates, ${over.wrap} overlapping, ${over.hid} px hidden`);
+    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) { await r.go(k, sel); const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
+    if (w === 1366) { await r.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await r.waitForTimeout(300);
+      const bg = await r.$$eval(".rep-t tr.tot td", ts => ts.map(t => getComputedStyle(t).backgroundImage)); ok(bg.length && bg.every(b => /rgb\(255, 247, 214\)/.test(b)), "dark theme: the report total row keeps its paper colour"); await r.shot("dark-crep"); }
+    ok(!r.errs.length, `${w}px: no page error ${r.errs.join(" | ")}`); await r.context().close(); }
+
   await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
