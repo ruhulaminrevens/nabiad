@@ -118,6 +118,11 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
     ok(hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `${k}: four tiles of one height ${hs.join(", ")}`);
     await icons(p, k);
   }
+  /* v6.295: ratios compare with an earlier period, and the combined view opens a company */
+  await p.go("ratios", "#ra-out .br-ratio"); await p.waitForFunction(() => !/…/.test(document.querySelector("#ra-out .br-ratio tbody")?.textContent || "…"), null, { timeout: 15000 });
+  ok(await p.$$eval("#ra-out .br-ratio", ts => ts.length === 4 && ts.every(t => t.rows[0].cells.length === t.rows[1].cells.length && getComputedStyle(t).display === "table")), "Ratio Analysis: four tables with matching columns");
+  await p.selectOption("#ra-co", "all"); await p.waitForSelector("[data-rco]"); ok(await p.$$eval("[data-rco]", b => b.length) >= 10, "Ratio Analysis: combined view lists the companies");
+  await p.click("[data-rco='1']"); await p.waitForFunction(() => document.querySelectorAll("#ra-out .br-ratio").length === 4, null, { timeout: 15000 }); ok(await p.$eval("#ra-co", s => s.value) === "1", "Ratio Analysis: a company name opens that company");
   await p.go("bflow", "#bf-out .pl-kpi");
   await p.click('[data-tab="fund"]'); await p.waitForSelector("#bf-out table");
   ok(/Working Capital|ওয়ার্কিং ক্যাপিটাল/.test(await p.textContent("#bf-out")), "Balance Flow: Fund Flow tab renders Working Capital schedule");
@@ -151,7 +156,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
       await r.go(k, sel); const rows = await rowsOf(r, tile); ok(rows.length && new Set(rows).size === 1, `${w}px ${k}: tile rows even (${rows.join("+")})`); }
     const over = await r.evaluate(() => { const c = document.querySelectorAll(".td-root .td-cols")[1], ls = [...c.querySelectorAll("small")]; return { n: ls.length, wrap: ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().width > l.parentElement.getBoundingClientRect().width + 1).length, hid: c.scrollWidth - c.clientWidth }; });
     ok(over.n > 20 && !over.wrap && (w < 1300 || over.hid <= 1), `${w}px Tally Dashboard: ${over.n} chart dates, ${over.wrap} overlapping, ${over.hid} px hidden`);
-    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) { await r.go(k, sel); const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
+    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) { if (k === "crep") { await r.go(k, "#h-f"); await r.fill("#h-f", "2026-11-01"); await r.dispatchEvent("#h-f", "change"); await r.waitForSelector(sel, { timeout: 15000 }); } else await r.go(k, sel); /* the demo balances end on 27 Nov 2026, so the default 30 days are empty from 27 Dec on */ const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
     if (w === 1366) { await r.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await r.waitForTimeout(300);
       const bg = await r.$$eval(".rep-t tr.tot td", ts => ts.map(t => getComputedStyle(t).backgroundImage)); ok(bg.length && bg.every(b => /rgb\(255, 247, 214\)/.test(b)), "dark theme: the report total row keeps its paper colour"); await r.shot("dark-crep"); }
     ok(!r.errs.length, `${w}px: no page error ${r.errs.join(" | ")}`); await r.context().close(); }

@@ -8,10 +8,24 @@
 const BR_KEY = "nabiad_boss_rep";
 const brNorm = s => String(s || "").trim().toLowerCase();
 
-/* ---------- Accounting classifier (Tally primary groups, fallback to parent when !tree) ---------- */
+/* v6.295: a customer usually sits in a group of the user's own ("Import Party") under Sundry Debtors under Current Assets.
+   The server gives the direct group and the top group only, so the Tally group list is walked upwards here to the nearest
+   group that Tally itself defines. Sets on every row: near (that group's name) and own (a company of this business). */
+const BR_STD = /^(cash-in-hand|cash in hand|bank accounts?|bank (od|occ|cc).*|sundry debtors|sundry creditors|stock-in-hand|stock in hand|duties (&|and) taxes|provisions|loans & advances \(asset\)|deposits \(asset\)|secured loans|unsecured loans|reserves & surplus|capital account|loans \(liability\)|current liabilities|current assets|fixed assets|investments|sales accounts|purchase accounts|(in)?direct (incomes?|expenses?)|misc\. expenses \(asset\)|suspense a\/c|branch \/ divisions)$/;
+const brKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function brTag(rows, groups, coNames) {
+  const up = new Map((groups || []).map(g => [g.name, g.parent])), pre = (coNames || []).map(n => brKey(n).slice(0, 10)).filter(n => n.length >= 8);
+  const near = p => { let n = p; for (let i = 0; n && i < 30; i++) { if (BR_STD.test(brNorm(n))) return n; const q = up.get(n); if (!q || q === n) return ""; n = q; } return ""; };
+  return (rows || []).map(r => { const k = brKey(r.ledger); return { ...r, near: near(r.parent), own: r.parent === "Nabiad Group" || /^(nabiad|nzaman)/.test(k) || pre.some(x => k.startsWith(x)) }; });
+}
+const brIsPlAc = row => brNorm(row.ledger) === "profit & loss a/c";
+const brRowClose = r => +(r.closing != null ? r.closing : +(r.opening || 0) + +(r.cr || 0) - +(r.dr || 0));
+
+/* ---------- Accounting classifier (nearest Tally group, then the primary group; fallback to parent when !tree) ---------- */
 function brClassify(row, tree) {
+  if (brIsPlAc(row)) return { kind: "pl_ac", sub: "pl_ac", group: "Profit & Loss A/c" };   // Tally's own ledger for profit of earlier years; it has no group
   const g = brNorm(tree ? (row.grp || row.parent) : (row.parent || row.grp));
-  const p = brNorm(row.parent);
+  const p = brNorm(row.near || row.parent);
   const sub =
     /cash-in-hand|cash in hand/.test(p) || /cash-in-hand|cash in hand/.test(g) ? "cash" :
     /^bank (od|occ|cc)/.test(p) || /^bank (od|occ|cc)/.test(g) ? "bank_od" :
@@ -23,15 +37,15 @@ function brClassify(row, tree) {
     /provision/.test(p) || /provision/.test(g) ? "provisions" :
     /loans & advances/.test(p) || /loans & advances/.test(g) ? "loans_adv" :
     /deposits \(asset\)/.test(p) || /deposits \(asset\)/.test(g) ? "deposits" :
-    /secured loan/.test(p) || /secured loan/.test(g) ? "secured_loan" :
     /unsecured loan/.test(p) || /unsecured loan/.test(g) ? "unsecured_loan" :
+    /secured loan/.test(p) || /secured loan/.test(g) ? "secured_loan" :
     /reserves & surplus/.test(p) || /reserves & surplus/.test(g) ? "reserves" :
     /sales account/.test(g) ? "sales" :
     /purchase account/.test(g) ? "purchase" :
-    /direct income/.test(g) ? "dinc" :
     /indirect income/.test(g) ? "iinc" :
-    /direct expense/.test(g) ? "dexp" :
-    /indirect expense/.test(g) ? "iexp" : "";
+    /direct income/.test(g) ? "dinc" :
+    /indirect expense/.test(g) ? "iexp" :
+    /direct expense/.test(g) ? "dexp" : "";
 
   if (["sales", "dinc", "iinc"].includes(sub)) return { kind: "pl_inc", sub, group: row.grp || row.parent || "Income" };
   if (["purchase", "dexp", "iexp"].includes(sub) || (!tree && typeof plBiX === "function" && plBiX(row.parent)))
@@ -51,8 +65,35 @@ function brClassify(row, tree) {
   return { kind: "other", sub: "other", group: row.grp || row.parent || "Other" };
 }
 
-/* ---------- 1. Trial Balance calculation (Tally sign: negative = Dr, positive = Cr) ---------- */
-function brTrialBalance(rows) {
+/* ---------- Period profit and stock of one company ---------- */
+/* P&L heads from the ledgers' own movement, exact to the day (group_pl always gives whole months) */
+function brPeriodPl(rows, tree, stk) {
+  const o = { cov: "full", sales: 0, dinc: 0, purchase: 0, dexp: 0, iinc: 0, iexp: 0, xexp: 0 };
+  for (const r of (rows || [])) { const c = brClassify(r, tree), m = +(r.cr || 0) - +(r.dr || 0); if (c.kind === "pl_inc") o[c.sub] += m; else if (c.kind === "pl_exp") o[c.sub] -= m; }
+  return { ...o, open_stock: stk ? stk.open : null, close_stock: stk ? stk.close : null };
+}
+/* Stock comes from Tally at month ends only. open = the day before `from`, close = `to`; null = not known, never guessed.
+   Books that start inside the period: the ledger openings do not add up to zero by exactly the stock Tally held then.
+   A company that never bought or sold anything needs no stock. */
+const brMonthEnd = d => new Date(Date.parse(d) + 864e5).toISOString().slice(8, 10) === "01";
+function brStock(rows, tree, from, to, firstVdate, cur) {
+  const s0 = Math.round((rows || []).reduce((s, r) => s + +(r.opening || 0), 0) * 100) / 100, first = !firstVdate || from <= firstVdate;
+  const trades = (rows || []).some(r => { const c = brClassify(r, tree).sub; return (c === "sales" || c === "purchase") && (+r.dr || +r.cr || +r.opening); });
+  if (!trades && Math.abs(s0) < 1) return { open: 0, close: 0, s0, first, none: true };
+  const num = x => x === null || x === undefined || isNaN(+x) ? null : +x;
+  const open = String(from).slice(8, 10) === "01" ? num(cur && cur.open_stock) : null;
+  return { open: open === null && first ? s0 : open, close: brMonthEnd(to) ? num(cur && cur.close_stock) : null, s0, first, none: false };
+}
+
+/* ---------- 1. Trial Balance calculation (Tally sign: negative = Dr, positive = Cr) ----------
+   v6.295: income and expense ledgers show this period only; what they held before goes on one "earlier profit" line, as in the P&L.
+   Tally's ledger openings lack the opening stock, so that gets its own line instead of being called a difference. */
+function brTrialBalance(rows0, tree = true) {
+  let earlier = 0;
+  const s0 = Math.round((rows0 || []).reduce((s, r) => s + +(r.opening || 0), 0) * 100) / 100;
+  const rows = (rows0 || []).map(r => { const k = brClassify(r, tree).kind; if (k !== "pl_inc" && k !== "pl_exp" || !+r.opening) return r; earlier += +r.opening; return { ...r, opening: 0, closing: +(r.cr || 0) - +(r.dr || 0) }; });
+  if (Math.abs(earlier) >= 0.005) rows.push({ ledger: "Earlier profit / loss (before stock)", parent: "Profit & Loss A/c", grp: "Profit & Loss A/c", opening: earlier, dr: 0, cr: 0, closing: earlier, synthetic: true });
+  if (Math.abs(s0) >= 1) rows.push({ ledger: "Opening stock (start of the books)", parent: "Opening Stock", grp: "Opening Stock", opening: -s0, dr: 0, cr: 0, closing: -s0, synthetic: true });
   const gMap = new Map();
   let openDr = 0, openCr = 0, dr = 0, cr = 0, closeDr = 0, closeCr = 0;
   for (const r of (rows || [])) {
@@ -60,8 +101,8 @@ function brTrialBalance(rows) {
     const oD = op < 0 ? -op : 0, oC = op > 0 ? op : 0;
     const cD = cl < 0 ? -cl : 0, cC = cl > 0 ? cl : 0;
     openDr += oD; openCr += oC; dr += d; cr += c; closeDr += cD; closeCr += cC;
-    const top = r.grp || r.parent || "Uncategorized";
-    const par = r.parent || top;
+    const top = r.grp || r.parent || (brIsPlAc(r) ? "Profit & Loss A/c" : "Uncategorized");
+    const par = r.near || r.parent || top;
     let g = gMap.get(top);
     if (!g) { g = { name: top, opening: 0, openDr: 0, openCr: 0, dr: 0, cr: 0, closing: 0, closeDr: 0, closeCr: 0, subs: new Map(), count: 0 }; gMap.set(top, g); }
     g.opening += op; g.openDr += oD; g.openCr += oC; g.dr += d; g.cr += c; g.closing += cl; g.closeDr += cD; g.closeCr += cC; g.count++;
@@ -77,20 +118,21 @@ function brTrialBalance(rows) {
   const diffOpen = Math.round((openDr - openCr) * 100) / 100;
   const diffClose = Math.round((closeDr - closeCr) * 100) / 100;
   return {
-    groups,
-    totals: { openDr, openCr, dr, cr, closeDr, closeCr, diffOpen, diffClose, balanced: Math.abs(diffClose) < 1, count: (rows || []).length }
+    groups, rows,
+    totals: { openDr, openCr, dr, cr, closeDr, closeCr, diffOpen, diffClose, stock0: s0, balanced: Math.abs(diffClose) < 1, count: (rows0 || []).length }
   };
 }
 
 /* ---------- 2. Balance Sheet calculation (T-account: Sources/Liabilities vs Application/Assets) ---------- */
-function brBalanceSheet(rows, tree, stockOverride) {
+/* opt.stockOpen = stock the day before the period, opt.first = the books start inside the period */
+function brBalanceSheet(rows, tree, stockOverride, opt = {}) {
   const mkSec = (key, label) => ({ key, label, amount: 0, subs: new Map() });
   const liabMap = new Map([
     ["capital", mkSec("capital", "Capital & Reserves")],
     ["loans", mkSec("loans", "Loans (Liability)")],
     ["curr_liab", mkSec("curr_liab", "Current Liabilities")],
     ["branch_l", mkSec("branch_l", "Branch / Divisions")],
-    ["suspense_l", mkSec("suspense_l", "Suspense A/c")]
+    ["suspense_l", mkSec("suspense_l", "Suspense A/c & ungrouped")]
   ]);
   const assetMap = new Map([
     ["fixed_assets", mkSec("fixed_assets", "Fixed Assets")],
@@ -98,38 +140,41 @@ function brBalanceSheet(rows, tree, stockOverride) {
     ["curr_assets", mkSec("curr_assets", "Current Assets")],
     ["misc_asset", mkSec("misc_asset", "Misc. Expenses (ASSET)")],
     ["branch_a", mkSec("branch_a", "Branch / Divisions")],
-    ["suspense_a", mkSec("suspense_a", "Suspense A/c")]
+    ["suspense_a", mkSec("suspense_a", "Suspense A/c & ungrouped")]
   ]);
   const addTo = (map, key, row, amt) => {
     const sec = map.get(key);
     sec.amount += amt;
-    const subName = row.parent || row.grp || sec.label;
+    const subName = row.near || row.parent || row.grp || sec.label;
     let sub = sec.subs.get(subName);
     if (!sub) { sub = { name: subName, amount: 0, ledgers: [] }; sec.subs.set(subName, sub); }
     sub.amount += amt;
     sub.ledgers.push({ ...row, amount: amt });
   };
 
-  let plNetLedger = 0, cashBank = 0, debtors = 0, creditors = 0, stockLedger = 0;
+  let plNetLedger = 0, plMove = 0, plAcOpen = 0, stock0 = 0, dStockLed = 0, cashBank = 0, debtors = 0, creditors = 0, debtorsOwn = 0, creditorsOwn = 0, stockLedger = 0;
   for (const r of (rows || [])) {
-    const cl = +(r.closing != null ? r.closing : +(r.opening || 0) + +(r.cr || 0) - +(r.dr || 0));
+    const cl = brRowClose(r);
     const c = brClassify(r, tree);
-    if (c.kind === "pl_inc" || c.kind === "pl_exp") { plNetLedger += cl; continue; }
+    stock0 += +(r.opening || 0);
+    if (c.kind === "pl_ac") { plNetLedger += cl; plAcOpen += cl; continue; }
+    if (c.kind === "pl_inc" || c.kind === "pl_exp") { plNetLedger += cl; plMove += cl - +(r.opening || 0); continue; }
     if (c.kind === "capital") addTo(liabMap, "capital", r, cl);
     else if (c.kind === "loans") addTo(liabMap, "loans", r, cl);
-    else if (c.kind === "curr_liab") { addTo(liabMap, "curr_liab", r, cl); if (c.sub === "creditors") creditors += cl; }
+    else if (c.kind === "curr_liab") { addTo(liabMap, "curr_liab", r, cl); if (c.sub === "creditors") { creditors += cl; if (r.own) creditorsOwn += cl; } }
     else if (c.kind === "fixed_assets") addTo(assetMap, "fixed_assets", r, -cl);
     else if (c.kind === "investments") addTo(assetMap, "investments", r, -cl);
     else if (c.kind === "curr_assets") {
       addTo(assetMap, "curr_assets", r, -cl);
       if (c.sub === "cash" || c.sub === "bank") cashBank += -cl;
-      if (c.sub === "debtors") debtors += -cl;
-      if (c.sub === "stock") stockLedger += -cl;
+      if (c.sub === "debtors") { debtors += -cl; if (r.own) debtorsOwn += -cl; }
+      if (c.sub === "stock") { stockLedger += -cl; dStockLed += +(r.opening || 0) - cl; }
     } else if (c.kind === "misc_asset") addTo(assetMap, "misc_asset", r, -cl);
     else if (c.kind === "branch") { if (cl >= 0) addTo(liabMap, "branch_l", r, cl); else addTo(assetMap, "branch_a", r, -cl); }
     else if (c.kind === "suspense") { if (cl >= 0) addTo(liabMap, "suspense_l", r, cl); else addTo(assetMap, "suspense_a", r, -cl); }
-    else { if (cl >= 0) addTo(liabMap, "curr_liab", r, cl); else addTo(assetMap, "curr_assets", r, -cl); }
+    else { if (cl >= 0) addTo(liabMap, "suspense_l", r, cl); else addTo(assetMap, "suspense_a", r, -cl); }
   }
+  stock0 = Math.round(stock0 * 100) / 100;
 
   /* If Tally closing stock snapshot is known, align Stock-in-Hand and Profit & Loss A/c by the exact same delta */
   const stockUsed = stockOverride !== null && stockOverride !== undefined && !isNaN(+stockOverride);
@@ -138,7 +183,11 @@ function brBalanceSheet(rows, tree, stockOverride) {
     addTo(assetMap, "curr_assets", { ledger: "Closing Stock (Tally snapshot)", parent: "Stock-in-Hand", grp: "Current Assets", closing: -stockAdj, synthetic: true }, stockAdj);
   }
   const stock = stockUsed ? +stockOverride : stockLedger;
-  const netProfit = plNetLedger + stockAdj;
+  /* profit since the books began = P&L ledgers + closing stock - opening stock. This period's part needs the stock at its start too. */
+  let netProfit = plNetLedger + (stockUsed ? stockAdj - stock0 : 0);
+  const so = opt.stockOpen, curProfit = stockUsed && so !== null && so !== undefined ? plMove + (+stockOverride - +so) - dStockLed : null;
+  let priorProfit = curProfit === null ? null : netProfit - curProfit;
+  if (opt.first && curProfit !== null) { netProfit = curProfit + plAcOpen; priorProfit = plAcOpen; }   // anything else at the start of the books is a difference in opening balances
 
   const pack = map => [...map.values()]
     .filter(s => Math.abs(s.amount) >= 0.5 || s.subs.size > 0)
@@ -148,9 +197,10 @@ function brBalanceSheet(rows, tree, stockOverride) {
   const liab = pack(liabMap);
   const assets = pack(assetMap);
   if (Math.abs(netProfit) >= 0.5) {
-    if (netProfit >= 0) liab.push({ key: "pl_ac", label: "Profit & Loss A/c", amount: netProfit, subs: [] });
-    else assets.push({ key: "pl_ac", label: "Profit & Loss A/c (Loss)", amount: -netProfit, subs: [] });
+    const sg = netProfit >= 0 ? 1 : -1, split = priorProfit === null || Math.abs(priorProfit) < 0.5 ? [] : [{ name: "Earlier profit / loss", amount: priorProfit * sg, ledgers: [] }, { name: "This period", amount: curProfit * sg, ledgers: [] }];
+    (sg > 0 ? liab : assets).push({ key: "pl_ac", label: sg > 0 ? "Profit & Loss A/c" : "Profit & Loss A/c (Loss)", amount: netProfit * sg, subs: split });
   }
+  if (!stockUsed && Math.abs(stock0) >= 1) (stock0 > 0 ? assets : liab).push({ key: "stock0", label: "Opening stock (start of the books)", amount: Math.abs(stock0), subs: [] });
 
   const rawLiab = liab.reduce((s, x) => s + x.amount, 0);
   const rawAssets = assets.reduce((s, x) => s + x.amount, 0);
@@ -173,7 +223,7 @@ function brBalanceSheet(rows, tree, stockOverride) {
     totals: {
       totalAssets, totalLiab, rawAssets, rawLiab, capital, equity, loans, currLiab,
       fixedAssets, investments, currAssets, workingCapital: currAssets - currLiab,
-      cashBank, debtors, creditors, stock, netProfit, diffOpening,
+      cashBank, debtors, creditors, debtorsOwn, creditorsOwn, stock, stock0, netProfit, curProfit, priorProfit, plMove, diffOpening,
       balanced: Math.abs(diffOpening) < 1, stockUsed
     }
   };
@@ -199,9 +249,10 @@ function brBalanceFlow(rows, tree, stockOpen, stockClose) {
     const mv = cl - op; // Cr positive, Dr negative
     const clsf = brClassify(r, tree);
     if (clsf.kind === "pl_inc" || clsf.kind === "pl_exp") { plMove += (c - d); continue; }
+    if (clsf.kind === "pl_ac") { dCapital += mv; continue; }
     if (clsf.kind === "curr_assets") {
       const opA = -op, clA = -cl, incA = clA - opA; // asset increase = positive
-      addWc("ca", r.parent || clsf.group, opA, clA);
+      addWc("ca", r.near || r.parent || clsf.group, opA, clA);
       if (clsf.sub === "cash" || clsf.sub === "bank") {
         openCash += opA; closeCash += clA; cashIn += d; cashOut += c;
         cashLedgers.push({ ...r, openBal: opA, inflow: d, outflow: c, net: d - c, closeBal: clA, kind: clsf.sub });
@@ -209,7 +260,7 @@ function brBalanceFlow(rows, tree, stockOpen, stockClose) {
       else if (clsf.sub === "stock") dStockLed += incA;
       else dOtherCA += incA;
     } else if (clsf.kind === "curr_liab") {
-      addWc("cl", r.parent || clsf.group, op, cl);
+      addWc("cl", r.near || r.parent || clsf.group, op, cl);
       if (clsf.sub === "creditors") dCreditors += mv;
       else dOtherCL += mv;
     } else if (clsf.kind === "fixed_assets") dFixed += -mv; // increase in asset = positive
@@ -300,53 +351,58 @@ function brRatios(bs, pl, days) {
   };
 
   const list = [];
-  const add = o => list.push(o);
+  /* g = [good, watch, higher is better]: common rules of thumb, shown on the page beside the status */
+  const gv = (x, f) => f === "pct" ? `${x}%` : f === "days" ? `${x}` : x.toFixed(2);
+  const add = ({ g: g0, ...o }) => { const tiny = o.cat === "liq" && o.fmt === "x" && o.value > 100, g = tiny ? null : g0; if (tiny) o.note = "Hardly any current liabilities"; list.push({ ...o, status: g ? st(o.value, ...g) : "na", guide: g ? `${g[2] ? "≥" : "≤"} ${gv(g[0], o.fmt)}` : "", up: g ? g[2] : true }); };
+  const PEND = "Closing stock not received", ownOf = (own, all) => Math.abs(all) >= 1 && Math.abs(own) >= 1 ? own : null;
 
   /* Profitability (always available from group_pl) */
-  const gpm = sales > 0 && gross != null ? gross / sales * 100 : null;
-  const npm = sales > 0 && net != null ? net / sales * 100 : null;
+  /* a margin without the stock change would be a wrong number, so it stays empty until Tally's stock is there */
+  const gpm = sales > 0 && gross != null && hasStock ? gross / sales * 100 : null;
+  const npm = sales > 0 && net != null && hasStock ? net / sales * 100 : null;
   const oer = sales > 0 && exp != null ? exp / sales * 100 : null;
-  const cogsR = sales > 0 && cogs != null ? cogs / sales * 100 : null;
-  add({ id: "gpm", cat: "prof", name: "Gross Profit Margin", formula: "Gross Profit ÷ Sales × 100", value: gpm, fmt: "pct", status: st(gpm, 18, 10, true), numLabel: "Gross Profit", numVal: gross, denLabel: "Sales", denVal: sales, note: hasStock ? "" : "Before stock adjustment" });
-  add({ id: "npm", cat: "prof", name: "Net Profit Margin", formula: "Net Profit ÷ Sales × 100", value: npm, fmt: "pct", status: st(npm, 8, 2, true), numLabel: "Net Profit", numVal: net, denLabel: "Sales", denVal: sales, note: hasStock ? "" : "Before stock adjustment" });
-  add({ id: "oer", cat: "prof", name: "Operating Expense Ratio", formula: "Total Expenses ÷ Sales × 100", value: oer, fmt: "pct", status: st(oer, 15, 25, false), numLabel: "Total Expenses", numVal: exp, denLabel: "Sales", denVal: sales, note: "" });
-  add({ id: "cogs", cat: "prof", name: "Cost of Sales Ratio", formula: "COGS / Purchase ÷ Sales × 100", value: cogsR, fmt: "pct", status: st(cogsR, 75, 85, false), numLabel: hasStock ? "COGS" : "Purchase + Direct Exp", numVal: cogs, denLabel: "Sales", denVal: sales, note: hasStock ? "" : "Stock adjustment pending" });
+  const cogsR = sales > 0 && cogs != null && hasStock ? cogs / sales * 100 : null;
+  add({ id: "gpm", cat: "prof", name: "Gross Profit Margin", formula: "Gross Profit ÷ Sales × 100", value: gpm, fmt: "pct", g: [18, 10, true], numLabel: "Gross Profit", numVal: gross, denLabel: "Sales", denVal: sales, note: sales <= 0 ? "No sales in period" : hasStock ? "" : PEND });
+  add({ id: "npm", cat: "prof", name: "Net Profit Margin", formula: "Net Profit ÷ Sales × 100", value: npm, fmt: "pct", g: [8, 2, true], numLabel: "Net Profit", numVal: net, denLabel: "Sales", denVal: sales, note: sales <= 0 ? "No sales in period" : hasStock ? "" : PEND });
+  add({ id: "oer", cat: "prof", name: "Operating Expense Ratio", formula: "Total Expenses ÷ Sales × 100", value: oer, fmt: "pct", g: [15, 25, false], numLabel: "Total Expenses", numVal: exp, denLabel: "Sales", denVal: sales, note: sales <= 0 ? "No sales in period" : "" });
+  add({ id: "cogs", cat: "prof", name: "Cost of Sales Ratio", formula: "COGS / Purchase ÷ Sales × 100", value: cogsR, fmt: "pct", g: [75, 85, false], numLabel: hasStock ? "COGS" : "Purchase + Direct Exp", numVal: cogs, denLabel: "Sales", denVal: sales, note: sales <= 0 ? "No sales in period" : hasStock ? "" : PEND });
 
   if (T) {
-    const roe = T.equity > 0 && net != null ? net / T.equity * 100 : null;
+    const full = T.stockUsed, pend = full ? "" : PEND;
+    const roe = full && hasStock && T.equity > 0 && net != null ? net / T.equity * 100 : null;
     const capEmp = T.totalAssets - T.currLiab;
-    const roce = capEmp > 0 && net != null ? net / capEmp * 100 : null;
-    add({ id: "roe", cat: "prof", name: "Return on Equity (ROE)", formula: "Net Profit ÷ Equity × 100", value: roe, fmt: "pct", status: st(roe, 12, 4, true), numLabel: "Net Profit", numVal: net, denLabel: "Equity", denVal: T.equity, note: T.equity <= 0 ? "Equity is zero or negative" : !T.stockUsed ? "Before closing stock" : "" });
-    add({ id: "roce", cat: "prof", name: "Return on Capital Employed", formula: "Net Profit ÷ Capital Employed × 100", value: roce, fmt: "pct", status: st(roce, 10, 4, true), numLabel: "Net Profit", numVal: net, denLabel: "Capital Employed", denVal: capEmp, note: capEmp <= 0 ? "Capital employed ≤ 0" : !T.stockUsed ? "Before closing stock" : "" });
+    const roce = full && hasStock && capEmp > 0 && net != null ? net / capEmp * 100 : null;
+    add({ id: "roe", cat: "prof", name: "Return on Equity (ROE)", formula: "Net Profit ÷ Equity × 100", value: roe, fmt: "pct", g: [12, 4, true], numLabel: "Net Profit", numVal: net, denLabel: "Equity", denVal: T.equity, note: pend || (T.equity <= 0 ? "Equity is zero or negative" : !hasStock ? "Opening stock not received" : "") });
+    add({ id: "roce", cat: "prof", name: "Return on Capital Employed", formula: "Net Profit ÷ Capital Employed × 100", value: roce, fmt: "pct", g: [10, 4, true], numLabel: "Net Profit", numVal: net, denLabel: "Capital Employed", denVal: capEmp, note: pend || (capEmp <= 0 ? "Capital employed ≤ 0" : !hasStock ? "Opening stock not received" : "") });
 
     /* Liquidity */
-    const cr = T.currLiab > 0 ? T.currAssets / T.currLiab : null;
+    const cr = full && T.currLiab > 0 ? T.currAssets / T.currLiab : null;
     const quickAssets = T.currAssets - Math.max(0, T.stock);
     const qr = T.currLiab > 0 ? quickAssets / T.currLiab : null;
     const cashR = T.currLiab > 0 ? T.cashBank / T.currLiab : null;
-    add({ id: "cr", cat: "liq", name: "Current Ratio", formula: "Current Assets ÷ Current Liabilities", value: cr, fmt: "x", status: st(cr, 1.5, 1.0, true), numLabel: "Current Assets", numVal: T.currAssets, denLabel: "Current Liabilities", denVal: T.currLiab, note: T.currLiab <= 0 ? "No current liabilities" : "" });
-    add({ id: "qr", cat: "liq", name: "Quick Ratio (Acid-Test)", formula: "(Current Assets − Stock) ÷ Current Liabilities", value: qr, fmt: "x", status: st(qr, 1.0, 0.7, true), numLabel: "Quick Assets", numVal: quickAssets, denLabel: "Current Liabilities", denVal: T.currLiab, note: T.currLiab <= 0 ? "No current liabilities" : "" });
-    add({ id: "cashr", cat: "liq", name: "Cash Ratio", formula: "Cash & Bank ÷ Current Liabilities", value: cashR, fmt: "x", status: st(cashR, 0.3, 0.1, true), numLabel: "Cash & Bank", numVal: T.cashBank, denLabel: "Current Liabilities", denVal: T.currLiab, note: T.currLiab <= 0 ? "No current liabilities" : "" });
-    add({ id: "wc", cat: "liq", name: "Net Working Capital", formula: "Current Assets − Current Liabilities", value: T.workingCapital, fmt: "tk", status: st(T.workingCapital, 1, 0, true), numLabel: "Current Assets", numVal: T.currAssets, denLabel: "Current Liabilities", denVal: T.currLiab, note: "" });
+    add({ id: "cr", cat: "liq", name: "Current Ratio", formula: "Current Assets ÷ Current Liabilities", value: cr, fmt: "x", g: [1.5, 1.0, true], numLabel: "Current Assets", numVal: T.currAssets, denLabel: "Current Liabilities", denVal: T.currLiab, note: pend || (T.currLiab <= 0 ? "No current liabilities" : "") });
+    add({ id: "qr", cat: "liq", name: "Quick Ratio (Acid-Test)", formula: "(Current Assets − Stock) ÷ Current Liabilities", value: qr, fmt: "x", g: [1.0, 0.7, true], numLabel: "Quick Assets", numVal: quickAssets, denLabel: "Current Liabilities", denVal: T.currLiab, note: T.currLiab <= 0 ? "No current liabilities" : "" });
+    add({ id: "cashr", cat: "liq", name: "Cash Ratio", formula: "Cash & Bank ÷ Current Liabilities", value: cashR, fmt: "x", g: [0.3, 0.1, true], numLabel: "Cash & Bank", numVal: T.cashBank, denLabel: "Current Liabilities", denVal: T.currLiab, note: T.currLiab <= 0 ? "No current liabilities" : "" });
+    add({ id: "wc", cat: "liq", name: "Net Working Capital", formula: "Current Assets − Current Liabilities", value: full ? T.workingCapital : null, fmt: "tk", numLabel: "Current Assets", numVal: T.currAssets, denLabel: "Current Liabilities", denVal: T.currLiab, note: pend });
 
     /* Efficiency */
     const dso = sales > 0 && T.debtors >= 0 ? T.debtors / sales * Math.max(1, days || 30) : null;
     const dpo = purchase > 0 && T.creditors >= 0 ? T.creditors / purchase * Math.max(1, days || 30) : null;
-    const wcTurn = T.workingCapital > 0 && sales > 0 ? sales / T.workingCapital : null;
+    const wcTurn = full && T.workingCapital > 0 && sales > 0 ? sales / T.workingCapital : null;
     const avgStock = hasStock ? (+(pl.open_stock || 0) + +(pl.close_stock || 0)) / 2 : null;
     const invTurn = hasStock && avgStock > 0 && cogs > 0 ? cogs / avgStock : null;
-    add({ id: "dso", cat: "eff", name: "Debtor Days (Receivable Period)", formula: "Sundry Debtors ÷ Sales × Days", value: dso, fmt: "days", status: st(dso, 45, 75, false), numLabel: "Sundry Debtors", numVal: T.debtors, denLabel: "Sales", denVal: sales, note: sales <= 0 ? "No sales in period" : "" });
-    add({ id: "dpo", cat: "eff", name: "Creditor Days (Payable Period)", formula: "Sundry Creditors ÷ Purchase × Days", value: dpo, fmt: "days", status: st(dpo, 60, 90, false), numLabel: "Sundry Creditors", numVal: T.creditors, denLabel: "Purchase", denVal: purchase, note: purchase <= 0 ? "No purchase in period" : "" });
-    add({ id: "wct", cat: "eff", name: "Working Capital Turnover", formula: "Sales ÷ Working Capital", value: wcTurn, fmt: "x", status: st(wcTurn, 2, 1, true), numLabel: "Sales", numVal: sales, denLabel: "Working Capital", denVal: T.workingCapital, note: T.workingCapital <= 0 ? "Working capital ≤ 0" : "" });
-    add({ id: "invt", cat: "eff", name: "Inventory Turnover", formula: "COGS ÷ Average Stock", value: invTurn, fmt: "x", status: st(invTurn, 4, 2, true), numLabel: "COGS", numVal: cogs, denLabel: "Average Stock", denVal: avgStock, note: hasStock ? "" : "Needs Tally opening & closing stock" });
+    add({ id: "dso", cat: "eff", name: "Debtor Days (Receivable Period)", formula: "Sundry Debtors ÷ Sales × Days", value: dso, fmt: "days", g: [45, 75, false], numLabel: "Sundry Debtors", numVal: T.debtors, denLabel: "Sales", denVal: sales, note: sales <= 0 ? "No sales in period" : T.debtors < 0 ? "Customers are in credit" : "", own: ownOf(T.debtorsOwn, T.debtors) });
+    add({ id: "dpo", cat: "eff", name: "Creditor Days (Payable Period)", formula: "Sundry Creditors ÷ Purchase × Days", value: dpo, fmt: "days", g: [60, 90, false], numLabel: "Sundry Creditors", numVal: T.creditors, denLabel: "Purchase", denVal: purchase, note: purchase <= 0 ? "No purchase in period" : T.creditors < 0 ? "Suppliers are in debit" : "", own: ownOf(T.creditorsOwn, T.creditors) });
+    add({ id: "wct", cat: "eff", name: "Working Capital Turnover", formula: "Sales ÷ Working Capital", value: wcTurn, fmt: "x", g: [2, 1, true], numLabel: "Sales", numVal: sales, denLabel: "Working Capital", denVal: T.workingCapital, note: pend || (T.workingCapital <= 0 ? "Working capital ≤ 0" : "") });
+    add({ id: "invt", cat: "eff", name: "Inventory Turnover", formula: "COGS ÷ Average Stock", value: invTurn, fmt: "x", g: [4, 2, true], numLabel: "COGS", numVal: cogs, denLabel: "Average Stock", denVal: avgStock, note: hasStock ? (avgStock > 0 ? "" : "No stock") : PEND });
 
     /* Solvency */
-    const dte = T.equity > 0 ? T.loans / T.equity : null;
-    const dta = T.totalAssets > 0 ? (T.loans + T.currLiab) / T.totalAssets * 100 : null;
-    const eqR = T.totalAssets > 0 ? T.equity / T.totalAssets * 100 : null;
-    add({ id: "dte", cat: "solv", name: "Debt-to-Equity Ratio", formula: "Total Loans ÷ Equity", value: dte, fmt: "x", status: st(dte, 1.0, 2.0, false), numLabel: "Total Loans", numVal: T.loans, denLabel: "Equity", denVal: T.equity, note: T.equity <= 0 ? "Equity is zero or negative" : "" });
-    add({ id: "dta", cat: "solv", name: "Debt-to-Assets Ratio", formula: "(Loans + Current Liab.) ÷ Total Assets × 100", value: dta, fmt: "pct", status: st(dta, 50, 75, false), numLabel: "Total Liabilities", numVal: T.loans + T.currLiab, denLabel: "Total Assets", denVal: T.totalAssets, note: "" });
-    add({ id: "eqr", cat: "solv", name: "Equity Ratio", formula: "Equity ÷ Total Assets × 100", value: eqR, fmt: "pct", status: st(eqR, 40, 20, true), numLabel: "Equity", numVal: T.equity, denLabel: "Total Assets", denVal: T.totalAssets, note: "" });
+    const dte = full && T.equity > 0 ? T.loans / T.equity : null;
+    const dta = full && T.totalAssets > 0 ? (T.loans + T.currLiab) / T.totalAssets * 100 : null;
+    const eqR = full && T.totalAssets > 0 ? T.equity / T.totalAssets * 100 : null;
+    add({ id: "dte", cat: "solv", name: "Debt-to-Equity Ratio", formula: "Total Loans ÷ Equity", value: dte, fmt: "x", g: [1.0, 2.0, false], numLabel: "Total Loans", numVal: T.loans, denLabel: "Equity", denVal: T.equity, note: pend || (T.equity <= 0 ? "Equity is zero or negative" : "") });
+    add({ id: "dta", cat: "solv", name: "Debt-to-Assets Ratio", formula: "(Loans + Current Liab.) ÷ Total Assets × 100", value: dta, fmt: "pct", g: [50, 75, false], numLabel: "Total Liabilities", numVal: T.loans + T.currLiab, denLabel: "Total Assets", denVal: T.totalAssets, note: pend });
+    add({ id: "eqr", cat: "solv", name: "Equity Ratio", formula: "Equity ÷ Total Assets × 100", value: eqR, fmt: "pct", g: [40, 20, true], numLabel: "Equity", numVal: T.equity, denLabel: "Total Assets", denVal: T.totalAssets, note: pend });
   }
   return list;
 }
@@ -412,6 +468,8 @@ function brPeriods(t) {
   const ty = +t.slice(0, 4), tm = +t.slice(5, 7), pm = tm === 1 ? [ty - 1, 12] : [ty, tm - 1];
   const q0 = Math.floor((tm - 1) / 3) * 3 + 1;
   return {
+    /* v6.295: the closed months of the year, because Tally's stock (so profit and most ratios) exists at month ends only */
+    cl: [`${pm[0]}-01-01`, plLast(pm[0], pm[1])],
     pm: [`${pm[0]}-${plP2(pm[1])}-01`, plLast(pm[0], pm[1])],
     m: [`${ty}-${plP2(tm)}-01`, t],
     q: [`${ty}-${plP2(q0)}-01`, t],
@@ -419,7 +477,7 @@ function brPeriods(t) {
     ly: [`${ty - 1}-01-01`, `${ty - 1}-12-31`]
   };
 }
-const brQL = () => ({ pm: bi("গত মাস", "Last month"), m: bi("এই মাস", "This month"), q: bi("এই কোয়ার্টার", "This quarter"), ytd: bi("বছর শুরু থেকে", "Year to date"), ly: bi("গত বছর", "Last year") });
+const brQL = () => ({ cl: bi("গত মাস পর্যন্ত", "To last month end"), pm: bi("গত মাস", "Last month"), m: bi("এই মাস", "This month"), q: bi("এই কোয়ার্টার", "This quarter"), ytd: bi("বছর শুরু থেকে", "Year to date"), ly: bi("গত বছর", "Last year") });
 const brMoney = n => n == null || isNaN(n) ? "—" : (n < 0 ? "−" : "") + money0(Math.abs(n));
 const brTk = n => n == null || isNaN(n) ? "—" : "৳ " + plS(n);
 const brDays = (a, b) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1);
@@ -434,7 +492,12 @@ async function brLoadData(coIdx, from, to) {
   const [plR, coR] = await Promise.all([plReq, coListReq]);
   const plData = plR && !plR.error ? plR.data : null;
   const coNames = (coR && !coR.error && coR.data?.companies || []).map(x => x.company);
-  if (coIdx === "all") return { plData, lbData: null, companyName: null, coRow: null, error: plR?.error || null };
+  if (coIdx === "all") {
+    /* opening stock of books that start inside the period = what their ledger openings do not add up to */
+    const op = DEMO ? { data: [] } : await tallyCached("tlopen", () => sb.from("tally_ledgers").select("company,opening").neq("opening", 0).limit(1000)).catch(error => ({ error }));
+    const s0 = op.error || (op.data || []).length >= 1000 ? null : op.data.reduce((o, r) => { o[r.company] = (o[r.company] || 0) + +r.opening; return o; }, {});
+    return { plData, s0, lbData: null, companyName: null, coRow: null, error: plR?.error || null };
+  }
 
   const re = GRP_CO[+coIdx]?.[0];
   const tallyName = coNames.find(n => re && re.test(n)) || (plData?.companies || []).find(c => re && re.test(c.company))?.company || null;
@@ -443,9 +506,17 @@ async function brLoadData(coIdx, from, to) {
   const lbR = DEMO
     ? { data: brDemoBalances(tallyName, from, to) }
     : await ptRpc("tally_ledger_balances", { p_company: tallyName, p_from: from, p_to: to }, () => brDemoBalances(tallyName, from, to));
+  /* without the group list customers, banks and suppliers cannot be told apart, so a failed read is an error, not a zero */
+  const grR = DEMO ? { data: [] } : await tallyCached(`tgrp:${tallyName}`, () => sb.from("tally_groups").select("name,parent").eq("company", tallyName).limit(1000)).catch(error => ({ error }));
+  if (lbR && !lbR.error && grR.error) return { plData: null, lbData: null, companyName: tallyName, error: grR.error };
   const plCo = (plData?.companies || []).find(c => c.company === tallyName) || (plData?.companies || []).find(c => re && re.test(c.company));
-  return { plData, plCo, lbData: lbR && !lbR.error ? lbR.data : null, companyName: tallyName, error: lbR?.error || null };
+  const lb = lbR && !lbR.error ? { ...lbR.data, rows: brTag(lbR.data.rows, grR.data, coNames) } : null;
+  /* the P&L answer failed: its stock is then not known, and the pages say so */
+  const stk = lb ? brStock(lb.rows, !!lb.tree, from, to, lb.first_vdate, plCo?.cur) : null;
+  return { plData, plCo, lbData: lb, stk, companyName: tallyName, error: lbR?.error || null };
 }
+
+const brLed = l => l.synthetic ? `<span>${esc(brT(l.ledger))}</span>` : `<button type="button" class="td-link br-led" data-led="${esc(l.ledger)}">${esc(l.ledger)}</button>`;
 
 /* Shared filter bar builder */
 function brBarHtml(id, F, t, opts = {}) {
@@ -488,7 +559,7 @@ function brBindBar(v, id, F, t, reload) {
 
 function brInitState(t, allowAll) {
   const Q = brPeriods(t), P = brPrefs();
-  let F = { q: P.q && Q[P.q] ? P.q : "ytd", from: P.from || Q.ytd[0], to: P.to || Q.ytd[1], co: P.co != null ? String(P.co) : "1" };
+  let F = { q: P.q && Q[P.q] ? P.q : P.q === "" && P.from && P.to ? "" : "cl", from: P.from || Q.cl[0], to: P.to || Q.cl[1], co: P.co != null ? String(P.co) : "1" };
   if (F.q && Q[F.q]) [F.from, F.to] = Q[F.q];
   if (F.co === "all" && !allowAll) F.co = "1";
   if (F.co !== "all" && !grpSeen(+F.co)) F.co = "1";
@@ -509,6 +580,14 @@ function brSummaryPills(F, lb, extra = "") {
     ${lb && !lb.opening_known ? `<span class="pl-pill am">${ico("info")} ${bi("Opening balance অসম্পূর্ণ", "Opening balances incomplete")}</span>` : ""}
     ${extra}`;
 }
+
+/* "stock not in yet" line, the same on every page */
+const brStockNote = F => brMonthEnd(F.to) ? bi(`${dmy(F.to)} তারিখের closing stock Tally থেকে এখনো আসেনি, তাই stock লাগে এমন হিসাব এখানে অসম্পূর্ণ।`, `The closing stock of ${dmy(F.to)} has not come from Tally yet, so figures that need stock are incomplete here.`)
+  : bi(`Tally-র stock শুধু মাসের শেষ তারিখে আসে, তাই ${dmy(F.to)} তারিখে stock লাগে এমন হিসাব অসম্পূর্ণ। পুরো হিসাবের জন্য 'গত মাস পর্যন্ত' বাছুন।`, `Tally's stock comes at month ends only, so figures that need stock are incomplete on ${dmy(F.to)}. Pick 'To last month end' for the full picture.`);
+const brStock0Note = s0 => bi(`বই শুরুর দিন ledger opening-এ ৳ ${plS(Math.abs(s0))} পার্থক্য আছে; এটা শুরুর stock হিসেবে ধরা হয়েছে, Tally-র সাথে মেলানো বাকি।`, `On the day the books began the ledger openings differ by ৳ ${plS(Math.abs(s0))}; it is taken as the opening stock and still has to be checked against Tally.`);
+const BR_T = { "Earlier profit / loss (before stock)": "আগের লাভ/ক্ষতি (stock-এর আগে)", "Opening stock (start of the books)": "শুরুর stock (বই শুরুর দিন)", "Earlier profit / loss": "আগের সময়ের লাভ/ক্ষতি", "This period": "এই সময়ের লাভ/ক্ষতি", "Opening Stock": "শুরুর stock",
+  "Closing stock not received": "Closing stock আসেনি", "Opening stock not received": "শুরুর stock আসেনি", "No sales in period": "এই সময়ে বিক্রি নেই", "No purchase in period": "এই সময়ে ক্রয় নেই", "No current liabilities": "চলতি দায় নেই", "Equity is zero or negative": "মূলধন শূন্য বা ঋণাত্মক", "Capital employed ≤ 0": "ব্যবহৃত মূলধন শূন্য বা কম", "Working capital ≤ 0": "Working capital শূন্য বা কম", "Customers are in credit": "Customer-রা উল্টো পাওনাদার", "Suppliers are in debit": "Supplier-রা উল্টো দেনাদার", "No stock": "Stock নেই", "Hardly any current liabilities": "চলতি দায় প্রায় নেই" };
+const brT = x => BR_T[x] ? bi(BR_T[x], x) : x;
 
 /* Keyboard support for tablists (ArrowLeft/ArrowRight/Home/End) */
 function brBindTabs(root, onSelect) {
@@ -562,7 +641,7 @@ async function vTbal(v) {
         const gMatch = !ql || g.name.toLowerCase().includes(ql) || g.subs.some(s => s.name.toLowerCase().includes(ql) || s.ledgers.some(l => l.ledger.toLowerCase().includes(ql)));
         if (!gMatch) return;
         const gKey = "g:" + gi, gOn = openG.has(gKey) || !!ql;
-        body += `<tr class="br-grp"><th scope="row"><button type="button" class="pl-x" data-g="${gKey}" aria-expanded="${gOn}"><span class="pl-ch">${ico("chev")}</span><span>${esc(g.name)}</span> <small class="mut">(${g.count})</small></button></th>
+        body += `<tr class="br-grp"><th scope="row"><button type="button" class="pl-x" data-g="${gKey}" aria-expanded="${gOn}"><span class="pl-ch">${ico("chev")}</span><span>${esc(brT(g.name))}</span> <small class="mut">(${g.count})</small></button></th>
           <td class="r num">${ptBalH(g.opening)}</td><td class="r num">${drH(brMoney(g.dr))}</td><td class="r num">${crH(brMoney(g.cr))}</td><td class="r num">${ptBalH(g.closing)}</td></tr>`;
         if (gOn) {
           g.subs.forEach((s, si) => {
@@ -573,7 +652,7 @@ async function vTbal(v) {
               <td class="r num">${ptBalH(s.opening)}</td><td class="r num">${drH(brMoney(s.dr))}</td><td class="r num">${crH(brMoney(s.cr))}</td><td class="r num">${ptBalH(s.closing)}</td></tr>`;
             if (sOn) {
               ls.forEach(l => {
-                body += `<tr class="pl-dd l2" style="--lv:2"><th scope="row"><button type="button" class="td-link br-led" data-led="${esc(l.ledger)}">${esc(l.ledger)}</button></th>
+                body += `<tr class="pl-dd l2" style="--lv:2"><th scope="row">${brLed(l)}${l.parent && l.parent !== s.name ? `<small class="pl-sub mut">${esc(l.parent)}</small>` : ""}</th>
                   <td class="r num">${ptBalH(l.opening)}</td><td class="r num">${l.dr >= 0.5 ? drH(brMoney(l.dr)) : "—"}</td><td class="r num">${l.cr >= 0.5 ? crH(brMoney(l.cr)) : "—"}</td><td class="r num">${ptBalH(l.closing)}</td></tr>`;
               });
             }
@@ -581,8 +660,8 @@ async function vTbal(v) {
         }
       });
     } else {
-      const flat = (D.lbData.rows || []).filter(r => hasVal(r) && (!ql || r.ledger.toLowerCase().includes(ql) || (r.parent || "").toLowerCase().includes(ql) || (r.grp || "").toLowerCase().includes(ql)));
-      body = flat.slice(0, 400).map(l => `<tr><th scope="row"><button type="button" class="td-link br-led" data-led="${esc(l.ledger)}">${esc(l.ledger)}</button><small class="pl-sub mut">${esc(l.parent || l.grp || "")}</small></th>
+      const flat = tb.rows.filter(r => hasVal(r) && (!ql || r.ledger.toLowerCase().includes(ql) || (r.parent || "").toLowerCase().includes(ql) || (r.grp || "").toLowerCase().includes(ql)));
+      body = flat.slice(0, 400).map(l => `<tr><th scope="row">${brLed(l)}<small class="pl-sub mut">${esc(brT(l.parent || l.grp || ""))}</small></th>
         <td class="r num">${ptBalH(l.opening)}</td><td class="r num">${l.dr >= 0.5 ? drH(brMoney(l.dr)) : "—"}</td><td class="r num">${l.cr >= 0.5 ? crH(brMoney(l.cr)) : "—"}</td><td class="r num">${ptBalH(l.closing)}</td></tr>`).join("");
       if (flat.length > 400) body += `<tr class="pl-dm"><th scope="row" colspan="5">${bi(`আরও ${flat.length - 400}টি লেজার আছে — খুঁজুন বা Excel ডাউনলোড করুন।`, `${flat.length - 400} more ledgers — use search or export Excel.`)}</th></tr>`;
     }
@@ -609,7 +688,7 @@ async function vTbal(v) {
             <td class="r num">${drH(brMoney(T.closeDr))} Dr / ${crH(brMoney(T.closeCr))} Cr</td></tr>
         </tbody></table>
       </div>
-      <div class="pl-notes mut sm"><p>${bi("যেকোনো লেজারে চাপ দিলে তার ভাউচার খাতা খুলবে। ডেবিট লাল (Dr), ক্রেডিট সবুজ (Cr)। Tally mirror থেকে; বাতিল ও non-accounting ভাউচার বাদ।", "Tap any ledger to open its voucher register. Debit is red (Dr), credit is green (Cr). From the Tally mirror; cancelled and non-accounting vouchers excluded.")}</p></div>
+      <div class="pl-notes mut sm"><p>${bi("যেকোনো লেজারে চাপ দিলে তার ভাউচার খাতা খুলবে। ডেবিট লাল (Dr), ক্রেডিট সবুজ (Cr)। Tally mirror থেকে; বাতিল ও non-accounting ভাউচার বাদ।", "Tap any ledger to open its voucher register. Debit is red (Dr), credit is green (Cr). From the Tally mirror; cancelled and non-accounting vouchers excluded.")}</p><p>${bi("আয় ও খরচের ledger-এ শুধু এই সময়ের হিসাব; আগের সময়ের অংশ 'আগের লাভ/ক্ষতি' লাইনে।", "Income and expense ledgers show this period only; what came before is on the 'Earlier profit / loss' line.")}</p>${Math.abs(T.stock0) >= 1 ? `<p>${brStock0Note(T.stock0)}</p>` : ""}</div>
     </div>`;
     $("#tb-z", out).onchange = e => { showZero = e.target.checked; draw(); };
     if ($("#tb-ex", out)) $("#tb-ex", out).onclick = () => { if (openG.size) { openG.clear(); openS.clear(); } else tb.groups.forEach((_, i) => openG.add("g:" + i)); draw(); };
@@ -623,7 +702,7 @@ async function vTbal(v) {
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (!res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
-    D = { ...res, tb: brTrialBalance(res.lbData.rows) };
+    D = { ...res, tb: brTrialBalance(res.lbData.rows, !!res.lbData.tree) };
     draw();
   };
 
@@ -633,7 +712,7 @@ async function vTbal(v) {
 
   const fname = () => `Trial_Balance_${coLabel().replace(/[^A-Za-z0-9]+/g, "_")}_${F.from}_${F.to}`;
   const sheet = () => {
-    const T = D.tb.totals, rows = D.tb.groups.map(g => `<tr><td><b>${esc(g.name)}</b></td><td class="r">${ptBal(g.opening)}</td><td class="r">${brMoney(g.dr)}</td><td class="r">${brMoney(g.cr)}</td><td class="r">${ptBal(g.closing)}</td></tr>`).join("")
+    const T = D.tb.totals, rows = D.tb.groups.map(g => `<tr><td><b>${esc(brT(g.name))}</b></td><td class="r">${ptBal(g.opening)}</td><td class="r">${brMoney(g.dr)}</td><td class="r">${brMoney(g.cr)}</td><td class="r">${ptBal(g.closing)}</td></tr>`).join("")
       + `<tr class="tot"><td>${bi("মোট", "Total")}</td><td class="r">${brMoney(T.openDr)} Dr / ${brMoney(T.openCr)} Cr</td><td class="r">${brMoney(T.dr)}</td><td class="r">${brMoney(T.cr)}</td><td class="r">${brMoney(T.closeDr)} Dr / ${brMoney(T.closeCr)} Cr</td></tr>`;
     const kpi = repKpi([[bi("লেজার", "Ledgers"), String(T.count), "k1"], [bi("মোট ডেবিট", "Total Debit"), brTk(T.dr), "k2"], [bi("মোট ক্রেডিট", "Total Credit"), brTk(T.cr), "k3"], [bi("অবস্থা", "Check"), T.balanced ? "Balanced" : brTk(Math.abs(T.diffClose))]]);
     return repSheet("tb-sheet", `${bi("ট্রায়াল ব্যালেন্স", "Trial Balance")} · ${esc(coLabel())}`, F.from, F.to, kpi, repOne(repBox(bi("গ্রুপ অনুযায়ী সারসংক্ষেপ", "Group Summary"), [bi("খাত", "Particulars"), bi("ওপেনিং", "Opening"), "Debit", "Credit", bi("ক্লোজিং", "Closing")], rows)), bi("Tally mirror থেকে তৈরি।", "Generated from the Tally mirror."));
@@ -643,7 +722,7 @@ async function vTbal(v) {
   $("#tb-xl", v).onclick = () => {
     if (!D) return toast(bi("ডাটা নেই", "No data"), "err");
     const s1 = [["Primary Group", "Opening", "Debit", "Credit", "Closing"], ...D.tb.groups.map(g => [g.name, Math.round(g.opening), Math.round(g.dr), Math.round(g.cr), Math.round(g.closing)])];
-    const s2 = [["Ledger", "Sub-Group", "Primary Group", "Opening", "Debit", "Credit", "Closing"], ...(D.lbData.rows || []).map(r => [r.ledger, r.parent || "", r.grp || "", Math.round(r.opening || 0), Math.round(r.dr || 0), Math.round(r.cr || 0), Math.round(r.closing || 0)])];
+    const s2 = [["Ledger", "Sub-Group", "Primary Group", "Opening", "Debit", "Credit", "Closing"], ...D.tb.rows.map(r => [r.ledger, r.parent || "", r.grp || "", Math.round(r.opening || 0), Math.round(r.dr || 0), Math.round(r.cr || 0), Math.round(r.closing || 0)])];
     exportXlsx({ Summary: s1, Ledgers: s2 }, fname() + ".xlsx");
   };
   load();
@@ -670,20 +749,22 @@ async function vBsheet(v) {
     const kpis = `<div class="pl-kpi br-kpi4">${[
       plTile({ cls: "s", ic: "bank", lab: bi("মোট সম্পদ (Assets)", "Total Assets"), labT: bi("মোট সম্পদ (Assets)", "Total Assets"), val: brTk(T.totalAssets), sub: `${bi("চলতি সম্পদ", "Current")} ${brTk(T.currAssets)}` }),
       plTile({ cls: "p", ic: "list", lab: bi("মোট দায় ও মূলধন", "Liabilities & Equity"), labT: bi("মোট দায় ও মূলধন", "Liabilities & Equity"), val: brTk(T.totalLiab), sub: `${bi("মূলধন + লাভ", "Equity")} ${brTk(T.equity)}` }),
-      plTile({ cls: T.workingCapital < 0 ? "e neg" : "g", ic: "wallet", lab: bi("ওয়ার্কিং ক্যাপিটাল", "Working Capital"), labT: bi("ওয়ার্কিং ক্যাপিটাল", "Working Capital"), val: brTk(T.workingCapital), sub: bi("চলতি সম্পদ − চলতি দায়", "Current Assets − Liabilities") }),
-      plTile({ cls: T.netProfit < 0 ? "n neg" : "n", ic: "trend", lab: T.netProfit < 0 ? bi("নিট ক্ষতি (P&L)", "Net Loss (P&L)") : bi("নিট লাভ (P&L)", "Net Profit (P&L)"), labT: bi("নিট লাভ / ক্ষতি", "Net Profit / Loss"), val: brTk(T.netProfit), sub: T.stockUsed ? bi("Closing stock সহ", "With closing stock") : bi("Stock adjustment ছাড়া", "Before stock") })
+      plTile({ cls: T.workingCapital < 0 ? "e neg" : "g", ic: "wallet", lab: bi("ওয়ার্কিং ক্যাপিটাল", "Working Capital"), labT: bi("ওয়ার্কিং ক্যাপিটাল", "Working Capital"), val: brTk(T.workingCapital), sub: T.stockUsed ? bi("চলতি সম্পদ − চলতি দায়", "Current Assets − Liabilities") : bi("Stock ছাড়া", "Without stock") }),
+      (x => plTile({ cls: x < 0 ? "n neg" : "n", ic: "trend", lab: x < 0 ? bi("এই সময়ের নিট ক্ষতি", "Net loss, this period") : bi("এই সময়ের নিট লাভ", "Net profit, this period"), labT: bi("নিট লাভ / ক্ষতি", "Net Profit / Loss"), val: T.curProfit === null ? "—" : brTk(x), sub: T.curProfit === null ? bi("Stock আসেনি", "Stock not received") : `${bi("বই শুরু থেকে", "Since the books began")} ${brTk(T.netProfit)}` }))(T.curProfit)
     ].join("")}</div>`;
 
     const sideTable = (title, ic, list, total, sideKey) => {
       const rowsHtml = list.map(sec => {
         const k = `${sideKey}:${sec.key}`, isOpen = open.has(k), hasSubs = sec.subs && sec.subs.length > 0;
-        let h = `<tr class="br-grp"><th scope="row">${hasSubs ? `<button type="button" class="pl-x" data-bex="${k}" aria-expanded="${isOpen}"><span class="pl-ch">${ico("chev")}</span><span>${esc(sec.label)}</span></button>` : esc(sec.label)}</th><td class="r num">${brMoney(sec.amount)}</td></tr>`;
+        let h = `<tr class="br-grp"><th scope="row">${hasSubs ? `<button type="button" class="pl-x" data-bex="${k}" aria-expanded="${isOpen}"><span class="pl-ch">${ico("chev")}</span><span>${esc(brT(sec.label))}</span></button>` : esc(brT(sec.label))}</th><td class="r num">${brMoney(sec.amount)}</td></tr>`;
         if (isOpen && hasSubs) {
           sec.subs.forEach(s => {
-            h += `<tr class="pl-dd l1" style="--lv:1"><th scope="row">${esc(s.name)} <small class="mut">(${s.ledgers.length})</small></th><td class="r num">${brMoney(s.amount)}</td></tr>`;
-            s.ledgers.filter(l => Math.abs(l.amount) >= 0.5).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, 15).forEach(l => {
+            h += `<tr class="pl-dd l1" style="--lv:1"><th scope="row">${esc(brT(s.name))}${s.ledgers.length ? ` <small class="mut">(${s.ledgers.length})</small>` : ""}</th><td class="r num">${brMoney(s.amount)}</td></tr>`;
+            const ls = s.ledgers.filter(l => Math.abs(l.amount) >= 0.5).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)), rest = ls.slice(15);
+            ls.slice(0, 15).forEach(l => {
               h += `<tr class="pl-dd l2" style="--lv:2"><th scope="row">${l.synthetic ? `<span class="mut">${esc(l.ledger)}</span>` : `<button type="button" class="td-link br-led" data-led="${esc(l.ledger)}">${esc(l.ledger)}</button>`}</th><td class="r num">${brMoney(l.amount)}</td></tr>`;
             });
+            if (rest.length) h += `<tr class="pl-dd l2" style="--lv:2"><th scope="row"><span class="mut">${bi(`আরও ${rest.length}টি ledger (সব দেখতে ট্রায়াল ব্যালেন্স)`, `${rest.length} more ledgers (all of them in the Trial Balance)`)}</span></th><td class="r num">${brMoney(rest.reduce((a, l) => a + l.amount, 0))}</td></tr>`;
           });
         }
         return h;
@@ -694,7 +775,8 @@ async function vBsheet(v) {
     };
 
     const notes = [];
-    if (!T.stockUsed) notes.push(bi("এই তারিখের Closing stock Tally Bridge থেকে আসেনি, তাই Stock-in-Hand ও Profit & Loss A/c শুধু লেজার ব্যালেন্স দেখাচ্ছে।", "Closing stock for this date is not in Tally Bridge yet, so Stock-in-Hand and Profit & Loss A/c show ledger balances only."));
+if (!T.stockUsed) notes.push(brStockNote(F));
+    if (Math.abs(T.stock0) >= 1) notes.push(brStock0Note(T.stock0));
     if (!T.balanced) notes.push(bi(`Opening ব্যালেন্সে ৳ ${plS(Math.abs(T.diffOpening))} অমিল আছে (Tally-র মতো 'Diff. in Opening Balances' লাইনে দেখানো হয়েছে)।`, `Difference in opening balances of ৳ ${plS(Math.abs(T.diffOpening))} (shown as 'Diff. in Opening Balances', matching Tally).`));
     notes.push(bi("প্রতিটি মূল গ্রুপে চাপ দিলে সাব-গ্রুপ ও লেজার দেখা যায়; লেজারে চাপ দিলে ভাউচার খাতা খোলে।", "Tap any primary group to inspect sub-groups and ledgers; tap a ledger to open its voucher book."));
 
@@ -711,8 +793,7 @@ async function vBsheet(v) {
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (!res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
-    const stockClose = res.plCo?.cur?.close_stock ?? null;
-    D = { ...res, bs: brBalanceSheet(res.lbData.rows, !!res.lbData.tree, stockClose) };
+    D = { ...res, bs: brBalanceSheet(res.lbData.rows, !!res.lbData.tree, res.stk.close, { stockOpen: res.stk.open, first: res.stk.first }) };
     draw();
   };
 
@@ -720,8 +801,8 @@ async function vBsheet(v) {
   const fname = () => `Balance_Sheet_${coLabel().replace(/[^A-Za-z0-9]+/g, "_")}_${F.to}`;
   const sheet = () => {
     const bs = D.bs, T = bs.totals;
-    const mkRows = (arr, tot) => arr.map(s => `<tr><td><b>${esc(s.label)}</b></td><td class="r">${brMoney(s.amount)}</td></tr>`).join("") + `<tr class="tot"><td>${bi("মোট", "Total")}</td><td class="r">${brMoney(tot)}</td></tr>`;
-    const kpi = repKpi([[bi("মোট সম্পদ", "Total Assets"), brTk(T.totalAssets), "k1"], [bi("মূলধন ও লাভ", "Equity"), brTk(T.equity), "k3"], [bi("ওয়ার্কিং ক্যাপিটাল", "Working Capital"), brTk(T.workingCapital)], [bi("নিট লাভ", "Net Profit"), brTk(T.netProfit)]]);
+    const mkRows = (arr, tot) => arr.map(s => `<tr><td><b>${esc(brT(s.label))}</b></td><td class="r">${brMoney(s.amount)}</td></tr>`).join("") + `<tr class="tot"><td>${bi("মোট", "Total")}</td><td class="r">${brMoney(tot)}</td></tr>`;
+    const kpi = repKpi([[bi("মোট সম্পদ", "Total Assets"), brTk(T.totalAssets), "k1"], [bi("মূলধন ও লাভ", "Equity"), brTk(T.equity), "k3"], [bi("ওয়ার্কিং ক্যাপিটাল", "Working Capital"), brTk(T.workingCapital)], [bi("এই সময়ের নিট লাভ", "Net profit, this period"), brTk(T.curProfit)]]);
     return repSheet("bsh-sheet", `${bi("ব্যালেন্স শিট", "Balance Sheet")} · ${esc(coLabel())}`, F.from, F.to, kpi,
       repOne(repBox(bi("দায় ও মূলধন (Liabilities)", "Liabilities & Capital"), [bi("খাত", "Particulars"), bi("টাকা", "Amount")], mkRows(bs.liab, T.totalLiab)))
       + repOne(repBox(bi("সম্পদ (Assets)", "Assets"), [bi("খাত", "Particulars"), bi("টাকা", "Amount")], mkRows(bs.assets, T.totalAssets))),
@@ -757,11 +838,13 @@ async function vBflow(v) {
   const out = $("#bf-out", v), sumEl = $("#bf-sum", v);
   const coLabel = () => GRP_CO[+F.co]?.[1] || "";
 
+  const res0Note = () => D.stk.close === null ? brStockNote(F) : bi("এই সময়ের শুরুর stock Tally থেকে আসেনি, তাই লাভ stock-এর আগের আর stock পরিবর্তন ধরা যায়নি।", "The stock at the start of this period has not come from Tally, so profit is before stock and the stock change is left out.");
   const draw = () => {
     if (!D) return;
     const { cash, fund } = D.flow;
     sumEl.innerHTML = brSummaryPills(F, D.lbData, `<span class="pl-pill">${tab === "cash" ? bi("ক্যাশ ও ব্যাংক প্রবাহ", "Cash & bank flow") : bi("ওয়ার্কিং ক্যাপিটাল ও তহবিল প্রবাহ", "Working capital & fund flow")}</span>`);
 
+    const pend = cash.stockBoth ? "" : `<div class="pl-ins"><div class="pl-in am"><span>${ico("info")}</span><p>${res0Note()}</p></div></div>`;
     if (tab === "cash") {
       const kpis = `<div class="pl-kpi br-kpi4">${[
         plTile({ cls: "s", ic: "bank", lab: bi("শুরুর ক্যাশ ও ব্যাংক", "Opening Cash & Bank"), labT: bi("শুরুর ক্যাশ ও ব্যাংক", "Opening Cash & Bank"), val: brTk(cash.openCash), sub: dmy(F.from) }),
@@ -778,9 +861,10 @@ async function vBflow(v) {
         { l: bi("শেষ", "Close"), v: cash.closeCash, t: `${bi("শেষ", "Closing")}: ${brTk(cash.closeCash)}` }
       ];
       const P = cash.parts;
+      const whyCols = [[bi("লাভ", "Profit"), P.periodProfit], [bi("বাকি", "Dues"), -P.dDebtors], ["Stock", -P.dStock], [bi("দেনা", "Payable"), P.dCreditors], [bi("অন্যান্য", "Other"), P.dOtherCL - P.dOtherCA], [bi("সম্পদ", "Assets"), cash.investing], [bi("মূলধন", "Capital"), P.dCapital], [bi("ঋণ", "Loans"), P.dLoans], ...(Math.abs(cash.otherFlow) >= 0.5 ? [[bi("বাকি সব", "Rest"), cash.otherFlow]] : [])].map(([l, x]) => ({ l, v: x, t: `${l}: ${brTk(x)}` }));
       const bridgeRows = [
         [bi("ব্যবসায়িক কার্যক্রম (Operating)", "Operating Activities"), cash.operating, true],
-        [bi("সময়ের নিট লাভ / ক্ষতি", "Period Net Profit / Loss"), P.periodProfit],
+        [cash.stockBoth ? bi("সময়ের নিট লাভ / ক্ষতি", "Period Net Profit / Loss") : bi("সময়ের লাভ / ক্ষতি (stock-এর আগে)", "Period profit / loss (before stock)"), P.periodProfit],
         [bi("পার্টির বাকি (Debtors) পরিবর্তন", "Change in Sundry Debtors"), -P.dDebtors],
         [bi("স্টক (Stock) পরিবর্তন", "Change in Stock"), -P.dStock],
         [bi("সাপ্লায়ার বাকি (Creditors) পরিবর্তন", "Change in Sundry Creditors"), P.dCreditors],
@@ -798,7 +882,7 @@ async function vBflow(v) {
         <td class="r num">${brMoney(l.openBal)}</td><td class="r num">${crH(brMoney(l.inflow))}</td><td class="r num">${drH(brMoney(l.outflow))}</td>
         <td class="r num ${l.net < 0 ? "pl-dn" : "pl-up"}">${l.net >= 0 ? "+" : ""}${brMoney(l.net)}</td><td class="r num"><b>${brMoney(l.closeBal)}</b></td></tr>`).join("");
 
-      out.innerHTML = kpis
+      out.innerHTML = kpis + pend
         + `<div class="pl-two mis-row">
             <div class="card pl-card"><div class="ch ch-in"><h3>${ico("list")} ${bi("ক্যাশ ফ্লো সারসংক্ষেপ (Indirect)", "Cash Flow Summary (Indirect)")}</h3></div>
               <div class="rep-scroll" tabindex="0" role="region" aria-label="${bi("ক্যাশ ফ্লো সারসংক্ষেপ", "Cash flow summary")}"><table class="pl-t"><thead><tr><th scope="col">${bi("কার্যক্রম", "Activity")}</th><th scope="col" class="r">${bi("টাকা (৳)", "Amount (৳)")}</th></tr></thead>
@@ -808,6 +892,8 @@ async function vBflow(v) {
             </div>
             <div class="card pl-card"><div class="ch ch-in"><h3>${ico("chart")} ${bi("ক্যাশ ও ব্যাংক প্রবাহ চিত্র", "Cash & Bank Flow Chart")}</h3><span class="mut sm">${esc(coLabel())}</span></div>
               ${barChart(chartCols, { lab: bi("ক্যাশ ফ্লো চার্ট", "Cash flow chart") })}
+              <h4 class="br-h4">${bi("টাকা কেন বাড়ল বা কমল", "Why cash went up or down")}</h4>
+              ${barChart(whyCols, { lab: whyCols.map(c => c.t).join("; ") })}
               <div class="pl-notes mut sm"><p>${bi("সরাসরি ক্যাশ ও ব্যাংক লেজারের ডেবিট (আগমন) ও ক্রেডিট (ব্যয়) এবং পরোক্ষ (Operating / Investing / Financing) দুই হিসাবই দেখানো হয়েছে।", "Shows both direct Cash & Bank receipts/payments and the indirect Operating, Investing & Financing bridge.")}</p></div>
             </div>
           </div>`
@@ -835,7 +921,7 @@ async function vBflow(v) {
         <td class="r num">${brMoney(r.open)}</td><td class="r num">${brMoney(r.close)}</td>
         <td class="r num ${r.effect < 0 ? "pl-dn" : r.effect > 0 ? "pl-up" : ""}">${r.effect >= 0 ? "+" : ""}${brMoney(r.effect)}</td></tr>`).join("");
 
-      out.innerHTML = kpis
+      out.innerHTML = kpis + pend
         + `<div class="pl-two mis-row">${saCard(bi("তহবিলের উৎস (Sources of Funds)", "Sources of Funds"), "coins", fund.sources, fund.totalSources)}${saCard(bi("তহবিলের ব্যবহার (Application of Funds)", "Application of Funds"), "wallet", fund.apps, fund.totalApps)}</div>`
         + `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("table")} ${bi("ওয়ার্কিং ক্যাপিটাল পরিবর্তনের বিবরণী", "Statement of Working Capital Changes")}</h3></div>
           <div class="rep-scroll pl-wide" tabindex="0" role="region" aria-label="${bi("ওয়ার্কিং ক্যাপিটাল বিবরণী", "Working capital schedule")}"><table class="pl-t"><thead><tr>
@@ -851,8 +937,7 @@ async function vBflow(v) {
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (!res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
-    const sOp = res.plCo?.cur?.open_stock ?? null, sCl = res.plCo?.cur?.close_stock ?? null;
-    D = { ...res, flow: brBalanceFlow(res.lbData.rows, !!res.lbData.tree, sOp, sCl) };
+    D = { ...res, flow: brBalanceFlow(res.lbData.rows, !!res.lbData.tree, res.stk.open, res.stk.close) };
     draw();
   };
 
@@ -898,77 +983,108 @@ async function vRatios(v) {
 
   const out = $("#ra-out", v), sumEl = $("#ra-sum", v);
   const coLabel = () => F.co === "all" ? bi("সব কোম্পানি (Combined)", "All companies (combined)") : (GRP_CO[+F.co]?.[1] || "");
-  const fmtVal = r => r.value == null ? "—" : r.fmt === "pct" ? `${r.value.toFixed(2)}%` : r.fmt === "x" ? `${r.value.toFixed(2)} : 1` : r.fmt === "days" ? `${Math.round(r.value)} ${bi("দিন", "days")}` : brTk(r.value);
-  const stPill = s => s === "gr" ? `<span class="pl-pill gr">${bi("স্বাস্থ্যকর", "Healthy")}</span>` : s === "am" ? `<span class="pl-pill am">${bi("নজর দিন", "Watch")}</span>` : s === "rd" ? `<span class="pl-pill rd">${bi("সতর্কতা", "Alert")}</span>` : `<span class="pl-pill mut">${bi("তথ্য বাকি", "Pending")}</span>`;
+  const fmtX = (x, f) => x == null ? "—" : f === "pct" ? `${x.toFixed(2)}%` : f === "x" ? `${x.toFixed(2)} : 1` : f === "days" ? `${Math.round(x)} ${bi("দিন", "days")}` : brTk(x);
+  const fmtVal = r => fmtX(r.value, r.fmt);
+  const ST = { gr: ["gr", bi("ভালো", "Healthy")], am: ["am", bi("নজর দিন", "Watch")], rd: ["rd", bi("সতর্কতা", "Alert")] };
+  const stTxt = r => r.value == null ? bi("তথ্য বাকি", "Pending") : ST[r.status] ? ST[r.status][1] : "—";
+  const stPill = r => r.value != null && !ST[r.status] ? `<span class="mut">—</span>` : `<span class="pl-pill ${r.value == null ? "mut" : ST[r.status][0]}">${stTxt(r)}</span>`;
+  const BN = { gpm: "মোট লাভের হার", npm: "নিট লাভের হার", oer: "খরচের হার", cogs: "বিক্রীত পণ্যের খরচ", roe: "মূলধনের উপর লাভ", roce: "ব্যবহৃত মূলধনের উপর লাভ", cr: "চলতি অনুপাত", qr: "দ্রুত অনুপাত", cashr: "নগদ অনুপাত", wc: "ওয়ার্কিং ক্যাপিটাল", dso: "Customer বাকি কত দিনের", dpo: "Supplier বাকি কত দিনের", wct: "ওয়ার্কিং ক্যাপিটালের আবর্তন", invt: "Stock-এর আবর্তন", dte: "ঋণ ও মূলধন", dta: "সম্পদের তুলনায় দায়", eqr: "সম্পদে নিজের মূলধন" };
+  const waits = r => r.value == null && /stock not received/.test(r.note || "");   // its parts would be before-stock figures: say what is missing instead
+  const nm = r => LANG === "en" ? r.name : BN[r.id] || r.name;
+  /* the period to compare with: the month before for one month, otherwise the same dates a year earlier */
+  const prevRange = () => { const y = +F.from.slice(0, 4), m = +F.from.slice(5, 7);
+    if (F.from.slice(0, 7) === F.to.slice(0, 7) && F.from.slice(8) === "01") { const [py, pm] = m === 1 ? [y - 1, 12] : [y, m - 1], end = plLast(py, pm); return [`${py}-${plP2(pm)}-01`, brMonthEnd(F.to) || end.slice(8) < F.to.slice(8) ? end : `${end.slice(0, 8)}${F.to.slice(8)}`]; }
+    const back = (d, up) => { const Y = +d.slice(0, 4) - 1, M = +d.slice(5, 7), l = plLast(Y, M); return up && brMonthEnd(d) || d.slice(8) > l.slice(8) ? l : `${Y}${d.slice(4)}`; };
+    return [back(F.from), back(F.to, true)]; };
+
+  /* one company's figures for a period */
+  const calc = (res, from, to) => { const pl = plCalc(brPeriodPl(res.lbData.rows, !!res.lbData.tree, res.stk));
+    const bs = brBalanceSheet(res.lbData.rows, !!res.lbData.tree, res.stk.close, { stockOpen: res.stk.open, first: res.stk.first }); return { pl, bs, ratios: brRatios(bs, pl, brDays(res.lbData.first_vdate > from ? res.lbData.first_vdate : from, to)) }; };   // books younger than the period: count their own days only
+  /* all companies: each one's own margins; the combined figure adds only the companies whose stock is known */
+  const calcAll = res => { const rows = GRP_CO.map(([re, name, , , on], i) => { const c = (res.plData.companies || []).find(x => re.test(x.company)), p = c && c.cur; if (!on || !p || p.cov === "none") return null;
+      let o = p.open_stock, cl = p.close_stock; if (!(+p.sales || +p.purchase)) o = cl = o ?? cl ?? 0; else if (o == null && c.first_vdate && F.from <= c.first_vdate && res.s0) o = res.s0[c.company] || 0;
+      return { i, name, p: { ...p, cov: "full", open_stock: o, close_stock: cl } }; }).filter(Boolean).map(x => ({ ...x, pl: plCalc(x.p) }));
+    const inn = rows.filter(x => x.pl.stock), sum = inn.length ? plCalc(plSum(inn.map(x => x.p))) : null;
+    return { rows, inn, out: rows.filter(x => !x.pl.stock), ratios: brRatios(null, sum, brDays(F.from, F.to)) }; };
+
+  const insights = () => { const g = id => D.ratios.find(x => x.id === id), L = [], add = (r, ic, bn, en) => { if (r && r.value != null && !r.note) L.push([ST[r.status] ? r.status : "pri", ic, bi(bn(r.value), en(r.value))]); }, n2 = x => Math.abs(x).toFixed(2);
+    add(g("npm"), "trend", x => `প্রতি ১০০ টাকা বিক্রিতে নিট ${x < 0 ? "ক্ষতি" : "লাভ"} ${n2(x)} টাকা।`, x => `Every ৳100 of sales leaves a net ${x < 0 ? "loss" : "profit"} of ৳${n2(x)}.`);
+    add(g("cr"), "wallet", x => `চলতি দায় প্রতি ১ টাকার বিপরীতে চলতি সম্পদ ${n2(x)} টাকা।`, x => `There is ৳${n2(x)} of current assets for each ৳1 of current liabilities.`);
+    add(g("dso"), "clock", x => `Customer-দের কাছে প্রায় ${Math.round(x)} দিনের বিক্রির টাকা বাকি।`, x => `Customers owe about ${Math.round(x)} days of sales.`);
+    add(g("dte"), "shield", x => `নিজের মূলধন প্রতি ১ টাকার বিপরীতে ঋণ ${n2(x)} টাকা।`, x => `There is ৳${n2(x)} of loans for each ৳1 of own capital.`);
+    return L.length ? `<div class="pl-ins">${L.map(([c, ic, t]) => `<div class="pl-in ${c}"><span>${ico(ic)}</span><p>${t}</p></div>`).join("")}</div>` : ""; };
 
   const draw = () => {
     if (!D) return;
-    const list = D.ratios, byId = id => list.find(x => x.id === id);
-    const readyN = list.filter(x => x.value != null).length;
-    sumEl.innerHTML = brSummaryPills(F, D.lbData, `<span class="pl-pill gr">${ico("check")} ${bi(`${readyN}টি ratio প্রস্তুত`, `${readyN} ratios ready`)}</span>`);
+    const list = D.ratios, byId = id => list.find(x => x.id === id), all = F.co === "all";
+    const readyN = list.filter(x => x.value != null).length, P = D.prev, PR = P && P.ratios ? id => P.ratios.find(x => x.id === id) : null;
+    sumEl.innerHTML = brSummaryPills(F, D.lbData, `<span class="pl-pill ${readyN ? "gr" : "am"}">${ico(readyN ? "check" : "info")} ${bi(`${list.length}টির মধ্যে ${readyN}টি ratio প্রস্তুত`, `${readyN} of ${list.length} ratios ready`)}</span>`);
 
-    const k1 = byId("npm"), k2 = byId("cr") || byId("gpm"), k3 = byId("dso") || byId("oer"), k4 = byId("dte") || byId("cogs");
-    const kpis = `<div class="pl-kpi br-kpi4">${[
-      plTile({ cls: k1?.status === "rd" ? "n neg" : "n", ic: "pulse", lab: k1.name, labT: k1.name, val: fmtVal(k1), sub: k1.note || k1.formula }),
-      plTile({ cls: k2?.status === "rd" ? "s neg" : "s", ic: "wallet", lab: k2.name, labT: k2.name, val: fmtVal(k2), sub: k2.note || k2.formula }),
-      plTile({ cls: k3?.status === "rd" ? "p neg" : "p", ic: "clock", lab: k3.name, labT: k3.name, val: fmtVal(k3), sub: k3.note || k3.formula }),
-      plTile({ cls: k4?.status === "rd" ? "e neg" : "g", ic: "chart", lab: k4.name, labT: k4.name, val: fmtVal(k4), sub: k4.note || k4.formula })
-    ].join("")}</div>`;
+    const T = (r, cls, ic) => plTile({ cls: cls + (r.status === "rd" ? " neg" : ""), ic, lab: nm(r), labT: r.name, val: fmtVal(r), sub: r.note ? brT(r.note) : r.guide ? `${bi("সাধারণ মান", "Usual")} ${r.guide}` : r.formula });
+    const kpis = `<div class="pl-kpi br-kpi4">${[T(byId("npm"), "n", "pulse"), T(byId("cr") || byId("gpm"), "s", "wallet"), T(byId("dso") || byId("oer"), "p", "clock"), T(byId("dte") || byId("cogs"), "g", "chart")].join("")}</div>`;
 
+    const cmpTd = r => { const q = PR && PR(r.id); if (!P) return `<td class="r num mut">…</td>`; if (!q || q.value == null) return `<td class="r num"><span class="mut">—</span></td>`;
+      const d = r.value == null ? 0 : r.value - q.value, flat = Math.abs(d) < (r.fmt === "days" ? 0.5 : 0.005), good = d > 0 === r.up;
+      return `<td class="r num">${fmtX(q.value, r.fmt)}${r.value == null ? "" : `<small class="pl-sub ${flat ? "mut" : good ? "pl-up" : "pl-dn"}">${flat ? "=" : `${d > 0 ? "▲" : "▼"} ${r.fmt === "tk" ? plS(Math.abs(d)) : r.fmt === "days" ? `${Math.round(Math.abs(d))} ${bi("দিন", "days")}` : Math.abs(d).toFixed(2)}`}</small>`}</td>`; };
     const CATS = [
-      ["prof", "trend", bi("লাভজনকতা (Profitability Ratios)", "Profitability Ratios")],
-      ["liq", "wallet", bi("তারল্য (Liquidity & Working Capital)", "Liquidity & Working Capital")],
-      ["eff", "clock", bi("দক্ষতা (Efficiency & Turnover)", "Efficiency & Turnover")],
-      ["solv", "shield", bi("আর্থিক সক্ষমতা (Solvency & Leverage)", "Solvency & Leverage")]
+      ["prof", "trend", bi("লাভজনকতা (Profitability)", "Profitability")],
+      ["liq", "wallet", bi("তারল্য (Liquidity)", "Liquidity & working capital")],
+      ["eff", "clock", bi("দক্ষতা (Efficiency)", "Efficiency & turnover")],
+      ["solv", "shield", bi("ঋণ ও মূলধন (Solvency)", "Solvency & leverage")]
     ];
     const cards = CATS.map(([ck, ic, title]) => {
       const items = list.filter(x => x.cat === ck);
       if (!items.length) return "";
       return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${title}</h3></div>
-        <div class="rep-scroll pl-wide" tabindex="0" role="region" aria-label="${esc(title)}"><table class="pl-t"><thead><tr>
-          <th scope="col">${bi("অনুপাত", "Ratio")}</th><th scope="col" class="r">${bi("মান", "Value")}</th><th scope="col">${bi("অবস্থা", "Status")}</th><th scope="col">${bi("হিসাবের উপাদান", "Components")}</th>
+        <div class="rep-scroll pl-wide" tabindex="0" role="region" aria-label="${esc(title)}"><table class="pl-t br-ratio"><thead><tr>
+          <th scope="col">${bi("অনুপাত", "Ratio")}</th><th scope="col" class="r">${bi("মান", "Value")}</th><th scope="col">${bi("অবস্থা", "Status")}</th>${all ? "" : `<th scope="col" class="r">${bi("আগের সময়", "Before")}<small class="pl-sub">${dmy(D.pr[0])} – ${dmy(D.pr[1])}</small></th>`}<th scope="col" class="br-comp">${bi("হিসাবের উপাদান", "Components")}</th>
         </tr></thead><tbody>${items.map(r => `<tr>
-          <th scope="row"><b>${esc(r.name)}</b><small class="pl-sub mut">${esc(r.formula)}</small></th>
+          <th scope="row"><b>${esc(nm(r))}</b><small class="pl-sub mut">${LANG === "en" ? "" : esc(r.name) + " · "}${esc(r.formula)}</small></th>
           <td class="r num"><b>${fmtVal(r)}</b></td>
-          <td>${stPill(r.status)}</td>
-          <td class="br-comp">${r.numLabel}: <span class="num">${brTk(r.numVal)}</span> · ${r.denLabel}: <span class="num">${brTk(r.denVal)}</span>${r.note ? `<small class="pl-sub mut">${esc(r.note)}</small>` : ""}</td>
+          <td>${stPill(r)}${r.guide ? `<small class="pl-sub mut">${bi("সাধারণ মান", "Usual")} ${r.guide}</small>` : ""}</td>${all ? "" : cmpTd(r)}
+          <td class="br-comp">${waits(r) ? "" : `${r.numLabel}: <span class="num">${brTk(r.numVal)}</span> · ${r.denLabel}: <span class="num">${brTk(r.denVal)}</span>`}${r.note ? `<small class="pl-sub mut">${esc(brT(r.note))}</small>` : ""}${r.own != null && r.own !== undefined ? `<small class="pl-sub mut">${bi("এর মধ্যে নিজেদের কোম্পানি", "Of which our own companies")}: ${brTk(r.own)}</small>` : ""}</td>
         </tr>`).join("")}</tbody></table></div></div>`;
     }).filter(Boolean).join("");
 
-    const allNote = F.co === "all"
-      ? `<div class="pl-ins"><div class="pl-in pri"><span>${ico("info")}</span><p>${bi("সব কোম্পানি একসাথে বাছলে P&L-ভিত্তিক Profitability অনুপাত দেখানো হয়। Liquidity, Efficiency ও Solvency অনুপাত দেখতে নির্দিষ্ট একটি কোম্পানি বাছুন।", "All companies combined shows P&L profitability ratios. Pick a single company to see Liquidity, Efficiency and Solvency ratios from its Balance Sheet.")}</p></div></div>` : "";
-
-    out.innerHTML = kpis + allNote + cards;
+    let top = "", coCard = "";
+    if (all) {
+      const A = D.all, pc = x => x == null ? `<span class="mut">—</span>` : `${x.toFixed(2)}%`, sh = (x, y, ok = true) => ok && y > 0 ? x / y * 100 : null;
+      top = `<div class="pl-ins"><div class="pl-in ${A.out.length ? "am" : "pri"}"><span>${ico("info")}</span><p>${A.out.length ? bi(`উপরের যোগফলে ${A.inn.length}টি কোম্পানি আছে। Stock আসেনি বলে বাদ: ${A.out.map(x => esc(x.name)).join(", ")}।`, `The combined figures hold ${A.inn.length} companies. Left out because their stock has not come: ${A.out.map(x => esc(x.name)).join(", ")}.`) : bi(`যোগফলে ${A.inn.length}টি কোম্পানির সবাই আছে।`, `The combined figures hold all ${A.inn.length} companies.`)} ${bi("নিজেদের কোম্পানির মধ্যে কেনাবেচা বাদ দেওয়া হয়নি।", "Sales between our own companies are not taken out.")} ${brMonthEnd(F.to) && F.from.slice(8) === "01" ? "" : bi("সব কোম্পানির হিসাব পুরো মাস ধরে হয়।", "The combined view always counts whole months.")}</p></div></div>`;
+      coCard = `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("grid")} ${bi("কোম্পানি অনুযায়ী তুলনা", "Company by company")}</h3><span class="mut sm">${bi("নামে চাপ দিলে সেই কোম্পানির সব ratio", "tap a name for all its ratios")}</span></div><div class="rep-scroll pl-wide" tabindex="0" role="region" aria-label="${bi("কোম্পানি তুলনা", "Company comparison")}"><table class="pl-t"><thead><tr><th scope="col">${bi("কোম্পানি", "Company")}</th><th scope="col" class="r">${bi("বিক্রি", "Sales")}</th><th scope="col" class="r">${bi("মোট লাভ %", "Gross %")}</th><th scope="col" class="r">${bi("খরচ %", "Expense %")}</th><th scope="col" class="r">${bi("নিট লাভ %", "Net %")}</th><th scope="col" class="r">${bi("নিট লাভ", "Net profit")}</th></tr></thead><tbody>${[...A.rows].sort((a, b) => (b.p.sales || 0) - (a.p.sales || 0)).map(x => { const k = x.pl, ok = k.stock; return `<tr><th scope="row"><button type="button" class="td-link br-led" data-rco="${x.i}">${esc(x.name)}</button>${ok ? "" : `<small class="pl-sub mut">${bi("Stock আসেনি", "Stock not received")}</small>`}</th><td class="r num">${brTk(+k.sales || 0)}</td><td class="r num">${pc(sh(k.gross, k.sales, ok))}</td><td class="r num">${pc(sh(k.exp, k.sales))}</td><td class="r num ${ok && k.net < 0 ? "pl-dn" : ""}">${pc(sh(k.net, k.sales, ok))}</td><td class="r num ${ok && k.net < 0 ? "pl-dn" : ""}">${ok ? brTk(k.net) : `<span class="mut">—</span>`}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+    } else {
+      const N = []; if (D.stk.close === null) N.push(brStockNote(F)); else if (D.stk.open === null) N.push(bi("এই সময়ের শুরুর stock Tally থেকে আসেনি, তাই লাভের ratio দেখানো হয়নি।", "The stock at the start of this period has not come from Tally, so the profit ratios are not shown."));
+      if (N.length) top = `<div class="pl-ins"><div class="pl-in am"><span>${ico("info")}</span><p>${N.join(" ")}</p></div></div>`;
+    }
+    out.innerHTML = kpis + top + insights() + coCard + cards
+      + `<div class="card pl-card"><div class="pl-notes mut sm"><p>${bi("'সাধারণ মান' হলো প্রচলিত ব্যবসায়িক নিয়ম, আপনার ব্যবসার ঠিক করা লক্ষ্য নয়। হিসাব Tally mirror থেকে; Tally-র Ratio Analysis-এর সাথে মেলানো বাকি।", "'Usual' is a common rule of thumb, not a target set for this business. Worked out from the Tally mirror; still to be matched with Tally's own Ratio Analysis.")}</p></div></div>`;
+    $$("[data-rco]", out).forEach(b => b.onclick = () => { F.co = b.dataset.rco; brSave({ co: F.co }); $("#ra-co", v).value = F.co; load(); });
   };
 
   const load = async () => {
     const my = ++seq; D = null; out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
-    if (!res.plData && !res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
-    let plPeriod = null;
-    if (F.co === "all" && res.plData) {
-      plPeriod = plCalc(plSum(GRP_CO.map(([re], i) => grpPart(i, (res.plData.companies || []).find(c => re.test(c.company)), "cur"))));
-    } else if (res.plCo) {
-      plPeriod = plCalc(res.plCo.cur);
-    }
-    const stockClose = res.plCo?.cur?.close_stock ?? null;
-    const bs = res.lbData ? brBalanceSheet(res.lbData.rows, !!res.lbData.tree, stockClose) : null;
-    D = { ...res, plPeriod, bs, ratios: brRatios(bs, plPeriod, brDays(F.from, F.to)) };
-    draw();
+    if (F.co === "all" ? !res.plData : !res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
+    if (F.co === "all") { const all = calcAll(res); D = { ...res, all, ratios: all.ratios }; return draw(); }
+    D = { ...res, ...calc(res, F.from, F.to), pr: prevRange(), prev: null }; draw();
+    /* the earlier period comes after the page is on screen; a company without entries then has nothing to compare */
+    const [a, b] = D.pr, old = await brLoadData(F.co, a, b).catch(() => null);
+    if (my !== seq || !out.isConnected) return;
+    D.prev = old && old.lbData && old.lbData.first_vdate && old.lbData.first_vdate <= a ? calc(old, a, b) : {}; draw();
   };
 
   brBindBar(v, "ra", F, t, load);
   const fname = () => `Ratio_Analysis_${coLabel().replace(/[^A-Za-z0-9]+/g, "_")}_${F.from}_${F.to}`;
+  const prevOf = r => { const q = D.prev && D.prev.ratios && D.prev.ratios.find(x => x.id === r.id); return q ? fmtVal(q) : "—"; };
   const sheet = () => {
-    const rows = D.ratios.map(r => `<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.formula)}</small></td><td class="r">${fmtVal(r)}</td><td>${r.status === "gr" ? "Healthy" : r.status === "am" ? "Watch" : r.status === "rd" ? "Alert" : "Pending"}</td><td>${esc(r.numLabel)}: ${brTk(r.numVal)} / ${esc(r.denLabel)}: ${brTk(r.denVal)}</td></tr>`).join("");
-    return repSheet("ra-sheet", `${bi("অনুপাত বিশ্লেষণ", "Ratio Analysis")} · ${esc(coLabel())}`, F.from, F.to, "", repOne(repBox(bi("আর্থিক অনুপাত", "Financial Ratios"), [bi("অনুপাত", "Ratio"), bi("মান", "Value"), bi("অবস্থা", "Status"), bi("উপাদান", "Components")], rows)), bi("Tally mirror থেকে হিসাবকৃত।", "Computed from the Tally mirror."));
+    const rows = D.ratios.map(r => `<tr><td><b>${esc(nm(r))}</b><br><small>${esc(r.formula)}</small></td><td class="r">${fmtVal(r)}</td><td class="r">${prevOf(r)}</td><td>${stTxt(r)}</td><td>${waits(r) ? "" : `${esc(r.numLabel)}: ${brTk(r.numVal)} / ${esc(r.denLabel)}: ${brTk(r.denVal)}`}${r.note ? `<br><small>${esc(brT(r.note))}</small>` : ""}</td></tr>`).join("");
+    return repSheet("ra-sheet", `${bi("অনুপাত বিশ্লেষণ", "Ratio Analysis")} · ${esc(coLabel())}`, F.from, F.to, "", repOne(repBox(bi("আর্থিক অনুপাত", "Financial Ratios"), [bi("অনুপাত", "Ratio"), bi("মান", "Value"), bi("আগের সময়", "Before"), bi("অবস্থা", "Status"), bi("উপাদান", "Components")], rows)), bi("Tally mirror থেকে হিসাবকৃত।", "Computed from the Tally mirror."));
   };
   $("#ra-pr", v).onclick = () => D ? printSheet(sheet(), fname()) : toast(bi("ডাটা নেই", "No data"), "err");
   $("#ra-sh", v).onclick = () => D ? ptShareSheet(sheet(), fname(), `${coLabel()} · Ratio Analysis`) : toast(bi("ডাটা নেই", "No data"), "err");
   $("#ra-xl", v).onclick = () => {
     if (!D) return toast(bi("ডাটা নেই", "No data"), "err");
-    exportXlsx({ Ratios: [["Category", "Ratio", "Formula", "Value", "Status", "Numerator", "Denominator", "Note"], ...D.ratios.map(r => [r.cat, r.name, r.formula, fmtVal(r), r.status, Math.round(r.numVal || 0), Math.round(r.denVal || 0), r.note])] }, fname() + ".xlsx");
+    exportXlsx({ Ratios: [["Category", "Ratio", "Formula", "Value", "Before", "Status", "Usual", "Numerator", "Denominator", "Note"], ...D.ratios.map(r => [r.cat, r.name, r.formula, fmtVal(r), prevOf(r), stTxt(r), r.guide, waits(r) ? "" : Math.round(r.numVal || 0), waits(r) ? "" : Math.round(r.denVal || 0), r.note])] }, fname() + ".xlsx");
   };
   load();
   return () => { seq++; };

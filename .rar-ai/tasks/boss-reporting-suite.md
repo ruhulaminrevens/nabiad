@@ -6,6 +6,7 @@
 - Phase 1: `grpRender` added every synced company, so a second copy of Cash & Bank counted twice. It now adds `GRP_CO` only and names the companies left out; two `GRP_CO` patterns are strict. No database change.
 - Phase 2: page `boss` (`src/boss.js`, `src/boss.css`), read-only function `group_pulse` (`database/migrations/schema_group_pulse.sql`, order 59; applied).
 - Phase 3 (v6.294): dedicated collapsible `biz` section in sidebar (`src/app.js`, `src/i18n.js`) holding `boss`, `pl`, `roi` (Admin-only), `ratios`, `bflow`, `tbal`, `bsheet`. Implemented `src/boss-reports.js` (20,536 B gz) and updated `src/roi.js` + `src/boss.css` (0 hex, 0 `!important`). No database change.
+- v6.295 (in review, branch `claude/project-thread-upxmvq`): figures of the four reports corrected (nearest Tally group, stock at month ends only, earlier profit and opening stock lines) and Ratio Analysis extended. No database change. Still to do: match with Tally at a closed month end. Phase 3 (v6.294) is merged.
 - Evidence: `tests/unit/boss-reports-test.js` (PASS local), `tests/unit/roi-calc-test.js` (PASS local), `scripts/check-version.py`, `scripts/check-perf-budget.py`, `scripts/check-migrations.py`, `scripts/check-backup-tables.py` (all PASS local). Browser tests (`ui-smoke`, `ui-flows`: `boss-page-test.js`, `mis-dashboard-test.js`) run in GitHub Actions CI.
 - Rollback: revert the merge commit and bump version.
 

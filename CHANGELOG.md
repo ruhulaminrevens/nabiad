@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.295
+
+**Correct figures on Ratio Analysis, Balance Flow, Balance Sheet and Trial Balance**
+
+- Ledgers in the user's own Tally sub-groups are found under Tally's nearest standard group by walking `tally_groups`. Before, only ledgers directly under Sundry Debtors, Bank Accounts or Sundry Creditors counted, so dues, bank balance and every ratio built on them were far too low. If the group list cannot be read the page shows an error, never a zero.
+- Profit of one company comes from its own ledger movement, exact to the day; `group_pl` always gives whole months. Stock is used only on month ends. Ratios that need a missing stock stay empty and say why.
+- Books that start inside the period open with the stock their ledger openings leave out. Opening stock, earlier profit and this period's profit are separate lines instead of a "difference".
+- Ratio Analysis: earlier-period column, plain-word summary, the rule of thumb behind each status, the part owed by the group's own companies, and a company comparison in the combined view.
+- Default period "To last month end". Balance Flow shows why cash changed. No database change.
+
 ## v6.294
 
 **Business status section, Boss Reporting Suite & Company ROI polish**
