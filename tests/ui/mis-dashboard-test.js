@@ -98,7 +98,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.click("[data-pl='sales']"); await p.waitForFunction(() => location.hash === "#/pl"); await p.waitForSelector("tr.pl-dd.l1", { timeout: 15000 });
   ok(await p.$eval("[data-ddx='h:sales']", b => b.getAttribute("aria-expanded")) === "true", "Business status: the Sales tile opens Profit & Loss with Sales broken down");
 
-  /* 5. Company ROI (v6.295: no trend lines on tiles, full labels, glance + month chart, three detail cards that agree with the figures) */
+  /* 5. Company ROI (v6.296: no trend lines on tiles, full labels, glance + month chart, three detail cards that agree with the figures) */
   await p.go("roi", "#pl-out .pl-kpi");
   hs = await tileHeights(p);
   ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);

@@ -183,7 +183,7 @@ async function vRoi(v) {
       ${tb(bi("Investment-এর হিসাব", "The investment"), S.slice(0, 4).map(line).join("") + `<tr><th scope="row"><span class="pl-sg"></span>${bi("যে মাসগুলো ধরা হয়েছে", "Months counted")}</th><td class="r num">${f.n} <small class="pl-sub">${dmy(f.from)} – ${dmy(f.to)}</small></td></tr>`)}
       ${tb(bi("লাভ আর ROI", "Profit and ROI"), S.slice(4).map(line).join("") + rates(f).map(([l, x, y]) => `<tr class="pl-tot${x < 0 ? " neg" : ""}"><th scope="row"><span class="pl-sg e">%</span>${l}</th><td class="r num">${pct(x)}<small class="pl-sub">${bi("বছরে", "yearly")} ≈ ${pct(y)}</small></td></tr>`).join(""))}</div>
       <div class="pl-notes mut sm"><p>${bi("ROI = লাভ ÷ গড় investment। শুধু বন্ধ হওয়া মাস ধরা হয়। Tally mirror থেকে; বাতিল আর মুছে ফেলা voucher বাদ।", "ROI = profit ÷ average investment. Only closed months count. From the Tally mirror; cancelled and deleted vouchers left out.")}</p></div></div>`; };
-  /* ---------- v6.295 the figures behind the ROI; the page, the A4 sheet and Excel all read these lists ---------- */
+  /* ---------- v6.296 the figures behind the ROI; the page, the A4 sheet and Excel all read these lists ---------- */
   const times = x => x === null ? "—" : `${x.toFixed(2)} ${bi("বার", "times")}`;
   /* the investment at the last closed month end, by where it sits: investment = customer dues + stock + everything else (net) */
   const where = a => { const f = a.fin; if (!f || f.inv <= 0) return []; const r = a.months.find(m => m.t === f.to), sh = x => x / f.inv * 100, d = r.debt;
@@ -204,7 +204,7 @@ async function vRoi(v) {
   const chart = (a, k, lab, ic, fmt) => { const btn = a.months.length > 1, cols = a.months.map(r => ({ l: a.months.length > 12 ? ML(r.m) : PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}${btn ? " · " + bi("চাপ দিলে শুধু এই মাস", "tap to open this month") : ""}`, at: btn ? ` data-rm="${r.m.slice(0, 7)}"` : "" }));
     return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div>${barChart(cols, { btn, pc: fmt === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}
       <div class="lgd"><span class="mut">${k === "net" || k === "roi" ? bi("লাল = ক্ষতি; ফাঁকা = মাস বন্ধ হয়নি", "red = loss; empty = month not closed") : bi("মাসের শেষে", "at the month end")}</span></div></div>`; };
-  /* v6.295 one wide chart, seven figures to choose from, and what stands out in the one chosen */
+  /* v6.296 one wide chart, seven figures to choose from, and what stands out in the one chosen */
   const TK = () => [["roi", "ROI", "pulse", pct, 1], ["net", bi("নিট লাভ", "Net profit"), "trend", tk, 1], ["sales", bi("বিক্রি", "Sales"), "coins", tk, 1], ["inv", "Investment", "wallet", tk], ["debt", bi("বাকি", "Dues"), "users", tk], ["dso", bi("বাকি দিন", "Debtor days"), "clock", dN, 1], ["stock", "Stock", "ivbox", tk]];
   const trend = a => { if (a.months.length < 2) return ""; const L = TK(), [k, lab, ic, fm, flow] = L.find(x => x[0] === F.k) || L[0], M = a.months.filter(r => r[k] !== null && (r.whole || !flow)), v1 = M.map(r => r[k]);
     const btn = a.months.length > 1, cols = a.months.map(r => ({ l: a.months.length > 12 ? ML(r.m) : PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fm(r[k])}${btn ? " · " + bi("চাপ দিলে শুধু এই মাস", "tap to open this month") : ""}`, at: btn ? ` data-rm="${r.m.slice(0, 7)}"` : "" }));

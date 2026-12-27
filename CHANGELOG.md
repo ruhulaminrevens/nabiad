@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.295
+## v6.296
 
 **Company ROI, redesigned**
 

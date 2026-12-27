@@ -467,7 +467,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 :root[data-theme="dark"][data-theme] .rep .rep-t th{background:ghostwhite} .rep .m-dr{color:firebrick} .rep .m-cr{color:darkgreen} .pt-mk .m-dr,.pt-mk .m-cr,.pt-mk b .mut{color:inherit}
 .pl-mk .d{--c:var(--g-green)} .pl-mk .c{--c:var(--g-amber)}
 .hq .m-dr{color:lightcoral} .hq .m-cr{color:lightgreen} :root[data-theme="dark"] .hq .m-dr{color:firebrick} :root[data-theme="dark"] .hq .m-cr{color:darkgreen}
-/* v6.295 Company ROI: glance + month chart, three detail cards, the sum in two halves */
+/* v6.296 Company ROI: glance + month chart, three detail cards, the sum in two halves */
 .ro-gl{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:space-between}
 .ro-hero{display:grid;gap:2px;padding:16px;border-radius:16px;color:white;background:var(--grad);box-shadow:var(--sh-pri)} .ro-hero small{font-size:var(--fs-sm);font-weight:700} .ro-hero b{font-size:var(--fs-5xl);line-height:1.1;font-weight:800;letter-spacing:-1px} .ro-hero span{font-size:var(--fs-sm)}
 .ro-eq{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center} .ro-eq>div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);min-width:0} .ro-eq small{font-size:var(--fs-xs);color:var(--mut);font-weight:700} .ro-eq b{font-size:var(--fs-lg)} .ro-eq>i{font-style:normal;font-weight:800;color:var(--pri);font-size:var(--fs-lg)}
