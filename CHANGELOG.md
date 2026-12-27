@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.303
+
+**Settings page: one profile card, full-width section bar, equal cards**
+
+- The profile card holds photo, name and five states (connection, sync, notifications, 2-step verification, auto-lock); each state opens its section. The same facts are no longer repeated in App & data, and the photo is shown once.
+- The section bar fills the row (icons above the names on a phone). Appearance and Alerts, Security and App & data stand side by side at the same height, so no empty space is left; one column below 1180 px.
+- Choices with two or three options are visible as buttons (radio groups) instead of lists. The password moved to Security, push notifications to Alerts, What's new and Lock now to the page header. Every setting keeps its id and its behaviour. No database change.
+
 ## v6.302
 
 **Dashboard: totals at the bottom of both lists, and the name of the place in the weather window**
