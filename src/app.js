@@ -1425,10 +1425,14 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
-  { v: "6.295", d: "2026-12-27", items: [
+  { v: "6.297", d: "2026-12-27", items: [
     ["অনুপাত বিশ্লেষণ, ব্যালেন্স ফ্লো ও ব্যালেন্স শিটের হিসাব ঠিক করা হয়েছে: Tally-র নিজের বানানো sub-group-এর ভেতরের customer, ব্যাংক ও supplier এখন ধরা হয়। আগে এগুলো বাদ পড়ত।", "Ratio Analysis, Balance Flow and Balance Sheet corrected: customers, banks and suppliers inside your own Tally sub-groups are now counted. They were left out before."],
     ["Stock না এলে stock লাগে এমন ratio আর দেখানো হয় না, 'Closing stock আসেনি' লেখা থাকে। শুরুর stock আর আগের সময়ের লাভ আলাদা লাইনে দেখা যায়।", "Ratios that need stock are not shown until the stock has come; the page says so. Opening stock and earlier profit have their own lines."],
     ["অনুপাত বিশ্লেষণে আগের সময়ের সাথে তুলনা, সহজ কথায় ব্যাখ্যা আর সব কোম্পানির পাশাপাশি তালিকা যোগ হয়েছে।", "Ratio Analysis now compares with the earlier period, explains the main figures in plain words and lists all companies side by side."]
+  ] },
+  { v: "6.296", d: "2026-12-27", items: [
+    ["কোম্পানির ROI পাতা নতুন করে সাজানো: এক নজরে ROI, investment কোথায় আছে, ROI কীসে বাড়ে-কমে আর Customer বাকি, সব আলাদা ঘরে।", "Company ROI is redesigned: ROI at a glance, where the investment is, what drives the ROI and customer dues, each in its own card."],
+    ["মাসভিত্তিক chart এখন একটাই বড়, উপরে চাপ দিয়ে ROI, লাভ, বিক্রি, investment, বাকি বা stock বেছে নেওয়া যায়।", "There is now one large month chart; tap above it to choose ROI, profit, sales, investment, dues or stock."]
   ] },
   { v: "6.294", d: "2026-12-26", items: [
     ["মেনুতে নতুন আলাদা 'ব্যবসার অবস্থা' (Business status) বিভাগ: এর ভেতরেই ব্যবসার সারসংক্ষেপ, লাভ-ক্ষতি, কোম্পানির ROI (শুধু Admin), অনুপাত বিশ্লেষণ, ব্যালেন্স ফ্লো (ক্যাশ ফ্লো ও ফান্ড ফ্লো), ট্রায়াল ব্যালেন্স আর ব্যালেন্স শিট।", "New 'Business status' section in the menu: Business Overview, Profit & Loss, Company ROI (Admin only), Ratio Analysis, Balance Flow (Cash Flow & Fund Flow), Trial Balance and Balance Sheet all live together."],

@@ -8,7 +8,7 @@
 const BR_KEY = "nabiad_boss_rep";
 const brNorm = s => String(s || "").trim().toLowerCase();
 
-/* v6.295: a customer usually sits in a group of the user's own ("Import Party") under Sundry Debtors under Current Assets.
+/* v6.297: a customer usually sits in a group of the user's own ("Import Party") under Sundry Debtors under Current Assets.
    The server gives the direct group and the top group only, so the Tally group list is walked upwards here to the nearest
    group that Tally itself defines. Sets on every row: near (that group's name) and own (a company of this business). */
 const BR_STD = /^(cash-in-hand|cash in hand|bank accounts?|bank (od|occ|cc).*|sundry debtors|sundry creditors|stock-in-hand|stock in hand|duties (&|and) taxes|provisions|loans & advances \(asset\)|deposits \(asset\)|secured loans|unsecured loans|reserves & surplus|capital account|loans \(liability\)|current liabilities|current assets|fixed assets|investments|sales accounts|purchase accounts|(in)?direct (incomes?|expenses?)|misc\. expenses \(asset\)|suspense a\/c|branch \/ divisions)$/;
@@ -86,7 +86,7 @@ function brStock(rows, tree, from, to, firstVdate, cur) {
 }
 
 /* ---------- 1. Trial Balance calculation (Tally sign: negative = Dr, positive = Cr) ----------
-   v6.295: income and expense ledgers show this period only; what they held before goes on one "earlier profit" line, as in the P&L.
+   v6.297: income and expense ledgers show this period only; what they held before goes on one "earlier profit" line, as in the P&L.
    Tally's ledger openings lack the opening stock, so that gets its own line instead of being called a difference. */
 function brTrialBalance(rows0, tree = true) {
   let earlier = 0;
@@ -468,7 +468,7 @@ function brPeriods(t) {
   const ty = +t.slice(0, 4), tm = +t.slice(5, 7), pm = tm === 1 ? [ty - 1, 12] : [ty, tm - 1];
   const q0 = Math.floor((tm - 1) / 3) * 3 + 1;
   return {
-    /* v6.295: the closed months of the year, because Tally's stock (so profit and most ratios) exists at month ends only */
+    /* v6.297: the closed months of the year, because Tally's stock (so profit and most ratios) exists at month ends only */
     cl: [`${pm[0]}-01-01`, plLast(pm[0], pm[1])],
     pm: [`${pm[0]}-${plP2(pm[1])}-01`, plLast(pm[0], pm[1])],
     m: [`${ty}-${plP2(tm)}-01`, t],

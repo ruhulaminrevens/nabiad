@@ -129,7 +129,7 @@ near(demoFlow.cash.diff, 0, "DEMO Cash Flow must reconcile");
 near(demoFlow.fund.diff, 0, "DEMO Fund Flow must reconcile");
 ok("brDemoBalances generates balanced double-entry demo data across all 4 reports");
 
-/* 8. v6.295: ledgers in the user's own sub-groups, stock and earlier years */
+/* 8. v6.297: ledgers in the user's own sub-groups, stock and earlier years */
 const groups = [["Current Assets", ""], ["Sundry Debtors", "Current Assets"], ["Party North", "Sundry Debtors"], ["Route 7", "Party North"], ["Bank Accounts", "Current Assets"], ["Regular Bank", "Bank Accounts"],
   ["Current Liabilities", ""], ["Sundry Creditors", "Current Liabilities"], ["Raw Suppliers", "Sundry Creditors"], ["Loans (Liability)", ""], ["Bank OD A/c", "Loans (Liability)"], ["Own OD", "Bank OD A/c"], ["Loop A", "Loop B"], ["Loop B", "Loop A"]].map(([name, parent]) => ({ name, parent }));
 const led = (ledger, parent, grp, opening, dr, cr) => ({ ledger, parent, grp, opening, dr, cr, closing: opening + cr - dr });

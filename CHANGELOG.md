@@ -3,7 +3,7 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.295
+## v6.297
 
 **Correct figures on Ratio Analysis, Balance Flow, Balance Sheet and Trial Balance**
 
@@ -12,6 +12,17 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Books that start inside the period open with the stock their ledger openings leave out. Opening stock, earlier profit and this period's profit are separate lines instead of a "difference".
 - Ratio Analysis: earlier-period column, plain-word summary, the rule of thumb behind each status, the part owed by the group's own companies, and a company comparison in the combined view.
 - Default period "To last month end". Balance Flow shows why cash changed. No database change.
+
+## v6.296
+
+**Company ROI, redesigned**
+
+- KPI tiles: all eight keep their full names (the small trend lines went in v6.294).
+- New "ROI at a glance": profit ÷ average investment, what interest takes, and the last three months against the three before.
+- One wide month chart with seven figures to choose from (ROI, net profit, sales, investment, dues, debtor days, stock), with highest, lowest, average and change under it. A month still opens on its own when tapped.
+- New cards: where the investment is (dues, stock, the rest), what drives the ROI (margin × turnover, interest cover), and customer dues (highest, lowest, change, what collecting 10 days sooner brings in).
+- "How the ROI is worked out" sits in two halves across the full width. The A4 sheet, the shared picture and Excel carry the new sections too.
+- No change to the ROI formula and no database change.
 
 ## v6.294
 
