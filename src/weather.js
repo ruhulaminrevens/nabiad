@@ -1,5 +1,6 @@
 /* v6.299 Dashboard weather tile. Data: MET Norway (api.met.no, CC BY 4.0; credit and link are in the details window). Only the place, cut to
-   two decimals (about 1 km), is sent. The device location is asked for once; without it the tile shows Dhaka and says so. */
+   two decimals (about 1 km), is sent. The device location is asked for once; without it the tile shows Dhaka and says so.
+   The name of the place comes from OpenStreetMap (nominatim, ODbL), asked only when the details window opens and kept on the device. */
 "use strict";
 const WX_DHAKA = { lat: 23.81, lon: 90.41, own: false }, WX_KEEP = 30 * 60e3;
 let WX = null, WX_RUN = null;
@@ -38,7 +39,7 @@ async function wxLoad(ask) {
     const p = await wxWhere(ask), ac = new AbortController(), tm = setTimeout(() => ac.abort(), 12000);
     try {
       const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat}&lon=${p.lon}`, { signal: ac.signal }); if (!r.ok) throw new Error("weather " + r.status);
-      const w = wxRead(await r.json()); if (!w) throw new Error("weather empty"); return WX = { ...w, at: Date.now(), own: p.own };
+      const w = wxRead(await r.json()); if (!w) throw new Error("weather empty"); return WX = { ...w, at: Date.now(), own: p.own, lat: p.lat, lon: p.lon };
     } finally { clearTimeout(tm); }
   })().finally(() => { WX_RUN = null; });
 }
@@ -52,6 +53,18 @@ function wxIcon(k) {
     storm: up(WX_CLOUD) + `<path class="wx-z" d="M25 29l-6 9h5l-2 7 8-10h-5l3-6z"/>`, fog: up(WX_CLOUD) + `<path class="wx-g" d="M12 36h24"/><path class="wx-g b" d="M16 42h18"/>` }[k];
   return `<svg class="wx" viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 }
+/* "Mirpur, Dhaka" from the answer of OpenStreetMap */
+function wxName(j) {
+  const a = j?.address || {}, n = j?.name || a.suburb || a.town || a.village || "", c = a.city || a.town || String(a.state_district || a.county || "").replace(/ (District|Upazila)$| (জেলা|উপজেলা)$/, "");
+  return [n, c].filter((x, i, l) => x && l.indexOf(x) === i).join(", ");
+}
+async function wxPlaceName(w) {
+  if (DEMO) return bi("নমুনা এলাকা, ঢাকা", "Sample Area, Dhaka");
+  const key = `${LANG}|${w.lat}|${w.lon}`; try { const s = JSON.parse(localStorage.getItem("nabiad_wx_place") || "{}"); if (s[key]) return s[key]; } catch {}
+  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&lat=${w.lat}&lon=${w.lon}&accept-language=${LANG === "en" ? "en" : "bn"}`, { referrerPolicy: "origin" }); if (!r.ok) throw new Error("place " + r.status);
+  const n = wxName(await r.json()); if (n) try { const s = JSON.parse(localStorage.getItem("nabiad_wx_place") || "{}"), k = Object.keys(s); if (k.length > 19) delete s[k[0]]; s[key] = n; localStorage.setItem("nabiad_wx_place", JSON.stringify(s)); } catch {}
+  return n;
+}
 const wxTile = () => `<button type="button" class="dsh-clk dsh-wx" id="dsh-wx" aria-label="${bi("আবহাওয়া", "Weather")}">${wxIcon("cloud")}<span><b class="num">—</b><small>${bi("আবহাওয়া আসছে…", "Loading weather…")}</small></span></button>`;
 function wxDraw(b, w) {
   const [k, bn, en] = wxKind(w?.code), l = bi(bn, en); b.innerHTML = `${wxIcon(k)}<span><b class="num">${w ? w.c + "°C" : "—"}</b><small>${!w ? bi("আবহাওয়া পাওয়া যায়নি", "Weather not available") : w.own ? l : bi("ঢাকা", "Dhaka")}</small></span>`;
@@ -59,12 +72,12 @@ function wxDraw(b, w) {
 }
 function wxOpen(b) {
   const w = WX, hr = t => new Date(t).toLocaleTimeString("en-US", { hour: "numeric" });
-  modal(`<h2>${bi("আবহাওয়া", "Weather")}</h2><div class="modal-body wx-b">${w ? `<div class="wx-now">${wxIcon(wxKind(w.code)[0])}<div><b class="num">${w.c}°C</b><span>${bi(...wxKind(w.code).slice(1))} · ${w.own ? bi("আপনার এলাকা", "Your location") : bi("ঢাকা", "Dhaka")}</span><small>${bi("আর্দ্রতা", "Humidity")} ${Math.round(w.hum)}% · ${bi("বাতাস", "Wind")} ${Math.round(w.wind * 3.6)} km/h</small></div></div>
+  modal(`<h2>${bi("আবহাওয়া", "Weather")}</h2><div class="modal-body wx-b">${w ? `<div class="wx-now">${wxIcon(wxKind(w.code)[0])}<div><b class="num">${w.c}°C</b><span>${bi(...wxKind(w.code).slice(1))} · <span id="wx-pl">${w.own ? bi("আপনার এলাকা", "Your location") : bi("ঢাকা", "Dhaka")}</span></span><small>${bi("আর্দ্রতা", "Humidity")} ${Math.round(w.hum)}% · ${bi("বাতাস", "Wind")} ${Math.round(w.wind * 3.6)} km/h</small></div></div>
     <div class="wx-nx">${w.next.map(n => `<span><small>${hr(n.t)}</small>${wxIcon(wxKind(n.code)[0])}<b class="num">${n.c}°C</b></span>`).join("")}</div>` : `<p>${bi("এখন আবহাওয়া পাওয়া যায়নি।", "The weather could not be loaded.")}</p>`}
     ${w?.own ? "" : `<p class="mut sm">${bi("নিজের এলাকার আবহাওয়া দেখতে location-এর অনুমতি দিন। আগে না করে থাকলে browser-এর site settings থেকে Location চালু করুন।", "Allow location to see the weather where you are. If you refused it before, turn Location on in the browser's site settings.")}</p>`}
-    <p class="mut xs">${bi("তথ্য", "Data")}: <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p></div>
+    <p class="mut xs">${bi("তথ্য", "Data")}: <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>${w?.own ? ` · ${bi("জায়গার নাম", "Place name")}: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>` : ""}</p></div>
     <div class="modal-actions">${w?.own ? "" : `<button class="btn pri" id="wx-my" type="button">${bi("আমার location", "Use my location")}</button>`}<button class="btn" id="wx-x" type="button">${bi("বন্ধ", "Close")}</button></div>`,
-  (root, close) => { $("#wx-x", root).onclick = close; const m = $("#wx-my", root); if (m) m.onclick = () => { close(); wxFill(b, true); }; });
+  (root, close) => { $("#wx-x", root).onclick = close; if (w?.own) wxPlaceName(w).then(n => { const e = $("#wx-pl", root); if (n && e) e.textContent = n; }, () => {}); const m = $("#wx-my", root); if (m) m.onclick = () => { close(); wxFill(b, true); }; });
 }
 function wxFill(b, ask) { return wxLoad(ask).then(w => wxDraw(b, w), () => wxDraw(b, WX)); }
 /* called by the Dashboard; again every 30 minutes while the page is open */

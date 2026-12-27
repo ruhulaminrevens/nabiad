@@ -133,7 +133,9 @@
 .dd-more{width:100%;margin-top:10px;justify-content:center} .dd-n{margin:10px 0 0}
 .dd-l{list-style:none;margin:0;padding:0} .dd-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .dd-l b{display:block;font-size:var(--fs-md);font-weight:700;overflow-wrap:anywhere} .dd-l small{display:block;font-size:var(--fs-sm);color:var(--mut)} .dd-l em{font-style:normal;font-weight:700} .dd-l .rd{color:var(--rd)}
-.dd-sum{display:flex;justify-content:space-between;margin:10px 0 0;font-weight:800}
+.dd-two>.card{display:flex;flex-direction:column} #dd-asm,#dd-pend{flex:1;display:flex;flex-direction:column} .dd-l.full{display:grid} .dd-two:not(:has(.all)) .full{flex:1}
+.dsh .dd-t tbody td{background:none} .dsh .dd-t tfoot tr>th:first-child{background:var(--surface2);font-weight:800} .dsh .dd-t .dd-mr td{padding:9px 0} .dd-mr .dd-more{margin:0} .dd-l+.dd-more{margin:9px 0}
+.dd-sum{display:flex;justify-content:space-between;align-items:center;min-height:51px;margin:0;padding:6px 8px;font-size:var(--fs-md);font-weight:800;background:var(--surface2);border-top:1px solid var(--line)} .dd-sum .r{text-align:right;line-height:1.3} .dd-sum small{display:block;font-size:var(--fs-2xs);color:var(--mut)} .dd-t tfoot td{height:51px}
 .d-stk .empty{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;padding:14px} .d-stk .empty::before{margin:0} #dd-seg .chip{justify-content:center}
 .d-act .attl{gap:6px} .d-act .att{padding:7px 10px} .d-act .att .ai{width:26px;height:26px}
 .d-act .sysh{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)} .d-ok{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;color:var(--gr)} .d-ok svg{width:18px;height:18px}
@@ -197,7 +199,7 @@ a.dsh-in:hover{text-decoration:none;transform:translateY(-1px);box-shadow:var(--
   .dk{padding:11px 11px 10px;gap:6px} .dk>strong{font-size:var(--fs-xl);letter-spacing:-.3px} .dk-h{flex-wrap:wrap;gap:6px} .dk-h>i{width:26px;height:26px} .dk-h>em:not(:empty){flex:1 0 100%}
   .dk-f{grid-template-columns:minmax(0,1fr);gap:5px} .dk-f>span{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px} .dk-f b{font-size:var(--fs-sm)}
   .dd-t :is(th,td){padding-inline:4px;font-size:var(--fs-sm)}
-  .dd-t,.dd-t :is(thead,tbody,tfoot){display:block} .dd-t tr{display:grid;grid-template-columns:3fr 5fr 4fr 4fr;border-bottom:1px solid var(--line)} .dd-t :is(th,td){border:0} .dd-t :is(tbody,tfoot) th{grid-column:1/-1;padding:7px 4px 0} .dd-t th>small{display:inline;margin-left:6px}
+  .dd-t,.dd-t :is(thead,tbody,tfoot){display:block} .dd-t tr{display:grid;grid-template-columns:3fr 5fr 4fr 4fr;border-bottom:1px solid var(--line)} .dd-t :is(th,td){border:0} .dd-t .dd-mr td{grid-column:1/-1} .dd-t tfoot td{height:auto} .dd-t :is(tbody,tfoot) th{grid-column:1/-1;padding:7px 4px 0} .dd-t th>small{display:inline;margin-left:6px}
   .dd-t thead th{font-size:var(--fs-2xs)} .dd-t thead th:first-child{display:none} #d-sec-tr .lgd{flex-wrap:wrap} #d-sec-tr .lgd span{white-space:nowrap} .dd-p{width:auto} .dd-p i{display:none} #d-sec-tr .ch:has(#dd-seg){flex-wrap:wrap} #dd-seg{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,1fr)} .dd-k b{font-size:var(--fs-lg)}
   .dsh-fb span{display:none}
   .dsh-fb{width:32px;padding:0;justify-content:center}
