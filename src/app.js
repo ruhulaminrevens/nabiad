@@ -1425,6 +1425,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.302", d: "2026-12-27", items: [
+    ["ড্যাশবোর্ডে ASM অনুযায়ী Closing আর ডেলিভারি বাকি: মোট এখন তালিকার একদম নিচে, দুই কার্ডে একই লাইনে; ডেলিভারি বাকির মোটে কার্টনও দেখা যায়।", "Dashboard, ASM-wise closing and Pending delivery: the total is now at the very bottom of the list, on the same line in both cards; the pending total also shows cartons."],
+    ["আবহাওয়ার window-তে আপনার এলাকা ও শহরের নাম দেখা যায়।", "The weather window shows the name of your area and city."],
+  ] },
   { v: "6.301", d: "2026-12-27", items: [
     ["Dashboard-এর মাঝের menu bar এখন পুরো চওড়ায়, icon সহ; বাড়তি search সরানো হয়েছে (উপরের search আগের মতোই আছে)। ফোনে পাশে না টেনেই সব কটি দেখা যায়।", "The menu bar inside the Dashboard now fills the row and has icons; its extra search box is gone (the search at the top stays). On a phone every item shows without sliding."]
   ] },
