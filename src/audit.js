@@ -12,9 +12,24 @@ const AUDIT_ZONE = "Asia/Dhaka";
 const auditDate = value => new Intl.DateTimeFormat("en-CA", {timeZone:AUDIT_ZONE, year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
 const auditStamp = (value, options = {dateStyle:"medium", timeStyle:"short"}) => value && Number.isFinite(new Date(value).getTime())
   ? new Date(value).toLocaleString(LANG === "en" ? "en-GB" : "bn-BD", {...options,timeZone:AUDIT_ZONE}) : "—";
-const auditTable = tbl => Object.hasOwn(AU_T,tbl) ? tr(AU_T[tbl]) : String(tbl || "—");
+/* readable names for tables that only the server writes */
+const AU_NAMES = { cashbook_days:["ক্যাশ খাতা","Cash Book"], cashbook_ledgers:["ক্যাশ লেজার","Cash ledger"], leaf_marks:["চেকের পাতা","Cheque leaf"], cheque_statement_verifications:["স্টেটমেন্ট যাচাই","Statement check"],
+  balance_drafts:["ব্যাংক ক্লোজিং ড্রাফট","Bank closing draft"], cash_tally_vouchers:["Tally ভাউচার লিংক","Tally voucher link"], bank_tally_map:["ব্যাংক ও Tally লেজার","Bank to Tally ledger"],
+  ic_links:["কোম্পানির মধ্যে লেনদেন","Inter-company link"], app_brand:["ব্র্যান্ড","Brand"], party_ledger_settings:["পার্টি লেজার সেটিং","Party ledger setting"], party_requests:["নতুন পার্টি","Party request"],
+  distribution_party_ledger_map:["পার্টি ও Tally লেজার","Party to Tally ledger"], dist_asms:["সেলস টিম","Sales team"], cash_group_names:["ক্যাশ গ্রুপ","Cash group"], tally_roi_rules:["ROI নিয়ম","ROI rule"], backups:["ব্যাকআপ","Backup"] };
+const auditTable = tbl => Object.hasOwn(AU_NAMES,tbl) ? bi(...AU_NAMES[tbl]) : Object.hasOwn(AU_T,tbl) ? tr(AU_T[tbl]) : String(tbl || "—");
 Object.assign(AU_T, {inv_orders:"Inventory order", inv_items:"Inventory item", inv_demand:"Inventory demand", rm_daily:"RM daily stock",
   rm_products:"RM product", cashbook_days:"Cash Book", cashbook_ledgers:"Cash ledgers", leaf_marks:"Cheque leaf", cheque_statement_verifications:"Statement verification"});
+/* what was touched, without the repeated table word, with dd-mm-yyyy dates; raw ids say nothing to a reader */
+const AU_PREFIX = /^(Collection|Party|Cash Book|Cash|Leaf|Item|Demand|RM product|RM ledger|RM|Lock|Order|Niramoy) (?=\S)/;
+const auditKey = r => { const key = String(r.row_key || ""); return /^[0-9a-f-]{36}$/i.test(key) ? "" : key.replace(AU_PREFIX,"").replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g,"$3-$2-$1").replace(" .. ", bi(" থেকে "," to "))
+  .replace(/ · (\d+(?:\.\d+)?)(?= \(|$)/, (m, n) => ["dist_collections","inv_orders"].includes(r.tbl) ? " · ৳" + money(+n) : m); };
+const auditAct = action => ({ insert:bi("যোগ","Added"), delete:bi("মুছেছেন","Deleted") })[action] || bi("বদল","Changed");
+const AU_EVENTS = { user_created:["নতুন ব্যবহারকারী","User created"], user_deleted:["ব্যবহারকারী মুছেছেন","User deleted"], password_reset:["পাসওয়ার্ড রিসেট","Password reset"], photo_changed:["ছবি বদল","Photo changed"],
+  force_logout:["সব ডিভাইস থেকে লগআউট","Signed out everywhere"], "2fa_reset":["2FA রিসেট","2FA reset"], email_changed:["ইমেইল বদল","Email changed"], login_verification_reset:["লগইন যাচাই রিসেট","Sign-in check reset"],
+  login_policy_changed:["লগইন নিয়ম বদল","Sign-in rule changed"], email_verified:["ইমেইল যাচাই","Email verified"] };
+/* the first two changed fields of an edit, as one short line */
+const auditChange = r => r.action !== "update" ? "" : auditFields(r,new Map()).filter(f => !/^[[{]/.test(f.before.text + f.after.text) && f.before.text !== f.after.text).slice(0,2).map(f => f.before.text === "—" ? `${f.label}: ${f.after.text}` : `${f.label}: ${f.before.text} → ${f.after.text}`).join(" · ");
 const auditActor = r => r.user_name || bi("সিস্টেম", "System");
 const auditOrderLabels = {
   ch: ["চ্যানেল", "Channel"], rent: ["ভাড়া", "Rent"], lines: ["অর্ডার আইটেম", "Order items"],
@@ -43,6 +58,7 @@ function auditOrderDetail(items) {
     <div><dt>${bi("মোট","Line amount")}</dt><dd>৳${money(i.qty * i.rate)}</dd></div></dl></li>`).join("")}</ul>`;
 }
 function auditValue(r, key, value) {
+  if (key === "event" && Object.hasOwn(AU_EVENTS,value)) return bi(...AU_EVENTS[value]);
   if (r.tbl === "inv_orders") {
     if (key === "ch" && Object.hasOwn(IV_CH, value)) return bi(...IV_CH[value]);
     if (key === "status" && Object.hasOwn(IV_ST, value)) return bi(IV_ST[value][0], IV_ST[value][1]);
@@ -90,7 +106,7 @@ async function vAudit(v, options) {
   v.innerHTML = head("Audit log", `<div class="dd"><button class="btn" id="au-dl">${ico("dl")} ডাউনলোড ▾</button><div class="ddm hide" id="au-menu"><button data-dl="xlsx">${ico("dl")} Excel (.xlsx)</button><button data-dl="csv">${ico("list")} CSV</button><button data-dl="print">${ico("print")} প্রিন্ট / PDF</button></div></div>${admin ? `<button class="btn rdo" id="au-clr">${ico("trash")} লগ পরিষ্কার</button>` : ""}`) + `
    <div class="card tbar noprint">${pbBar("au", F)}
     <div class="srch"><label class="si">${ico("search")}<input class="in" id="au-q" placeholder="${bi("রেফারেন্স, ব্যবহারকারী বা ফিল্ডের মান", "Reference, user or field value")}" aria-label="${bi("লগ খুঁজুন", "Search audit log")}" autocomplete="off" type="search"></label></div>
-    <div class="aufl"><select class="in" id="au-t" aria-label="${bi("মডিউল", "Module")}"><option value="">সব জায়গা</option>${Object.entries({ ...AU_T, cash_records: "ক্যাশ" }).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><select class="in" id="au-a" aria-label="${bi("কাজ", "Action")}"><option value="">সব কাজ</option>${Object.entries(AU_A).map(([k, l]) => `<option value="${k}">${l[0]}</option>`).join("")}</select><select class="in" id="au-w" aria-label="${bi("ব্যবহারকারী", "Actor")}"><option value="">সবাই</option></select></div></div>
+    <div class="aufl"><select class="in" id="au-t" aria-label="${bi("মডিউল", "Module")}"><option value="">সব জায়গা</option>${Object.keys({ ...AU_T, ...AU_NAMES }).map(k => `<option value="${k}">${esc(auditTable(k))}</option>`).join("")}</select><select class="in" id="au-a" aria-label="${bi("কাজ", "Action")}"><option value="">সব কাজ</option>${Object.entries(AU_A).map(([k, l]) => `<option value="${k}">${l[0]}</option>`).join("")}</select><select class="in" id="au-w" aria-label="${bi("ব্যবহারকারী", "Actor")}"><option value="">সবাই</option></select></div></div>
    <div class="as-metrics au-k4" id="au-kpi"></div><div class="as-result"><p class="mut sm" id="au-total" role="status"></p><button class="btn sm" type="button" id="au-reset">${bi("ফিল্টার রিসেট", "Reset filters")}</button></div><div id="au-out" style="margin-top:12px"><div class="card empty">লোড হচ্ছে…</div></div>`;
   let rows = [], shown = [], more = false, busy = false, failed = false, revision = 0, cutoff;
   const batch = 100, out = $("#au-out", v), range = () => pbRange(F);
@@ -127,7 +143,7 @@ async function vAudit(v, options) {
       chequeSearchKey([auditActor(r), r.row_key, r.tbl, auditTable(r.tbl), JSON.stringify(r.old), JSON.stringify(r.new), r.tbl === "inv_orders" ? auText(r,catalog) : ""].join(" ")).includes(q)));
     const counts = {insert:0, update:0, delete:0};
     shown.forEach(r => { if (Object.hasOwn(counts,r.action)) counts[r.action]++; });
-    const cards = [["",bi("মিলেছে", "Matching entries"),shown.length], ...Object.entries(AU_A).map(([key,[label,cls]]) => [key,tr(label),counts[key],cls])];
+    const cards = [["",bi("মিলেছে", "Matching entries"),shown.length], ...Object.entries(AU_A).map(([key,[,cls]]) => [key,auditAct(key),counts[key],cls])];
     $("#au-kpi", v).innerHTML = cards.map(([key,label,count,cls]) => `<button type="button" class="card as-kpi ${cls || ""}" data-au-action="${key}" aria-pressed="${key === F.act}"><span>${esc(label)}</span><strong class="num">${count}</strong></button>`).join("");
     $("#au-total", v).textContent = bi(`${rows.length}টি লোড হয়েছে · ${shown.length}টি মিলেছে · ঢাকা সময়`, `${rows.length} loaded · ${shown.length} match · Dhaka time`);
     $("#au-dl", v).disabled = busy || !shown.length;
@@ -135,7 +151,7 @@ async function vAudit(v, options) {
     shown.forEach((r, i) => {
       const d = auditDate(r.at), action = Object.hasOwn(AU_A,r.action) ? r.action : "update";
       if (d !== last) { last = d; html += `<div class="au-day">${auditStamp(r.at,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div>`; }
-      html += `<article class="aui a-${action}"><div class="aic">${ico(AU_IC[action])}</div><div class="aib"><div class="ait"><span class="tag au-${action}">${esc(tr((AU_A[action] || [action])[0]))}</span><b>${esc(auditTable(r.tbl))}</b><span class="aik">${esc(r.row_key || "")}</span></div>
+      html += `<article class="aui a-${action}"><div class="aic">${ico(AU_IC[action])}</div><div class="aib"><div class="ait"><span class="tag au-${action}">${auditAct(action)}</span><b>${esc(auditTable(r.tbl))}</b><span class="aik">${esc(auditKey(r))}</span></div>
         <div class="aim">${esc(auditStamp(r.at,{hour:"2-digit",minute:"2-digit"}))} · <b>${esc(auditActor(r))}</b></div><div class="aud">${auChips(r,catalog)}</div>
         <button class="btn sm" type="button" data-au-detail="${i}">${bi("বিস্তারিত", "Details")}</button></div></article>`;
     });
@@ -518,7 +534,7 @@ async function vSec(out, _options, open) {
     g("sc-devices").innerHTML = `<h3>${bi("আপনার সাইন-ইন সেশন","Your signed-in sessions")}</h3><p class="mut sm as-break">${esc(S.me.email || "")}</p>${own ? own.length ? own.map(row => `<div class="scrow">${sessionDevice(row)}
       ${!row.mine ? `<button type="button" class="btn sm" data-sc-device="${esc(row.id)}">${bi("লগআউট","Sign out")}</button>` : ""}</div>`).join("") : `<p class="mut sm">${bi("কোনো সক্রিয় সেশন নেই","No active sessions")}</p>` : `<p class="mut sm">${bi("সেশনের তথ্য লোড হয়নি","Session information could not load")}</p>`}
       <div class="adm-actions st-btns"><button type="button" class="btn" id="sc-oth" ${own && !own.some(row => !row.mine) ? "disabled" : ""}>${bi("অন্য ডিভাইস লগআউট","Sign Out Others")}</button><a class="btn" href="#/settings">${bi("পাসওয়ার্ড ও 2FA","Password and 2FA")}</a></div>`;
-    g("sc-recent").innerHTML = `<h3>${bi("গত ৭ দিনের সাম্প্রতিক ডিলিট","Recent deletions · 7 days")}</h3>${recent ? recent.length ? recent.map(r => `<div class="scrow"><div class="as-break"><b>${esc(auditTable(r.tbl))} · ${esc(r.row_key || "—")}</b><div class="mut sm">${esc(auditActor(r))} · ${esc(auditStamp(r.at))}</div></div></div>`).join("") : `<p class="mut sm">${bi("এই সময়ে ডিলিট নেই","No deletions in this period")}</p>` : `<p class="mut sm">${bi("ডিলিটের রেকর্ড লোড হয়নি","Deletion activity could not load")}</p>`}
+    g("sc-recent").innerHTML = `<h3>${bi("গত ৭ দিনের সাম্প্রতিক ডিলিট","Recent deletions · 7 days")}</h3>${recent ? recent.length ? recent.map(r => `<div class="scrow"><div class="as-break"><b>${esc(auditTable(r.tbl))} · ${esc(auditKey(r) || "—")}</b><div class="mut sm">${esc(auditActor(r))} · ${esc(auditStamp(r.at))}</div></div></div>`).join("") : `<p class="mut sm">${bi("এই সময়ে ডিলিট নেই","No deletions in this period")}</p>` : `<p class="mut sm">${bi("ডিলিটের রেকর্ড লোড হয়নি","Deletion activity could not load")}</p>`}
       <button type="button" class="btn sm" id="sc-audit-link">${bi("অডিট লগে দেখুন","View in Audit Log")}</button>`;
     g("sc-audit-link").onclick = () => open("audit",{deletions:true});
     if (logins) drawUsers();

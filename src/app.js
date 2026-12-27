@@ -1425,6 +1425,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.304", d: "2026-12-27", items: [
+    ["অ্যাডমিন পাতা নতুন করে সাজানো: পুরো চওড়া menu bar, আর সারসংক্ষেপে কী কাজ বাকি, টিমের শেষ লগইন ও সাম্প্রতিক কাজ এক নজরে।", "The Admin page is newly arranged: a full-width menu bar, and an overview that shows what needs attention, the team's last sign-ins and recent activity at a glance."],
+    ["অডিট লগে সহজ নাম ও দিন-মাস-বছর তারিখ, আর বিস্তারিত button এক সারিতে।", "The audit log uses plain names and day-month-year dates, with the Details button on the same row."],
+  ] },
   { v: "6.303", d: "2026-12-27", items: [
     ["সেটিংস পাতা নতুন করে সাজানো: উপরে আপনার ছবি, নাম আর অ্যাপের অবস্থা এক কার্ডে, পুরো চওড়া menu bar, আর পাশাপাশি সমান কার্ড।", "The Settings page is newly arranged: your photo, name and the state of the app in one card at the top, a full-width menu bar, and equal cards side by side."],
     ["থিম, ভাষা, লেখার আকার, টেবিল, মোশন, শব্দ ও শুক্রবার এক চাপেই বদলায়। পাসওয়ার্ড এখন নিরাপত্তায়, Push নোটিফিকেশন সতর্কতায়।", "Theme, language, text size, tables, motion, sound and Friday change with one tap. The password is now under Security, push notifications under Alerts."],
@@ -4620,16 +4624,52 @@ async function vBrand(out) {
   /* leaving the page without saving drops the preview */
   return () => { btApply(APP_BRAND.theme); };
 }
+/* v6.304: Admin overview. Tiles state the facts, "Needs attention" lists what to do with a button, Team and Recent activity follow. d: see "live" in vAdmin */
+function adminHome(d, { metrics, ageDays, ageText, incomplete, backupIssue }) {
+  const go = tab => ({ href: "#/admin?tab=" + tab, tab }), page = key => ({ href: "#/" + key });
+  const act = S.accounts.filter(a => a.status === "Active"), miss = act.filter(a => !isMFS(a) && accMissing(a).length);
+  const us = d.users || [], on = us.filter(u => u.active !== false), sec = new Map((d.sec || []).map(x => [x.user_id, x]));
+  const seen = new Map((d.logins || []).flatMap(u => [[u.id, u.last_sign_in_at], [u.email, u.last_sign_in_at]])), lastIn = u => seen.get(u.id) || seen.get(u.email) || sec.get(u.id)?.last_sign_in_at || "";
+  const no2fa = on.filter(u => sec.has(u.id) && !sec.get(u.id).has_2fa), idle = on.filter(u => lastIn(u) && ageDays(lastIn(u)) > 30);
+  const names = list => list.slice(0, 3).map(u => u.name || u.email || u.code).join(", ") + (list.length > 3 ? ` +${list.length - 3}` : "");
+  const snap = d.backups?.[0], last = d.feed?.[0], wait = value => value === undefined ? "…" : "—", days = [ageDays(S.lastBal), ageDays(S.lastBook)];
+  const tiles = metrics([
+    [bi("সক্রিয় অ্যাকাউন্ট", "Active accounts"), `${act.length}<em>/${S.accounts.length}</em>`, { icon: "bank", tone: "bl", hint: bi(`${S.accounts.length - act.length}টি বন্ধ`, `${S.accounts.length - act.length} closed`), ...go("acc") }],
+    [bi("সক্রিয় ব্যবহারকারী", "Active users"), d.users ? `${on.length}<em>/${us.length}</em>` : wait(d.users), { icon: "users", tone: "vi", hint: d.users ? bi(`${us.length - on.length} জন নিষ্ক্রিয়`, `${us.length - on.length} inactive`) : "", ...go("usr") }],
+    [bi("শেষ ব্যাংক ক্লোজিং", "Bank closing"), dmy(S.lastBal) || "—", { icon: "cal", tone: "gr", hint: ageText(days[0]), ...page("closing") }],
+    [bi("শেষ ক্যাশ খাতা", "Cash Book"), dmy(S.lastBook) || "—", { icon: "book", tone: "am", hint: ageText(days[1]), ...page("cash") }],
+    [bi("শেষ ব্যাকআপ", "Latest backup"), snap ? esc(ageText(ageDays(snap.at))) : wait(d.backups), { icon: "save", tone: "gr", hint: snap ? esc(auditStamp(snap.at)) : "", ...go("backup") }],
+    [bi("শেষ পরিবর্তন", "Last change"), last ? esc(relTime(last.at)) : wait(d.feed), { icon: "edit", tone: "bl", hint: last ? esc(auditActor(last)) : "", ...go("audit") }]
+  ]);
+  /* [needs attention?, icon, title, detail when it does, detail when fine, button, link]; a check whose data did not load is left out */
+  const checks = [
+    [miss.length, "bank", bi("অ্যাকাউন্টের তথ্য", "Account details"), bi(`${miss.length}টি অ্যাকাউন্টে তথ্য বাকি: `, `${miss.length} incomplete: `) + names(miss), bi("সব সম্পূর্ণ", "All complete"), bi("ঠিক করুন", "Fix"), { ...go("acc"), missing: 1 }],
+    ...[["cal", bi("ব্যাংক ক্লোজিং", "Bank closing"), "closing"], ["book", bi("ক্যাশ খাতা", "Cash Book"), "cash"]].map(([icon, name, key], i) => [days[i] == null || days[i] > 2, icon, name, days[i] == null ? bi("এখনো কোনো এন্ট্রি নেই", "No entry yet") : bi(`শেষ এন্ট্রি ${days[i]} দিন আগে`, `Last entry ${days[i]} days ago`), bi("সময়মতো চলছে", "Up to date"), bi("এন্ট্রি দিন", "Add entry"), page(key)]),
+    d.backups && d.offsite !== undefined && [backupIssue(), "save", bi("ব্যাকআপ", "Backup"), backupIssue(), d.offsite ? bi("App ও off-site দুটোই ঠিক আছে", "In the app and off-site, both fine") : bi("সময়মতো হচ্ছে", "On schedule"), bi("ব্যাকআপ দেখুন", "Open backup"), go("backup")],
+    d.users && sec.size && [no2fa.length, "shield", bi("দুই ধাপের লগইন (2FA)", "Two-factor sign-in (2FA)"), bi(`${no2fa.length} জনের বন্ধ: `, `Off for ${no2fa.length}: `) + names(no2fa), bi("সবার চালু", "On for everyone"), bi("দেখুন", "Review"), go("sec")],
+    d.users && d.logins && [idle.length, "clock", bi("লগইন ব্যবহার", "Sign-in use"), bi(`৩০ দিনে লগইন করেননি: `, `No sign-in for 30 days: `) + names(idle), bi("সবাই নিয়মিত ব্যবহার করছেন", "Everyone signs in regularly"), bi("দেখুন", "Review"), go("usr")]
+  ].filter(Boolean).sort((a, b) => !!b[0] - !!a[0]);
+  const todo = checks.filter(c => c[0]).length, link = o => `href="${o.href}"${o.tab ? ` data-admin-tab="${o.tab}"` : ""}${o.missing ? ' data-missing="1"' : ""}`;
+  const card = (icon, title, right, body, cls = "") => `<section class="card adm-card ${cls}"><header>${ico(icon)}<h3>${title}</h3>${right}</header>${body}</section>`;
+  const skel = `<div class="skel adm-sk"></div>`, none = text => `<p class="mut sm adm-none">${text}</p>`;
+  const team = [...us].sort((a, b) => (b.active !== false) - (a.active !== false) || String(lastIn(b)).localeCompare(String(lastIn(a)))), shown = team.length > 6 ? team.slice(0, 5) : team;
+  const more = (tab, text) => `<a class="adm-more" ${link(go(tab))}>${text}</a>`;
+  return tiles + `<div class="adm-duo">${card("alert", bi("যা দেখা দরকার", "Needs attention"), `<span class="adm-score ${todo ? "am" : "gr"}">${todo ? bi(`${todo}টি কাজ`, `${todo} to do`) : bi("সব ঠিক আছে", "All fine")}</span>`,
+    `<ul class="adm-rows">${checks.map(([bad, icon, name, text, fine, label, to]) => `<li class="${bad ? "t-am" : "t-gr ok"}"><i class="adm-ri">${ico(bad ? icon : "check")}</i><div><b>${name}</b><small>${esc(bad ? text : fine)}</small></div>${bad ? `<a class="adm-fix" ${link(to)}>${label}</a>` : ""}</li>`).join("")}</ul>`)}
+    ${card("users", bi("টিম", "Team"), more("usr", bi("সবাইকে দেখুন", "Manage users")), d.users === undefined ? skel : !team.length ? none(bi("ব্যবহারকারীর তালিকা লোড হয়নি", "Users could not load")) :
+    `<ul class="adm-rows">${shown.map(u => { const s = sec.get(u.id); return `<li>${avaEl(u.id, u.name, u.email)}<div><b>${esc(u.name || u.email || "—")}</b><small>${esc(u.role[0].toUpperCase() + u.role.slice(1))}${u.id === S.me.id ? " · " + bi("আপনি", "You") : ""}</small></div><span class="adm-seen">${u.active === false ? `<span class="tag off">${bi("নিষ্ক্রিয়", "Inactive")}</span>` : lastIn(u) ? `<b>${esc(relTime(lastIn(u)))}</b><small>${bi("শেষ লগইন", "Last sign-in")}</small>` : ""}</span>${s ? `<span class="tag ${s.has_2fa ? "ok" : "off"}">2FA ${s.has_2fa ? bi("চালু", "on") : bi("বন্ধ", "off")}</span>` : ""}</li>`; }).join("")}${team.length > shown.length ? `<li class="adm-rest"><i class="adm-ri">${ico("users")}</i><div><b>${bi(`আরও ${team.length - shown.length} জন`, `${team.length - shown.length} more`)}</b><small>${esc(names(team.slice(shown.length)))}</small></div></li>` : ""}</ul>`)}</div>
+    ${card("list", bi("সাম্প্রতিক কাজ", "Recent activity"), more("audit", bi("পুরো লগ দেখুন", "Full log")), d.feed === undefined ? skel : !d.feed?.length ? none(d.feed ? bi("এখনো কোনো কাজের রেকর্ড নেই", "No activity yet") : bi("লগ লোড হয়নি", "The log could not load")) :
+    `<ul class="adm-feed">${d.feed.map(r => { const a = AU_A[r.action] ? r.action : "update", diff = auditChange(r); return `<li><span class="tag au-${a}">${auditAct(a)}</span><b>${esc(auditTable(r.tbl))}</b><span class="adm-what" title="${esc([auditKey(r), diff].filter(Boolean).join(" · "))}">${esc(auditKey(r))}${diff ? ` <small>${esc(diff)}</small>` : ""}</span><span class="adm-who">${esc(auditActor(r))}</span><time title="${esc(auditStamp(r.at))}">${esc(relTime(r.at))}</time></li>`; }).join("")}</ul>`)}`;
+}
 async function vAdmin(v) {
-  /* v6.242: Users + Security on one page, Backup & Restore inside Setup (old ?tab=sec / ?tab=backup links still open them) */
-  const sections = [
-    ["Overview", [["home", "grid", bi("সারসংক্ষেপ", "Overview")]]],
-    [bi("ব্যবস্থাপনা", "Management"), [["acc", "bank", bi("অ্যাকাউন্ট", "Accounts")], ["usr", "users", bi("ব্যবহারকারী ও সিকিউরিটি", "Users & Security")], ["brand", "img", bi("ব্র্যান্ড", "Brand"), vBrand]]],
-    [bi("সিস্টেম", "System"), [["help", "sliders", bi("সেটআপ ও ব্যাকআপ", "Setup & Backup")], ["audit", "list", bi("অডিট লগ", "Audit log"), vAudit]]]
-  ];
-  const SUBS = { usr: [["usr", "users", bi("ব্যবহারকারী", "Users")], ["sec", "shield", bi("সাইন-ইন ও সিকিউরিটি", "Sign-ins & security"), vSec]], help: [["help", "pulse", bi("সিস্টেম অবস্থা", "System status")], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore"), vBackup]] };
+  /* v6.304: one section bar over the full width (long name, short name for phones); old ?tab=sec / ?tab=backup links still open their page */
+  const sections = [["home", "grid", bi("সারসংক্ষেপ", "Overview"), bi("সারাংশ", "Overview")], ["acc", "bank", bi("অ্যাকাউন্ট", "Accounts"), bi("ব্যাংক", "Accounts")],
+    ["usr", "users", bi("ব্যবহারকারী ও সিকিউরিটি", "Users & Security"), bi("ইউজার", "Users")], ["brand", "img", bi("ব্র্যান্ড", "Brand"), bi("ব্র্যান্ড", "Brand")],
+    ["help", "save", bi("সেটআপ ও ব্যাকআপ", "Setup & Backup"), bi("সেটআপ", "Setup")], ["audit", "list", bi("অডিট লগ", "Audit log"), bi("লগ", "Log")]];
+  const VIEWS = { brand: vBrand, audit: vAudit, sec: vSec, backup: vBackup };
+  const SUBS = { usr: [["usr", "users", bi("ব্যবহারকারী", "Users")], ["sec", "shield", bi("সাইন-ইন ও সিকিউরিটি", "Sign-ins & security")]], help: [["help", "pulse", bi("সিস্টেম অবস্থা", "System status")], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore")]] };
   const PARENT = { sec: "usr", backup: "help" };
-  const pages = new Map([...sections.flatMap(([, entries]) => entries), SUBS.usr[1], SUBS.help[1]].map(([key, icon, label, view]) => [key, {icon, label, view}]));
+  const pages = new Set([...sections.map(([key]) => key), "sec", "backup"]);
   const navOf = key => PARENT[key] || key;
   const requested = new URLSearchParams(location.hash.split("?")[1]).get("tab");
   let tab = pages.has(requested) ? requested : "home";
@@ -4639,24 +4679,22 @@ async function vAdmin(v) {
   /* v6.241: KPI tiles: [label, value, {icon, tone, hint, go, on}]; a tile with "go" is a filter button */
   const metrics = rows => `<div class="adm-metrics">${rows.map(([name, value, o = {}]) => {
     const inner = `<span class="adm-k-l">${name}</span><strong class="num">${value}</strong>${o.hint ? `<small>${o.hint}</small>` : ""}${o.icon ? `<i class="adm-k-i">${ico(o.icon)}</i>` : ""}`;
-    return o.go ? `<button type="button" class="card adm-kpi t-${o.tone || "bl"}${o.on ? " on" : ""}" data-kpi="${o.go}" aria-pressed="${!!o.on}">${inner}</button>` : `<div class="card adm-kpi t-${o.tone || "bl"}">${inner}</div>`;
+    return o.href ? `<a class="card adm-kpi t-${o.tone}" href="${o.href}"${o.tab ? ` data-admin-tab="${o.tab}"` : ""}>${inner}</a>` : o.go ? `<button type="button" class="card adm-kpi t-${o.tone || "bl"}${o.on ? " on" : ""}" data-kpi="${o.go}" aria-pressed="${!!o.on}">${inner}</button>` : `<div class="card adm-kpi t-${o.tone || "bl"}">${inner}</div>`;
   }).join("")}</div>`;
-  /* v6.241: one live snapshot per Admin visit for the section header and nav badges (users, backups, offsite) */
-  const live = { users: API.users().catch(() => null), backups: API.backups().catch(() => null), offsite: API.offsiteRuns().catch(() => null) };
-  const TONE = { home: "vi", acc: "bl", usr: "vi", help: "gr", brand: "am", audit: "bl", backup: "gr", sec: "rd" };
-  const DESC = {
-    home: bi("টিম, অ্যাকাউন্ট, ব্যাকআপ ও সিস্টেমের এক নজরে অবস্থা", "Team, accounts, backups and system health at a glance"),
-    acc: bi("ব্যাংক অ্যাকাউন্ট ও দৈনিক ক্লোজিং সেটআপ", "Manage bank accounts and daily closing settings"),
-    usr: bi("ব্যবহারকারী, রোল, মডিউল অনুমতি, সাইন-ইন ও 2FA", "Users, roles, module permissions, sign-ins and 2FA"),
-    help: bi("সিস্টেম পরীক্ষা, ব্যাকআপ ও রিস্টোর", "System health checks, backups and restore"),
-    brand: bi("লোগো, কোম্পানির নাম ও ট্যাগলাইন বদলান", "Change the logo, company name and tagline"),
-    audit: bi("ব্যবহারকারী ও রেকর্ডের পরিবর্তন দেখুন", "Review changes to records and users"),
-    backup: bi("Snapshot দেখুন, ডাউনলোড বা রিস্টোর করুন", "Review, export or restore database snapshots"),
-    sec: bi("সাইন-ইন, সেশন ও দুই ধাপের যাচাই", "Review sign-ins, sessions and two-factor authentication")
-  };
+  /* one live snapshot per Admin visit for the overview and the menu badges: undefined = loading, null = could not load */
+  const live = {};
+  const liveJobs = { users: API.users(), sec: API.userSec(), logins: API.userLogins(), backups: API.backups(), offsite: API.offsiteRuns(), feed: API.audit({ limit: 8 }) };
+  let onLive = null;
+  Object.entries(liveJobs).forEach(([key, job]) => job.catch(() => null).then(value => { live[key] = value === undefined ? null : value; onLive?.(); }));
   const ageDays = at => at ? Math.floor((Date.now() - new Date(at)) / 864e5) : null;
   const ageText = d => d == null ? "—" : d === 0 ? bi("আজ", "Today") : d === 1 ? bi("গতকাল", "Yesterday") : bi(`${d} দিন আগে`, `${d}d ago`);
   const incomplete = () => S.accounts.filter(a => a.status === "Active" && !isMFS(a) && accMissing(a).length).length;
+  /* the newest snapshot is older than 36 hours, or the off-site copy is late, failed or not set up */
+  const backupIssue = () => {
+    if (!live.backups) return "";
+    const last = live.backups[0], off = offsiteStatus(live.offsite ?? undefined, "db").warn;
+    return !last ? bi("এখনো কোনো ব্যাকআপ নেই", "No backup yet") : Date.now() - Date.parse(last.at) > 36 * 36e5 ? bi("শেষ ব্যাকআপ ", "Last backup ") + relTime(last.at) : off;
+  };
   const all = bi("সব", "All");
   let setupEvents;
   const draw = async options => {
@@ -4665,42 +4703,21 @@ async function vAdmin(v) {
     childCleanup = null;
     setupEvents = new AbortController();
     const setupSignal = setupEvents.signal;
-    const nav = sections.map(([label, entries], index) => `<div class="adm-nav-group">
-      ${index ? `<span class="mut xs adm-nav-label">${esc(label)}</span>` : ""}
-      ${entries.map(([id, icon, name]) => `<a href="#/admin?tab=${id}" class="t-${TONE[id]}" data-admin-tab="${id}" ${id === navOf(tab) ? 'aria-current="page"' : ""}><span class="adm-ni">${ico(icon)}</span><span class="adm-nt">${esc(name)}</span><em class="adm-nb" data-nb="${id}" hidden></em></a>`).join("")}</div>`).join("");
-    const navKey = navOf(tab), cur = pages.get(navKey), group = sections.find(([, entries]) => entries.some(([id]) => id === navKey))[0];
-    const subs = SUBS[navKey] ? `<div class="seg adm-sub" role="tablist" aria-label="${esc(cur.label)}">${SUBS[navKey].map(([id, icon, label]) => `<a href="#/admin?tab=${id}" role="tab" class="chip${id === tab ? " on" : ""}" data-admin-tab="${id}" aria-selected="${id === tab}">${ico(icon)}<span>${esc(label)}</span></a>`).join("")}</div>` : "";
-    v.innerHTML = head("অ্যাডমিন") + `<div class="adm-layout">
-      <div class="adm-nav-wrap"><button class="btn adm-nav-toggle" id="adm-nav-toggle" type="button" aria-expanded="false" aria-controls="adm-nav">${ico("list")} ${esc(pages.get(navOf(tab)).label)}</button>
-      <nav id="adm-nav" class="card adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${nav}</nav></div>
-      <div class="adm-main"><header class="adm-sh t-${TONE[navKey]}"><span class="adm-shi">${ico(cur.icon)}</span><div class="adm-sht"><span class="adm-eb">${bi("অ্যাডমিন", "Admin")}${tab === "home" ? "" : " · " + esc(group)}</span><h2>${esc(cur.label)}</h2><p>${esc(DESC[navKey] || "")}</p></div><div class="adm-pulse" id="adm-pulse"></div></header>${subs}
-      ${tab === "home" && !DEMO && !S.viewAs && S.me?.id && S.me.active !== false && S.me.role === "admin" ? `<p><a class="btn sm" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer">RAR-AI ↗</a> <small>${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}</small></p>` : ""}
-      <div id="ad" class="adm-content" tabindex="-1"></div></div></div>`;
-    const out = $("#ad", v), navToggle = $("#adm-nav-toggle", v);
-    /* section header status chips + nav badges, from the per-visit snapshot (never blocks the page) */
-    const pulse = $("#adm-pulse", v), badge = (id, text, tone) => { const b = $(`[data-nb="${id}"]`, v); if (b && text !== "" && text != null) { b.textContent = text; b.className = "adm-nb" + (tone ? " " + tone : ""); b.hidden = false; } };
-    const chip = (key, tone, label) => `<a class="adm-pc ${tone}" href="#/admin?tab=${key}" data-admin-tab="${key}"><i></i>${label}</a>`;
-    const miss = incomplete();
-    badge("acc", miss || "", "am");
-    Promise.all([live.users, live.backups, live.offsite]).then(([us, bl, off]) => {
-      if (!pulse.isConnected) return;
-      const act = us ? us.filter(u => u.active !== false).length : null, last = (bl || [])[0], age = ageDays(last?.at), o = (off || [])[0];
-      if (us) badge("usr", us.length);
-      if (bl) badge("help", age == null ? "!" : age === 0 ? "✓" : age + "d", age == null || age > 2 ? "rd" : age > 1 ? "am" : "gr");
-      pulse.innerHTML = [
-        us ? chip("usr", "gr", bi(`${act}/${us.length} সক্রিয় ব্যবহারকারী`, `${act}/${us.length} users active`)) : "",
-        bl ? chip("backup", age == null || age > 2 ? "rd" : age > 1 ? "am" : "gr", bi("ব্যাকআপ", "Backup") + ": " + ageText(age)) : "",
-        o ? chip("backup", o.ok ? "gr" : "rd", bi("অফসাইট", "Offsite") + ": " + (o.ok ? "OK" : bi("ব্যর্থ", "Failed"))) : "",
-        chip("acc", miss ? "am" : "gr", miss ? bi(`${miss}টি অ্যাকাউন্টে তথ্য বাকি`, `${miss} accounts incomplete`) : bi("সব অ্যাকাউন্ট সম্পূর্ণ", "All accounts complete"))
-      ].join("");
-      $$("[data-admin-tab]", pulse).forEach(link => link.onclick = event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); if (link.dataset.adminTab !== tab) open(link.dataset.adminTab); });
-    });
-    { const nv = $("#adm-nav", v), cur = $('[aria-current="page"]', nv); if (cur && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = cur.offsetLeft - 12; }
-    navToggle.onclick = () => {
-      const expanded = navToggle.getAttribute("aria-expanded") !== "true";
-      navToggle.setAttribute("aria-expanded", expanded);
-      $("#adm-nav", v).classList.toggle("expanded", expanded);
+    const subs = SUBS[navOf(tab)] ? `<div class="adm-sub s-${navOf(tab)}" role="tablist">${SUBS[navOf(tab)].map(([id, icon, label]) => `<a href="#/admin?tab=${id}" role="tab"${id === tab ? ' class="on"' : ""} data-admin-tab="${id}" aria-selected="${id === tab}">${ico(icon)}<span>${esc(label)}</span></a>`).join("")}</div>` : "";
+    const rarAi = tab === "home" && !DEMO && !S.viewAs && S.me?.id && S.me.active !== false && S.me.role === "admin" ? `<a class="btn" href="https://rar-ai.sunmark.workers.dev/chat#finance" target="_blank" rel="noopener noreferrer" title="${bi("আলাদা ট্যাবে খুলবে। আর্থিক তথ্য পাঠানো হবে না।", "Opens a separate tab. No financial data is shared.")}">${ico("bulb")} RAR-AI ↗</a>` : "";
+    v.innerHTML = head("অ্যাডমিন", rarAi) + `<div class="adm-page"><nav class="st-nav adm-nav" aria-label="${bi("অ্যাডমিন বিভাগ", "Admin sections")}">${sections.map(([id, icon, name, short]) => `<a href="#/admin?tab=${id}" data-admin-tab="${id}" title="${esc(name)}"${id === navOf(tab) ? ' class="on" aria-current="page"' : ""}>${ico(icon)}<span class="adm-nl">${esc(name)}</span><span class="adm-ns" aria-hidden="true">${esc(short)}</span><em class="adm-nb" data-nb="${id}" hidden></em></a>`).join("")}</nav>
+      ${subs}<div id="ad" class="adm-content" tabindex="-1"></div></div>`;
+    const out = $("#ad", v);
+    /* menu badges only where something needs attention */
+    const badge = (id, text) => { const b = $(`[data-nb="${id}"]`, v); if (b) { b.textContent = text; b.hidden = !text; } };
+    let paintHome = null;
+    onLive = () => {
+      if (!out.isConnected) return;
+      badge("acc", incomplete() || "");
+      badge("help", live.backups !== undefined && live.offsite !== undefined && backupIssue() ? "!" : "");
+      paintHome?.();
     };
+    onLive();
     const open = (key, options) => {
       if (!pages.has(key)) return;
       tab = key;
@@ -4709,53 +4726,24 @@ async function vAdmin(v) {
       window.scrollTo({top: 0, behavior: "smooth"});
       return draw(options);
     };
-    $$("[data-admin-tab]", v).forEach(link => link.onclick = event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    $(".adm-page", v).onclick = event => {
+      const link = event.target.closest("[data-admin-tab]");
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      if (link.dataset.missing) Object.assign(accountFilters, { q: "", status: "Active", bank: "", daily: "missing" });
       if (link.dataset.adminTab !== tab) open(link.dataset.adminTab);
-    });
+    };
     if (focusSection) { out.focus({preventScroll: true}); focusSection = false; }
     const refresh = () => { if (out.isConnected) return draw(); };
-    const page = pages.get(tab);
-    if (page.view) {
-      const dispose = await page.view(out, options, open);
+    if (VIEWS[tab]) {
+      const dispose = await VIEWS[tab](out, options, open);
       if (out.isConnected) childCleanup = dispose;
       else dispose?.();
       return;
     }
     if (tab === "home") {
-      const destinations = ["acc", "usr", "help", "audit", "brand"];
-      const lastBal = ageDays(S.lastBal), lastBook = ageDays(S.lastBook), miss = incomplete(), active = S.accounts.filter(row => row.status === "Active").length;
-      out.innerHTML = metrics([
-        [bi("ব্যাংক অ্যাকাউন্ট", "Bank accounts"), money0(S.accounts.length), {icon: "bank", tone: "bl", hint: bi(`${money0(S.accounts.length - active)}টি বন্ধ`, `${money0(S.accounts.length - active)} closed`)}],
-        [bi("সক্রিয় অ্যাকাউন্ট", "Active accounts"), money0(active), {icon: "wallet", tone: miss ? "am" : "gr", hint: miss ? bi(`${miss}টিতে তথ্য বাকি`, `${miss} incomplete`) : bi("সব তথ্য সম্পূর্ণ", "All details complete")}],
-        [bi("শেষ ব্যাংক ক্লোজিং", "Latest bank closing"), dmy(S.lastBal) || "—", {icon: "cal", tone: "vi", hint: ageText(lastBal)}],
-        [bi("শেষ ক্যাশ খাতা", "Latest Cash Book"), dmy(S.lastBook) || "—", {icon: "book", tone: "gr", hint: ageText(lastBook)}]
-      ]) + `<div class="adm-overview">${destinations.map(key => {
-        const {icon, label} = pages.get(key);
-        return `<a class="card adm-destination t-${TONE[key]}" href="#/admin?tab=${key}" data-admin-tab="${key}" title="${esc(DESC[key])}"><span class="adm-destination-icon">${ico(icon)}</span><span class="adm-dt"><strong>${esc(label)}</strong><span class="adm-dm" data-dm="${key}">—</span></span><span class="adm-go" aria-hidden="true">${ico("chev")}</span></a>`;
-      }).join("")}</div>
-      <div class="pnl-grid" id="pnl-live">
-        <div class="card pnl-c"><div class="ch"><h3>${ico("users")} ${bi("টিম ও অ্যাক্সেস", "Team & access")}</h3><a class="sm" href="#/admin?tab=usr" data-admin-tab="usr">${bi("পরিচালনা →", "Manage →")}</a></div><div id="pnl-team" class="pnl-body"><div class="skel" style="height:64px"></div></div></div>
-        <div class="card pnl-c"><div class="ch"><h3>${ico("save")} ${bi("ব্যাকআপ ও স্বাস্থ্য", "Backup & health")}</h3><a class="sm" href="#/admin?tab=backup" data-admin-tab="backup">${bi("খুলুন →", "Open →")}</a></div><div id="pnl-bk" class="pnl-body"><div class="skel" style="height:64px"></div></div></div>
-        <div class="card pnl-c pnl-wide"><div class="ch"><h3>${ico("list")} ${bi("সাম্প্রতিক কার্যকলাপ", "Recent activity")}</h3><a class="sm" href="#/admin?tab=audit" data-admin-tab="audit">${bi("পুরো লগ →", "Full log →")}</a></div><div id="pnl-act" class="pnl-body"><div class="skel" style="height:96px"></div></div></div>
-      </div>`;
-      const isLive = () => out.isConnected && $("#pnl-live", out);
-      const meta = (key, text) => { const el = $(`[data-dm="${key}"]`, out); if (el) el.textContent = text; };
-      meta("acc", bi(`${money0(active)} সক্রিয়`, `${money0(active)} active`) + (miss ? bi(` · ${miss}টি অসম্পূর্ণ`, ` · ${miss} incomplete`) : ""));
-      meta("brand", APP_BRAND.name || "");
-      meta("help", bi("সংস্করণ ", "Version ") + appVer());
-      meta("audit", "—");
-      $$("[data-admin-tab]", out).forEach(link => link.onclick = event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); open(link.dataset.adminTab); });
-      live.users.then(us => { if (!isLive()) return; if (!us) { $("#pnl-team", out).innerHTML = `<div class="mut sm">—</div>`; return; } const by = r => us.filter(u => u.role === r).length, act = us.filter(u => u.active !== false).length;
-        meta("usr", bi(`${us.length} জন · ${act} সক্রিয়`, `${us.length} users · ${act} active`));
-        $("#pnl-team", out).innerHTML = `<div class="pnl-kv"><div><b class="num">${us.length}</b><small>${bi("মোট ব্যবহারকারী", "Users")}</small></div><div><b class="num gr">${act}</b><small>${bi("সক্রিয়", "Active")}</small></div><div><b class="num">${us.length - act}</b><small>${bi("নিষ্ক্রিয়", "Inactive")}</small></div></div><div class="pnl-roles">${[["admin", "Admin"], ["staff", "Staff"], ["boss", "Boss"]].map(([k, l]) => `<span class="tag">${l} <b class="num">${by(k)}</b></span>`).join("")}</div>`; });
-      Promise.all([live.backups, live.offsite]).then(([b, o]) => { if (!isLive()) return; const bl = b || [], last = bl[0], off = (o || [])[0], age = ageDays(last?.at);
-        meta("help", bi("ব্যাকআপ: ", "Backup: ") + ageText(age) + (off ? " · " + bi("অফসাইট ", "Offsite ") + (off.ok ? "OK" : bi("ব্যর্থ", "failed")) : ""));
-        $("#pnl-bk", out).innerHTML = `<div class="pnl-kv"><div><b class="num">${bl.length}</b><small>${bi("Snapshot", "Snapshots")}</small></div><div><b class="num ${age == null ? "rd" : age > 2 ? "am" : "gr"}">${age == null ? "—" : age === 0 ? bi("আজ", "Today") : age + bi(" দিন আগে", "d ago")}</b><small>${bi("শেষ Snapshot", "Last snapshot")}</small></div><div><b class="${off ? (off.ok ? "gr" : "rd") : "mut"}">${off ? (off.ok ? "OK" : bi("ব্যর্থ", "Failed")) : "—"}</b><small>${bi("অফসাইট", "Offsite")}</small></div></div><div class="mut xs">${age == null ? bi("এখনো কোনো ব্যাকআপ নেই — এখনই একটি নিন।", "No backup yet — take one now.") : age > 2 ? bi("ব্যাকআপ পুরনো হচ্ছে — নতুন Snapshot নিন।", "Backup is getting old — take a fresh snapshot.") : bi("ব্যাকআপ আপ-টু-ডেট।", "Backups are up to date.")}</div>`; });
-      API.audit({ limit: 6 }).then(rs => { if (!isLive()) return; rs = (rs || []).slice(0, 6);
-        if (rs[0]) meta("audit", bi("শেষ পরিবর্তন: ", "Last change: ") + relTime(new Date(rs[0].at).getTime()));
-        $("#pnl-act", out).innerHTML = rs.length ? `<ul class="pnl-feed">${rs.map(r => `<li><span class="pnl-dot ${r.action === "delete" ? "rd" : r.action === "insert" ? "gr" : "am"}"></span><span class="pnl-tx"><b>${esc(AU_T[r.tbl] || r.tbl || "")}</b> <span class="mut">${esc(r.action || "")}</span> · ${esc(String(r.row_key || "").slice(0, 60))}</span><span class="mut xs">${esc(r.user_name || "")} · ${relTime(new Date(r.at).getTime())}</span></li>`).join("")}</ul>` : `<div class="mut sm">${bi("এখনো কোনো কার্যকলাপ নেই", "No activity yet")}</div>`; }).catch(() => { if (isLive()) $("#pnl-act", out).innerHTML = `<div class="mut sm">—</div>`; });
+      paintHome = () => { out.innerHTML = adminHome(live, { metrics, ageDays, ageText, incomplete, backupIssue }); };
+      paintHome();
     } else if (tab === "acc") {
       const F = accountFilters;
       const compare = new Intl.Collator(LANG === "bn" ? "bn" : "en", {numeric:true, sensitivity:"base"}).compare;
@@ -4818,10 +4806,9 @@ async function vAdmin(v) {
         [bi("2FA চালু", "2FA on"), DEMO && !Object.keys(secM).length ? "—" : twoFa, {icon: "shield", tone: "bl", hint: bi(`কাস্টম অ্যাক্সেস: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`, `Custom access: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`)}]
       ]);
       const ROLES = [["", bi("সব রোল", "All roles")], ["admin", "Admin"], ["boss", "Boss"], ["staff", "Staff"], ["sales", "Sales"]];
-      out.innerHTML = `<div id="u-kpi">${kpis()}</div>` +
-        `<div class="card adm-tools"><div class="adm-toolbar">${searchBox("u-find", bi("নাম বা ইমেইল", "Name or email"))}<button class="btn pri" id="u-new">${ico("plus")}<span>${bi("নতুন ব্যবহারকারী", "New user")}</span></button></div>
-          <div class="adm-ufilters"><div class="seg adm-seg" role="group" aria-label="${bi("রোল", "Role")}">${ROLES.map(([k, l]) => `<button type="button" class="chip${F.role === k ? " on" : ""}" data-role="${k}" aria-pressed="${F.role === k}">${l} <em>${roleN(k)}</em></button>`).join("")}</div>
-          <select class="in" id="u-state" aria-label="${bi("অবস্থা", "Status")}"><option value="">${bi("সব অবস্থা", "Any status")}</option><option value="active">${bi("সক্রিয়", "Active")}</option><option value="inactive">${bi("নিষ্ক্রিয়", "Inactive")}</option></select></div></div>
+      out.innerHTML = head("", `<button class="btn pri" id="u-new" type="button">${ico("plus")} ${bi("নতুন ব্যবহারকারী", "New user")}</button>`) + `<div id="u-kpi">${kpis()}</div>` +
+        `<div class="card adm-tools"><div class="adm-toolbar">${searchBox("u-find", bi("নাম বা ইমেইল", "Name or email"))}<select class="in" id="u-state" aria-label="${bi("অবস্থা", "Status")}"><option value="">${bi("সব অবস্থা", "Any status")}</option><option value="active">${bi("সক্রিয়", "Active")}</option><option value="inactive">${bi("নিষ্ক্রিয়", "Inactive")}</option></select></div>
+          <div class="adm-ufilters"><div class="seg adm-seg" role="group" aria-label="${bi("রোল", "Role")}">${ROLES.map(([k, l]) => `<button type="button" class="chip${F.role === k ? " on" : ""}" data-role="${k}" aria-pressed="${F.role === k}">${l} <em>${roleN(k)}</em></button>`).join("")}</div></div></div>
           ${accessReady ? "" : `<div class="alert am adm-count">${bi("মডিউল অ্যাক্সেস চালু করতে schema_module_access.sql প্রয়োগ করুন।", "Apply schema_module_access.sql to enable module access.")}</div>`}
           <div class="mut sm adm-count" id="u-count" role="status"></div><div class="ulist" id="u-results"></div>`;
       const list = () => {
@@ -4858,8 +4845,8 @@ async function vAdmin(v) {
       list();
     } else {
       /* v6.242: Historical imports removed (one-time tools, no longer needed); Backup & Restore is the second tab of this page */
-      out.innerHTML = `<div class="adm-setup adm-setup1"><section class="card" id="adm-status" aria-labelledby="adm-status-title">
-        <div class="adm-setup-head"><h3 id="adm-status-title">${ico("pulse")} ${bi("সিস্টেম অবস্থা","System status")}</h3><span class="adm-score" id="adm-score" hidden></span><button type="button" class="btn sm" id="adm-recheck">${ico("refresh")} ${bi("আবার পরীক্ষা","Recheck status")}</button></div>
+      out.innerHTML = head("", `<button type="button" class="btn" id="adm-recheck">${ico("refresh")} ${bi("আবার পরীক্ষা","Recheck status")}</button>`) + `<div class="adm-setup adm-setup1"><section class="card" id="adm-status" aria-labelledby="adm-status-title">
+        <div class="adm-setup-head"><h3 id="adm-status-title">${ico("pulse")} ${bi("সিস্টেম অবস্থা","System status")}</h3><span class="adm-score" id="adm-score" hidden></span></div>
         <div id="adm-offline"></div><div class="hcl" id="adm-health"></div>
       </section>
       <section class="card adm-setup-links"><div class="adm-setup-head"><h3>${ico("link")} ${bi("দ্রুত লিংক", "Quick links")}</h3></div><div class="qlinks adm-ql">
