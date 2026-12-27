@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.298
+
+**Dashboard: organised KPIs, Distribution delivery vs collection, compact Action & system**
+
+- KPI board in two labelled rows. Money & cheques: bank balance, usable, cash closing, cheques this month. Distribution this month: delivery, collection, pending delivery, market due, each against last month. A saved bank or cash closing shows how old it is. The two coloured rows that repeated the same figures are gone.
+- Trends: Distribution delivery vs collection (7 days, 6 months, 12 months), orders waiting for delivery (oldest first) and the closing of every ASM with its percent of last month's closing. Dues use the same rows as the "Order vs Delivery" page (`ovdRows`). The bank and cash trend cards show only when there is something to draw.
+- Pending work, backup and Tally Bridge status sit in one compact card, in place of the latest cheque list; only a late or failed company is named, the rest open on demand.
+- New `src/dash.js` and `tests/unit/dash-dist-test.js`. No database change.
+
 ## v6.297
 
 **Correct figures on Ratio Analysis, Balance Flow, Balance Sheet and Trial Balance**

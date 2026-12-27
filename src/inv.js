@@ -734,6 +734,25 @@ function ivColModal(o, done) {
 const OVD_FROM = "2026-01-01";
 let OVD = null;
 async function ovdLoad(force) { if (OVD && !force && Date.now() - OVD.t < 120000) return OVD.d; const d = await API.ovdAll(); OVD = { d, t: Date.now() }; return d; }
+/* one row per party: opening (op0), dated events [date, "reg" | "app" | "col", amount, ctn] and open orders. The Dashboard uses the same rows (src/dash.js). */
+function ovdRows(d, orders, cols, td) {
+  const cut = d.sales.reduce((m, s) => s.sale_date > m ? s.sale_date : m, d.opening.length ? OVD_FROM : "");
+  const g = Object.create(null), row = k => g[k] ||= { k, pid: null, name: "", op0: 0, ev: [], po: [], note: "" };
+  const key = (pid, nm) => pid || "n:" + nm;
+  d.opening.forEach(o => { const x = row(key(o.party_id, o.party_name)); x.pid = o.party_id; x.name = o.party_name; x.op0 += o.opening; if (o.note === "NEW" || o.note === "INACTIVE") x.note = o.note; });
+  d.sales.forEach(s => { const x = row(key(s.party_id, s.party_name)); x.pid = s.party_id; x.name ||= s.party_name; x.ev.push([s.sale_date || OVD_FROM, "reg", s.amount, 0]); });
+  const unO = [], L = orders.filter(o => o.ch === "dist" && o.status !== "cancel");
+  L.forEach(o => {
+    const dd = o.delivery_date || o.date, isOk = o.status === "ok", open = !isOk;
+    if (!o.party_id) { if (open || (dd > cut && dd >= OVD_FROM)) unO.push(o); return; }
+    const x = row(o.party_id); x.pid = o.party_id;
+    if (isOk && dd > cut && dd >= OVD_FROM && dd <= td) x.ev.push([dd, "app", o.value, o.total_qty]);
+    if (open) x.po.push([o.date, o.total_qty]);
+  });
+  cols.forEach(c => { if (c.party_id && c.status === "approved") { const x = row(c.party_id); x.pid = c.party_id; x.ev.push([c.date, "col", c.amount, 0]); } });
+  const rows = Object.values(g).map(x => { const p = x.pid ? ivParty(x.pid) : null; x.name = p?.name || x.name || x.pid || "—"; x.asm = p?.asm || ""; return x; });
+  return { cut, unO, rows };
+}
 function ivLedger(box) {
   let data = [], rows0 = [], cut = "", unT = [], unO = [], show0 = false, qs = "", stF = "", asmF = "", sortF = "bal";
   const P = Object.assign(pbInit("month"), { m: "all" });
@@ -741,21 +760,7 @@ function ivLedger(box) {
   async function load() {
     const out = $("#ov-out", box), td = today();
     try { await dpLoad(); await invLoad(); var [d, cols] = await Promise.all([ovdLoad(), ivCols(OVD_FROM, td)]); } catch (e) { out.innerHTML = `<div class="alert rd" style="margin:12px">${esc(ivErr(e))}</div>`; return; }
-    cut = d.sales.reduce((m, s) => s.sale_date > m ? s.sale_date : m, d.opening.length ? OVD_FROM : "");
-    const g = Object.create(null), row = k => g[k] ||= { k, pid: null, name: "", op0: 0, ev: [], po: [], note: "" };
-    const key = (pid, nm) => pid || "n:" + nm;
-    d.opening.forEach(o => { const x = row(key(o.party_id, o.party_name)); x.pid = o.party_id; x.name = o.party_name; x.op0 += o.opening; if (o.note === "NEW" || o.note === "INACTIVE") x.note = o.note; });
-    d.sales.forEach(s => { const x = row(key(s.party_id, s.party_name)); x.pid = s.party_id; x.name ||= s.party_name; x.ev.push([s.sale_date || OVD_FROM, "reg", s.amount, 0]); });
-    unO = []; const L = INV.orders.filter(o => o.ch === "dist" && o.status !== "cancel");
-    L.forEach(o => {
-      const dd = o.delivery_date || o.date, isOk = o.status === "ok", open = !isOk;
-      if (!o.party_id) { if (open || (dd > cut && dd >= OVD_FROM)) unO.push(o); return; }
-      const x = row(o.party_id); x.pid = o.party_id;
-      if (isOk && dd > cut && dd >= OVD_FROM && dd <= td) x.ev.push([dd, "app", o.value, o.total_qty]);
-      if (open) x.po.push([o.date, o.total_qty]);
-    });
-    cols.forEach(c => { if (c.party_id && c.status === "approved") { const x = row(c.party_id); x.pid = c.party_id; x.ev.push([c.date, "col", c.amount, 0]); } });
-    rows0 = Object.values(g).map(x => { const p = x.pid ? ivParty(x.pid) : null; x.name = p?.name || x.name || x.pid || "—"; x.asm = p?.asm || ""; return x; });
+    ({ cut, unO, rows: rows0 } = ovdRows(d, INV.orders, cols, td));
     compute(); asmOpts(); draw();
   }
   /* period view: opening = balance before the period, delivered / collected inside it, balance at its end */
