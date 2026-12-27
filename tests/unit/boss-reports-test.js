@@ -20,8 +20,8 @@ const plDemoStub = () => ({
   }]
 });
 
-const api = new Function("plDemo", "plBiX", `${pureCode}\nreturn { brClassify, brTrialBalance, brBalanceSheet, brBalanceFlow, brRatios, brDemoBalances };`)(plDemoStub, () => false);
-const { brClassify, brTrialBalance, brBalanceSheet, brBalanceFlow, brRatios, brDemoBalances } = api;
+const api = new Function("plDemo", "plBiX", `${pureCode}\nreturn { brTag, brStock, brPeriodPl, brClassify, brTrialBalance, brBalanceSheet, brBalanceFlow, brRatios, brDemoBalances };`)(plDemoStub, () => false);
+const { brTag, brStock, brPeriodPl, brClassify, brTrialBalance, brBalanceSheet, brBalanceFlow, brRatios, brDemoBalances } = api;
 const near = (a, b, msg) => assert(Math.abs(a - b) < 1e-2, `${msg}: ${a} != ${b}`);
 const ok = m => console.log("ok   " + m);
 
@@ -128,5 +128,37 @@ assert.strictEqual(demoBs.totals.balanced, true, "DEMO Balance Sheet must balanc
 near(demoFlow.cash.diff, 0, "DEMO Cash Flow must reconcile");
 near(demoFlow.fund.diff, 0, "DEMO Fund Flow must reconcile");
 ok("brDemoBalances generates balanced double-entry demo data across all 4 reports");
+
+/* 8. v6.297: ledgers in the user's own sub-groups, stock and earlier years */
+const groups = [["Current Assets", ""], ["Sundry Debtors", "Current Assets"], ["Party North", "Sundry Debtors"], ["Route 7", "Party North"], ["Bank Accounts", "Current Assets"], ["Regular Bank", "Bank Accounts"],
+  ["Current Liabilities", ""], ["Sundry Creditors", "Current Liabilities"], ["Raw Suppliers", "Sundry Creditors"], ["Loans (Liability)", ""], ["Bank OD A/c", "Loans (Liability)"], ["Own OD", "Bank OD A/c"], ["Loop A", "Loop B"], ["Loop B", "Loop A"]].map(([name, parent]) => ({ name, parent }));
+const led = (ledger, parent, grp, opening, dr, cr) => ({ ledger, parent, grp, opening, dr, cr, closing: opening + cr - dr });
+/* books began earlier with 100 of stock (openings add up to +100); 40 profit before stock was made before the period */
+const live = brTag([
+  led("Capital", "Capital Account", "Capital Account", 600, 0, 0), led("Shop A", "Route 7", "Current Assets", -300, 200, 50), led("Nabiad Depot", "Party North", "Current Assets", -100, 0, 0),
+  led("Bank X", "Regular Bank", "Current Assets", -200, 50, 90), led("Mill", "Raw Suppliers", "Current Liabilities", 100, 0, 80), led("OD Y", "Own OD", "Loans (Liability)", 60, 0, 0), led("Odd", "Loop A", "Loop A", -100, 0, 0),
+  led("Sales", "Sales Accounts", "Sales Accounts", 500, 0, 200), led("Purchase", "Purchase Accounts", "Purchase Accounts", -460, 80, 0), led("Rent", "Indirect Expenses", "Indirect Expenses", 0, 90, 0),
+  led("Discount", "Indirect Incomes", "Indirect Incomes", 0, 0, 0), led("Profit & Loss A/c", null, null, 0, 0, 0)], groups, ["Nabiad Distribution Ltd."]);
+const cls = n => brClassify(live.find(r => r.ledger === n), true);
+assert.deepStrictEqual(["Shop A", "Nabiad Depot", "Bank X", "Mill", "OD Y", "Discount", "Rent"].map(n => cls(n).sub), ["debtors", "debtors", "bank", "creditors", "bank_od", "iinc", "iexp"]);
+assert.strictEqual(cls("Profit & Loss A/c").kind, "pl_ac"); assert.strictEqual(cls("Odd").kind, "other", "a group loop ends and stays ungrouped");
+assert.strictEqual(live.find(r => r.ledger === "Nabiad Depot").own, true); assert.strictEqual(live.find(r => r.ledger === "Shop A").own, false);
+ok("a ledger in a sub-group is found under Tally's own nearest group; own companies are marked");
+const S1 = brStock(live, true, "2026-01-01", "2026-11-30", "2023-01-01", { open_stock: 120, close_stock: 150 });
+assert.deepStrictEqual([S1.open, S1.close, S1.s0, S1.first], [120, 150, 100, false]);
+assert.strictEqual(brStock(live, true, "2026-01-01", "2026-11-20", "2023-01-01", { open_stock: 120, close_stock: 150 }).close, null, "no month-end stock on another day");
+assert.strictEqual(brStock(live, true, "2026-01-10", "2026-11-30", "2023-01-01", { open_stock: 120, close_stock: 150 }).open, null, "no opening stock inside a month");
+assert.strictEqual(brStock(live, true, "2026-01-01", "2026-11-30", "2026-01-01", { open_stock: null, close_stock: 150 }).open, 100, "books that start in the period open with their own stock");
+assert.deepStrictEqual([brStock([led("Capital", "Capital Account", "Capital Account", 0, 5, 5)], true, "2026-01-01", "2026-11-20", "2023-01-01", null)].map(x => [x.open, x.close, x.none])[0], [0, 0, true]);
+const b2 = brBalanceSheet(live, true, S1.close, { stockOpen: S1.open, first: S1.first }).totals;
+near(b2.debtors, 550, "debtors in sub-groups"); near(b2.debtorsOwn, 100, "own part"); near(b2.cashBank, 160, "bank in a sub-group"); near(b2.creditors, 180, "creditors in a sub-group"); near(b2.loans, 60, "OD under loans");
+near(b2.curProfit, 200 - 80 - 90 + 150 - 120, "period profit"); near(b2.priorProfit, 40 + 120 - 100, "earlier profit"); near(b2.netProfit, 120, "profit since the books began"); assert.strictEqual(b2.balanced, true); near(b2.totalAssets, b2.totalLiab, "sheet balances");
+const b3 = brBalanceSheet(live, true, null).totals; assert.strictEqual(b3.balanced, true, "opening stock is not called a difference"); assert.strictEqual(b3.curProfit, null);
+const p2 = brPeriodPl(live, true, S1); near(p2.sales, 200, "sales"); near(p2.purchase, 80, "purchase"); near(p2.iexp, 90, "expense");
+const t2 = brTrialBalance(live, true); assert.strictEqual(t2.totals.balanced, true); near(t2.rows.find(r => r.ledger === "Sales").closing, 200, "sales of the period only"); near(t2.rows.find(r => /^Earlier profit/.test(r.ledger)).closing, 40, "earlier profit line");
+const f2 = brBalanceFlow(live, true, S1.open, S1.close); near(f2.cash.openCash, 200, "opening bank"); near(f2.cash.diff, 0, "cash bridge"); near(f2.fund.diff, 0, "fund flow"); near(f2.cash.parts.periodProfit, b2.curProfit, "same profit on both pages");
+const r3 = brRatios(brBalanceSheet(live, true, null), { sales: 200, purchase: 80, dexp: 0, stock: false, gross: 120, net: 30, exp: 90 }, 334), v3 = id => r3.find(x => x.id === id).value;
+assert.deepStrictEqual(["gpm", "npm", "roe", "cr", "wc", "dte", "eqr"].map(v3), Array(7).fill(null), "nothing that needs stock is shown without it"); near(v3("dso"), 550 / 200 * 334, "debtor days need no stock"); near(v3("qr"), (550 + 160) / 180, "quick ratio needs no stock");
+ok("stock, earlier profit, opening stock and missing stock are handled on all four reports");
 
 console.log("\nall Boss reporting suite checks passed");

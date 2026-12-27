@@ -45,4 +45,13 @@ a.bs-s:hover{border-color:var(--pri)}
 @media (max-width:1100px){.br-flt{grid-template-columns:repeat(2,minmax(0,1fr))} .br-flt .pl-fco,.br-flt .br-q{grid-column:1/-1}}
 @media (max-width:900px){.pl-kpi.br-kpi4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.pl-kpi.br-kpi4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
-
+/* v6.297: full labels on the four tiles, filters fill their row, even gaps, compact ratio table on a phone */
+.ro-kpi .pl-kh small,.br-kpi4 .pl-kh small,.br-kpi4 .pl-ks{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+.br-flt:not(:has(.br-q)){grid-template-columns:minmax(220px,2fr) repeat(2,minmax(130px,1fr))}
+#ra-out>.card,#bf-out>.card,#bsh-out>.card,#tb-out>.card{margin-bottom:14px}
+.br-ratio tbody th{white-space:normal;min-width:150px}
+.br-bs .rep-scroll,#bf-out .pl-two .rep-scroll{padding:0;margin:0}
+.br-ratio td.br-comp{white-space:normal}
+.br-h4{margin:14px 0 8px;font-size:var(--fs-md)}
+@media (max-width:1100px){.br-flt:not(:has(.br-q)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.br-ratio th,.br-ratio td{padding-left:6px;padding-right:6px} .br-ratio tbody th{min-width:112px}}

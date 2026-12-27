@@ -131,6 +131,11 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
     ok(hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `${k}: four tiles of one height ${hs.join(", ")}`);
     await icons(p, k);
   }
+  /* v6.297: ratios compare with an earlier period, and the combined view opens a company */
+  await p.go("ratios", "#ra-out .br-ratio"); await p.waitForFunction(() => !/…/.test(document.querySelector("#ra-out .br-ratio tbody")?.textContent || "…"), null, { timeout: 15000 });
+  ok(await p.$$eval("#ra-out .br-ratio", ts => ts.length === 4 && ts.every(t => t.rows[0].cells.length === t.rows[1].cells.length && getComputedStyle(t).display === "table")), "Ratio Analysis: four tables with matching columns");
+  await p.selectOption("#ra-co", "all"); await p.waitForSelector("[data-rco]"); ok(await p.$$eval("[data-rco]", b => b.length) >= 10, "Ratio Analysis: combined view lists the companies");
+  await p.click("[data-rco='1']"); await p.waitForFunction(() => document.querySelectorAll("#ra-out .br-ratio").length === 4, null, { timeout: 15000 }); ok(await p.$eval("#ra-co", s => s.value) === "1", "Ratio Analysis: a company name opens that company");
   await p.go("bflow", "#bf-out .pl-kpi");
   await p.click('[data-tab="fund"]'); await p.waitForSelector("#bf-out table");
   ok(/Working Capital|ওয়ার্কিং ক্যাপিটাল/.test(await p.textContent("#bf-out")), "Balance Flow: Fund Flow tab renders Working Capital schedule");
