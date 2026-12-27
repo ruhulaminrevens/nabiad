@@ -3,6 +3,17 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.293
+
+**Company ROI, redesigned**
+
+- KPI tiles: names show in full and the small trend lines are gone.
+- New "ROI at a glance": profit ÷ average investment, what interest takes, and the last three months against the three before.
+- One wide month chart with seven figures to choose from (ROI, net profit, sales, investment, dues, debtor days, stock), with highest, lowest, average and change under it. A month still opens on its own when tapped.
+- New cards: where the investment is (dues, stock, the rest), what drives the ROI (margin × turnover, interest cover), and customer dues (highest, lowest, change, what collecting 10 days sooner brings in).
+- "How the ROI is worked out" sits in two halves across the full width. The A4 sheet, the shared picture and Excel carry the new sections too.
+- No change to the ROI formula and no database change.
+
 ## v6.292
 
 **Cards line up and no amount is cut off**

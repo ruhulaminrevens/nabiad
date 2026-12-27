@@ -102,8 +102,17 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.go("roi", "#pl-out .pl-kpi");
   hs = await tileHeights(p);
   ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);
-  const trio = await p.$$eval(".ro-trio > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
-  ok(trio.length === 3 && Math.max(...trio) - Math.min(...trio) <= 2, `ROI: the sum and both charts equally tall ${trio.join(", ")}`);
+  const roiRow = sel => p.$$eval(sel, cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
+  for (const [sel, n] of [[".ro-top > .card", 2], [".ro-three > .card", 3]]) { const h = await roiRow(sel); ok(h.length === n && Math.max(...h) - Math.min(...h) <= 2, `ROI: ${sel} equally tall ${h.join(", ")}`); }
+  const roiCut = await p.$$eval(".ro-kpi small, .ro-kpi i, .ro-kpi b", es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
+  ok(!roiCut.length && !(await p.$(".ro-kpi .pl-spk")), `ROI: tile names in full, no small trend lines ${roiCut.join(", ")}`);
+  /* the detail cards agree with the figures above them */
+  const rnum = t => { const m = t.replace(/[৳,\s]/g, "").replace("−", "-").match(/(-?[\d.]+)(Cr|L|%)?/); return +m[1] * ({ Cr: 1e7, L: 1e5 }[m[2]] || 1); };
+  const wh = (await p.$$eval(".ro-wh li b", es => es.map(e => e.textContent))).map(rnum), whT = rnum(await p.$eval(".ro-tt b", e => e.textContent)), whP = (await p.$$eval(".ro-wh li small", es => es.map(e => e.textContent))).map(rnum);
+  ok(wh.length === 3 && Math.abs(wh.reduce((a, b) => a + b, 0) - whT) < 2e5 && Math.abs(whP.reduce((a, b) => a + b, 0) - 100) < .03, `ROI: the parts add up to the investment ${wh.join("+")} = ${whT}`);
+  const hero = await p.$eval(".ro-hero b", e => e.textContent), drv = await p.$eval(".ro-li .eq b", e => e.textContent), dv = (await p.$$eval(".ro-three > .card:nth-child(2) .ro-li b", es => es.map(e => e.textContent))).map(rnum);
+  ok(hero === drv && Math.abs(dv[0] * dv[1] - dv[2]) < .06, `ROI: margin x turnover = ROI ${dv.slice(0, 3).join(" ")}`);
+  await p.click("[data-k=debt]"); ok(await p.$eval("[data-k=debt]", b => b.getAttribute("aria-pressed") === "true" && document.activeElement === b) && (await p.$$("#ro-tr [data-rm] .bv")).length > 0, "ROI: the chart changes to dues and keeps the focus"); await p.click("[data-k=roi]");
   await icons(p, "ROI");
   await p.shot("desk-roi");
   const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});

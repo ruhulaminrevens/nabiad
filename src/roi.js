@@ -1,7 +1,7 @@
 /* NABIAD company-wise ROI (v6.283): the Command Center page that shows how much each company earns on the money the group has in it.
    Investment (month by month), net profit, ROI after and before interest, customer dues with debtor days, stock.
    Admin + Boss; the Admin also keeps the list of ledgers behind the figures. Data: group_roi() (schema_group_roi.sql).
-   Loaded after pl.js (uses plS, PL_MON, plLast, plP2, GRP_CO, tallyCached; printSheet, repSheet, repBox, repKpi from collection.js; ptShareSheet from parties.js). */
+   Loaded after pl.js (uses plS, PL_MON, plLast, plP2, GRP_CO, tallyCached; printSheet, repSheet, repBox, repTwo, repKpi from collection.js; ptShareSheet from parties.js). */
 
 const ROI_KEY = "nabiad_roi";
 const ROI_CHAWK = GRP_CO.findIndex(([re]) => re.test("Nabiad-ChawkBazar"));
@@ -90,7 +90,7 @@ async function vRoi(v) {
   const shift = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); }, cur = t.slice(0, 7);
   const Q = { m: [mStart(cur), t], pm: [mStart(shift(cur, -1)), mEnd(shift(cur, -1))], q: [mStart(`${ty}-${plP2(Math.floor((tm - 1) / 3) * 3 + 1)}`), t], ytd: [`${ty}-01-01`, t], ly: [`${ty - 1}-01-01`, `${ty - 1}-12-31`] };
   const QL = { m: bi("এই মাস", "This month"), pm: bi("গত মাস", "Last month"), q: bi("এই কোয়ার্টার", "This quarter"), ytd: bi("বছর শুরু থেকে", "Year to date"), ly: bi("গত বছর", "Last year") };
-  let F = { q: "ytd", from: "", to: "", co: ROI_CHAWK, view: "one" };
+  let F = { q: "ytd", from: "", to: "", co: ROI_CHAWK, view: "one", k: "roi" };
   try { F = { ...F, ...JSON.parse(localStorage.getItem(ROI_KEY) || "{}") }; } catch { }
   if (Q[F.q]) [F.from, F.to] = Q[F.q]; else if (!/^\d{4}-\d\d-\d\d$/.test(F.from) || !/^\d{4}-\d\d-\d\d$/.test(F.to) || F.from > F.to) { F.q = "ytd"; [F.from, F.to] = Q.ytd; }
   if (!grpSeen(F.co)) F.co = ROI_CHAWK;
@@ -138,18 +138,18 @@ async function vRoi(v) {
 
   /* ---------- tiles ---------- */
   const tiles = a => {
-    const f = a.fin, no = finWhy(a), sp = k => plSpark(a.months.map(r => r[k]).filter(x => x !== null));
-    const T = (cls, ic, lab, val, sub, k) => plTile({ cls, ic, lab, labT: lab, val, sub, subT: sub, spark: k ? sp(k) : "" });
+    const f = a.fin, no = finWhy(a);
+    const T = (cls, ic, lab, val, sub) => plTile({ cls, ic, lab, labT: lab, val, sub, subT: sub });
     const yr = x => f.days >= 360 && f.days <= 370 ? "" : `${bi("বছরে", "yearly")} ≈ ${pct(x)}`;
     return `<div class="pl-kpi ro-kpi">${[
-      T("s", "wallet", bi("গড় Investment", "Average investment"), f ? tk(f.avg) : "—", f ? `${bi("শেষে", "at the end")} ${tk(f.inv)}` : no, "inv"),
-      T("g" + (f && f.net < 0 ? " neg" : ""), "trend", f && f.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit"), f ? tk(f.net) : "—", f ? `${bi("Interest", "Interest")} ${tk(f.interest)}` : no, "net"),
-      T("n" + (f && f.roi < 0 ? " neg" : ""), "pulse", bi("ROI (interest-এর পরে)", "ROI after interest"), f ? pct(f.roi) : "—", f ? yr(f.roiY) : no, "roi"),
-      T("m" + (f && f.roiPre < 0 ? " neg" : ""), "chart", bi("ROI (interest-এর আগে)", "ROI before interest"), f ? pct(f.roiPre) : "—", f ? yr(f.roiPreY) : no, "roiPre"),
-      T("p", "users", bi("Customer বাকি", "Customer dues"), tk(a.debt), a.debt === null ? bi("Customer group ঠিক করা হয়নি", "no customer group set") : dmy(a.end), "debt"),
-      T("e", "clock", bi("বাকি কত দিনের", "Debtor days"), dN(a.dso), a.dso === null ? bi("বিক্রি নেই", "no sales") : bi("বিক্রির তুলনায়", "of sales"), "dso"),
-      T("p", "ivbox", "Stock", tk(a.stock), a.stockAt ? dmy(a.stockAt) : bi("এই সময়ে নেই", "none in this period"), "stock"),
-      T("s", "coins", bi("বিক্রি", "Sales"), tk(a.sales), `${a.days} ${bi("দিনে", "days")}`, "sales")].join("")}</div>`;
+      T("s", "wallet", bi("গড় Investment", "Average investment"), f ? tk(f.avg) : "—", f ? `${bi("শেষে", "at the end")} ${tk(f.inv)}` : no),
+      T("g" + (f && f.net < 0 ? " neg" : ""), "trend", f && f.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit"), f ? tk(f.net) : "—", f ? `${bi("Interest", "Interest")} ${tk(f.interest)}` : no),
+      T("n" + (f && f.roi < 0 ? " neg" : ""), "pulse", bi("ROI (interest-এর পরে)", "ROI after interest"), f ? pct(f.roi) : "—", f ? yr(f.roiY) : no),
+      T("m" + (f && f.roiPre < 0 ? " neg" : ""), "chart", bi("ROI (interest-এর আগে)", "ROI before interest"), f ? pct(f.roiPre) : "—", f ? yr(f.roiPreY) : no),
+      T("p", "users", bi("Customer বাকি", "Customer dues"), tk(a.debt), a.debt === null ? bi("Customer group ঠিক করা হয়নি", "no customer group set") : dmy(a.end)),
+      T("e", "clock", bi("বাকি কত দিনের", "Debtor days"), dN(a.dso), a.dso === null ? bi("বিক্রি নেই", "no sales") : bi("বিক্রির তুলনায়", "of sales")),
+      T("p", "ivbox", "Stock", tk(a.stock), a.stockAt ? dmy(a.stockAt) : bi("এই সময়ে নেই", "none in this period")),
+      T("s", "coins", bi("বিক্রি", "Sales"), tk(a.sales), `${a.days} ${bi("দিনে", "days")}`)].join("")}</div>`;
   };
   /* ---------- notes ---------- */
   /* anything here means the figures may be wrong: shown in every view and on every export */
@@ -177,18 +177,57 @@ async function vRoi(v) {
   const steps = f => [[bi("Group-এর নিট টাকা", "Net group money"), f.hq], [bi("জমা লাভ (খাতার শুরু থেকে, stock সহ)", "Accumulated profit (since the books began, with stock)"), f.p, "p"], [`${bi("Investment", "Investment")} · ${dmy(f.to)}`, f.inv, "e"],
     [bi(`গড় Investment (${f.n} মাসের শেষের গড়)`, `Average investment (${f.n} month ends)`), f.avg], [`${bi("নিট লাভ", "Net profit")} · ${dmy(f.from)} – ${dmy(f.to)}`, f.net, "e"], [bi("Interest খরচ", "Interest cost"), f.interest, "p"], [bi("Interest-এর আগের লাভ", "Profit before interest"), f.pre, "e"]];
   const rates = f => [[bi("ROI (interest-এর পরে)", "ROI after interest"), f.roi, f.roiY], [bi("ROI (interest-এর আগে)", "ROI before interest"), f.roiPre, f.roiPreY]];
-  const how = a => { const f = a.fin; if (!f) return "";
-    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("list")} ${bi("ROI কীভাবে এলো", "How the ROI is worked out")}</h3></div><div class="rep-scroll"><table class="pl-t ro-how"><tbody>
-      ${steps(f).map(([l, x, k]) => `<tr class="${k === "e" ? "pl-tot" : ""}${x < 0 ? " neg" : ""}"><th scope="row"><span class="pl-sg ${k || ""}">${k === "p" ? "+" : k === "e" ? "=" : ""}</span>${l}</th><td class="r num">${full(x)}</td></tr>`).join("")}
-      ${rates(f).map(([l, x, y]) => `<tr class="pl-tot"><th scope="row"><span class="pl-sg e">%</span>${l}</th><td class="r num">${pct(x)}<small class="pl-sub">${bi("বছরে", "yearly")} ≈ ${pct(y)}</small></td></tr>`).join("")}</tbody></table></div>
+  const line = ([l, x, k]) => `<tr class="${k === "e" ? "pl-tot" : ""}${x < 0 ? " neg" : ""}"><th scope="row"><span class="pl-sg ${k || ""}">${k === "p" ? "+" : k === "e" ? "=" : ""}</span>${l}</th><td class="r num">${full(x)}</td></tr>`;
+  const how = a => { const f = a.fin; if (!f) return ""; const S = steps(f), tb = (h, rows) => `<div><h4>${h}</h4><table class="pl-t ro-how"><tbody>${rows}</tbody></table></div>`;
+    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("list")} ${bi("ROI কীভাবে এলো", "How the ROI is worked out")}</h3></div><div class="ro-sum2">
+      ${tb(bi("Investment-এর হিসাব", "The investment"), S.slice(0, 4).map(line).join("") + `<tr><th scope="row"><span class="pl-sg"></span>${bi("যে মাসগুলো ধরা হয়েছে", "Months counted")}</th><td class="r num">${f.n} <small class="pl-sub">${dmy(f.from)} – ${dmy(f.to)}</small></td></tr>`)}
+      ${tb(bi("লাভ আর ROI", "Profit and ROI"), S.slice(4).map(line).join("") + rates(f).map(([l, x, y]) => `<tr class="pl-tot${x < 0 ? " neg" : ""}"><th scope="row"><span class="pl-sg e">%</span>${l}</th><td class="r num">${pct(x)}<small class="pl-sub">${bi("বছরে", "yearly")} ≈ ${pct(y)}</small></td></tr>`).join(""))}</div>
       <div class="pl-notes mut sm"><p>${bi("ROI = লাভ ÷ গড় investment। শুধু বন্ধ হওয়া মাস ধরা হয়। Tally mirror থেকে; বাতিল আর মুছে ফেলা voucher বাদ।", "ROI = profit ÷ average investment. Only closed months count. From the Tally mirror; cancelled and deleted vouchers left out.")}</p></div></div>`; };
+  /* ---------- v6.293 the figures behind the ROI; the page, the A4 sheet and Excel all read these lists ---------- */
+  const times = x => x === null ? "—" : `${x.toFixed(2)} ${bi("বার", "times")}`;
+  /* the investment at the last closed month end, by where it sits: investment = customer dues + stock + everything else (net) */
+  const where = a => { const f = a.fin; if (!f || f.inv <= 0) return []; const r = a.months.find(m => m.t === f.to), sh = x => x / f.inv * 100, d = r.debt;
+    return [...(d === null ? [] : [["users", bi("Customer বাকি", "Customer dues"), d, sh(d)]]), ["ivbox", "Stock", f.stock, sh(f.stock)],
+      ["wallet", d === null ? bi("Stock ছাড়া বাকি সব (নিট)", "Everything but stock (net)") : bi("বাকি সব (ব্যাংক, অগ্রিম, দেনা বাদে)", "Everything else (bank, advances, less payables)"), f.inv - (d || 0) - f.stock, sh(f.inv - (d || 0) - f.stock)]]; };
+  /* ROI = net margin x how many times the investment turned into sales */
+  const drive = a => { const f = a.fin; if (!f) return []; const m = f.sales > 0 ? f.net / f.sales * 100 : null, n = f.avg > 0 && f.sales > 0 ? f.sales / f.avg : null, L = [];
+    if (m !== null && n !== null) L.push(["", bi("নিট লাভের হার", "Net margin"), pct(m), bi("১০০ টাকার বিক্রিতে নিট লাভ", "net profit on every 100 of sales"), m], ["×", bi("Investment কতবার ঘুরেছে", "Investment turnover"), times(n), bi("বিক্রি ÷ গড় investment", "sales ÷ average investment"), n], ["=", bi("ROI (interest-এর পরে)", "ROI after interest"), pct(f.roi), bi("উপরের দুটির গুণফল", "the two above multiplied"), f.roi]);
+    if (f.interest > 0) { L.push(["", bi("Interest-এ যায়", "Taken by interest"), f.pre > 0 ? pct(f.interest / f.pre * 100) : "—", bi("interest-এর আগের লাভের অংশ", "of the profit before interest"), f.pre > 0 ? f.interest / f.pre * 100 : null], ["", bi("লাভ interest-এর কত গুণ", "Interest cover"), times(f.pre / f.interest), bi("interest-এর আগের লাভ ÷ interest", "profit before interest ÷ interest"), f.pre / f.interest]); }
+    return L; };
+  const dues = a => { const M = a.months.filter(r => r.debt !== null); if (!M.length || a.debt === null) return []; const hi = M.reduce((p, r) => r.debt > p.debt ? r : p), lo = M.reduce((p, r) => r.debt < p.debt ? r : p), per = a.sales / a.days, L = [];
+    if (M.length > 1) L.push([bi("সবচেয়ে বেশি ছিল", "Highest"), tk(hi.debt), ML(hi.m), hi.debt], [bi("সবচেয়ে কম ছিল", "Lowest"), tk(lo.debt), ML(lo.m), lo.debt], [bi("সময়ের মধ্যে বদল", "Change over the period"), chg(a.debt - M[0].debt), bi(`${ML(M[0].m)}-এর শেষ থেকে`, `since the end of ${ML(M[0].m)}`), a.debt - M[0].debt, a.debt > M[0].debt ? "bad" : "good"]);
+    if (per > 0) { L.push([bi("দিনে গড় বিক্রি", "Average sales a day"), tk(per), `${a.days} ${bi("দিনে", "days")}`, per]); if (a.dso > 10) L.push([bi("১০ দিন আগে আদায় হলে", "Collecting 10 days sooner"), tk(per * 10), bi("বাড়তি টাকা হাতে আসবে", "more cash in hand"), per * 10, "good"]); }
+    return L; };
+  const chg = x => (x > 0 ? "+" : "") + tk(x).replace("৳ −", "−৳ ");
   /* ---------- month charts ---------- */
   /* v6.290: with more than one month, a column opens that month on its own */
   const chart = (a, k, lab, ic, fmt) => { const btn = a.months.length > 1, cols = a.months.map(r => ({ l: PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fmt(r[k])}${btn ? " · " + bi("চাপ দিলে শুধু এই মাস", "tap to open this month") : ""}`, at: btn ? ` data-rm="${r.m.slice(0, 7)}"` : "" }));
     return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${lab}</h3></div>${barChart(cols, { btn, pc: fmt === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}
       <div class="lgd"><span class="mut">${k === "net" || k === "roi" ? bi("লাল = ক্ষতি; ফাঁকা = মাস বন্ধ হয়নি", "red = loss; empty = month not closed") : bi("মাসের শেষে", "at the month end")}</span></div></div>`; };
-  /* v6.290: the sum and the two month charts side by side, all as tall as the tallest (no empty space under the shorter one) */
-  const drawOne = a => tiles(a) + notes(a) + `<div class="mis-row ro-trio">${how(a) || chart(a, "sales", bi("মাসভিত্তিক বিক্রি", "Sales by month"), "coins", tk)}${chart(a, "roi", bi("মাসের ROI", "ROI by month"), "pulse", pct)}${chart(a, "debt", bi("Customer বাকি", "Customer dues"), "users", tk)}</div>`;
+  /* v6.293 one wide chart, seven figures to choose from, and what stands out in the one chosen */
+  const TK = () => [["roi", "ROI", "pulse", pct, 1], ["net", bi("নিট লাভ", "Net profit"), "trend", tk, 1], ["sales", bi("বিক্রি", "Sales"), "coins", tk, 1], ["inv", "Investment", "wallet", tk], ["debt", bi("বাকি", "Dues"), "users", tk], ["dso", bi("বাকি দিন", "Debtor days"), "clock", dN], ["stock", "Stock", "ivbox", tk]];
+  const trend = a => { if (a.months.length < 2) return ""; const L = TK(), [k, lab, ic, fm, flow] = L.find(x => x[0] === F.k) || L[0], M = a.months.filter(r => r[k] !== null && (r.whole || !flow)), v1 = M.map(r => r[k]);
+    const btn = a.months.length > 1, cols = a.months.map(r => ({ l: PL_MON()[+r.m.slice(5, 7) - 1], v: r[k], t: `${ML(r.m)}: ${r[k] === null ? bi("নেই", "none") : fm(r[k])}${btn ? " · " + bi("চাপ দিলে শুধু এই মাস", "tap to open this month") : ""}`, at: btn ? ` data-rm="${r.m.slice(0, 7)}"` : "" }));
+    let st = "";
+    if (M.length > 1) { const hi = M.reduce((p, r) => r[k] > p[k] ? r : p), lo = M.reduce((p, r) => r[k] < p[k] ? r : p), z = v1[v1.length - 1] - v1[0], bad = v1.filter(x => x < 0).length, B = (l, x, n) => `<div><small>${l}</small><b class="num">${x}</b><i>${n}</i></div>`;
+      st = `<div class="ro-st">${B(bi("সবচেয়ে বেশি", "Highest"), fm(hi[k]), ML(hi.m))}${B(bi("সবচেয়ে কম", "Lowest"), fm(lo[k]), ML(lo.m))}${B(bi("মাসের গড়", "Monthly average"), fm(v1.reduce((p, x) => p + x, 0) / v1.length), `${v1.length} ${bi("মাস", "months")}`)}${k === "roi" || k === "net" ? B(bi("ক্ষতির মাস", "Months in loss"), `${bad} / ${v1.length}`, bad ? M.filter(r => r[k] < 0).map(r => PL_MON()[+r.m.slice(5, 7) - 1]).join(", ") : bi("একটিও না", "none")) : B(bi("শুরু থেকে শেষ", "First to last"), k === "dso" ? `${z > 0 ? "+" : z < 0 ? "−" : ""}${dN(Math.abs(z))}` : chg(z), `${ML(M[0].m)} – ${ML(M[M.length - 1].m)}`)}</div>`; }
+    return `<div class="card pl-card" id="ro-tr"><div class="ch ch-in"><h3>${ico(ic)} ${lab} · ${bi("মাসে মাসে", "by month")}</h3></div>
+      <div class="ro-tabs" role="group" aria-label="${bi("কোন অঙ্ক দেখবেন", "Figure to show")}">${L.map(x => `<button type="button" data-k="${x[0]}" aria-pressed="${x[0] === k}">${x[1]}</button>`).join("")}</div>
+      ${barChart(cols, { btn, pc: fm === pct, lab: `${lab}: ${cols.map(c => c.t).join("; ")}` })}${st}
+      <div class="lgd"><span class="mut">${k === "net" || k === "roi" ? bi("লাল = ক্ষতি; ফাঁকা = মাস বন্ধ হয়নি", "red = loss; empty = month not closed") : k === "sales" ? bi("চলতি মাস অসম্পূর্ণ, তাই গড়ে ধরা হয়নি", "an unfinished month is left out of the average") : bi("মাসের শেষে", "at the month end")}</span></div></div>`; };
+  const glance = a => { const f = a.fin; if (!f || f.roi === null) return ""; const w = f.interest > 0 && f.pre > 0 && f.net >= 0 ? f.net / f.pre * 100 : null, cl = a.months.filter(r => r.closed && r.roi !== null && r.f >= f.from && r.t <= f.to), av = L => L.reduce((p, r) => p + r.roi, 0) / L.length;
+    const now3 = cl.length > 5 ? av(cl.slice(-3)) : null, was3 = now3 === null ? null : av(cl.slice(-6, -3));
+    return `<div class="card pl-card"><div class="ch ch-in"><h3>${ico("pulse")} ${bi("ROI এক নজরে", "ROI at a glance")}</h3></div><div class="ro-gl">
+      <div class="ro-hero"><small>${bi("ROI (interest-এর পরে)", "ROI after interest")}</small><b class="num">${pct(f.roi)}</b><span>${f.net < 0 ? bi(`প্রতি ১০০ টাকায় ক্ষতি ৳ ${Math.abs(f.roi).toFixed(2)}`, `৳ ${Math.abs(f.roi).toFixed(2)} lost on every ৳ 100 invested`) : bi(`প্রতি ১০০ টাকায় লাভ ৳ ${f.roi.toFixed(2)}`, `৳ ${f.roi.toFixed(2)} earned on every ৳ 100 invested`)}</span></div>
+      <div class="ro-eq"><div><small>${f.net < 0 ? bi("নিট ক্ষতি", "Net loss") : bi("নিট লাভ", "Net profit")}</small><b class="num">${tk(f.net)}</b></div><i>÷</i><div><small>${bi("গড় Investment", "Average investment")}</small><b class="num">${tk(f.avg)}</b></div></div>
+      ${w === null ? "" : `<div class="ro-split"><div class="ro-sh"><span>${bi("Interest-এর আগে", "Before interest")}</span><b class="num">${pct(f.roiPre)}</b></div><div class="ro-sb" aria-hidden="true"><i style="width:${w.toFixed(2)}%"></i><i></i></div><div class="ro-sl"><span><i></i>${bi("থাকে", "Kept")} <b class="num">${pct(f.roi)}</b></span><span><i></i>Interest <b class="num">${pct(f.roiPre - f.roi)}</b></span></div></div>`}
+      ${now3 === null ? "" : `<div class="ro-l3 ${now3 >= was3 ? "good" : "bad"}">${ico(now3 >= was3 ? "trend" : "alert")}<span>${bi(`শেষ ৩ মাসে মাসে গড়ে <b class="num">${pct(now3)}</b>, তার আগের ৩ মাসে <b class="num">${pct(was3)}</b>`, `Last 3 months averaged <b class="num">${pct(now3)}</b> a month, <b class="num">${pct(was3)}</b> in the 3 before`)}</span></div>`}</div></div>`; };
+  const card3 = (ic, h, sub, body) => body ? `<div class="card pl-card"><div class="ch ch-in"><h3>${ico(ic)} ${h}</h3>${sub ? `<span class="mut sm">${sub}</span>` : ""}</div>${body}</div>` : "";
+  const drawOne = a => { const W = where(a), R = drive(a), U = dues(a), f = a.fin, li = (sg, l, n, x, c) => `<li class="${c || ""}"><span>${sg ? `<em>${sg}</em>` : ""}${l}<small>${n}</small></span><b class="num">${x}</b></li>`, g = glance(a), t = trend(a);
+    const three = [card3("wallet", bi("Investment কোথায় আছে", "Where the investment is"), f ? dmy(f.to) : "", W.length ? `<ul class="ro-li ro-wh">${W.map(([ic, l, x, p]) => `<li class="${x < 0 ? "bad" : ""}"><span>${ico(ic)} ${l}</span><b class="num">${tk(x)}</b><i aria-hidden="true"><u style="width:${Math.max(0, Math.min(100, p)).toFixed(1)}%"></u></i><small class="num">${pct(p)}</small></li>`).join("")}</ul><div class="ro-tt"><span>${bi("মোট Investment", "Total investment")}</span><b class="num">${tk(f.inv)}</b></div>` : ""),
+      card3("sliders", bi("ROI কীসে বাড়ে-কমে", "What drives the ROI"), "", R.length ? `<ul class="ro-li">${R.map(([sg, l, x, n]) => li(sg, l, n, x, sg === "=" ? "eq" : "")).join("")}</ul>` : ""),
+      card3("users", bi("Customer বাকি", "Customer dues"), dmy(a.end), U.length ? `<ul class="ro-li"><li class="eq"><span>${bi("এখন বাকি", "Due now")}<small>${a.dso === null ? "" : bi(`${Math.round(a.dso)} দিনের বিক্রির সমান`, `equal to ${Math.round(a.dso)} days of sales`)}</small></span><b class="num">${tk(a.debt)}</b></li>${U.map(([l, x, n, , c]) => li("", l, n, x, c)).join("")}</ul>` : "")].filter(Boolean);
+    return tiles(a) + notes(a) + `${g || t ? `<div class="mis-row ${g && t ? "ro-top" : "ro-solo"}">${g}${t}</div>` : ""}${three.length ? `<div class="mis-row ro-three n${three.length}">${three.join("")}</div>` : ""}${how(a)}`; };
   const COLS = () => [["sales", bi("বিক্রি", "Sales"), full], ["net", bi("নিট লাভ", "Net profit"), full], ["interest", "Interest", full], ["pre", bi("Interest-এর আগে", "Before interest"), full], ["inv", "Investment", full], ["roi", "ROI", x => x === null ? full(null) : pct(x)], ["roiPre", bi("ROI (আগে)", "ROI before"), x => x === null ? full(null) : pct(x)], ["debt", bi("Customer বাকি", "Dues"), full], ["dso", bi("বাকি দিন", "Debtor days"), x => x === null ? full(null) : String(Math.round(x))], ["stock", "Stock", full]];
   const drawMo = a => { const C = COLS(), f = a.fin, tot = f ? { sales: f.sales, net: f.net, interest: f.interest, pre: f.pre, inv: f.avg, roi: f.roi, roiPre: f.roiPre } : null;
     return noteHtml(alerts(a)) + `<div class="pl-two mis-row">${chart(a, "inv", bi("Investment", "Investment"), "wallet", tk)}${chart(a, "net", bi("নিট লাভ", "Net profit"), "trend", tk)}</div>
@@ -206,7 +245,9 @@ async function vRoi(v) {
   const draw = () => { if (!D) return; $("#ro-sum", v).innerHTML = sumLine(); const x = one();
     out.innerHTML = F.view === "co" ? drawCo() : !x.a ? `<div class="card"><div class="empty">${why(x)}</div></div>` : F.view === "mo" ? drawMo(x.a) : drawOne(x.a);
     $$("[data-co]", out).forEach(b => b.onclick = () => { F.co = +b.dataset.co; $("#ro-co", v).value = F.co; setView("one"); });
-    $$("[data-rm]", out).forEach(b => b.onclick = () => setMonth(b.dataset.rm)); };
+    wire(out); };
+  const wire = box => { $$("[data-rm]", box).forEach(b => b.onclick = () => setMonth(b.dataset.rm));
+    $$("[data-k]", box).forEach(b => b.onclick = () => { F.k = b.dataset.k; save(); const h = $("#ro-tr", out); h.outerHTML = trend(one().a); const n = $("#ro-tr", out); wire(n); $(`[data-k="${F.k}"]`, n).focus({ preventScroll: true }); }); };
   const setView = k => { F.view = k; $$("[data-v]", v).forEach(x => x.setAttribute("aria-selected", x.dataset.v === k)); save(); draw(); };
   const setRange = (a, b) => { F.q = ""; F.from = a; F.to = b > t ? t : b; if (F.from > F.to) F.from = mStart(F.to.slice(0, 7)); load(); };
   const setMonth = m => { if (/^\d{4}-\d\d$/.test(m) && m <= cur) setRange(mStart(m), mEnd(m)); };
@@ -225,13 +266,17 @@ async function vRoi(v) {
     const main = repBox(`${esc(x.name)} · ROI`, [bi("খাত", "Head"), bi("টাকা", "Amount")], (f ? steps(f).map(([l, y]) => tr(l, plain(full(y)))).join("") + rates(f).map(([l, y, z]) => tr(l, `${pct(y)} (${bi("বছরে", "yearly")} ≈ ${pct(z)})`)).join("") : "") + tr(`${bi("Customer বাকি", "Customer dues")} · ${dmy(a.end)}`, plain(full(a.debt))) + tr(`Stock${a.stockAt ? " · " + dmy(a.stockAt) : ""}`, plain(full(a.stock))));
     const C = COLS().filter(([k]) => ["sales", "net", "interest", "inv", "roi", "debt", "stock"].includes(k));
     const mo = repBox(bi("মাসভিত্তিক", "By month"), [bi("মাস", "Month"), ...C.map(c => c[1])], a.months.map(r => `<tr><td>${ML(r.m)}</td>${C.map(([k, , fm]) => `<td class="r">${plain(fm(r[k]))}</td>`).join("")}</tr>`).join(""));
-    return repSheet("ro-sheet", "ROI", F.from, F.to, kpi, repOne(main) + repOne(mo), (f ? bi(`লাভ আর ROI ${dmy(f.to)} পর্যন্ত (বন্ধ হওয়া মাস)। Tally mirror থেকে।`, `Profit and ROI run to ${dmy(f.to)} (closed months). From the Tally mirror.`) : bi("এই সময়ে কোনো বন্ধ হওয়া মাস নেই।", "No closed month in this period.")) + alerts(a).map(l => `<br><b>${l[2]}</b>`).join("")); };
+    const box3 = (h, L) => L.length ? repBox(h, [bi("খাত", "Head"), bi("অঙ্ক", "Figure")], L.map(([l, y]) => tr(l, y)).join("")) : "";
+    const side = box3(`${bi("Investment কোথায় আছে", "Where the investment is")}${f ? " · " + dmy(f.to) : ""}`, where(a).map(([, l, y, z]) => [l, `${plain(full(y))} (${pct(z)})`])) + `<div style="height:14px"></div>` + box3(bi("ROI কীসে বাড়ে-কমে", "What drives the ROI"), drive(a).map(([, l, y]) => [l, y]));
+    const U = dues(a), due = U.length ? repBox(bi("Customer বাকি", "Customer dues"), U.map(([l], q) => q ? l : "~" + l), `<tr>${U.map(([, y, n], q) => `<td${q ? ` class="r"` : ""}><b>${y}</b> <small>(${n})</small></td>`).join("")}</tr>`) : "";
+    return repSheet("ro-sheet", "ROI", F.from, F.to, kpi, (side ? repTwo(main, `<div>${side}</div>`) : repOne(main)) + (due ? repOne(due) : "") + repOne(mo), (f ? bi(`লাভ আর ROI ${dmy(f.to)} পর্যন্ত (বন্ধ হওয়া মাস)। Tally mirror থেকে।`, `Profit and ROI run to ${dmy(f.to)} (closed months). From the Tally mirror.`) : bi("এই সময়ে কোনো বন্ধ হওয়া মাস নেই।", "No closed month in this period.")) + alerts(a).map(l => `<br><b>${l[2]}</b>`).join("")); };
   const fname = x => `ROI_${x.name.replace(/[^A-Za-z0-9]+/g, "_")}_${F.from}_${F.to}`;
   $("#ro-pdf", v).onclick = () => { const x = ready(); if (x) printSheet(sheet(x), fname(x)); };
   $("#ro-sh", v).onclick = async () => { const x = ready(); if (x) await ptShareSheet(sheet(x), fname(x), `${x.name} · ROI${x.a.fin ? ` ${pct(x.a.fin.roi)} · ${dmy(x.a.fin.from)} – ${dmy(x.a.fin.to)}` : ""}`); };
   $("#ro-xl", v).onclick = async () => { const x = ready(); if (!x) return; const n = y => y === null || y === undefined ? "" : Math.round(y), p1 = y => y === null || y === undefined ? "" : +y.toFixed(2), f = x.a.fin;
     const s1 = [[bi("খাত", "Head"), x.name], [bi("সময়", "Period"), `${dmy(F.from)} – ${dmy(F.to)}`], ...(f ? [...steps(f).map(([l, y]) => [l, n(y)]), ...rates(f).flatMap(([l, y, z]) => [[`${l} %`, p1(y)], [`${l} ${bi("বছরে", "yearly")} %`, p1(z)]])] : []), [`${bi("Customer বাকি", "Customer dues")} · ${dmy(x.a.end)}`, n(x.a.debt)], [bi("বাকি কত দিনের", "Debtor days"), n(x.a.dso)], [`Stock${x.a.stockAt ? " · " + dmy(x.a.stockAt) : ""}`, n(x.a.stock)], [bi("বিক্রি", "Sales"), n(x.a.sales)], ...alerts(x.a).map(l => [bi("সতর্কতা", "Warning"), l[2]])];
     const C = COLS(), s2 = [[bi("মাস", "Month"), ...C.map(c => c[1])], ...x.a.months.map(r => [r.m, ...C.map(([k]) => k === "roi" || k === "roiPre" ? p1(r[k]) : n(r[k]))])];
-    await exportXlsx({ ROI: s1, Monthly: s2 }, `${fname(x)}.xlsx`); };
+    const s3 = [[bi("খাত", "Head"), bi("অঙ্ক", "Figure"), bi("টীকা", "Note")], ...where(x.a).map(([, l, y, z]) => [l, n(y), pct(z)]), ...drive(x.a).map(([, l, , nt, y]) => [l, p1(y), nt]), ...dues(x.a).map(([l, , nt, y]) => [l, n(y), nt])];
+    await exportXlsx({ ROI: s1, Analysis: s3, Monthly: s2 }, `${fname(x)}.xlsx`); };
   load();
 }

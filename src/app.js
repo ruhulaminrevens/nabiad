@@ -1420,6 +1420,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.293", d: "2026-12-26", items: [
+    ["কোম্পানির ROI পাতা নতুন করে সাজানো: এক নজরে ROI, investment কোথায় আছে, ROI কীসে বাড়ে-কমে আর Customer বাকি, সব আলাদা ঘরে।", "Company ROI is redesigned: ROI at a glance, where the investment is, what drives the ROI and customer dues, each in its own card."],
+    ["মাসভিত্তিক chart এখন একটাই বড়, উপরে চাপ দিয়ে ROI, লাভ, বিক্রি, investment, বাকি বা stock বেছে নেওয়া যায়।", "There is now one large month chart; tap above it to choose ROI, profit, sales, investment, dues or stock."]
+  ] },
   { v: "6.292", d: "2026-12-26", items: [
     ["ব্যবসার অবস্থা, লাভ-ক্ষতি, কোম্পানির ROI আর Tally Dashboard-এর উপরের ঘরগুলো এখন সমান সারিতে বসে, পাশে ফাঁকা থাকে না।", "The figure tiles on Business status, Profit & Loss, Company ROI and Tally Dashboard now sit in even rows, with no gap beside them."],
     ["Distribution অর্ডার, Niramoy ডেলিভারি আর ব্যাংক সামারিতে টাকার অঙ্ক আর কেটে যায় না।", "Amounts are no longer cut off on Distribution Orders, Niramoy Delivery and Bank Summary."],
