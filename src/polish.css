@@ -2,13 +2,14 @@
    that use the row they have, tight side gaps, sticky table columns, and the paper margins of print. No hex colours (UI ratchet). */
 
 /* ---------- 1. hover: soft tint, never an underline ---------- */
-/* :where keeps the weight at zero, so a card, tab or button that has its own background or colour keeps it */
-:where(a){border-radius:6px;transition:background-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease)}
-:where(a:hover){color:var(--pri-ink);background:var(--pri-soft);box-shadow:0 0 0 3px var(--pri-soft)}
-:is(.lnkb,.td-link,.pt-lk,.bs-co,.cq-link,.cp-nblink,.bt-lnk){border-radius:7px;transition:background-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease)}
-:is(.lnkb,.td-link,.pt-lk,.bs-co,.cq-link,.bt-lnk):hover{color:var(--pri-ink);background:var(--pri-soft);box-shadow:0 0 0 4px var(--pri-soft)}
-.cp-nblink:hover{background:var(--rd-soft);box-shadow:0 0 0 4px var(--rd-soft)}
-tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:none;color:var(--pri-ink)}   /* the row already carries the tint */
+/* :where keeps the weight at zero, so a card, tab or button that has its own background or colour keeps it.
+   v6.299: hover never draws a ring (box-shadow spread) outside an element. On a card or chip it reads as a thick border. */
+:where(a){border-radius:6px;transition:background-color .16s var(--ease),color .16s var(--ease)}
+:where(a:hover){color:var(--pri-ink);background:var(--pri-soft)}
+:is(.lnkb,.td-link,.pt-lk,.bs-co,.cq-link,.cp-nblink,.bt-lnk){border-radius:7px;transition:background-color .16s var(--ease),color .16s var(--ease)}
+:is(.lnkb,.td-link,.pt-lk,.bs-co,.cq-link,.bt-lnk):hover{color:var(--pri-ink);background:var(--pri-soft)}
+.cp-nblink:hover{background:var(--rd-soft)}
+tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;color:var(--pri-ink)}   /* the row already carries the tint */
 
 /* ---------- 2. page width and side gaps ---------- */
 .main{max-width:1960px;margin-inline:auto;padding-inline:clamp(14px,1.7vw,26px)}
@@ -21,6 +22,10 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
   .ent .dcx-grid>.ent-f{margin-inline:-10px} .ent>#pq-f{margin-inline:10px} .ent .ent-f{padding-inline:12px}
   .card.flush .tw.cards{padding:8px}
 }
+
+/* the page ends where the app shell ends (v6.299): nothing placed outside it can add empty scroll space below, which also carried the sidebar away */
+#app{position:relative;overflow-y:clip}
+@media print{#app{overflow-y:visible}}
 
 /* ---------- 3. wide tables: the first column stays flush with the edge, nothing slides past its left side ---------- */
 .rep-scroll.pl-wide{padding:0;border:1px solid var(--line);border-radius:12px;overscroll-behavior-x:contain}
@@ -127,8 +132,7 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;box-shadow:n
 .nav a:hover,.nav a:active{transform:none}
 .nav :is(a,button):focus-visible,.ng-h:focus-visible{outline:2px solid color-mix(in srgb,var(--surface) 75%,transparent);outline-offset:-2px}
 .ng-bi a.on::before{left:-10px}
-/* v6.291: the app-wide link hover (section 1) also draws a 3 px ring outside the link; in the menu that ring reached the scrollbar.
-   Menu rows get only their own tint, and the active row's shadow falls down, not sideways */
+/* menu rows get only their own tint, and the active row's shadow falls down, not sideways */
 .side :is(a,button):not(.on):is(:hover,:focus-visible,:active),.sidefly a:not(.on):hover{box-shadow:none}
 .nav a.on{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 10px -8px rgba(0,0,0,.4)}
 

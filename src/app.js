@@ -1425,6 +1425,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.299", d: "2026-12-27", items: [
+    ["Mouse রাখলে card বা link-এর চারপাশে আর মোটা border দেখায় না; শুধু হালকা রং বদলায়, পুরো app-এ।", "Hovering a card or link no longer draws a thick border around it; only a light tint changes, everywhere in the app."],
+    ["Tally-র Ledger Explorer ও Voucher Explorer-এ একই Cash & Bank বই আর দুইবার আসে না; মোট সংখ্যা ও Excel-ও ঠিক।", "The Tally Ledger Explorer and Voucher Explorer no longer list the same Cash & Bank book twice; the totals and Excel match."],
+    ["পাতার শেষের নিচে আর ফাঁকা জায়গায় scroll হয় না, আর robot sidebar-এর menu ঢেকে রাখে না।", "A page no longer scrolls into empty space below its end, and the robot no longer covers the sidebar menu."]
+  ] },
   { v: "6.298", d: "2026-12-27", items: [
     ["ড্যাশবোর্ডের উপরের KPI নতুন করে সাজানো: এক সারিতে টাকা ও চেক, আরেক সারিতে এই মাসের Distribution (ডেলিভারি, কালেকশন, ডেলিভারি বাকি, মার্কেটে বাকি), সাথে গত মাসের তুলনা।", "The Dashboard KPIs are reorganised: one row for money and cheques, one for this month's Distribution (delivery, collection, pending delivery, market due), compared with last month."],
     ["ট্রেন্ড অংশে এখন Distribution-এর ডেলিভারি বনাম কালেকশন, ডেলিভারি বাকি অর্ডার আর ASM অনুযায়ী Closing, গত মাসের Closing-এর শতাংশসহ।", "Trends now shows Distribution delivery vs collection, orders waiting for delivery and the closing of every ASM as a percent of last month's closing."],

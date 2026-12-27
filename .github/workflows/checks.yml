@@ -43,6 +43,8 @@ jobs:
         run: node tests/unit/boss-reports-test.js
       - name: Dashboard Distribution figures
         run: node tests/unit/dash-dist-test.js
+      - name: Tally explorers leave out the second copy of a book
+        run: node tests/unit/tally-no-copy-test.js
       - name: Unused slip file cleanup (fake S3 / DB)
         run: bash tests/unit/slip-cleanup-test.sh
       - name: App speed samples (perf_samples)

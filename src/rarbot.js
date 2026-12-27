@@ -584,7 +584,14 @@ ${LOOK.CSS}
   const clock = s => { const d = new Date(s); if (isNaN(d)) return s; const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); return iso(d) === today() ? t : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${t}`; };
 
   function area() { const v = window.visualViewport, w = document.documentElement.clientWidth; return v && v.scale === 1 && innerHeight - v.height > 120 ? { w, h: v.height, t: v.offsetTop, kb: true } : { w, h: innerHeight, t: 0, kb: false }; }
-  function place() { const a = area(); LOOK.beside(a, pos, a.kb && mode === "chat", bot, chat, [chat, voice, tip]); }
+  /* parked over the sidebar it must not cover a menu row: use the nearest free gap, else stand just outside at the bottom. The saved place stays as chosen. */
+  function clear(a) {
+    const s = document.querySelector(".side"), r = s && s.getBoundingClientRect(), bw = a.w - W - 16, bh = a.h - H - 16, x = 8 + pos.x * bw, y = 8 + pos.y * bh; if (!r || !r.width || x >= r.right || mode !== "idle" || bot.classList.contains("drag")) return pos;
+    const busyRows = [...s.querySelectorAll("a,button,.me")].map(e => { const b = e.getBoundingClientRect(), box = [".nav", ".ng-b"].map(q => e.closest(q)?.getBoundingClientRect() || b); return [Math.max(b.top, ...box.map(n => n.top)), Math.min(b.bottom, ...box.map(n => n.bottom)), b.left, b.right]; }).filter(b => b[1] > b[0] && b[3] > x && b[2] < x + W);
+    for (let k = 0; k < a.h; k += 6) for (const v of [y + k, y - k]) if (v >= 8 && v <= 8 + bh && !busyRows.some(b => b[1] > v && b[0] < v + H)) return { x: pos.x, y: (v - 8) / bh };
+    return { x: r.right / bw, y: 1 };
+  }
+  function place() { const a = area(); LOOK.beside(a, clear(a), a.kb && mode === "chat", bot, chat, [chat, voice, tip]); }
 
   function bubble(m) {
     const say = (b, e) => isBn(m.t) ? b : e;
@@ -777,6 +784,7 @@ ${LOOK.CSS}
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => { if (Hold.release()) held = Date.now(); });
     b.addEventListener("click", e => { if (Date.now() - held < 700) { e.preventDefault(); held = 0; } else if (!el("q").value.trim() && (e.detail || root.activeElement === b)) { e.preventDefault(); V.start(); } }); }
   el("q").addEventListener("input", () => { if (Hold.live) Hold.drop(); Hold.face(); });
+  document.addEventListener("click", e => { if (e.target.closest?.(".side")) setTimeout(place, 320); });
   addEventListener("resize", place); window.visualViewport?.addEventListener("resize", place); window.visualViewport?.addEventListener("scroll", place);
   document.addEventListener("visibilitychange", () => { if (document.hidden && V.on) V.pause(bi("App থেকে বের হওয়ায় mic বন্ধ করেছি।", "You left the app, so I turned the mic off.")); });
   addEventListener("hashchange", () => setTimeout(draw, 0)); addEventListener("nabiad:motion-change", draw);

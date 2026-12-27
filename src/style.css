@@ -78,7 +78,7 @@ svg{flex:none}
 .topbar .crumb::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grad);box-shadow:0 0 0 4px var(--pri-soft)}
 .topbar .sp{flex:1}
 .searchbtn{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--mut);cursor:pointer;min-width:280px;font-size:var(--fs-md);transition:border-color .18s,box-shadow .18s}
-.searchbtn:hover{border-color:color-mix(in srgb,var(--pri) 45%,var(--line));box-shadow:0 0 0 4px var(--pri-soft)}
+.searchbtn:hover{border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
 .searchbtn kbd{margin-left:auto}
 kbd{font:11px/1 var(--font);padding:3px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface2);color:var(--mut)}
 .iconbtn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--txt2);transition:.18s var(--ease)}

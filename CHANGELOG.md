@@ -3,6 +3,16 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.299
+
+**Light hover everywhere, no duplicate book in the Tally explorers, no empty scroll space**
+
+- Hover: the app-wide link rule drew a 3 px ring around every link, which looked like a thick border on cards and chips. No hover rule draws a ring any more; `polish-test.js` checks the stylesheets and the Dashboard chips.
+- Ledger Explorer and Voucher Explorer: with all companies chosen, the second copy of a book that the Bridge sends twice is left out of the rows, the count, the pages and the Excel file (`tdNoCopy`). Choosing a company works as before.
+- The page now ends where the app shell ends, so nothing outside it can add empty scroll space and carry the sidebar away.
+- The robot parked over the sidebar moves to the nearest free gap instead of covering a menu row. Its saved place is unchanged.
+- "Rows" box in the Tally tables: the arrow no longer covers the number. No database change.
+
 ## v6.298
 
 **Dashboard: organised KPIs, Distribution delivery vs collection, compact Action & system**
