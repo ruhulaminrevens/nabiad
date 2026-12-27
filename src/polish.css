@@ -62,9 +62,6 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;color:var(--
 .dnav input.in,.dnav select.in{width:172px} .dnav .pbw{width:180px}
 .bs-bar>.bs-nav{flex:1 1 300px;display:flex} .bs-bar .bs-nav .pbw{flex:1 1 auto;min-width:120px} .bs-bar .bs-f{flex:1 1 150px;max-width:none}
 .pb>.pbm,.pb.pb6>.pbm{flex:0 1 auto}
-.st-sum{gap:14px 20px} .st-me .pill{justify-self:start}
-.st-chips{flex:1 1 520px;display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:end}
-.st-chips .stx{min-width:0} .st-chips .stx>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .acc-grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))} .acc-grid>:only-child{max-width:560px}
 .navcard>#cs-refresh{flex:none}
 .dcx-week{max-width:none}
@@ -81,7 +78,6 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;color:var(--
   .pb>.pbnav{flex:1 1 300px;display:flex} .pb>.pbnav :is(input.in,select.in,.pbw){flex:1 1 auto;width:auto;min-width:0}
   .pb>.pbm,.pb.pb6>.pbm{display:inline-grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:auto;width:auto}
   .pb .pbm .chip{padding-inline:12px}
-  .st-chips{flex-basis:100%;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch}
   .card.tbar .row>*{flex:1 1 150px;max-width:none} .card.tbar .row>div:only-child{max-width:none}
   .cq-queue-head{flex-wrap:nowrap}
 }
@@ -94,9 +90,6 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;color:var(--
 @media (max-width:1100px){.card.tbar.tb-inl>.br-fl{flex:1 1 260px;max-width:none} .card.tbar .br-fl>div{flex:1 1 0;max-width:none}}
 @media (min-width:901px) and (max-width:1180px){.enquiry-toolbar{padding-inline:10px} .enquiry-actions{gap:6px} .enquiry-actions .in{max-width:112px;padding-inline:8px 22px} .enquiry-actions .chip{padding-inline:9px}}
 @media (max-width:600px){
-  .st-chips{flex-basis:100%;grid-template-columns:repeat(6,minmax(0,1fr));justify-content:stretch;gap:6px}
-  .st-chips>.stx{grid-column:span 2;padding:7px 8px;gap:6px} .st-chips>.stx:nth-last-child(-n+2):nth-child(n+4){grid-column:span 3}
-  .st-sum .stx small{text-transform:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
   .bs-bar .bs-f select.in{padding-inline:10px 24px;background-position:right 9px center}
   .navcard:has(>#cs-refresh)>.dnav{flex:1 1 0;width:auto} .navcard>#cs-refresh{padding-inline:10px}
   .navcard:has(>#cs-refresh)>.dnav .btn{padding-inline:8px} .navcard:has(>#cs-refresh)>.dnav input.in{padding-inline:4px}

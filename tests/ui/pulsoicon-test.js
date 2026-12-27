@@ -110,7 +110,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
     // 4. Reduced motion via Settings toggle (#st-rm) and prefers-reduced-motion media query
     await page.evaluate(() => { location.hash = "#/settings"; });
     await page.waitForSelector("#st-rm");
-    await page.selectOption("#st-rm", "1");
+    await page.evaluate(() => document.querySelector("#st-rm input[value='1']").click());   // What's new may be open on top
     const rmToggle = await page.evaluate(() => {
       const btn = document.querySelector("#st-sync");
       const svg = btn && btn.querySelector("svg[data-pulso]");
@@ -122,7 +122,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FAIL"} ${msg}`); if 
       };
     });
     ok(rmToggle.attr === "true" && rmToggle.reduced === true && rmToggle.active === 0, "Settings Reduce Motion toggle suppresses WAAPI playback immediately");
-    await page.selectOption("#st-rm", "0");
+    await page.evaluate(() => document.querySelector("#st-rm input[value='0']").click());   // What's new may be open on top
 
     // OS prefers-reduced-motion emulation
     await page.emulateMedia({ reducedMotion: "reduce" });
