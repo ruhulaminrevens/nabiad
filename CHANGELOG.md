@@ -3,6 +3,19 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.299
+
+**New Dashboard top panel, light hover everywhere, no duplicate book in the Tally explorers, no empty scroll space**
+
+- Dashboard top panel redesigned as one card: greeting, date and the four work buttons beside total funds (bank and cash amounts, date of the closing), then one row for today's work and the attention line. The repeated task list and the "Live" labels are gone, and the "n of m done" figure is counted from the ticks shown.
+- New in that panel: a running clock with AM/PM beside the greeting, the Bangla date (Bangladesh calendar) after the English one, a weather tile (see below); delivery, collection, cheques and net cash of today, each with the last earlier day that has an entry (cash: money in and out); the estimated collection by month end (this month's collection per working day so far, Fridays left out, times the working days of the month; shown from the fifth working day) with its share of last month's total; and a link to the first unfinished task. The Dashboard tiles that said "Today" now show all of last month and the change since the last cash closing. `dash.js` budget raised to 11,000 B.
+- Weather tile (`src/weather.js`, new): animated picture and temperature in °C from MET Norway (`api.met.no`, CC BY 4.0, credited in the details window with humidity, wind and the next hours); refreshed every 30 minutes. The browser asks for the location once; only the place cut to two decimals (about 1 km) is sent. Without it the tile shows Dhaka and says so. The content security policy now allows `connect-src https://api.met.no`.
+- Hover: the app-wide link rule drew a 3 px ring around every link, which looked like a thick border on cards and chips. No hover rule draws a ring any more; `polish-test.js` checks the stylesheets and the Dashboard chips.
+- Ledger Explorer and Voucher Explorer: with all companies chosen, the second copy of a book that the Bridge sends twice is left out of the rows, the count, the pages and the Excel file (`tdNoCopy`). Choosing a company works as before.
+- The page now ends where the app shell ends, so nothing outside it can add empty scroll space and carry the sidebar away.
+- The robot parked over the sidebar moves to the nearest free gap instead of covering a menu row. Its saved place is unchanged.
+- "Rows" box in the Tally tables: the arrow no longer covers the number. No database change.
+
 ## v6.298
 
 **Dashboard: organised KPIs, Distribution delivery vs collection, compact Action & system**

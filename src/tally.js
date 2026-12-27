@@ -180,14 +180,35 @@ async function tdVFilters() {
     return { data: { companies: cnt("company").map(([company, n]) => ({ company, n })), types: cnt("vtype").map(([vtype, n]) => ({ vtype, n })) } }; }
   const r = await tdRpc("tally_voucher_filters"); return { data: r.data && { ...r.data, companies: tallyShown(r.data.companies) }, error: r.error };
 }
+/* The Bridge can send one book under two names (GRP_CO marks the copy). With all companies chosen, its rows and its count are left out.
+   The server pages the raw list, so each page remembers at which raw row the next one starts. get(company, limit, offset, kind) reads one raw page. */
+const tdCopies = async () => { const r = DEMO ? null : await tdRpc("tally_voucher_filters"), all = r?.data?.companies || [], ok = new Set(tallyShown(all)); return all.filter(c => !ok.has(c)).map(c => c.company); };
+const tdPages = {};
+async function tdNoCopy(kind, f, offset, size, get) {
+  const hide = f.company ? [] : await tdCopies();
+  if (!hide.length) return get(f.company || null, size, offset, kind);
+  const key = JSON.stringify([kind, S.me?.id, f]), cnt = Promise.all(hide.map((c, i) => get(c, 1, 0, kind + "copy" + i))); cnt.catch(() => { });
+  let pg = tdPages[kind]; if (!pg || pg.key !== key || !offset) pg = tdPages[kind] = { key, at: new Map([[0, 0]]) };
+  let from = Math.max(...[...pg.at.keys()].filter(k => k <= offset)), raw = pg.at.get(from), first = null; const rows = [];
+  while (from + rows.length < offset + size) {
+    const r = await get(null, Math.min(200, size * 2), raw, kind); if (r.error) return r; first = r.data; const got = r.data.rows || [];
+    for (const x of got) { if (from + rows.length >= offset + size) break; raw++; if (!hide.includes(x.company)) { rows.push(x); if ((from + rows.length) % size === 0) pg.at.set(from + rows.length, raw); } }
+    if (!got.length || raw >= r.data.total) break;
+  }
+  const c = await cnt, bad = c.find(r => r.error); if (bad) return bad;
+  return { data: { ...first, total: first.total - c.reduce((s, r) => s + (r.data.total || 0), 0), offset, limit: size, rows: rows.slice(offset - from) } };
+}
 async function tdVSearch(f, offset, limit = tdSize()) {
   if (DEMO) {
     const q = (f.q || "").toLowerCase(), all = tdDemoVouchers().filter(x => (!f.company || x.company === f.company) && (!f.vtype || x.vtype === f.vtype) && (!f.from || x.vdate >= f.from) && (!f.to || x.vdate <= f.to) && (f.cancelled || !x.cancelled)
       && (!q || (x.vno + " " + (x.narration || "") + " " + JSON.stringify(x.entries)).toLowerCase().includes(q))).sort((a, b) => b.vdate.localeCompare(a.vdate));
     return { data: { total: all.length, rows: all.slice(offset, offset + limit), limit, offset } };
   }
-  const { data, error } = await sb.rpc("tally_voucher_search", { p_q: f.q || null, p_company: f.company || null, p_vtype: f.vtype || null, p_from: f.from || null, p_to: f.to || null, p_include_cancelled: !!f.cancelled, p_limit: limit, p_offset: offset }).abortSignal(limit <= 100 ? tdSignal("vsearch") : new AbortController().signal);
-  return { data, error };
+  const xl = limit > 100;   // an export page: never cancelled by a newer search
+  return tdNoCopy(xl ? "vexport" : "vsearch", f, offset, limit, async (company, size, off, kind) => {
+    const { data, error } = await sb.rpc("tally_voucher_search", { p_q: f.q || null, p_company: company, p_vtype: f.vtype || null, p_from: f.from || null, p_to: f.to || null, p_include_cancelled: !!f.cancelled, p_limit: size, p_offset: off }).abortSignal(xl ? new AbortController().signal : tdSignal(kind));
+    return { data, error };
+  });
 }
 /* v6.177: a newer search/page request cancels the older one of the same kind, and leaving the page cancels all of them (the DB stops working for results nobody will see) */
 const tdAbort = new Map();
@@ -305,8 +326,10 @@ function tdDemoLedgerAgg(f) {
 }
 async function tdLList(f, offset, size = tdSize()) {
   if (DEMO) { const all = tdDemoLedgerAgg(f); return { data: { total: all.length, rows: all.slice(offset, offset + size) } }; }
-  const { data, error } = await sb.rpc("tally_ledger_list", { p_company: f.company || null, p_q: f.q || null, p_from: f.from || null, p_to: f.to || null, p_limit: size, p_offset: offset }).abortSignal(tdSignal("llist"));
-  return { data, error };
+  return tdNoCopy("llist", f, offset, size, async (company, n, off, kind) => {
+    const { data, error } = await sb.rpc("tally_ledger_list", { p_company: company, p_q: f.q || null, p_from: f.from || null, p_to: f.to || null, p_limit: n, p_offset: off }).abortSignal(tdSignal(kind));
+    return { data, error };
+  });
 }
 async function tdLStatement(company, ledger, f) {
   if (DEMO) {
