@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.302
+
+**Dashboard: totals at the bottom of both lists, and the name of the place in the weather window**
+
+- ASM-wise closing: the Total row comes after the "Show more" button. Pending delivery has the same total row (amount and cartons) and a note on the red days, and the two totals sit on one line while the lists are closed.
+- Weather window: area and city instead of "Your location". The name comes from OpenStreetMap (`nominatim.openstreetmap.org`, ODbL, credited in the window). It is asked only when the window opens, receives only the place cut to two decimals (about 1 km) and the language, and is kept on the device, so the same place is not asked again. Without an answer the old text stays. The content security policy now allows `connect-src https://nominatim.openstreetmap.org`. No database change.
+
 ## v6.301
 
 **Dashboard menu bar: full width, icons, no second search box**
