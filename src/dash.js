@@ -27,7 +27,7 @@ const dhLast = (x, tk) => x ? bi(`আগের: ${tk(x.n)} <span>(${dmy(x.d).sli
 function dhToday(v, D, tk) {
   const w = D.wait.filter(c => c.date === today());
   dhPut(v, "del", tk(D.tdel), dhLast(D.ld, tk)); dhPut(v, "col", tk(D.tcol), w.length ? bi(`Approve বাকি ${w.length}টি · ${tk(ivSum(w, c => c.amount))}`, `${w.length} to approve · ${tk(ivSum(w, c => c.amount))}`) : dhLast(D.lc, tk));
-  dhPut(v, "est", D.est ? "≈ " + tk(Math.round(D.est)) : "—", D.est ? D.fcol >= 1 ? bi(`গত মাসের মোটের ${(D.est / D.fcol * 100).toFixed(2)}%`, `${(D.est / D.fcol * 100).toFixed(2)}% of last month`) : bi("এখনকার গতিতে", "At the present pace") : bi("অনুমানের মতো দিন হয়নি", "Too early to estimate"));
+  dhPut(v, "est", D.est ? "≈ " + tk(Math.round(D.est)) : "—", D.est ? D.fcol >= 1 ? bi(`গত মাসের মোটের ${(D.est / D.fcol * 100).toFixed(2)}%`, `${(D.est / D.fcol * 100).toFixed(2)}% of last month`) : bi("এখনকার গতিতে", "At the present pace") : D.tot.col > 0 ? bi("অনুমানের মতো দিন হয়নি", "Too early to estimate") : bi("এ মাসে কালেকশন নেই", "No collection this month"));
 }
 function dhHero({ t, boss, admin, workday, bankDone, cashDone, due, upcoming, pend, old, todayC, acts, att, first }) {
   const dim = new Date(+t.slice(0, 4), +t.slice(5, 7), 0).getDate(), dd = +t.slice(8), lc = S.cheques.filter(c => c.date < t && isLive(c)).map(c => c.date).sort().pop(), tk = n => "৳ " + money0(n);

@@ -1425,6 +1425,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.301", d: "2026-12-27", items: [
+    ["Dashboard-এর মাঝের menu bar এখন পুরো চওড়ায়, icon সহ; বাড়তি search সরানো হয়েছে (উপরের search আগের মতোই আছে)। ফোনে পাশে না টেনেই সব কটি দেখা যায়।", "The menu bar inside the Dashboard now fills the row and has icons; its extra search box is gone (the search at the top stays). On a phone every item shows without sliding."]
+  ] },
   { v: "6.299", d: "2026-12-27", items: [
     ["Dashboard-এর উপরের অংশ নতুন: এক পাশে শুভেচ্ছা ও চারটি কাজের button, অন্য পাশে মোট তহবিল; নিচে এক সারিতে আজকের কাজের অবস্থা আর কী বাকি।", "The top of the Dashboard is new: greeting and the four work buttons on one side, total funds on the other; below them one row shows the state of today's work and what needs attention."],
     ["ওই অংশে নতুন: AM/PM সহ চলতি ঘড়ি, বাংলা তারিখ, নিজের এলাকার আবহাওয়া, আজকের ডেলিভারি, কালেকশন, চেক ও ক্যাশ (আগের দিনের পাশে), মাস শেষে কালেকশনের অনুমান, আর পরের কাজের link।", "New in it: a running clock with AM/PM, the Bangla date, the weather where you are, today's delivery, collection, cheques and cash beside the previous entry, the estimated collection by month end, and a link to the next task."],
@@ -5409,7 +5412,7 @@ async function vDash(v) {
   let secN = 1; const sh = (id, l) => `<div class="dsh-sh${fold[id] ? " fold" : ""}" data-fold="${id}"><span class="dsh-n num">${String(++secN).padStart(2, "0")}</span><b>${l}</b><i aria-hidden="true"></i><button type="button" class="dsh-fb" aria-expanded="${!fold[id]}" aria-controls="${id}" title="${bi("লুকান / দেখান", "Hide / show")}">${ico("chev")}<span>${fold[id] ? bi("দেখান", "Show") : bi("লুকান", "Hide")}</span></button></div>`;
   v.innerHTML = `<div class="dsh">
     ${dhHero({ t, boss, admin, workday, bankDone, cashDone, due, upcoming, pend, old, todayC, acts, att: att.length, first: due[0]?.title || sys[0]?.t || "" })}
-     <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", bi("সারসংক্ষেপ", "Overview")], ...(admin || boss ? [["d-grp", bi("গ্রুপ", "Group")]] : []), ["d-sec-tr", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-att", bi("কাজ ও সিস্টেম", "Action & system"), att.length]].map(([id, l, n]) => `<button type="button" data-jump="${id}">${l}${n ? ` <b>${n}</b>` : ""}</button>`).join("")}<button type="button" class="dg-find" id="dg-find" title="Ctrl K">${ico("search")}<span>${bi("খুঁজুন / যান…", "Search / jump…")}</span></button></nav>
+     <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", "grid", bi("সারসংক্ষেপ", "Overview")], ...(admin || boss ? [["d-grp", "users", bi("গ্রুপ", "Group")]] : []), ["d-sec-tr", "trend", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", "bank", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-att", "flag", bi("কাজ ও সিস্টেম", "Action & system"), att.length]].map(([id, ic, l, n]) => `<button type="button" data-jump="${id}">${ico(ic)}<span>${l}</span>${n ? `<b>${n}</b>` : ""}</button>`).join("")}</nav>
      ${dkBoard({ mon, monAll, pend, clearedPct })}
      <section class="card dsh-ins" id="d-ins" aria-labelledby="d-ins-h"><div class="ch ch-in"><span class="dsh-insi">${ico("bulb")}</span><h3 id="d-ins-h">${bi("স্মার্ট ইনসাইট", "Smart insights")}</h3><span class="mut sm">${bi("আপনার ডাটা থেকে এখনই হিসাব করা", "Worked out from your data just now")}</span></div><div class="dsh-insl" id="d-insl"><div class="skel" style="height:58px"></div></div></section>
      ${admin || boss ? sh("d-grp", bi("গ্রুপ ফাইন্যান্স", "Group finance")) : ""}
@@ -5437,7 +5440,6 @@ async function vDash(v) {
   const rm = matchMedia("(prefers-reduced-motion: reduce)").matches, jb = $("#dg-jump", v);
   const onJump = e => { const b = e.target.closest("[data-jump]"); if (!b) return; e.preventDefault(); const el = $("#" + b.dataset.jump, v); if (!el) return; const hd = $(`[data-fold="${(el.closest("#d-grp,#d-sec-tr,#d-sec-bk,#d-sec-ls") || el).id}"]`, v); if (hd?.classList.contains("fold")) setFold(hd, false); el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); el.classList.remove("dg-flash"); void el.offsetWidth; el.classList.add("dg-flash"); };
   v.addEventListener("click", onJump);
-  $("#dg-find", v).onclick = () => palette();
   /* fold / unfold a section (remembered on this device) */
   const setFold = (hd, on) => { hd.classList.toggle("fold", on); const b = $(".dsh-fb", hd); b.setAttribute("aria-expanded", String(!on)); $("span", b).textContent = on ? bi("দেখান", "Show") : bi("লুকান", "Hide"); if (on) fold[hd.dataset.fold] = 1; else delete fold[hd.dataset.fold]; try { localStorage.setItem("nabiad_dfold", JSON.stringify(fold)); } catch { } };
   $$(".dsh-fb", v).forEach(b => b.onclick = () => { const hd = b.closest(".dsh-sh"); setFold(hd, !hd.classList.contains("fold")); });

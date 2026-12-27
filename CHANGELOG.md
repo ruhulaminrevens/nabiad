@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.301
+
+**Dashboard menu bar: full width, icons, no second search box**
+
+- The section bar inside the Dashboard (Overview, Group, Trends, Banks & cheques, Action & system) shares the whole row equally and has icons. The search box in it opened the same window as the one in the top bar, so it is removed.
+- On a phone the icon sits above the name, so all five fit without sliding. No database change.
+
 ## v6.299
 
 **New Dashboard top panel, light hover everywhere, no duplicate book in the Tally explorers, no empty scroll space**

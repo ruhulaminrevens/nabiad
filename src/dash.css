@@ -82,7 +82,10 @@
 .dsh-hero .dg-alert small{white-space:normal}
 .dsh-hero .dg-alert{margin:0;padding:10px 22px;border:0;border-top:1px solid var(--line);border-radius:0;background:linear-gradient(90deg,color-mix(in srgb,var(--rd) 8%,var(--surface)),var(--surface) 70%)}
 .dsh-hero .dg-alert:hover{transform:none;box-shadow:none;color:var(--txt);background:color-mix(in srgb,var(--rd) 9%,var(--surface))}
-.dsh .dg-jump{border-radius:15px;backdrop-filter:blur(10px)}
+.dsh .dg-jump{align-items:stretch;border-radius:15px;backdrop-filter:blur(10px)}
+.dsh .dg-jump button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:42px;padding:0 10px;border-radius:11px;font-size:var(--fs-base)} .dsh .dg-jump svg{width:18px;height:18px;flex:none} .dsh .dg-jump button b{margin:0}
+.dg-jump button:nth-child(5n+1) svg{color:var(--pri-ink)} .dg-jump button:nth-child(5n+2) svg{color:var(--vi)} .dg-jump button:nth-child(5n+3) svg{color:var(--gr)} .dg-jump button:nth-child(5n+4) svg{color:var(--am)} .dg-jump [data-jump=d-att] svg{color:var(--rd)}
+.dsh .dg-jump button.on{background:var(--grad);color:white} .dsh .dg-jump button.on svg{color:inherit}
 
 /* ---------- KPI tiles and Today tiles ---------- */
 .dk-wrap{margin-bottom:14px}
@@ -184,6 +187,7 @@ a.dsh-in:hover{text-decoration:none;transform:translateY(-1px);box-shadow:var(--
   .dsh-insl{grid-template-columns:minmax(0,1fr)}
   .dsh-sh{margin-top:18px}
 }
+@media (max-width:760px){.dsh .dg-jump{gap:2px;padding:4px} .dsh .dg-jump button{position:relative;flex:1 1 0;flex-direction:column;justify-content:flex-start;gap:3px;height:auto;padding:7px 2px 6px;font-size:var(--fs-xs);line-height:1.2;white-space:normal;text-align:center} .dsh .dg-jump button b{position:absolute;top:2px;left:calc(50% + 6px)}}
 @media (max-width:560px){
   .dsh-tm{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .dsh-clk{padding-left:12px} .dsh-clk:not(.dsh-wx) i{margin-left:auto}
   .dsh-day{padding:12px} .dsh-hero .dg-alert{padding-inline:12px} .dsh-ck{padding:8px 9px;gap:8px} .dsh-prog{grid-template-columns:auto minmax(0,1fr);gap:4px 10px} .dsh-prog b{text-align:right} .dsh-prog>span,.dsh-prog em,.dsh-prog a{grid-column:1/-1}
