@@ -1832,7 +1832,6 @@ body:has(#modal-root .mback) { overflow: hidden; }
   .btn:active, .btn.pri:hover, .mnav :is(a,button):active .mi { transform: none; }
 }
 
-
 @media (max-width: 900px) {
   .iv-ent > .entry-actions, .cbar.entry-actions, .fbar:has(> .entry-actions) {
     position: sticky;
@@ -2346,39 +2345,14 @@ button.as-kpi[aria-pressed="true"] { border-color: var(--pri); box-shadow: inset
 }
 
 /* Admin workspace */
-.adm-layout { display: grid; grid-template-columns: minmax(195px, 232px) minmax(0, 1fr); align-items: start; gap: 16px; }
-.adm-nav-wrap { position: sticky; top: calc(var(--top) + 14px); }
-.adm-nav { display: grid; gap: 12px; padding: 10px; max-height: calc(100dvh - var(--top) - 35px); overflow: auto; }
-.adm-nav-group { display: grid; gap: 3px; }
-.adm-nav-group + .adm-nav-group { border-top: 1px solid var(--line); padding-top: 8px; }
-.adm-nav-label { margin: 3px 8px; font-weight: 700; }
-.adm-nav a { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 7px 9px; border-radius: 9px; color: var(--txt); font-weight: 650; }
-.adm-nav a svg, .adm-destination-icon svg { flex: none; width: 17px; height: 17px; }
-.adm-nav a:hover { background: var(--pri-soft); }
-.adm-nav a[aria-current="page"] { background: var(--grad); color: white; }
+
 .adm-content { min-width: 0; }
-.adm-nav-toggle { display: none; }
-.adm-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.adm-destination { color: var(--txt); display: grid; align-content: start; gap: 8px; padding: 14px; }
-.adm-destination:hover { border-color: var(--pri); }
-.adm-destination-icon { background: var(--pri-soft); color: var(--pri); border-radius: 8px; padding: 8px; width: max-content; display: grid; }
+
 .adm-content .adm-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .adm-restore-table label { display: inline-flex; align-items: center; gap: 8px; }
 #bk-restore-confirm { display: block; margin-top: 6px; }
-@media (max-width: 900px) {
-  .adm-layout { grid-template-columns: minmax(0, 1fr); }
-  .adm-nav-wrap { z-index: 10; top: var(--top); background: var(--bg); padding-block: 4px; }
-  .adm-nav-toggle { display: inline-flex; width: 100%; justify-content: start; }
-  .adm-nav { display: none; margin-top: 4px; max-height: min(65dvh, 510px); }
-  .adm-nav.expanded { display: grid; }
-  .adm-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 580px) {
   .adm-content .adm-setup { grid-template-columns: minmax(0, 1fr); }
-}
-@media print {
-  .adm-layout { display: block; }
-  .adm-nav-wrap { display: none; }
 }
 
 #adm-imports > summary { cursor: pointer; font-weight: 700; }
@@ -2538,26 +2512,8 @@ td:has(> .cp-row-actions) { width: 1%; white-space: nowrap; }
 @keyframes stflash{0%,100%{box-shadow:var(--sh)}30%{box-shadow:var(--glow),var(--sh)}}
 
 /* ---- Admin overview: live panels ---- */
-.pnl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
-.pnl-wide{grid-column:1/-1}
-.pnl-c .ch{display:flex;align-items:center;gap:8px;padding:0 0 10px}
-.pnl-c .ch h3{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-lg);flex:1}
-.pnl-c .ch h3 svg{width:17px;height:17px;color:var(--pri)}
-.pnl-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
-.pnl-kv>div{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line2)}
-.pnl-kv b{font-size:var(--fs-3xl);font-weight:800;line-height:1.2}
-.pnl-kv small{font-size:var(--fs-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
-.pnl-roles{display:flex;gap:6px;flex-wrap:wrap}
-.pnl-feed{list-style:none;margin:0;padding:0;display:grid}
-.pnl-feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line2)}
-.pnl-feed li:last-child{border-bottom:0}
-.pnl-tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md)}
-.pnl-dot{width:9px;height:9px;border-radius:50%;background:var(--am)} .pnl-dot.gr{background:var(--gr)} .pnl-dot.rd{background:var(--rd)}
-.adm-nav{position:sticky;top:calc(var(--top) + 12px)}
-@media (max-width:900px){.pnl-grid{grid-template-columns:minmax(0,1fr)}.adm-nav{position:static}.pnl-feed li{grid-template-columns:auto minmax(0,1fr)}.pnl-feed li>.xs{grid-column:2}}
-@media (max-width:560px){.pnl-kv{gap:8px}.pnl-kv b{font-size:var(--fs-xl)}}
-@media (prefers-reduced-motion:reduce){.st-flash{animation:none}}
 
+@media (prefers-reduced-motion:reduce){.st-flash{animation:none}}
 
 /* ---- Phone polish v6.105: action groups, status rows, metric grids ---- */
 .st-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -3423,14 +3379,6 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
   .enquiry-actions .in{grid-row:2}
   .enquiry-actions .cq-clear,.enquiry-actions .btn{grid-row:3;grid-column:1/-1}
 }
-@media (max-width:900px){
-  .adm-nav-toggle{display:none!important}
-  .adm-nav{display:flex!important;flex-wrap:nowrap;gap:4px;margin:0;padding:5px;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-  .adm-nav::-webkit-scrollbar{display:none}
-  .adm-nav-group{display:contents}.adm-nav-label{display:none}
-  .adm-nav a{flex:none;white-space:nowrap;min-height:36px;padding:6px 12px}
-  .adm-nav-wrap{padding-block:6px}
-}
 @media (max-width:640px){
   .adm-toolbar{grid-template-columns:minmax(0,1fr) auto!important}
   .adm-toolbar #u-new span{display:none}.adm-toolbar #u-new{padding-inline:12px}
@@ -3514,7 +3462,6 @@ button.cq-p:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .sysh-r span{color:var(--mut);white-space:nowrap}
 .sysh-r i{width:10px;height:10px;border-radius:50%;background:var(--gr)}
 .sysh-r.warn i{background:var(--am)} .sysh-r.bad i{background:var(--rd)} .sysh-r.bad span{color:var(--rd)}
-
 
 @media (max-width:900px){.top.dc-ph .acts{flex-wrap:nowrap} .top.dc-ph .acts .btn{flex:1 1 0;min-width:0;padding-inline:6px;gap:5px;white-space:nowrap} .top.dc-ph .acts:has(>:nth-child(4)){flex-wrap:wrap} .top.dc-ph .acts:has(>:nth-child(4)) .btn{flex:1 1 calc(50% - 4px)}}
 @media (max-width:420px){.top.dc-ph .acts .btn svg{display:none}}

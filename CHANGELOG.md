@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.304
+
+**Admin page: full-width section bar, an overview that says what to do, readable activity**
+
+- The left-hand menu became one full-width bar (icons above short names on a phone), so every section uses the whole width. The second header, its status chips and the destination cards are gone: the same counts were shown up to four times.
+- The overview has six tiles that open their page, a "Needs attention" list with a button per open item (incomplete accounts, late bank closing or Cash Book, backup, users without 2FA, unused sign-ins), the team with last sign-in and 2FA, and recent activity. A check whose data did not load is left out, not shown as fine.
+- Audit entries use plain table names, dd-mm-yyyy dates and no repeated words, in the overview, the log and the recent deletions. Exports keep the original reference.
+- Sub-pages and their action share one row; backup and status tiles fill their rows. No database change.
+
 ## v6.303
 
 **Settings page: one profile card, full-width section bar, equal cards**
