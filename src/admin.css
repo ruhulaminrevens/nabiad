@@ -173,7 +173,7 @@ button.adm-kpi.on{border-color:var(--tn);box-shadow:0 0 0 3px color-mix(in srgb,
   .adm-metrics .adm-kpi strong{font-size:var(--fs-2xl)} .adm-metrics .card.adm-kpi{padding:12px 12px 14px} .adm-k-i{width:28px;height:28px;top:10px;inset-inline-end:10px}
   .adm-k-l{padding-inline-end:32px}
   .st-sum{padding:14px} .st-tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px} .st-tile{grid-column:span 2;flex-direction:column;align-items:flex-start;gap:6px;padding:9px} .st-tile:nth-child(n+4){grid-column:span 3;flex-direction:row;align-items:center}
-  .st-nav{gap:2px} .st-nav [data-jump=sx-ad]{display:none} .st-nav button{flex-direction:column;justify-content:flex-start;gap:3px;height:auto;padding:7px 1px 6px;font-size:var(--fs-xs);line-height:1.2;text-align:center}
+  .st-nav{gap:2px} .st-nav [data-jump=sx-ad]{display:none} .st-nav button{flex:1 1 auto;flex-direction:column;justify-content:flex-start;gap:3px;height:auto;padding:7px 1px 6px;font-size:var(--fs-xs);line-height:1.2;text-align:center}
   .st-row{grid-template-columns:minmax(0,1fr) minmax(0,52%);gap:6px 10px} .st-row.wide{grid-template-columns:minmax(0,1fr)} .st-seg span{font-size:var(--fs-sm);padding-inline:1px} .setg>.card{padding:14px 14px 6px} .setg>.st-admin{padding-bottom:14px}
   .adm-ufilters select{flex:1}
 }
