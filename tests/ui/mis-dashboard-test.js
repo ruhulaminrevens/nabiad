@@ -98,14 +98,27 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.click("[data-pl='sales']"); await p.waitForFunction(() => location.hash === "#/pl"); await p.waitForSelector("tr.pl-dd.l1", { timeout: 15000 });
   ok(await p.$eval("[data-ddx='h:sales']", b => b.getAttribute("aria-expanded")) === "true", "Business status: the Sales tile opens Profit & Loss with Sales broken down");
 
-  /* 5. Company ROI (v6.294: no sparklines on tiles, full labels, breakdown card above two equal-height monthly charts) */
+  /* 5. Company ROI (v6.296: no trend lines on tiles, full labels, glance + month chart, three detail cards that agree with the figures) */
   await p.go("roi", "#pl-out .pl-kpi");
   hs = await tileHeights(p);
   ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);
-  ok(await p.locator(".ro-kpi .pl-spk").count() === 0, "ROI: no mini sparklines on KPI tiles");
-  ok(await p.locator(".ro-how-card").count() === 1, "ROI: full-width breakdown card rendered");
-  const charts = await p.$$eval(".ro-charts > .card", cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
-  ok(charts.length === 2 && Math.max(...charts) - Math.min(...charts) <= 2, `ROI: both monthly charts equally tall ${charts.join(", ")}`);
+  const roiRow = sel => p.$$eval(sel, cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
+  for (const [sel, n] of [[".ro-top > .card", 2], [".ro-three > .card", 3]]) { const h = await roiRow(sel); ok(h.length === n && Math.max(...h) - Math.min(...h) <= 2, `ROI: ${sel} equally tall ${h.join(", ")}`); }
+  const roiCut = await p.$$eval(".ro-kpi small, .ro-kpi i, .ro-kpi b", es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
+  ok(!roiCut.length && !(await p.$(".ro-kpi .pl-spk")), `ROI: tile names in full, no small trend lines ${roiCut.join(", ")}`);
+  /* the detail cards agree with the figures above them */
+  const rnum = t => { const m = t.replace(/[৳,\s]/g, "").replace("−", "-").match(/(-?[\d.]+)(Cr|L|%)?/); return +m[1] * ({ Cr: 1e7, L: 1e5 }[m[2]] || 1); };
+  const wh = (await p.$$eval(".ro-wh li b", es => es.map(e => e.textContent))).map(rnum), whT = rnum(await p.$eval(".ro-tt b", e => e.textContent)), whP = (await p.$$eval(".ro-wh li small", es => es.map(e => e.textContent))).map(rnum);
+  ok(wh.length === 3 && Math.abs(wh.reduce((a, b) => a + b, 0) - whT) < 2e5 && Math.abs(whP.reduce((a, b) => a + b, 0) - 100) < .03, `ROI: the parts add up to the investment ${wh.join("+")} = ${whT}`);
+  const hero = await p.$eval(".ro-hero b", e => e.textContent), drv = await p.$eval(".ro-li .eq b", e => e.textContent), dv = (await p.$$eval(".ro-three > .card:nth-child(2) .ro-li b", es => es.map(e => e.textContent))).map(rnum);
+  ok(hero === drv && Math.abs(dv[0] * dv[1] - dv[2]) < .06, `ROI: margin x turnover = ROI ${dv.slice(0, 3).join(" ")}`);
+  await p.click("[data-k=debt]"); ok(await p.$eval("[data-k=debt]", b => b.getAttribute("aria-pressed") === "true" && document.activeElement === b) && (await p.$$("#ro-tr [data-rm] .bv")).length > 0, "ROI: the chart changes to dues and keeps the focus"); await p.click("[data-k=roi]");
+  /* the sheet and Excel: same figures, one full-width table when there is no closed month, sections named, no HTML */
+  await p.evaluate(() => { window.__ps = printSheet; window.__ex = exportXlsx; printSheet = h => { window.__h = h; }; exportXlsx = async o => { window.__x = o; }; });
+  await p.click("#ro-pdf"); await p.click("#ro-xl"); await p.waitForFunction(() => window.__x);
+  const xs = await p.evaluate(() => ({ h: window.__h, a: window.__x.Analysis, j: JSON.stringify(window.__x) }));
+  ok(xs.h.includes(hero) && xs.a.filter(r => r.length === 1).length === 3 && !/<\w|&amp;|NaN|undefined/.test(xs.j), "ROI: sheet shows the same ROI; Excel analysis has three named parts and no HTML");
+  await p.evaluate(() => { printSheet = window.__ps; exportXlsx = window.__ex; });
   await icons(p, "ROI");
   await p.shot("desk-roi");
   const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});
@@ -151,7 +164,9 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
       await r.go(k, sel); const rows = await rowsOf(r, tile); ok(rows.length && new Set(rows).size === 1, `${w}px ${k}: tile rows even (${rows.join("+")})`); }
     const over = await r.evaluate(() => { const c = document.querySelectorAll(".td-root .td-cols")[1], ls = [...c.querySelectorAll("small")]; return { n: ls.length, wrap: ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().width > l.parentElement.getBoundingClientRect().width + 1).length, hid: c.scrollWidth - c.clientWidth }; });
     ok(over.n > 20 && !over.wrap && (w < 1300 || over.hid <= 1), `${w}px Tally Dashboard: ${over.n} chart dates, ${over.wrap} overlapping, ${over.hid} px hidden`);
-    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) { await r.go(k, sel); const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
+    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) {
+      /* the demo balances end on 27 Nov 2026, so the default last-30-days range is empty from 27 Dec on: start the range in November */
+      if (k === "crep") { await r.go(k, ".sn-hmsg:not(.load), .sn-kp"); await r.fill("#h-f", "2026-11-01"); await r.dispatchEvent("#h-f", "change"); await r.waitForSelector(sel); } else await r.go(k, sel); const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
     if (w === 1366) { await r.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await r.waitForTimeout(300);
       const bg = await r.$$eval(".rep-t tr.tot td", ts => ts.map(t => getComputedStyle(t).backgroundImage)); ok(bg.length && bg.every(b => /rgb\(255, 247, 214\)/.test(b)), "dark theme: the report total row keeps its paper colour"); await r.shot("dark-crep"); }
     ok(!r.errs.length, `${w}px: no page error ${r.errs.join(" | ")}`); await r.context().close(); }

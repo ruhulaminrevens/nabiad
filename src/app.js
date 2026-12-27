@@ -1425,6 +1425,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.296", d: "2026-12-27", items: [
+    ["কোম্পানির ROI পাতা নতুন করে সাজানো: এক নজরে ROI, investment কোথায় আছে, ROI কীসে বাড়ে-কমে আর Customer বাকি, সব আলাদা ঘরে।", "Company ROI is redesigned: ROI at a glance, where the investment is, what drives the ROI and customer dues, each in its own card."],
+    ["মাসভিত্তিক chart এখন একটাই বড়, উপরে চাপ দিয়ে ROI, লাভ, বিক্রি, investment, বাকি বা stock বেছে নেওয়া যায়।", "There is now one large month chart; tap above it to choose ROI, profit, sales, investment, dues or stock."]
+  ] },
   { v: "6.294", d: "2026-12-26", items: [
     ["মেনুতে নতুন আলাদা 'ব্যবসার অবস্থা' (Business status) বিভাগ: এর ভেতরেই ব্যবসার সারসংক্ষেপ, লাভ-ক্ষতি, কোম্পানির ROI (শুধু Admin), অনুপাত বিশ্লেষণ, ব্যালেন্স ফ্লো (ক্যাশ ফ্লো ও ফান্ড ফ্লো), ট্রায়াল ব্যালেন্স আর ব্যালেন্স শিট।", "New 'Business status' section in the menu: Business Overview, Profit & Loss, Company ROI (Admin only), Ratio Analysis, Balance Flow (Cash Flow & Fund Flow), Trial Balance and Balance Sheet all live together."],
     ["কোম্পানির ROI পাতা আরও পরিষ্কার: উপরের কার্ড থেকে ছোট দাগের চার্ট বাদ, কাটা নামগুলো পুরো দেখা যায়, আর নিচের হিসাব ও দুটি মাসভিত্তিক চার্ট নতুন করে সাজানো হয়েছে।", "Cleaner Company ROI page: removed mini sparklines from top tiles, full untruncated labels and company names, and reorganized the breakdown and monthly charts below."]
