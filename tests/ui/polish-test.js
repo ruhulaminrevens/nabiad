@@ -45,7 +45,7 @@ async function desktop(browser, base) {
   const p = await ctx.newPage(); await p.goto(base);
   const v = (await p.evaluate(() => fetch("sw.js").then(r => r.text()))).match(/VERSION = "([^"]+)"/)[1]; await p.evaluate(x => localStorage.setItem("nabiad_seen_release", x), v);
   await p.click("[data-demo^='admin']"); await p.waitForSelector(".dsh-ck");
-  for (const q of ["a.dsh-ck", ".dsh-hr a", ".dk"]) {
+  for (const q of ["a.dsh-ck", ".dsh-q", ".dsh-liq", ".dk"]) {
     const e = p.locator(q).first(); if (!await e.count()) continue; await e.hover(); await p.waitForTimeout(250);
     const s = await e.evaluate(x => { const c = getComputedStyle(x); return [c.boxShadow, c.borderTopWidth]; });
     ok(!/ 0px 0px 0px [2-9]px/.test(s[0]) && parseFloat(s[1]) <= 1, `${q}: no thick border on hover ${s.join(" ")}`);

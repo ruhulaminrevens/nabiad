@@ -5,8 +5,10 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 ## v6.299
 
-**Light hover everywhere, no duplicate book in the Tally explorers, no empty scroll space**
+**New Dashboard top panel, light hover everywhere, no duplicate book in the Tally explorers, no empty scroll space**
 
+- Dashboard top panel redesigned as one card: greeting, date and the four work buttons beside total funds (bank and cash amounts, date of the closing), then one row for today's work and the attention line. The repeated task list and the "Live" labels are gone, and the "n of m done" figure is counted from the ticks shown.
+- New in that panel: a running clock with AM/PM and the Bangla date beside the greeting; delivery, collection, cheques and net cash of today, each with the last earlier day that has an entry (cash: money in and out); the estimated collection by month end (this month's collection per working day so far, Fridays left out, times the working days of the month; shown from the fifth working day) with its share of last month's total; and a link to the first unfinished task. The Dashboard tiles that said "Today" now show all of last month and the change since the last cash closing. `dash.js` budget raised to 11,000 B.
 - Hover: the app-wide link rule drew a 3 px ring around every link, which looked like a thick border on cards and chips. No hover rule draws a ring any more; `polish-test.js` checks the stylesheets and the Dashboard chips.
 - Ledger Explorer and Voucher Explorer: with all companies chosen, the second copy of a book that the Bridge sends twice is left out of the rows, the count, the pages and the Excel file (`tdNoCopy`). Choosing a company works as before.
 - The page now ends where the app shell ends, so nothing outside it can add empty scroll space and carry the sidebar away.

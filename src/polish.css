@@ -93,8 +93,6 @@ tbody tr:hover :is(.td-link,.pt-lk,.bs-co,.cq-link){background:none;color:var(--
 .st-btns>.btn{flex:1 1 auto}
 @media (max-width:1100px){.card.tbar.tb-inl>.br-fl{flex:1 1 260px;max-width:none} .card.tbar .br-fl>div{flex:1 1 0;max-width:none}}
 @media (min-width:901px) and (max-width:1180px){.enquiry-toolbar{padding-inline:10px} .enquiry-actions{gap:6px} .enquiry-actions .in{max-width:112px;padding-inline:8px 22px} .enquiry-actions .chip{padding-inline:9px}}
-@media (max-width:900px){.dsh-cks>:last-child:nth-child(odd){grid-column:1/-1}}
-@media (min-width:901px){.dsh-cks{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))} .dsh-ck{padding:8px} .dsh-ck b{white-space:normal;line-height:1.2}}
 @media (max-width:600px){
   .st-chips{flex-basis:100%;grid-template-columns:repeat(6,minmax(0,1fr));justify-content:stretch;gap:6px}
   .st-chips>.stx{grid-column:span 2;padding:7px 8px;gap:6px} .st-chips>.stx:nth-last-child(-n+2):nth-child(n+4){grid-column:span 3}

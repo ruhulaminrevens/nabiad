@@ -1426,6 +1426,8 @@ function shortcutsHelp() {
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
   { v: "6.299", d: "2026-12-27", items: [
+    ["Dashboard-এর উপরের অংশ নতুন: এক পাশে শুভেচ্ছা ও চারটি কাজের button, অন্য পাশে মোট তহবিল; নিচে এক সারিতে আজকের কাজের অবস্থা আর কী বাকি।", "The top of the Dashboard is new: greeting and the four work buttons on one side, total funds on the other; below them one row shows the state of today's work and what needs attention."],
+    ["ওই অংশে নতুন: AM/PM সহ চলতি ঘড়ি ও বাংলা তারিখ, আজকের ডেলিভারি, কালেকশন, চেক ও ক্যাশ (আগের দিনের পাশে), মাস শেষে কালেকশনের অনুমান, আর পরের কাজের link।", "New in it: a running clock with AM/PM and the Bangla date, today's delivery, collection, cheques and cash beside the previous entry, the estimated collection by month end, and a link to the next task."],
     ["Mouse রাখলে card বা link-এর চারপাশে আর মোটা border দেখায় না; শুধু হালকা রং বদলায়, পুরো app-এ।", "Hovering a card or link no longer draws a thick border around it; only a light tint changes, everywhere in the app."],
     ["Tally-র Ledger Explorer ও Voucher Explorer-এ একই Cash & Bank বই আর দুইবার আসে না; মোট সংখ্যা ও Excel-ও ঠিক।", "The Tally Ledger Explorer and Voucher Explorer no longer list the same Cash & Bank book twice; the totals and Excel match."],
     ["পাতার শেষের নিচে আর ফাঁকা জায়গায় scroll হয় না, আর robot sidebar-এর menu ঢেকে রাখে না।", "A page no longer scrolls into empty space below its end, and the robot no longer covers the sidebar menu."]
@@ -5388,10 +5390,6 @@ async function vDash(v) {
   const acts = boss ? [["crep", "img", "ব্যাংক সামারি", "qa1"], ["cashsum", "pulse", "ক্যাশ সামারি", "qa2"], ["reports", "chart", "ব্যাংক বিবরণ", "qa3"], ["dsum", "trend", "কালেকশন সামারি", "qa4"]]
     : [["entry", "plus", "চেক পোস্টিং", "qa1"], ["closing", "bank", "ব্যাংক ক্লোজিং", "qa2"], ["cash", "book", "ক্যাশ খাতা", "qa3"], ["dcol", "coins", "কালেকশন এন্ট্রি", "qa4"]];
   const bankDone = S.lastBal === t, cashDone = S.lastCash === t || S.lastBook === t, workday = !isFri(t);
-  /* today's progress */
-  const tasks = [...(boss ? [] : [[bankDone || !workday, "ব্যাংক ক্লোজিং"], [cashDone || !workday, "ক্যাশ খাতা"]]), [!due.length, "রিমাইন্ডার"], [!old.length, "পুরনো Pending"]];
-  const tdone = tasks.filter(x => x[0]).length, tpct = Math.round(tdone / tasks.length * 100), left = tasks.filter(x => !x[0]).map(x => x[1]);
-  const ring = `<svg class="pring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rb" fill="none" style="fill:none"/><circle cx="22" cy="22" r="18" class="rf" fill="none" style="fill:none" stroke-dasharray="${(tpct * 1.131).toFixed(1)} 113.1" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle">${tpct}%</text></svg>`;
   /* cheque pipeline (this month) */
   const monAll = S.cheques.filter(c => c.date.startsWith(ym)), stc = {};
   monAll.forEach(c => { (stc[c.status] ||= { n: 0, a: 0 }); stc[c.status].n++; stc[c.status].a += c.amount; });
@@ -5409,32 +5407,10 @@ async function vDash(v) {
   /* section dividers: numbered, foldable; folded sections are remembered on this device */
   let fold = {}; try { fold = JSON.parse(localStorage.getItem("nabiad_dfold") || "{}") || {}; } catch { }
   let secN = 1; const sh = (id, l) => `<div class="dsh-sh${fold[id] ? " fold" : ""}" data-fold="${id}"><span class="dsh-n num">${String(++secN).padStart(2, "0")}</span><b>${l}</b><i aria-hidden="true"></i><button type="button" class="dsh-fb" aria-expanded="${!fold[id]}" aria-controls="${id}" title="${bi("লুকান / দেখান", "Hide / show")}">${ico("chev")}<span>${fold[id] ? bi("দেখান", "Show") : bi("লুকান", "Hide")}</span></button></div>`;
-  /* v6.245 Dashboard redesign: one hero holds greeting, live clock, today's checklist, the day score and total funds; the old status strip under it is gone (it repeated the Today tiles) */
-  const lastCb = [S.lastBook, S.lastCash].filter(Boolean).sort().pop();
-  const ck = (ok, l, go, sub, id) => `<a class="dsh-ck ${ok ? "ok" : "no"}" href="${go}"${id ? ` id="${id}"` : ""}><i aria-hidden="true">${ok ? "✓" : "!"}</i><span><b>${l}</b><small>${sub}</small></span></a>`;
-  const checks = [...(boss ? [] : [ck(bankDone || !workday, bi("ব্যাংক ক্লোজিং", "Bank closing"), "#/closing", bankDone ? bi("আজ সেভ হয়েছে", "Saved today") : S.lastBal ? bi("শেষ: ", "Last: ") + dmy(S.lastBal) : bi("এখনো নেই", "None yet")),
-    ck(cashDone || !workday, bi("ক্যাশ খাতা", "Cash Book"), "#/cash", cashDone ? bi("আজ সেভ হয়েছে", "Saved today") : lastCb ? bi("শেষ: ", "Last: ") + dmy(lastCb) : bi("এখনো নেই", "None yet"))]),
-    ck(!due.length, bi("রিমাইন্ডার", "Reminders"), "#/rem", due.length ? bi(`${due.length}টি সময় হয়েছে`, `${due.length} due now`) : bi(`${upcoming.length}টি আসছে`, `${upcoming.length} upcoming`)),
-    ck(!old.length, bi("Pending চেক", "Pending cheques"), "#/status", bi(`${pend.length}টি · পুরনো ${old.length}`, `${pend.length} · old ${old.length}`)),
-    ...(admin ? [`<a class="dsh-ck wait" href="#/admin?tab=backup" id="d-bk"><i aria-hidden="true">…</i><span><b>Backup</b><small>${bi("দেখা হচ্ছে…", "Checking…")}</small></span></a>`] : [])];
-  const clk = () => new Date().toLocaleTimeString(LANG === "en" ? "en-GB" : "bn-BD", { hour: "2-digit", minute: "2-digit" });
   v.innerHTML = `<div class="dsh">
-    <section class="hero dsh-hero" aria-label="${bi("আজকের অবস্থা", "Today's status")}">
-      <div class="dsh-hl">
-        <div class="dsh-eb"><span class="dsh-live"><i aria-hidden="true"></i>${navigator.onLine || DEMO ? "Live" : bi("অফলাইন", "Offline")}</span><span>Finance Command Center</span><span class="dsh-clk num" id="dsh-clk">${clk()}</span></div>
-        <h1>${greet()}, ${esc(S.me.name)}</h1>
-        <p>${new Date().toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${workday ? "" : bi(" · শুক্রবার (সাপ্তাহিক বন্ধ)", " · Friday (weekly off)")}</p>
-        <div class="dsh-cks" aria-label="${bi("আজকের চেকলিস্ট", "Today's checklist")}">${checks.join("")}</div>
-      </div>
-      <div class="dsh-hr">
-        <div class="dsh-score">${ring}<div><small>${bi("আজকের কাজ", "Today's tasks")}</small><b>${tdone === tasks.length ? bi("সব সম্পন্ন 🎉", "All done 🎉") : `${tdone}/${tasks.length} ${bi("সম্পন্ন", "done")}`}</b><em>${tdone === tasks.length ? bi("সব কিছু আপ-টু-ডেট", "Everything is up to date") : bi("বাকি: ", "Left: ") + left.join(" · ")}</em><em id="d-streak"></em></div></div>
-        <a class="dsh-liq" href="#/crep"><small>${bi("মোট তহবিল (ব্যাংক + ক্যাশ)", "Total funds (bank + cash)")}</small><b class="num" id="dsh-liq">—</b><em id="dsh-liqs">${bi("লোড হচ্ছে…", "Loading…")}</em><span class="dsh-liqbar" aria-hidden="true"><i id="dsh-lb"></i><i id="dsh-lc"></i></span></a>
-      </div>
-      <div class="dsh-qa">${acts.map(([k, ic, l, c]) => `<a class="qa magic-card ${c}" href="#/${k}"><span class="qi">${ico(ic)}</span><span>${l}</span></a>`).join("")}</div>
-    </section>
-     ${att.length ? `<a class="dg-alert" href="#d-att" data-jump="d-att"><span class="dg-ai">${ico("flag")}</span><span><b>${bi(`${att.length}টি বিষয়ে মনোযোগ দরকার`, `${att.length} ${att.length > 1 ? "items need" : "item needs"} attention`)}</b><small>${esc((due[0]?.title) || sys[0]?.t || "")}</small></span><u>${bi("দেখুন", "View")} ↓</u></a>` : ""}
+    ${dhHero({ t, boss, admin, workday, bankDone, cashDone, due, upcoming, pend, old, todayC, acts, att: att.length, first: due[0]?.title || sys[0]?.t || "" })}
      <nav class="dg-jump noprint" id="dg-jump" aria-label="${bi("ড্যাশবোর্ডের অংশ", "Dashboard sections")}">${[["d-kpi", bi("সারসংক্ষেপ", "Overview")], ...(admin || boss ? [["d-grp", bi("গ্রুপ", "Group")]] : []), ["d-sec-tr", bi("ট্রেন্ড", "Trends")], ["d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques")], ["d-att", bi("কাজ ও সিস্টেম", "Action & system"), att.length]].map(([id, l, n]) => `<button type="button" data-jump="${id}">${l}${n ? ` <b>${n}</b>` : ""}</button>`).join("")}<button type="button" class="dg-find" id="dg-find" title="Ctrl K">${ico("search")}<span>${bi("খুঁজুন / যান…", "Search / jump…")}</span></button></nav>
-     ${dkBoard({ mon, monAll, todayC, pend, clearedPct })}
+     ${dkBoard({ mon, monAll, pend, clearedPct })}
      <section class="card dsh-ins" id="d-ins" aria-labelledby="d-ins-h"><div class="ch ch-in"><span class="dsh-insi">${ico("bulb")}</span><h3 id="d-ins-h">${bi("স্মার্ট ইনসাইট", "Smart insights")}</h3><span class="mut sm">${bi("আপনার ডাটা থেকে এখনই হিসাব করা", "Worked out from your data just now")}</span></div><div class="dsh-insl" id="d-insl"><div class="skel" style="height:58px"></div></div></section>
      ${admin || boss ? sh("d-grp", bi("গ্রুপ ফাইন্যান্স", "Group finance")) : ""}
      ${admin || boss ? `<section class="card grp dgap" id="d-grp" aria-labelledby="d-grp-h"><div class="ch ch-in"><h3 id="d-grp-h">${bi("গ্রুপ ফাইন্যান্স", "Group Finance")}</h3><span class="mut sm" id="d-grp-s">Tally</span><div class="sp" style="flex:1"></div><a class="btn sm" href="#/pl">${ico("trend")} ${bi("লাভ-ক্ষতি", "Profit & Loss")}</a>${allowed().includes("roi") ? `<a class="btn sm" href="#/roi">${ico("coins")} ROI</a>` : ""}<div class="seg mini-seg" id="d-grp-p">${[["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["y", bi("এই বছর", "This year")]].map(([k, l]) => `<button type="button" class="chip${k === "y" ? " on" : ""}" data-p="${k}">${l}</button>`).join("")}</div></div><div id="d-grp-b"><div class="skel" style="height:220px"></div></div></section>` : ""}
@@ -5465,7 +5441,7 @@ async function vDash(v) {
   /* fold / unfold a section (remembered on this device) */
   const setFold = (hd, on) => { hd.classList.toggle("fold", on); const b = $(".dsh-fb", hd); b.setAttribute("aria-expanded", String(!on)); $("span", b).textContent = on ? bi("দেখান", "Show") : bi("লুকান", "Hide"); if (on) fold[hd.dataset.fold] = 1; else delete fold[hd.dataset.fold]; try { localStorage.setItem("nabiad_dfold", JSON.stringify(fold)); } catch { } };
   $$(".dsh-fb", v).forEach(b => b.onclick = () => { const hd = b.closest(".dsh-sh"); setFold(hd, !hd.classList.contains("fold")); });
-  const clkT = setInterval(() => { const c = $("#dsh-clk", v); if (c) c.textContent = clk(); }, 20000);
+  const clkT = setInterval(() => { const c = $("#dsh-clk", v); if (c) c.innerHTML = dhClk(); }, 1000);
   /* Smart insights: plain sentences worked out from the data on this page; every loader adds its own when the data arrives */
   const INS = new Map(), insEl = $("#d-insl", v);
   const drawIns = () => { if (!insEl?.isConnected) return; const l = [...INS.values()].sort((a, b) => a.pr - b.pr).slice(0, 6); insEl.innerHTML = l.map(x => `<${x.go ? `a href="${x.go}"` : "div"} class="dsh-in ${x.tone}"><span class="dsh-ii">${ico(x.ic)}</span><span>${x.html}</span></${x.go ? "a" : "div"}>`).join(""); };
@@ -5475,19 +5451,13 @@ async function vDash(v) {
   else if (pend.length) ins("pend", "am", "list", bi(`${pend.length}টি চেক Pending, মোট ${tk(sumAmt(pend))}।`, `${pend.length} cheque${pend.length > 1 ? "s" : ""} pending, ${tk(sumAmt(pend))} in all.`), "#/status", 4);
   ins("mon", monAll.length ? "vi" : "nt", "chq", monAll.length ? bi(`এই মাসে ${monAll.length}টি চেক, ${tk(sumAmt(mon))}; ${clearedPct}% Clear হয়েছে।`, `${monAll.length} cheque${monAll.length > 1 ? "s" : ""} this month, ${tk(sumAmt(mon))}; ${clearedPct}% cleared.`) : bi("এই মাসে এখনো কোনো চেক নেই।", "No cheques yet this month."), "#/cheques", 7);
   if (!boss && S.lastBal && workGap(S.lastBal, t) > 1) ins("gap", "rd", "bank", bi(`${workGap(S.lastBal, t)} কর্মদিবসের ব্যাংক ক্লোজিং বাকি, শেষ সেভ ${dmy(S.lastBal)}।`, `${workGap(S.lastBal, t)} working days of bank closing missing, last saved ${dmy(S.lastBal)}.`), "#/closing", 0);
-  /* total funds = latest bank closing + latest cash closing (filled when both loaders are done) */
-  const liq = {}; const liqSet = (k, n) => {
-    if (k in liq) return; liq[k] = n; if (!("b" in liq && "c" in liq)) return; const el = $("#dsh-liq", v); if (!el) return;
-    if (liq.b == null && liq.c == null) { $("#dsh-liqs", v).textContent = bi("ডাটা নেই", "No data"); return; }
-    const b = Math.max(0, liq.b || 0), c = Math.max(0, liq.c || 0), tt = b + c || 1; el.textContent = "৳ " + money0((liq.b || 0) + (liq.c || 0));
-    $("#dsh-liqs", v).textContent = `${bi("ব্যাংক", "Bank")} ${(b / tt * 100).toFixed(2)}% · ${bi("ক্যাশ", "Cash")} ${(c / tt * 100).toFixed(2)}%`; $("#dsh-lb", v).style.width = (b / tt * 100) + "%"; $("#dsh-lc", v).style.width = (c / tt * 100) + "%";
-  };
+  const liqSet = dhFunds(v, t);   // total funds = latest bank closing + latest cash closing, shown when both loaders are done
   if ("IntersectionObserver" in window && jb) { dashIo = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$("[data-jump]", jb).forEach(x => x.classList.toggle("on", x.dataset.jump === en.target.id)); const on = $(".on", jb); if (on && jb.scrollWidth > jb.clientWidth) jb.scrollTo({ left: on.offsetLeft - 12, behavior: rm ? "auto" : "smooth" }); } }), { rootMargin: "-45% 0px -50% 0px" }); ["d-kpi", "d-grp", "d-sec-tr", "d-sec-bk", "d-att"].forEach(id => { const el = $("#" + id, v); if (el) dashIo.observe(el); }); }
   (async () => {
     try {
-      const b = await API.cbOn(t); if (!$("#dk-cash-2", v)) return; const sum = k => (b?.lines?.[k] || []).filter(l => !l.x).reduce((q, l) => q + (+l.a || 0), 0), n = sum("r") - sum("p");
-      dkSet(v, "cash", { 2: b ? (n < 0 ? "−" : "") + "৳ " + money0(Math.abs(n)) : bi("এন্ট্রি নেই", "No entry") });
-    } catch { dkSet(v, "cash", { 2: "—" }); }
+      const b = await API.cbOn(t); if (!$("#dh-csh-v", v)) return; const sum = k => (b?.lines?.[k] || []).filter(l => !l.x).reduce((q, l) => q + (+l.a || 0), 0), n = sum("r") - sum("p");
+      dhPut(v, "csh", b ? (n < 0 ? "−" : "") + "৳ " + money0(Math.abs(n)) : "৳ 0", b ? bi(`জমা&nbsp;${money0(sum("r"))} · খরচ&nbsp;${money0(sum("p"))}`, `In&nbsp;${money0(sum("r"))} · out&nbsp;${money0(sum("p"))}`) : bi("আজ এন্ট্রি নেই", "No entry today"));
+    } catch { dhPut(v, "csh", "—", bi("লোড হয়নি", "Not loaded")); }
   })();
   $("#d-addrem", v) && ($("#d-addrem", v).onclick = () => reminderModal(null, {}, () => route()));
   // bank figures + trend + bank-wise + streak
@@ -5496,7 +5466,7 @@ async function vDash(v) {
       const rows = await cached("bal30", 120000, () => API.balancesRange(addDays(t, -45), t)); const ser = balSeries(rows);
       if (!$("#dk-bank-v", v)) return;
       const last = ser[ser.length - 1], prev = ser[ser.length - 2];
-      liqSet("b", last ? last.t : null);
+      liqSet("b", last ? last.t : null, last?.date);
       if (!last) { dkSet(v, "bank", { 1: bi("সেভ নেই", "None saved") }); dkSet(v, "use", { 1: "—" }); $("#d-tr", v).innerHTML = `<div class="mut sm">ডাটা নেই</div>`; $("#d-banks", v).innerHTML = `<div class="mut sm">ডাটা নেই</div>`; return; }
       dkSet(v, "bank", { v: "৳ " + money0(last.t), c: dkAge(last.date, t), 1: delta(last.t, prev?.t) || "—", 2: String(last.n) });
       { const u = last.t - last.b, p = last.t ? u / last.t * 100 : 0; dkSet(v, "use", { v: "৳ " + money0(u), c: dkAge(last.date, t), m: p, 1: "৳ " + money0(last.b), 2: p.toFixed(2) + "%" }); }
@@ -5514,7 +5484,7 @@ async function vDash(v) {
       const have = new Set(ser.map(x => x.date)); let d = t, n = 0; if (!have.has(d) && !isFri(d)) d = addDays(d, -1);
       for (let i = 0; i < 45; i++) { if (isFri(d)) { d = addDays(d, -1); continue; } if (!have.has(d)) break; n++; d = addDays(d, -1); }
       if (n >= 5) ins("stk", "gr", "shield", bi(`টানা ${n} কর্মদিবস ব্যাংক ক্লোজিং সম্পন্ন — দারুণ ধারাবাহিকতা।`, `Bank closing saved ${n} working days in a row.`), "", 9);
-      if (n >= 2 && $("#d-streak", v)) $("#d-streak", v).textContent = bi(`🔥 টানা ${n} কর্মদিবস ব্যাংক ক্লোজিং সম্পন্ন`, `🔥 ${n} working days of bank closing in a row`);
+      if (n >= 2 && $("#d-streak", v)) $("#d-streak", v).textContent = bi(`টানা ${n} কর্মদিবস ব্যাংক ক্লোজিং`, `${n} working days of bank closing in a row`);
       // bank-wise
       const bm = await balancesOn(last.date), am = accMap(), by = new Map();
       Object.entries(bm).forEach(([c, r]) => { const a = am[c]; if (!a || !a.daily || r.total == null) return; const k = (a.bank || "—").trim(), o = by.get(k) || { k, t: 0, b: 0, l: [] }; o.t += Number(r.total); o.b += Number(r.block || 0); o.l.push({ c, h: a.holder || "", t: Number(r.total) }); by.set(k, o); });
@@ -5528,8 +5498,8 @@ async function vDash(v) {
   (async () => {
     try {
       const rows = await cached("cash14", 120000, () => API.cashRange(addDays(t, -40), t)); if (!$("#dk-cash-v", v)) return;
-      const fin = rows.filter(r => r.status === "final"), last = fin[fin.length - 1], prev = fin[fin.length - 2]; liqSet("c", last ? +last.closing : null);
-      dkSet(v, "cash", last ? { v: "৳ " + money0(last.closing), c: dkAge(last.date, t), 1: "৳ " + money0(last.cash_in_hand) } : { 1: bi("রেকর্ড নেই", "No record") });
+      const fin = rows.filter(r => r.status === "final"), last = fin[fin.length - 1], prev = fin[fin.length - 2]; liqSet("c", last ? +last.closing : null, last?.date);
+      dkSet(v, "cash", last ? { v: "৳ " + money0(last.closing), c: dkAge(last.date, t), 1: "৳ " + money0(last.cash_in_hand), 2: delta(+last.closing, prev ? +prev.closing : null) || "—" } : { 1: bi("রেকর্ড নেই", "No record") });
       const r14 = rows.filter(r => r.date > addDays(t, -14)), nt = r14.reduce((s, r) => s + (+r.total_receipt || 0) - (+r.total_payment || 0), 0);
       if (r14.length) ins("c14", nt >= 0 ? "gr" : "am", "wallet", bi(`গত ১৪ দিনে ক্যাশে আয় ব্যয়ের চেয়ে ${nt >= 0 ? "বেশি" : "কম"} ${tk(nt)}।`, `Over the last 14 days cash receipts were ${tk(nt)} ${nt >= 0 ? "more" : "less"} than payments.`), "#/cashsum", 6);
       if (r14.length) $("#d-cash-c", v).hidden = $("#d-tr2", v).hidden = false;
@@ -5548,7 +5518,7 @@ async function vDash(v) {
     dashSys(el, b, h);
   })();
   if (admin || boss) grpDash(v);
-  if (admin) (async () => { const el = $("#d-bk", v); try { const b = (await backupsP)[0]; if (!el?.isConnected) return; const ok = b && Date.now() - new Date(b.at) < 36 * 36e5; el.className = "dsh-ck " + (ok ? "ok" : "no"); el.innerHTML = `<i aria-hidden="true">${ok ? "✓" : "!"}</i><span><b>Backup</b><small>${b ? relTime(b.at) : bi("এখনো হয়নি", "None yet")}</small></span>`; } catch { if (el?.isConnected) { el.className = "dsh-ck no"; el.innerHTML = `<i aria-hidden="true">!</i><span><b>Backup</b><small>${bi("সেটআপ বাকি", "Setup pending")}</small></span>`; } } })();
+  if (admin) (async () => { let b; try { b = (await backupsP)[0]; } catch { return dhBackup(v, false, bi("সেটআপ বাকি", "Setup pending")); } dhBackup(v, !!b && Date.now() - new Date(b.at) < 36 * 36e5, b ? relTime(b.at) : bi("এখনো হয়নি", "None yet")); })();
   return () => { v.removeEventListener("click", onJump); dashIo?.disconnect(); clearInterval(clkT); };
 }
 
