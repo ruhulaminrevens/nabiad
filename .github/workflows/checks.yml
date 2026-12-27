@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: JavaScript syntax
-        run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/roi.js src/boss.js src/boss-reports.js src/cash.js src/reports.js src/inv.js src/dash.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
+        run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/roi.js src/boss.js src/boss-reports.js src/cash.js src/reports.js src/inv.js src/weather.js src/dash.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
       - name: Bank branch master and search
         run: node tests/unit/bank-branch-master-test.js
       - name: Paged balance reads (fetchPaged)
@@ -43,6 +43,8 @@ jobs:
         run: node tests/unit/boss-reports-test.js
       - name: Dashboard Distribution figures
         run: node tests/unit/dash-dist-test.js
+      - name: Dashboard weather tile (MET Norway answer, location rules)
+        run: node tests/unit/weather-test.js
       - name: Tally explorers leave out the second copy of a book
         run: node tests/unit/tally-no-copy-test.js
       - name: Unused slip file cleanup (fake S3 / DB)

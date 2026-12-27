@@ -43,7 +43,7 @@ function dhHero({ t, boss, admin, workday, bankDone, cashDone, due, upcoming, pe
       <div class="dsh-band">
         <div class="dsh-hl">
           <div class="dsh-hi"><div><h1>${greet()}, ${esc(S.me.name)}</h1>
-          <p>${new Date().toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${workday ? "" : bi(" · সাপ্তাহিক বন্ধ", " · Weekly off")}</p></div><div class="dsh-tm"><span class="dsh-clk num" id="dsh-clk" role="timer">${dhClk()}</span><span class="dsh-clk dsh-bd"><small>${bi("বাংলা তারিখ", "Bangla date")}</small><b>${dhBn(t)}</b></span></div></div>
+          <p>${new Date().toLocaleDateString(LANG === "en" ? "en-GB" : "bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} <span>| ${dhBn(t)}</span>${workday ? "" : bi(" · সাপ্তাহিক বন্ধ", " · Weekly off")}</p></div><div class="dsh-tm"><span class="dsh-clk num" id="dsh-clk" role="timer">${dhClk()}</span>${wxTile()}</div></div>
           <div class="dsh-qa">${acts.map(([k, ic, l], i) => `<a class="dsh-q q${i + 1}" href="#/${k}"><i aria-hidden="true">${ico(ic)}</i><span>${l}</span></a>`).join("")}</div>
         </div>
         <a class="dsh-liq" href="#/crep"><span class="dsh-lt"><small>${bi("মোট তহবিল", "Total funds")}</small><em id="dsh-lage"></em></span><b class="num" id="dsh-liq">—</b>

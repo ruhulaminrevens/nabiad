@@ -1427,7 +1427,7 @@ function shortcutsHelp() {
 const RELEASE_NOTES = [
   { v: "6.299", d: "2026-12-27", items: [
     ["Dashboard-এর উপরের অংশ নতুন: এক পাশে শুভেচ্ছা ও চারটি কাজের button, অন্য পাশে মোট তহবিল; নিচে এক সারিতে আজকের কাজের অবস্থা আর কী বাকি।", "The top of the Dashboard is new: greeting and the four work buttons on one side, total funds on the other; below them one row shows the state of today's work and what needs attention."],
-    ["ওই অংশে নতুন: AM/PM সহ চলতি ঘড়ি ও বাংলা তারিখ, আজকের ডেলিভারি, কালেকশন, চেক ও ক্যাশ (আগের দিনের পাশে), মাস শেষে কালেকশনের অনুমান, আর পরের কাজের link।", "New in it: a running clock with AM/PM and the Bangla date, today's delivery, collection, cheques and cash beside the previous entry, the estimated collection by month end, and a link to the next task."],
+    ["ওই অংশে নতুন: AM/PM সহ চলতি ঘড়ি, বাংলা তারিখ, নিজের এলাকার আবহাওয়া, আজকের ডেলিভারি, কালেকশন, চেক ও ক্যাশ (আগের দিনের পাশে), মাস শেষে কালেকশনের অনুমান, আর পরের কাজের link।", "New in it: a running clock with AM/PM, the Bangla date, the weather where you are, today's delivery, collection, cheques and cash beside the previous entry, the estimated collection by month end, and a link to the next task."],
     ["Mouse রাখলে card বা link-এর চারপাশে আর মোটা border দেখায় না; শুধু হালকা রং বদলায়, পুরো app-এ।", "Hovering a card or link no longer draws a thick border around it; only a light tint changes, everywhere in the app."],
     ["Tally-র Ledger Explorer ও Voucher Explorer-এ একই Cash & Bank বই আর দুইবার আসে না; মোট সংখ্যা ও Excel-ও ঠিক।", "The Tally Ledger Explorer and Voucher Explorer no longer list the same Cash & Bank book twice; the totals and Excel match."],
     ["পাতার শেষের নিচে আর ফাঁকা জায়গায় scroll হয় না, আর robot sidebar-এর menu ঢেকে রাখে না।", "A page no longer scrolls into empty space below its end, and the robot no longer covers the sidebar menu."]
@@ -5441,7 +5441,7 @@ async function vDash(v) {
   /* fold / unfold a section (remembered on this device) */
   const setFold = (hd, on) => { hd.classList.toggle("fold", on); const b = $(".dsh-fb", hd); b.setAttribute("aria-expanded", String(!on)); $("span", b).textContent = on ? bi("দেখান", "Show") : bi("লুকান", "Hide"); if (on) fold[hd.dataset.fold] = 1; else delete fold[hd.dataset.fold]; try { localStorage.setItem("nabiad_dfold", JSON.stringify(fold)); } catch { } };
   $$(".dsh-fb", v).forEach(b => b.onclick = () => { const hd = b.closest(".dsh-sh"); setFold(hd, !hd.classList.contains("fold")); });
-  const clkT = setInterval(() => { const c = $("#dsh-clk", v); if (c) c.innerHTML = dhClk(); }, 1000);
+  wxStart(v); const clkT = setInterval(() => { const c = $("#dsh-clk", v); if (c) c.innerHTML = dhClk(); }, 1000);
   /* Smart insights: plain sentences worked out from the data on this page; every loader adds its own when the data arrives */
   const INS = new Map(), insEl = $("#d-insl", v);
   const drawIns = () => { if (!insEl?.isConnected) return; const l = [...INS.values()].sort((a, b) => a.pr - b.pr).slice(0, 6); insEl.innerHTML = l.map(x => `<${x.go ? `a href="${x.go}"` : "div"} class="dsh-in ${x.tone}"><span class="dsh-ii">${ico(x.ic)}</span><span>${x.html}</span></${x.go ? "a" : "div"}>`).join(""); };
