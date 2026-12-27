@@ -113,6 +113,12 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   const hero = await p.$eval(".ro-hero b", e => e.textContent), drv = await p.$eval(".ro-li .eq b", e => e.textContent), dv = (await p.$$eval(".ro-three > .card:nth-child(2) .ro-li b", es => es.map(e => e.textContent))).map(rnum);
   ok(hero === drv && Math.abs(dv[0] * dv[1] - dv[2]) < .06, `ROI: margin x turnover = ROI ${dv.slice(0, 3).join(" ")}`);
   await p.click("[data-k=debt]"); ok(await p.$eval("[data-k=debt]", b => b.getAttribute("aria-pressed") === "true" && document.activeElement === b) && (await p.$$("#ro-tr [data-rm] .bv")).length > 0, "ROI: the chart changes to dues and keeps the focus"); await p.click("[data-k=roi]");
+  /* the sheet and Excel: same figures, one full-width table when there is no closed month, sections named, no HTML */
+  await p.evaluate(() => { window.__ps = printSheet; window.__ex = exportXlsx; printSheet = h => { window.__h = h; }; exportXlsx = async o => { window.__x = o; }; });
+  await p.click("#ro-pdf"); await p.click("#ro-xl"); await p.waitForFunction(() => window.__x);
+  const xs = await p.evaluate(() => ({ h: window.__h, a: window.__x.Analysis, j: JSON.stringify(window.__x) }));
+  ok(xs.h.includes(hero) && xs.a.filter(r => r.length === 1).length === 3 && !/<\w|&amp;|NaN|undefined/.test(xs.j), "ROI: sheet shows the same ROI; Excel analysis has three named parts and no HTML");
+  await p.evaluate(() => { printSheet = window.__ps; exportXlsx = window.__ex; });
   await icons(p, "ROI");
   await p.shot("desk-roi");
   const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});
@@ -158,7 +164,9 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
       await r.go(k, sel); const rows = await rowsOf(r, tile); ok(rows.length && new Set(rows).size === 1, `${w}px ${k}: tile rows even (${rows.join("+")})`); }
     const over = await r.evaluate(() => { const c = document.querySelectorAll(".td-root .td-cols")[1], ls = [...c.querySelectorAll("small")]; return { n: ls.length, wrap: ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().width > l.parentElement.getBoundingClientRect().width + 1).length, hid: c.scrollWidth - c.clientWidth }; });
     ok(over.n > 20 && !over.wrap && (w < 1300 || over.hid <= 1), `${w}px Tally Dashboard: ${over.n} chart dates, ${over.wrap} overlapping, ${over.hid} px hidden`);
-    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) { await r.go(k, sel); const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
+    for (const [k, sel] of [["ivdist", ".dcx-stat"], ["ivnir", ".dcx-stat"], ["crep", ".sn-kp"]]) {
+      /* the demo balances end on 27 Nov 2026, so the default last-30-days range is empty from 27 Dec on: start the range in November */
+      if (k === "crep") { await r.go(k, ".sn-hmsg:not(.load), .sn-kp"); await r.fill("#h-f", "2026-11-01"); await r.dispatchEvent("#h-f", "change"); await r.waitForSelector(sel); } else await r.go(k, sel); const c = await cut(r, `${sel} b, ${sel} small`); ok(!c.length, `${w}px ${k}: no cut figure or label ${c.join(", ")}`); if (w === 1366) await r.shot("desk-" + k); }
     if (w === 1366) { await r.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await r.waitForTimeout(300);
       const bg = await r.$$eval(".rep-t tr.tot td", ts => ts.map(t => getComputedStyle(t).backgroundImage)); ok(bg.length && bg.every(b => /rgb\(255, 247, 214\)/.test(b)), "dark theme: the report total row keeps its paper colour"); await r.shot("dark-crep"); }
     ok(!r.errs.length, `${w}px: no page error ${r.errs.join(" | ")}`); await r.context().close(); }
