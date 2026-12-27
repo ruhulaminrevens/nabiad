@@ -1,0 +1,13 @@
+# Bank Branch Master — Kawranbazar
+- Task: bank-branch-master | Owner: Ruhul / Codex (local implementation)
+- Base: ruhulaminrevens/nabiad main dd5c303967d1a3d6ed971a4db6703a6062d2fe4b
+- Branch: ai/bank-branch-master-kawranbazar
+- Status: Release candidate — owner authorized merge and production deployment on 2026-12-26. Final CI and deployment verification pending.
+- Date: 2026-12-26 (UTC).
+- Root cause: accountModal branch datalist was sourced only from existing account rows.
+- Scope: one bank-scoped canonical record in src/app.js; alias search, deduplicated branch options, selected branch fills empty routing/SWIFT and offers explicit correction of conflicting values. Keeps manual branch entry, account code, schema, and existing save path. No account records or database migrations changed.
+- Official sources: https://www.islamibankbd.com/index.php/branch/kawranbazar-branch and https://www.islamibankbd.com/branch-search (name, routing, SWIFT and code verified).
+- Tests: node --check src/app.js PASS; node tests/unit/bank-branch-master-test.js PASS; browser regression test authored and syntax checked, execution BLOCKED (Chromium binary missing locally). CI checks and ui-flows updated to run focused tests.
+- Initial PR #304 CI: Checks run 51966467279, including focused unit, browser flow and UI smoke, and Pages build 51966467205 all PASS.
+- Release preparation: repository requires version bump on UI changes to invalidate PWA cache; v6.293 with index.html, sw.js, CHANGELOG and in-app release notes updated.
+- Next: final CI on release candidate, merge PR #304 and verify deploy. Rollback via revert PR with a new cache version; no database migration.

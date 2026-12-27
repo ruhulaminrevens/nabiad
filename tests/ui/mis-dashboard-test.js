@@ -17,7 +17,7 @@ async function open(browser, base, width, height = 900) {
   await ctx.addInitScript(() => { localStorage.setItem("nabiad_lang", "en"); localStorage.removeItem("nabiad_pl"); }); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(String(e)));
   await p.goto(base); await p.click("[data-demo^='admin']"); await p.waitForSelector(".shell"); await p.waitForTimeout(400); await p.keyboard.press("Escape");
-  p.go = async (k, sel) => { await p.evaluate(h => { location.hash = h; }, "#/" + k); await p.waitForSelector(sel, { timeout: 15000 }); await p.waitForTimeout(250); };
+  p.go = async (k, sel) => { await p.evaluate(h => { location.hash = h; }, "#/" + k); await p.waitForSelector(sel, { timeout: 15000 }); if (await p.$(".modal")) { await p.keyboard.press("Escape"); await p.waitForTimeout(150); } await p.waitForTimeout(250); };
   p.shot = async n => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true }); };
   return p;
 }
@@ -98,7 +98,7 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.click("[data-pl='sales']"); await p.waitForFunction(() => location.hash === "#/pl"); await p.waitForSelector("tr.pl-dd.l1", { timeout: 15000 });
   ok(await p.$eval("[data-ddx='h:sales']", b => b.getAttribute("aria-expanded")) === "true", "Business status: the Sales tile opens Profit & Loss with Sales broken down");
 
-  /* 5. Company ROI */
+  /* 5. Company ROI (v6.295: no trend lines on tiles, full labels, glance + month chart, three detail cards that agree with the figures) */
   await p.go("roi", "#pl-out .pl-kpi");
   hs = await tileHeights(p);
   ok(hs.length === 8 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `ROI: eight tiles of one height ${hs.join(", ")}`);
@@ -117,6 +117,17 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await p.shot("desk-roi");
   const m = await p.$eval("[data-rm]", b => b.dataset.rm); await p.click(`[data-rm='${m}']`); await p.waitForFunction(x => document.querySelector("#ro-m")?.value === x, m, { timeout: 10000 }).catch(() => {});
   ok(await p.$eval("#ro-m", i => i.value) === m, `ROI: a month column opens that month (${m})`);
+
+  /* 5b. Boss reporting suite: Ratio Analysis, Balance Flow (Cash & Fund Flow), Trial Balance, Balance Sheet */
+  for (const [k, sel] of [["ratios", "#ra-out .pl-kpi"], ["bflow", "#bf-out .pl-kpi"], ["tbal", "#tb-out .pl-kpi"], ["bsheet", "#bsh-out .pl-kpi"]]) {
+    await p.go(k, sel);
+    hs = await tileHeights(p);
+    ok(hs.length === 4 && Math.max(...hs) - Math.min(...hs) <= 2 && Math.max(...hs) <= 112, `${k}: four tiles of one height ${hs.join(", ")}`);
+    await icons(p, k);
+  }
+  await p.go("bflow", "#bf-out .pl-kpi");
+  await p.click('[data-tab="fund"]'); await p.waitForSelector("#bf-out table");
+  ok(/Working Capital|ওয়ার্কিং ক্যাপিটাল/.test(await p.textContent("#bf-out")), "Balance Flow: Fund Flow tab renders Working Capital schedule");
 
   /* 2. Tally Dashboard tiles */
   await p.go("tallydash", ".td-root .as-metrics .as-kpi");

@@ -3,16 +3,33 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
-## v6.293
+## v6.295
 
 **Company ROI, redesigned**
 
-- KPI tiles: names show in full and the small trend lines are gone.
+- KPI tiles: all eight keep their full names (the small trend lines went in v6.294).
 - New "ROI at a glance": profit ÷ average investment, what interest takes, and the last three months against the three before.
 - One wide month chart with seven figures to choose from (ROI, net profit, sales, investment, dues, debtor days, stock), with highest, lowest, average and change under it. A month still opens on its own when tapped.
 - New cards: where the investment is (dues, stock, the rest), what drives the ROI (margin × turnover, interest cover), and customer dues (highest, lowest, change, what collecting 10 days sooner brings in).
 - "How the ROI is worked out" sits in two halves across the full width. The A4 sheet, the shared picture and Excel carry the new sections too.
 - No change to the ROI formula and no database change.
+
+## v6.294
+
+**Business status section, Boss Reporting Suite & Company ROI polish**
+
+- Added a dedicated collapsible **Business status** section in the sidebar (like Cheque and Bank) bringing all executive financial reports together: Business Overview (`#/boss`), Profit & Loss (`#/pl`), Company ROI (`#/roi`, kept Admin-only until verified against Tally), Ratio Analysis (`#/ratios`), Balance Flow (`#/bflow` with Cash Flow and Fund Flow tabs), Trial Balance (`#/tbal`) and Balance Sheet (`#/bsheet`).
+- Built all four new read-only reports on top of the existing applied Tally mirror RPCs (`tally_ledger_balances`, `group_pl`, `tally_ledger_book`) with zero new SQL migrations: expandable Tally group → sub-group → ledger drill-down, voucher book modal on ledger click, transparent pending-stock notices, and Excel / Print A4 / Share exports.
+- Polished Company ROI (`#/roi`): removed mini sparklines from the 8 KPI tiles, preserved full untruncated tile labels and company names, and reorganized the bottom three sections into a spacious full-width breakdown card above two wide equal-height monthly charts.
+- Added unit tests (`tests/unit/boss-reports-test.js`) verifying Trial Balance, Balance Sheet, Cash Flow, Fund Flow, Ratio Analysis and DEMO double-entry identities, and updated UI regression tests (`tests/ui/boss-page-test.js`, `tests/ui/mis-dashboard-test.js`).
+
+## v6.293
+
+**Bank Branch Master: Islami Bank Kawranbazar Branch**
+
+- Added the verified Kawranbazar Branch, Dhaka (routing 125262536, SWIFT IBBLBDDH222, branch code 222) and search aliases Kawran Bazar, Karwan Bazar and Kawranbazar.
+- Deduplicated suggestions and retained manual branch entry. Selection fills only missing routing/SWIFT; correction of existing values remains explicit.
+- Added focused unit and browser regression tests. No database migration or account data changes.
 
 ## v6.292
 
