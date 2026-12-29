@@ -3,6 +3,20 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.306
+
+**New look for the whole app: colours, fonts, start-up and log in screens, smoother motion**
+
+- `src/look.css` (loaded last) is now the one home of the colour, font, radius and shadow tokens: the owner's Magenta Dream palette for light and dark. Links, focus and tints are blue, so nothing clickable looks like a red Debit figure; rose appears in the gradient only.
+- Fonts: Plus Jakarta Sans for English headings and big figures, Inter for text, Hind Siliguri for Bangla. Hind Siliguri's Bangla digits differ in width, so ০-৯ now come from a 4 KB subset of Noto Sans Bengali (`assets/fonts/bn-digits.woff2`, SIL OFL 1.1) and amounts line up.
+- Logo: the green N without a box, with the NABIAD wordmark (white in dark mode). New app icon.
+- Start-up screen from the first paint (`index.html`), new log in screen, page-shaped waiting picture, dialogs with a plain header and a short exit, messages at the top right, a sliding pill on the sidebar and tabs. All off with reduced motion.
+- Top bar: the ADMIN badge is now the user's picture. It opens a menu with theme, language, the Settings sections, Admin, What's new, Install app, Lock now and Log out. On phones the language switch moved into this menu. The Settings link left the sidebar, because this menu opens it.
+- App icons have new file names (`assets/icons/nabiad-n*`), so installed apps on phones and computers notice the change. The title bar of the installed app follows the page: white in light, dark in dark mode.
+- README: new pictures, modules and design rules.
+- Admin -> Brand: "NABIAD Magenta" is the built-in look; the earlier colours stay as "Classic Indigo".
+- No database change.
+
 ## v6.305
 
 **Tally changes reach an open page by themselves; a company renamed in Tally is renamed everywhere (Bridge 1.9.1)**

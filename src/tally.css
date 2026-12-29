@@ -128,7 +128,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 @keyframes tdGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .td-root .td-cols { height: 150px; gap: 4px; padding-inline: 2px; scroll-behavior: smooth; }
 .td-root .td-cols:has(> :nth-child(21)) { gap: 2px; }
-.td-root .td-cols i { background: linear-gradient(180deg, #8b5cf6, #3b82f6); border-radius: 6px 6px 2px 2px; transform-origin: bottom; animation: tdGrowY .7s var(--ease) both; }
+.td-root .td-cols i { background: linear-gradient(180deg, #a8508f, #3b82f6); border-radius: 6px 6px 2px 2px; transform-origin: bottom; animation: tdGrowY .7s var(--ease) both; }
 .td-root .td-cols > button:hover i, .td-root .td-cols > button:focus-visible i { background: var(--g-amber); filter: saturate(1.2); }
 @keyframes tdGrowY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
@@ -451,8 +451,8 @@ html:has(.td-root) { scroll-behavior: smooth; }
   .pt-tw{max-height:none} .pt-t tfoot td{position:static} .pt-seg button{padding:6px 9px}
 }
 .pt-t .pa{display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-end} .pt-t .pa .iconbtn{width:34px;height:34px}
-.pt-modal h2.pt-mh small{color:rgba(255,255,255,.86)} .pt-mk>div{text-align:left}
-.pt-mi{background:rgba(255,255,255,.18)}
+.pt-mk>div{text-align:left}
+.pt-mi{background:var(--pri-soft)}
 .pt-k .tx,.pt-k.c{text-align:left;align-items:flex-start} .pt-kpi .pt-k.c{align-items:center}
 @media (min-width:1101px) and (max-width:1700px){.td-root .as-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* company groups on the Group Finance card and the P&L company view */

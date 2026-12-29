@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="assets/icons/icon.svg" width="72" alt="Nabiad logo">
+<img src="assets/icons/nabiad-n.svg" width="96" alt="NABIAD logo">
 
 # NABIAD Smart Finance Suite
 
-**চেক রেজিস্টার · ব্যাংক ক্লোজিং · ক্যাশ খাতা · কালেকশন · ইনভেন্টরি — এক জায়গায়**
+**চেক · ব্যাংক ক্লোজিং · ক্যাশ খাতা · কালেকশন · ইনভেন্টরি · ব্যবসার রিপোর্ট, সব এক জায়গায়**
 
 A fast, mobile-first web app for NABIAD Group's accounts and distribution teams. Every cheque leaf is tracked, the daily bank and cash closing takes minutes, collections are approved against the bank statement, inventory orders are recorded in the app, and management gets live reports.
 
-[![Live](https://img.shields.io/badge/Live-app.nabiad.com-4f46e5?style=for-the-badge)](https://app.nabiad.com)
+[![Live](https://img.shields.io/badge/Live-app.nabiad.com-005F36?style=for-the-badge)](https://app.nabiad.com)
 &nbsp;
-![Version](https://img.shields.io/badge/version-6.196-0ea5e9?style=for-the-badge)
-![PWA](https://img.shields.io/badge/PWA-offline_ready-10b981?style=for-the-badge)
-![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS_+_2FA-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)
-![Language](https://img.shields.io/badge/বাংলা_|_English-toggle-f59e0b?style=for-the-badge)
+![Version](https://img.shields.io/github/v/release/ruhulaminrevens/nabiad?style=for-the-badge&label=version&color=b7094c&filter=v*)
+![PWA](https://img.shields.io/badge/PWA-offline_ready-723c70?style=for-the-badge)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS_+_2FA-007e98?style=for-the-badge&logo=supabase&logoColor=white)
+![Language](https://img.shields.io/badge/বাংলা_|_English-toggle-216892?style=for-the-badge)
 
 <img src="docs/screenshots/hero.jpg" alt="Nabiad dashboard on desktop and mobile, light and dark" width="100%">
 
@@ -45,7 +45,10 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 
 | | |
 |---|---|
-| 🏠 **Smart dashboard** | A "today" strip (collection, cash book net, pending cheque value, reminders due), KPI cards, balance trend, cash flow chart, daily-task progress and a streak counter. Every tile opens the page behind it. |
+| 🏠 **Smart dashboard** | Greeting with clock and weather, total funds, today's figures, a daily checklist, trends and an "Action & system" list. Every tile opens the page behind it. |
+| 📈 **Business status** | For management: Business Overview, Profit & Loss, Company ROI, Ratio Analysis, Balance Flow, Trial Balance and Balance Sheet, built from the group's Tally books, each with PDF, Excel, print and share. |
+| 🔗 **Tally link** | The Windows Tally Bridge copies vouchers and ledgers from Tally, and posts approved collections and new party ledgers back. The app compares its own cash and bank records with Tally. |
+| 🧑‍💼 **Sales team** | SM, ASM and RSM logins see only their own parties, and enter orders, collections and new party requests. |
 | 🧾 **Cheque register** | Smart A/C search, next leaf filled in automatically, duplicate leaves blocked, cheque photo with optional OCR, status history, missing-leaf alerts per cheque book, and **bank statement verification** (XLSX/CSV matched against the register in the browser). |
 | 🏦 **Daily bank closing** | Previous balances pre-filled, edited cells turn blue, debit / credit / expected balance worked out from linked cash and collection data, draft save then a locked final save. |
 | 📒 **Cash Book** | The daily cash record, written the way the paper book is kept: opening cash, grouped receipts and payments, party ledgers, Tally voucher import, **View / Export** register (Excel, PDF, image, print) with a signing footer. Cash Checker, Summary, Reports and a full Cash Register follow from it. |
@@ -55,6 +58,7 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 | ⏰ **Reminders & notifications** | One-off or repeating reminders with a photo and "pick days"; the board groups them as *Due now / Today / Tomorrow / This week / Later*. Browser notifications plus a calendar file so the alarm works with the app closed. |
 | 🛡 **Audit & security** | Every change logged (who, when, before → after). Mandatory 2-step verification for Admin and Boss, session control, a security score, nightly in-database backup and an encrypted off-site copy. |
 | ⚙️ **Admin panel** | Overview with live team, backup health and recent activity panels, then Accounts, Users with per-module access, Setup, Audit log, Backup & Restore, Security. |
+| 🎨 **One look everywhere** | Own colours, fonts and logo for light and dark, equal-width Bangla digits so amounts line up, smooth page, tab and window motion (off with reduced motion). The Admin can pick another colour theme or set a company logo in **Admin → Brand**. |
 | 📱 **Works everywhere** | Installable PWA. Offline entry with auto-sync (rejected entries are parked, never lost). Bottom bar and card tables on phones, light / dark theme, বাংলা / English switch. |
 
 ---
@@ -63,12 +67,14 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 
 | Module | Pages |
 |---|---|
-| **Cheque** | Cheque Posting · Cheque Status · Cheque Register · Cheque Books and leaf register |
-| **Bank** | Bank Closing · Balance Snapshot · Bank Reports · Account Finder |
-| **Cash** | Cash Book · Cash Checker · Cash Summary · Cash Reports · Cash Ledger |
-| **Collection** | Collection Entry · Collection Summary · Collection Reports · Party list |
-| **Inventory** | Dashboard · Niramoy · Distribution · RM Factory · Status & Report |
-| **Platform** | Dashboard · Reminders · Settings · Audit & Security · Admin Panel |
+| **Business status** | Business Overview · Profit & Loss · Company ROI · Ratio Analysis · Balance Flow · Trial Balance · Balance Sheet |
+| **Cheque** | Cheque Posting · Cheque Status · Cheque Register |
+| **Bank** | Bank Closing · Bank Summary · Bank Detail |
+| **Cash** | Cash Book · Cash Review · Cash Summary · Cash Reports · Tally Reconcile |
+| **Collection** | Collection Entry · Collection Summary · Collection Reports · Party requests |
+| **Inventory** | Inventory Dashboard · Niramoy Delivery · Distribution Orders · RM Factory · Status & Report |
+| **More** | Cheque Books · Accounts · Cash Ledger · Parties & Ledgers · Tally Dashboard |
+| **Platform** | Dashboard · Reminders · Settings · Admin |
 
 ---
 
@@ -76,29 +82,25 @@ A fast, mobile-first web app for NABIAD Group's accounts and distribution teams.
 
 ### Desktop
 
-| Dashboard | Cash Book |
+| Dashboard | Dashboard (dark) |
 |---|---|
-| ![Dashboard](docs/screenshots/desktop-dashboard.jpg) | ![Cash Book](docs/screenshots/desktop-cash-book.jpg) |
-| **Bank closing** | **Cheque register** |
-| ![Bank closing](docs/screenshots/desktop-bank-closing.jpg) | ![Cheque register](docs/screenshots/desktop-cheque-register.jpg) |
-| **Collection summary** | **Bank reports** |
-| ![Collection summary](docs/screenshots/desktop-collection-summary.jpg) | ![Bank reports](docs/screenshots/desktop-bank-reports.jpg) |
-| **Balance snapshot (one A4 page)** | **Account finder (bank colours)** |
-| ![Balance snapshot](docs/screenshots/desktop-balance-snapshot.jpg) | ![Account finder](docs/screenshots/desktop-accounts.jpg) |
-| **Reminders & notifications** | **Settings** |
-| ![Reminders](docs/screenshots/desktop-reminders.jpg) | ![Settings](docs/screenshots/desktop-settings.jpg) |
-| **Admin panel** | **Dark theme** |
-| ![Admin panel](docs/screenshots/desktop-admin.jpg) | ![Dark dashboard](docs/screenshots/desktop-dashboard-dark.jpg) |
-| **Cash Book (dark)** | **Admin panel (dark)** |
-| ![Cash Book dark](docs/screenshots/desktop-cash-book-dark.jpg) | ![Admin dark](docs/screenshots/desktop-admin-dark.jpg) |
+| ![Dashboard](docs/screenshots/desktop-dashboard.jpg) | ![Dashboard (dark)](docs/screenshots/desktop-dashboard-dark.jpg) |
+| **Log in** | **Bank closing** |
+| ![Log in](docs/screenshots/desktop-login.jpg) | ![Bank closing](docs/screenshots/desktop-bank-closing.jpg) |
+| **Cheque register** | **Collection summary** |
+| ![Cheque register](docs/screenshots/desktop-cheque-register.jpg) | ![Collection summary](docs/screenshots/desktop-collection-summary.jpg) |
+| **Trial balance** | **Parties & ledgers** |
+| ![Trial balance](docs/screenshots/desktop-trial-balance.jpg) | ![Parties & ledgers](docs/screenshots/desktop-parties-ledger.jpg) |
+| **Accounts** | **Settings** |
+| ![Accounts](docs/screenshots/desktop-accounts.jpg) | ![Settings](docs/screenshots/desktop-settings.jpg) |
 
 ### Mobile
 
-| Dashboard | Cheque posting | Cash Book | Collection |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/mobile-dashboard.jpg" width="220"> | <img src="docs/screenshots/mobile-cheque-posting.jpg" width="220"> | <img src="docs/screenshots/mobile-cash-book.jpg" width="220"> | <img src="docs/screenshots/mobile-collection.jpg" width="220"> |
-| **Reminders** | **Settings** | **Admin panel** | **Dark theme** |
-| <img src="docs/screenshots/mobile-reminders.jpg" width="220"> | <img src="docs/screenshots/mobile-settings.jpg" width="220"> | <img src="docs/screenshots/mobile-admin.jpg" width="220"> | <img src="docs/screenshots/mobile-dashboard-dark.jpg" width="220"> |
+| Dashboard | Cheque posting | Collection |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/mobile-dashboard.jpg" width="240" alt="Dashboard on a phone"> | <img src="docs/screenshots/mobile-cheque-posting.jpg" width="240" alt="Cheque posting on a phone"> | <img src="docs/screenshots/mobile-collection.jpg" width="240" alt="Collection on a phone"> |
+| **Log in** | **Dashboard (dark)** | **Log in (dark)** |
+| <img src="docs/screenshots/mobile-login.jpg" width="240" alt="Log in on a phone"> | <img src="docs/screenshots/mobile-dashboard-dark.jpg" width="240" alt="Dashboard (dark) on a phone"> | <img src="docs/screenshots/mobile-login-dark.jpg" width="240" alt="Log in (dark) on a phone"> |
 
 ---
 
@@ -136,7 +138,9 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 ```
 ├── index.html               App shell (fonts, theme, PWA registration, cache-busting ?v=)
 ├── src/                     App code, loaded by index.html in this order:
-│   ├── style.css            Design system, responsive layout, print styles (+ inv.css, cashbook.css, tally.css)
+│   ├── look.css             The look: colours, fonts, logo, log in, start-up screen, windows (loaded last)
+│   ├── style.css            Sizes, responsive layout, print styles (+ one css file per area, polish.css)
+│   ├── motion.js            Page, tab and window motion, smooth scrolling
 │   ├── i18n.js              বাংলা → English dictionary and live translator
 │   ├── cheque-verification.js  Bank statement verification
 │   ├── app.js               Data layer, router, dashboard, cheque, bank entry, admin pages
@@ -144,9 +148,12 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 │   ├── collection.js        Distribution Collection + shared A4 report-sheet helpers
 │   ├── cash.js              Cash daily record, summary, reports, Cash Register + Tally cash vouchers
 │   ├── reports.js           Bank and Cheque report page with its interactive dashboards
+│   ├── boss.js, boss-reports.js, pl.js, roi.js   Business status pages
+│   ├── parties.js, sales-entry.js, sales-login.js   Parties, sales team
 │   ├── inv.js               Inventory module
 │   ├── tally.js             Tally Dashboard
 │   └── cashbook.js          Cash Book, ledgers, Tally import, register export
+├── assets/                  icons/ (green N logo, app icons), fonts/ (Bangla digits), pulsoicon/
 ├── config.js                Supabase URL + public (anon) key, app settings
 ├── sw.js                    Service worker (offline cache)
 ├── manifest.json            PWA manifest + icons
@@ -185,7 +192,7 @@ Rules are enforced by the database itself through PostgreSQL Row Level Security,
 
 The app is a static site, so any static host works:
 
-- **GitHub Pages:** Settings → Pages → *Deploy from a branch* → `main` / root.
+- **GitHub Pages:** Settings → Pages → Source: *GitHub Actions*. `pages.yml` publishes every push to `main` (see [pages-deploy.md](docs/guides/pages-deploy.md)).
 - **Custom domain:** add a `CNAME` DNS record `app → <user>.github.io`, enter the domain in Pages, then tick **Enforce HTTPS**. Production runs at `https://app.nabiad.com` (the `CNAME` file in the repo must stay).
 - **Supabase → Authentication → URL Configuration:** set *Site URL* to the production domain and add it under *Redirect URLs*, otherwise password-reset links point to the wrong place. Minimum password length is 10; public sign-ups stay disabled.
 
@@ -280,6 +287,8 @@ Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones 
 
 ## Design rules
 
+- **Look:** all colours, fonts, corners and shadows are tokens in `src/look.css`. Links and focus are blue, the rose → plum → cyan gradient is for main buttons and the active page, Debit is red and Credit is green everywhere.
+- **Logo:** the green N (`assets/icons/nabiad-n.svg`) without a box inside the app. When an app icon changes, give the file a new name in `manifest.json`, so installed apps notice it.
 - **Buttons:** [UI_BUTTONS.md](docs/design/UI_BUTTONS.md). A button with the same purpose looks the same on every page.
 - **Motion, focus and depth:** [UI_TOKENS.md](docs/design/UI_TOKENS.md). Hover lift is 1 px, press scale is 0.97, the focus ring uses one glow token, and nothing animates longer than 0.2 s. Reduced-motion is respected, and dark mode raises depth with a faint accent tint.
 - **Language:** every label is written for both বাংলা and English with `bi(bn, en)`, so the English mode has no Bangla text.
@@ -290,9 +299,11 @@ Each UI change bumps the version in `index.html` (`?v=`) and `sw.js`, so phones 
 
 | Version | What's new |
 |---|---|
-| **v6.196** | Collection Entry list toolbar: wider search box, layout adapts to the panel width |
-| **v6.195** | Collection Entry: account box shows code and holder; list toolbar on one line with a smaller search box |
-| **v6.194** | Inventory orders: per-line carton or piece rate (offer, slab, party rate), highlighted when it differs from the standard rate, editable by anyone who can save the order |
+| **v6.306** | New look for the whole app: green N logo and app icon, new colours and fonts, start-up and log in screens, smoother motion |
+| **v6.292–v6.305** | Business status section, Company ROI and Boss reports, new Dashboard, Settings and Admin pages, live weather, light hover everywhere |
+| **v6.244–v6.291** | Brand themes, sales team logins and orders, party requests to Tally, smooth scrolling, live Tally sync |
+| **v6.197–v6.243** | Code split into modules, GitHub Actions deploy, group finance pages, Cash & Bank posting and reconcile, entry form redesign |
+| **v6.194–v6.196** | Per-line carton or piece rate in Inventory orders, Collection Entry list toolbar |
 | **v6.193** | *What's new* panel (once per release, Settings, Ctrl K, Shift N), version and offline status in Settings, automated UI smoke test in CI, automatic GitHub Releases |
 | **v6.192** | Skip-to-content, screen-reader announcements, `?` keyboard shortcut help |
 | **v6.180–v6.191** | Tally Dashboard v3, Distribution collection Tally posting pilot and status, collection table and register layout |

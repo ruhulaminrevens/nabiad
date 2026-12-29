@@ -17,7 +17,7 @@ for u in $(grep -oE '(src|href)="[^"#:]+"' index.html | sed -E 's/^(src|href)="/
   [ -e "$OUT/$u" ] || { echo "missing (index.html): $u"; fail=1; }
 done
 # 2. every file the service worker caches on install must be in the site
-for u in $(sed -n '/^const CORE = \[/,/^\];/p' sw.js | grep -oE '"[^"]+\.(js|css|json|svg|png)"' | tr -d '"'); do
+for u in $(sed -n '/^const CORE = \[/,/^\];/p' sw.js | grep -oE '"[^"]+\.(js|css|json|svg|png|woff2)"' | tr -d '"'); do
   [ -e "$OUT/$u" ] || { echo "missing (sw.js CORE): $u"; fail=1; }
 done
 # 3. every vendor script and data file the app loads on demand must be in the site

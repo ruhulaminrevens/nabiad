@@ -116,5 +116,41 @@
     catch { root.classList.remove("mo-vt"); apply(); }
   }
 
-  window.NMotion = { pageStart, pageIn, settle, theme, wheelStop };
+  /* ---------- 6. sliding pill: the coloured background glides from the old item to the new one (sidebar, tabs, language) ---------- */
+  const GROUPS = ".side, .tabs, .seg, .lang";
+  doc.addEventListener("click", e => {
+    const g = !reduced() && e.target.closest && e.target.closest(GROUPS); if (!g) return;
+    const pick = () => [...g.querySelectorAll(".on")].find(x => x.offsetWidth), old = pick(), a = old && old.getBoundingClientRect();
+    if (!a) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const now = g.isConnected && pick(); if (!now || now === old) return;
+      const b = now.getBoundingClientRect(), side = g.matches(".side");
+      const kf = [{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: "none" }], opt = { duration: 340, easing: "cubic-bezier(.22,1,.36,1)" };
+      if (side) now.animate(kf, { ...opt, pseudoElement: "::after" });
+      else {   /* tabs paint the pill on the item itself: a copy of the pill glides under the labels */
+        const p = doc.createElement("i"), h = g.getBoundingClientRect(), s = getComputedStyle(now);
+        p.className = "mo-pill"; p.setAttribute("aria-hidden", "true");
+        p.style.cssText = `left:${b.left - h.left - g.clientLeft + g.scrollLeft}px;top:${b.top - h.top - g.clientTop}px;width:${b.width}px;height:${b.height}px;border-radius:${s.borderRadius}`;
+        g.classList.add("mo-pg-on"); g.prepend(p);
+        const an = p.animate([{ transform: kf[0].transform, width: a.width + "px" }, { transform: "none", width: b.width + "px" }], opt);
+        an.onfinish = an.oncancel = () => { p.remove(); g.classList.remove("mo-pg-on"); };
+      }
+    }));
+  }, true);
+
+  /* ---------- 7. a closed dialog fades out: a lifeless copy plays the exit, the real one is already gone ---------- */
+  function modalOut(back) {
+    if (!back || reduced()) return;
+    const m = back.querySelector(".modal"), bs = getComputedStyle(back), ms = m && getComputedStyle(m);
+    const c = back.cloneNode(true), sc = back.querySelector(".modal-body")?.scrollTop || 0;
+    c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.inert = true; c.setAttribute("aria-hidden", "true");
+    c.classList.replace("mback", "mback-x"); c.classList.add("lk-out");
+    c.style.cssText += `;align-items:${bs.alignItems};padding:${bs.padding}`;   /* keep the place and size it had */
+    if (ms) c.querySelector(".modal").style.cssText += `;width:${ms.width};max-width:none;height:${ms.height};max-height:none;border-radius:${ms.borderRadius}`;
+    doc.body.append(c);
+    const bd = c.querySelector(".modal-body"); if (bd) bd.scrollTop = sc;
+    setTimeout(() => c.remove(), 190);
+  }
+
+  window.NMotion = { pageStart, pageIn, settle, theme, wheelStop, modalOut };
 })();
