@@ -128,7 +128,7 @@ html:has(.td-root) { scroll-behavior: smooth; }
 @keyframes tdGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .td-root .td-cols { height: 150px; gap: 4px; padding-inline: 2px; scroll-behavior: smooth; }
 .td-root .td-cols:has(> :nth-child(21)) { gap: 2px; }
-.td-root .td-cols i { background: linear-gradient(180deg, #8b5cf6, #3b82f6); border-radius: 6px 6px 2px 2px; transform-origin: bottom; animation: tdGrowY .7s var(--ease) both; }
+.td-root .td-cols i { background: linear-gradient(180deg, #a8508f, #3b82f6); border-radius: 6px 6px 2px 2px; transform-origin: bottom; animation: tdGrowY .7s var(--ease) both; }
 .td-root .td-cols > button:hover i, .td-root .td-cols > button:focus-visible i { background: var(--g-amber); filter: saturate(1.2); }
 @keyframes tdGrowY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 

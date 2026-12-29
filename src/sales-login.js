@@ -43,7 +43,7 @@ async function slVerifyGate(st) {
 SbAPI.markEmailVerified = async () => { const { data, error } = await sb.rpc("mark_email_verified"); if (error) throw error; return data; };
 DemoAPI.markEmailVerified = async () => true;
 
-const slCard = (icon, title, body) => `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>${icon} ${title}</h2>${body}</div></div>`;
+const slCard = (icon, title, body) => `<div class="login"><div class="card lkc"><div class="lkm">${brandMark()}</div><h2>${icon} ${title}</h2>${body}</div></div>`;
 const slOut = () => { $("#sv-out").onclick = async () => { try { await API.logout(); } catch { } try { localStorage.removeItem(CACHE_KEY); } catch { } location.hash = ""; location.reload(); }; };
 const slSetupErr = e => /provider|not enabled|unsupported|sms|smtp|rate limit|disabled/i.test(e?.message || "")
   ? bi("কোড পাঠানো যায়নি। SMS / Email সার্ভিস এখনো সেট করা নেই অথবা সীমা পার হয়েছে, Admin কে জানান।", "The code could not be sent. The SMS / email service is not set up yet or its limit was reached; tell the Admin.") + ` (${esc(e.message)})`

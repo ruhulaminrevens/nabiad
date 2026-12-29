@@ -36,7 +36,7 @@
   --sh:0 1px 2px rgb(0 0 0 / .3),0 8px 30px -8px rgb(0 0 0 / .45); --sh2:0 28px 70px -12px rgb(0 0 0 / .7); --sh-pri:0 6px 18px -4px rgb(183 9 76 / .45);
   --scrim:rgb(8 10 18 / .62); --brand-n:rgb(20 150 92);
 }
-html,body{font-family:var(--font);line-height:1.55}
+html,body{font-family:var(--font)}
 body{background:var(--bg)}
 h1,h2,h3,.crumb,.brand-t b,.dsh-liq>b,.dk>strong,.dh-c b,.kpi .v,.dcx-stat b{font-family:var(--font-d);letter-spacing:-.015em}
 :lang(bn) :is(h1,h2,h3,.crumb){letter-spacing:0}
@@ -155,3 +155,13 @@ th{background:var(--surface2);color:var(--txt2)}
 
 @media (prefers-reduced-motion:reduce){.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel{animation:none!important;transition:none!important}}
 :root[data-reduced-motion="true"] :is(.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel){animation:none!important;transition:none!important}
+
+/* ---------- 12. other sign-in cards, sidebar fly-out, templates ---------- */
+.lkm{display:grid;place-items:center;margin-bottom:12px} .lkm .logo.nb{width:64px;height:54px} .lx-tabs[hidden]{display:none} .lx-tabs[hidden]+.lx-h{margin-top:-14px}
+:root:not([data-brand]) .sidefly{color:var(--txt2);border-color:var(--line);box-shadow:var(--sh2)} :root:not([data-brand]) .sidefly a{color:var(--txt2)} :root:not([data-brand]) .sidefly a:not(.on):hover{color:var(--txt);background:var(--pri-soft)}
+.sidefly a.on,:root:not([data-brand]) .sidefly a.on{color:white;background:var(--grad)}
+[data-brand] .side .nb-word{background:white} [data-brand] .side .nb-mark{background:rgb(88 214 150)}
+.sidefly .sf-t{color:var(--mut)}
+[data-brand] .adm-bpv .nb-word{background:white} [data-brand] .adm-bpv .nb-mark{background:rgb(88 214 150)}
+:root:not([data-brand]) .adm-bpv{border:1px solid var(--line)} :root:not([data-brand]) .adm-bpv .brand b{color:var(--txt)} :root:not([data-brand]) .adm-bpv .brand-t span{color:var(--mut)} :root:not([data-brand]) .adm-bpv .brand-v{color:var(--pri-ink);background:var(--pri-soft)}
+@media (max-width:380px){.adm-metrics .adm-kpi strong{font-size:var(--fs-lg)}}

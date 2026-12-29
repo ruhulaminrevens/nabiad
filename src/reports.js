@@ -4,7 +4,7 @@
 "use strict";
 /* =================== v6: bank + cheque reports =================== */
 /* =================== v6.131: Bank Reports — interactive dashboard =================== */
-const BR_PAL = ["#6366f1", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6", "#f97316", "#14b8a6"];
+const BR_PAL = ["#2e6f95", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#a8508f", "#f97316", "#14b8a6"];
 const brPct = (a, b) => b ? a / b * 100 : 0;
 const brSgn = n => (n >= 0 ? "+" : "−") + money0(Math.abs(n));
 const brSgnC = n => (n >= 0 ? "+" : "−") + compactN(Math.abs(n));
@@ -106,7 +106,7 @@ function brBind(root, c, F) {
 }
 
 /* =================== v6.134: Cheque report — interactive dashboard =================== */
-const CQ_CLR = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#e11d48", "Returned-Cash": "#06b6d4", Cancelled: "#94a3b8", Stopped: "#8b5cf6" };
+const CQ_CLR = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#e11d48", "Returned-Cash": "#06b6d4", Cancelled: "#94a3b8", Stopped: "#a8508f" };
 const cqSt = s => `<span class="cq-st" style="--c:${CQ_CLR[s] || "#64748b"}">${esc(s)}</span>`;
 const cqPurpose = c => String(c.purpose || "").split(" (")[0] || "—";
 function cqGroup(arr, kf) { const m = new Map(); arr.forEach(c => { const k = kf(c); if (k === "" || k == null) return; const o = m.get(k) || { k, n: 0, amt: 0 }; o.n++; o.amt += c.amount; m.set(k, o); }); return [...m.values()].sort((a, b) => b.amt - a.amt || b.n - a.n); }
@@ -262,7 +262,7 @@ async function vReports(v) {
       cur = { kind: "bank", from, to, ser, accRows, byBank, byHolder };
       out.innerHTML = repSheet("p-in", "Bank Balance Report · ব্যাংক ব্যালেন্স রিপোর্ট" + hold, from, to,
         repKpi([[`Closing Balance · ${dmy(lastD)}`, "৳ " + money0(L.t), "k1"], [`Change since ${dmy(openD)}`, (L.t - To >= 0 ? "+" : "−") + money0(Math.abs(L.t - To)), L.t - To >= 0 ? "k3" : "k2"], [`Usable · Block ${money0(L.b)}`, "৳ " + money0(L.t - L.b), "k3"], [`Highest · Lowest ${money0(mn.t)}`, "৳ " + money0(mx.t), ""]]),
-        repOne(`<div class="dcs-t">Daily Total Balance (${ser.length} days)</div>${repLine([{ v: ser.map(x => x.t), c: "#6366f1", n: "Total" }, { v: ser.map(x => x.t - x.b), c: "#10b981", n: "Usable" }])}`) +
+        repOne(`<div class="dcs-t">Daily Total Balance (${ser.length} days)</div>${repLine([{ v: ser.map(x => x.t), c: "#2e6f95", n: "Total" }, { v: ser.map(x => x.t - x.b), c: "#10b981", n: "Usable" }])}`) +
         repTwo(tbl("By Bank (closing)", byBank, ["Bank", "A/C", "Balance"]), tbl("By Holder (closing)", byHolder, ["Holder", "A/C", "Balance"])) +
         repOne(tbl("Biggest Movers", movers.map(r => ({ k: `<b>${esc(r.c)}</b> <span class="mut">${esc(r.a?.holder || "")}</span>`, n: money0(r.o), amt: r.ch, cl: r.cl })), ["Account", "Opening", "Closing", "Change"], false, r => [r.n, money0(r.cl), `<b class="${r.amt >= 0 ? "gr" : "rd"}">${r.amt >= 0 ? "+" : "−"}${money0(Math.abs(r.amt))}</b>`], true)) +
         repOne(tbl("All Accounts", accRows.map(r => ({ k: `<i class="bdot" style="background:${brandOf(r.a).c1}"></i><b>${esc(r.c)}</b> <span class="mut">${esc(r.a?.holder || "")}</span>`, n: money0(r.o), amt: r.cl, ch: r.ch, bl: r.bl })), ["Account", "Opening", "Closing", "Block", "Change"], false, r => [r.n, money0(r.amt), r.bl ? money0(r.bl) : "—", `<span class="${r.ch >= 0 ? "gr" : "rd"}">${Math.abs(r.ch) < 1 ? "—" : (r.ch >= 0 ? "+" : "−") + money0(Math.abs(r.ch))}</span>`], true)));

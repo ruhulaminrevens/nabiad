@@ -124,7 +124,9 @@ async function loadBrand() {
 /* v6.244: brand theme (colour templates + custom palette). The Admin picks it on Admin -> Brand; it is saved in app_brand.theme
    and cached on the device (nabiad_bt) so boot-theme.js paints it before the first frame. Only #rrggbb values are accepted. */
 const BT_PRESETS = [
-  { k: "nabiad", n: "NABIAD Indigo", p: "#4f46e5", s: "#7c3aed", a: "#0ea5e9" },
+  /* "nabiad" = the built-in look (src/look.css): saved as "no theme"; its gradient starts in rose, links stay blue */
+  { k: "nabiad", n: "NABIAD Magenta", p: "#216892", s: "#723c70", a: "#0091ad", g: "#b7094c" },
+  { k: "indigo", n: "Classic Indigo", p: "#4f46e5", s: "#7c3aed", a: "#0ea5e9" },
   { k: "ocean", n: "Ocean Blue", p: "#2563eb", s: "#0891b2", a: "#22d3ee" },
   { k: "sky", n: "Sky Cyan", p: "#0284c7", s: "#0ea5e9", a: "#67e8f9" },
   { k: "midnight", n: "Midnight Navy", p: "#1e3a8a", s: "#3730a3", a: "#38bdf8" },
@@ -159,17 +161,18 @@ function btVars(t) {
   t = btClean(t); if (!t) return null;
   const { p, s, a } = t, W = "#ffffff", K = "#000000", DS = "#121a31", soft = btMix(p, W, .92), dark = t.side === "dark";
   const lp = btFit(p, W, K, 5), ls = btFit(s, W, K, 3.2), dp = btFit(p, DS, W, 5.2);
-  const grad = `linear-gradient(135deg,${lp} 0%,${ls} 55%,${a} 120%)`;
+  const P0 = BT_PRESETS[0], own = t.k === P0.k && p === P0.p;   // the built-in look, shown as a template or with the dark sidebar
+  const grad = own ? `linear-gradient(120deg,${P0.g} 0%,${s} 55%,#007e98 100%)` : `linear-gradient(135deg,${lp} 0%,${ls} 55%,${a} 120%)`;
   const l = {
     "--pri": lp, "--pri2": btMix(lp, K, .14), "--pri-soft": soft, "--pri-ink": btFit(btMix(lp, K, .3), soft, K, 7), "--grad": grad,
     "--grad-soft": `linear-gradient(135deg,${soft},${btMix(s, W, .93)} 60%,${btMix(a, W, .92)})`,
-    "--side-bg": dark ? `linear-gradient(185deg,#0f172a 0%,#1e293b 60%,${btMix(p, "#1e293b", .78)} 100%)` : `linear-gradient(185deg,${btMix(p, K, .74)} 0%,${btMix(p, K, .56)} 55%,${btMix(s, K, .5)} 100%)`,
+    "--side-bg": own && !dark ? "#ffffff" : dark ? `linear-gradient(185deg,#0f172a 0%,#1e293b 60%,${btMix(p, "#1e293b", .78)} 100%)` : `linear-gradient(185deg,${btMix(p, K, .74)} 0%,${btMix(p, K, .56)} 55%,${btMix(s, K, .5)} 100%)`,
     "--sh-pri": `0 6px 18px ${btA(lp, .32)}`
   };
   const d = {
     "--pri": dp, "--pri2": btMix(dp, W, .25), "--pri-soft": btA(dp, .14), "--pri-ink": btFit(btMix(p, W, .72), DS, W, 9), "--grad": grad,
     "--grad-soft": `linear-gradient(135deg,${btA(p, .18)},${btA(s, .13)} 60%,${btA(a, .12)})`,
-    "--side-bg": dark ? `linear-gradient(185deg,#070b16 0%,#0f172a 60%,${btMix(p, "#0f172a", .82)} 100%)` : `linear-gradient(185deg,${btMix(p, K, .86)} 0%,${btMix(p, K, .72)} 55%,${btMix(s, K, .68)} 100%)`,
+    "--side-bg": own && !dark ? "#131622" : dark ? `linear-gradient(185deg,#070b16 0%,#0f172a 60%,${btMix(p, "#0f172a", .82)} 100%)` : `linear-gradient(185deg,${btMix(p, K, .86)} 0%,${btMix(p, K, .72)} 55%,${btMix(s, K, .68)} 100%)`,
     "--sh-pri": `0 6px 18px ${btA(dp, .35)}`
   };
   return { l, d, m: lp };
@@ -180,7 +183,7 @@ function btApply(theme, save) {
   BT_ON = v ? btClean(theme) : null;
   BT_KEYS.forEach(k => set ? r.style.setProperty(k, set[k]) : r.style.removeProperty(k));
   v ? r.setAttribute("data-brand", BT_ON.k) : r.removeAttribute("data-brand");
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = v ? v.m : "#4f46e5";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = v ? v.m : "#b7094c";
   if (save) try { v ? localStorage.setItem("nabiad_bt", JSON.stringify(v)) : localStorage.removeItem("nabiad_bt"); } catch { }
 }
 /* suggest a palette from the logo: the two most common clear colours (grey, white and black pixels are ignored) */
@@ -1160,7 +1163,7 @@ function shell() {
   const keys = allowed(), bd = badges();
   const link = k => { const r = ROUTES[k]; const n = bd[k]; return `<a href="#/${k}" data-k="${k}" title="${esc(r.t)}">${ico(r.ic)}<span>${r.t}</span>${n ? `<span class="badge">${n}</span>` : ""}</a>`; };
   /* v6.49: accordion sidebar — Dashboard · collapsible groups (v6.294 adds Business status) · pinned utilities */
-  const UTIL = ["rem", "settings", "audit", "admin"], GR = [["biz", bi("ব্যবসার অবস্থা", "Business status"), "pulse", "#a78bfa"], ["main", bi("চেক", "Cheque"), "chq", "#818cf8"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
+  const UTIL = ["rem", "settings", "audit", "admin"], GR = [["biz", bi("ব্যবসার অবস্থা", "Business status"), "pulse", "#a78bfa"], ["main", bi("চেক", "Cheque"), "chq", "#5ebbdb"], ["bank", bi("ব্যাংক", "Bank"), "vault", "#38bdf8"], ["cash", bi("ক্যাশ", "Cash"), "note", "#34d399"], ["dist", bi("কালেকশন", "Collection"), "net", "#fbbf24"], ["inv", bi("ইনভেন্টরি", "Inventory"), "ivbox", "#38bdf8"], ["sales", bi("সেলস টিম", "Sales team"), "users", "#fbbf24"], ["more", bi("আরও", "More"), "grid", "#c4b5fd"]];
   const inGroup = g => keys.filter(k => ROUTES[k].sec === g && !UTIL.includes(k) && !ROUTES[k].hid);
   let nav = ["dash"].filter(k => keys.includes(k)).map(link).join("");
   GR.forEach(([g, lab, ic, col]) => { const ks = inGroup(g); if (!ks.length) return; const n = ks.reduce((a, k) => a + (bd[k] || 0), 0);
@@ -1432,6 +1435,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.306", d: "2026-12-29", items: [
+    ["পুরো app-এ নতুন রং ও font: সবুজ N logo, Magenta থেকে Cyan gradient, হালকা sidebar। বাংলা digits এখন সব সমান চওড়া, তাই টাকার column সোজা থাকে।", "New colours and fonts in the whole app: the green N logo, a magenta-to-cyan gradient and a light sidebar. Bangla digits now have equal width, so amounts line up in columns."],
+    ["নতুন Loading ও Login পাতা, আর popup, পাতা ও tab বদলানো এখন আরও মসৃণ।", "New start-up and log in screens, and smoother windows, page changes and tabs."],
+    ["আগের বেগুনি রং ভালো লাগলে Admin → Brand-এ Classic Indigo বাছুন।", "If you prefer the earlier purple, the Admin can pick Classic Indigo in Admin → Brand."],
+  ] },
   { v: "6.305", d: "2026-12-29", items: [
     ["Tally-তে কিছু বদলালে খোলা পাতার অঙ্ক এখন নিজে থেকেই বদলায় (লাভ-ক্ষতি, ব্যালেন্স শিট, লেজার, Tally ড্যাশবোর্ড), Refresh চাপতে হয় না।", "When something changes in Tally, the figures on an open page now renew by themselves (Profit & Loss, Balance Sheet, ledgers, Tally Dashboard); no Refresh needed."],
     ["Tally-তে কোম্পানির নাম বদলালে app-এও নতুন নাম দেখায়, পুরোনো হিসাব একই থাকে।", "A company renamed in Tally shows its new name in the app too; its earlier entries stay together."],
@@ -1888,6 +1896,7 @@ function installModal() {
 }
 
 /* ---------- login ---------- */
+const REGISTER_ON = false;   /* switched on together with the account request migration */
 /* Log in / Register: the pill slides, the card grows or shrinks to the new form, the two forms cross over */
 function loginTabs() {
   const box = $(".lx-h"), size = () => { box.style.height = $(".lx-p.on", box).offsetHeight + "px"; };
@@ -1912,7 +1921,7 @@ function loginView(language = "en") {
   $("#app").innerHTML = `<div class="login lx"><div class="lx-bg" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="tl-l"><button class="iconbtn th-ic" id="theme" title="Theme">${ico(getTheme() === "dark" ? "sun" : "moon")}</button></div><div class="tl">${langToggle()}</div>
     <main class="lx-c"><div class="lx-logo">${APP_BRAND.logo ? brandMark() + `<b>${esc(APP_BRAND.name)}</b>` : `<i class="nb-mark"></i><i class="nb-word" role="img" aria-label="NABIAD"></i>`}<span>${esc(APP_BRAND.tagline)}</span></div>
-    <div class="card lx-card"><div class="lx-tabs" role="tablist"><button type="button" role="tab" data-lx="in" aria-selected="true" class="on">${bi("লগইন", "Log in")}</button><button type="button" role="tab" data-lx="up" aria-selected="false">${bi("নিবন্ধন", "Register")}</button></div>
+    <div class="card lx-card"><div class="lx-tabs" role="tablist"${REGISTER_ON ? "" : " hidden"}><button type="button" role="tab" data-lx="in" aria-selected="true" class="on">${bi("লগইন", "Log in")}</button><button type="button" role="tab" data-lx="up" aria-selected="false">${bi("নিবন্ধন", "Register")}</button></div>
     <div class="lx-h"><div class="lx-p on" data-p="in"><h2>${bi("স্বাগতম", "Welcome back")}</h2><p class="mut">${bi("অফিস ইমেইল ও পাসওয়ার্ড দিয়ে ঢুকুন", "Sign in with your office email and password")}</p>
       <form id="lf" novalidate>${fld("em", "mail", bi("ইমেইল", "Email"), `type="email" autocomplete="username" placeholder="name@example.com" required`)}${fld("pw", "lock", bi("পাসওয়ার্ড", "Password"), `type="password" autocomplete="current-password" placeholder="••••••••" required`, eye)}
       <div class="hint" id="le" role="alert"></div><button class="btn pri lg lx-go" id="lb"><span>${bi("প্রবেশ করুন", "Sign in")}</span></button></form></div>
@@ -3607,7 +3616,7 @@ function hChart(gs, m) {
   const iHi = vals.indexOf(Math.max(...vals)), iLo = vals.indexOf(Math.min(...vals));
   const dots = n > 1 && iHi !== iLo ? `<circle cx="${X(iHi).toFixed(1)}" cy="${Y(vals[iHi]).toFixed(1)}" r="4" class="hdh"/><circle cx="${X(iLo).toFixed(1)}" cy="${Y(vals[iLo]).toFixed(1)}" r="4" class="hdl"/>` : "";
   const area = n > 1 ? `<path d="${line(vals)}L${X(n - 1).toFixed(1)},${H - B}L${X(0).toFixed(1)},${H - B}Z" fill="url(#hga)"/>` : "";
-  return `<div class="sn-chart" data-lo="${lo}" data-hi="${hi}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${bi("ব্যালেন্সের গ্রাফ", "Balance chart")}"><defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed" stop-opacity=".28"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient><linearGradient id="hgl" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>${grid}${area}${n > 1 ? `<path d="${line(vals)}" class="hl"/>` : ""}${showUse && n > 1 ? `<path d="${line(use)}" class="hu"/>` : ""}${dots}${n === 1 ? `<circle cx="${X(0)}" cy="${Y(vals[0]).toFixed(1)}" r="5" class="hdh"/>` : ""}${xl}<line class="hcur" x1="0" x2="0" y1="${T}" y2="${H - B}"/><circle class="hcd" r="5" cx="0" cy="0"/><rect class="hov" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg><div class="hq" hidden></div>${showUse ? `<div class="hlg"><span><i class="l1"></i>${bi("টোটাল", "Total")}</span><span><i class="l2"></i>${bi("ব্যবহারযোগ্য", "Usable")}</span></div>` : ""}</div>`;
+  return `<div class="sn-chart" data-lo="${lo}" data-hi="${hi}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${bi("ব্যালেন্সের গ্রাফ", "Balance chart")}"><defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#803474" stop-opacity=".28"/><stop offset="1" stop-color="#803474" stop-opacity="0"/></linearGradient><linearGradient id="hgl" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a8508f"/></linearGradient></defs>${grid}${area}${n > 1 ? `<path d="${line(vals)}" class="hl"/>` : ""}${showUse && n > 1 ? `<path d="${line(use)}" class="hu"/>` : ""}${dots}${n === 1 ? `<circle cx="${X(0)}" cy="${Y(vals[0]).toFixed(1)}" r="5" class="hdh"/>` : ""}${xl}<line class="hcur" x1="0" x2="0" y1="${T}" y2="${H - B}"/><circle class="hcd" r="5" cx="0" cy="0"/><rect class="hov" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg><div class="hq" hidden></div>${showUse ? `<div class="hlg"><span><i class="l1"></i>${bi("টোটাল", "Total")}</span><span><i class="l2"></i>${bi("ব্যবহারযোগ্য", "Usable")}</span></div>` : ""}</div>`;
 }
 function hChartBind(root, gs, m, lbl, pre) {
   const box = $(".sn-chart", root); if (!box) return;
@@ -4989,7 +4998,7 @@ const BRAND = {
 function brandOf(a) {
   let p = String(a?.code || "").split("-")[0].toUpperCase();
   if (!BRAND[p]) { const bk = BANKS.find(b => b.split("|")[0].toLowerCase() === String(a?.bank || "").toLowerCase()); if (bk) p = bk.split("|")[1]; }
-  const b = BRAND[p]; return b ? { c1: b[0], c2: b[1], s: b[2] } : { c1: "#4f46e5", c2: "#7c3aed", s: p || "BANK" };
+  const b = BRAND[p]; return b ? { c1: b[0], c2: b[1], s: b[2] } : { c1: "#216892", c2: "#803474", s: p || "BANK" };
 }
 
 /* ---------- cheque photos ---------- */
@@ -5254,7 +5263,7 @@ async function cached(key, ttl, fn) {
 const TALLY_TTL = 300000;
 const tallyCached = (key, call, ttl = TALLY_TTL) => cached(key, ttl, async () => { const r = await call(); if (r?.error) throw r.error; return r; });   // an open page renews these when Tally changes: tally-live.js
 const dropCache = p => { Object.keys(DCACHE).forEach(k => k.startsWith(p) && delete DCACHE[k]); for (const k of DFLY.keys()) if (k.startsWith(p)) DFLY.delete(k); };
-function spark(vals, color = "#6366f1", h = 64) {
+function spark(vals, color = "#2e6f95", h = 64) {
   if (vals.length < 2) return `<div class="mut sm" style="padding:18px 0">ট্রেন্ড দেখাতে আরও ডাটা লাগবে</div>`;
   const w = 300, mx = Math.max(...vals), mn = Math.min(...vals), rg = mx - mn || 1;
   const p = vals.map((v, i) => [i / (vals.length - 1) * w, h - 5 - (v - mn) / rg * (h - 10)]), d = p.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)).join("");
@@ -5298,8 +5307,8 @@ function dashLine(el, rows) {
   const X = i => i / (rows.length - 1) * w, Y = q => h - 6 - (q - mn) / rg * (h - 14);
   const path = k => rows.map((r, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(r[k]).toFixed(1)).join("");
   el.innerHTML = `<div class="dl-wrap"><div class="dl-tip hide"></div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="spark dl-svg" style="height:${h}px">
-    <path d="${path("t")}L${w},${h}L0,${h}Z" fill="#6366f1" opacity=".12"/><path d="${path("u")}L${w},${h}L0,${h}Z" fill="#10b981" opacity=".10"/>
-    <path d="${path("t")}" fill="none" stroke="#6366f1" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <path d="${path("t")}L${w},${h}L0,${h}Z" fill="#2e6f95" opacity=".12"/><path d="${path("u")}L${w},${h}L0,${h}Z" fill="#10b981" opacity=".10"/>
+    <path d="${path("t")}" fill="none" stroke="#2e6f95" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
     <path d="${path("u")}" fill="none" stroke="#10b981" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
     <i class="dl-cur hide"></i><i class="dl-dot a hide"></i><i class="dl-dot b hide"></i></div>`;
   const wrap = $(".dl-wrap", el), tip = $(".dl-tip", el), cur = $(".dl-cur", el), da = $(".dl-dot.a", el), db = $(".dl-dot.b", el);
@@ -5307,13 +5316,13 @@ function dashLine(el, rows) {
     const r0 = wrap.getBoundingClientRect(), px = Math.min(Math.max((e.clientX - r0.left) / r0.width, 0), 1), i = Math.round(px * (rows.length - 1)), r = rows[i], lx = i / (rows.length - 1) * r0.width;
     [tip, cur, da, db].forEach(n => n.classList.remove("hide")); cur.style.left = lx + "px";
     da.style.cssText = `left:${lx}px;top:${Y(r.t) / h * r0.height}px`; db.style.cssText = `left:${lx}px;top:${Y(r.u) / h * r0.height}px`;
-    tip.innerHTML = `<b>${dmy(r.date)}</b><span><i style="background:#6366f1"></i>Total ৳ ${money0(r.t)}</span><span><i style="background:#10b981"></i>Usable ৳ ${money0(r.u)}</span>`;
+    tip.innerHTML = `<b>${dmy(r.date)}</b><span><i style="background:#2e6f95"></i>Total ৳ ${money0(r.t)}</span><span><i style="background:#10b981"></i>Usable ৳ ${money0(r.u)}</span>`;
     tip.style.left = Math.min(Math.max(lx, 78), r0.width - 78) + "px";
   };
   const hide = () => [tip, cur, da, db].forEach(n => n.classList.add("hide"));
   wrap.addEventListener("pointermove", show); wrap.addEventListener("pointerdown", show); wrap.addEventListener("pointerleave", hide);
 }
-const SEG_C = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#ef4444", Stopped: "#8b5cf6", Cancelled: "#94a3b8" };
+const SEG_C = { Pending: "#f59e0b", Cleared: "#10b981", Bounced: "#ef4444", Stopped: "#a8508f", Cancelled: "#94a3b8" };
 
 /* =================== v6.221 Group Finance (Command Center CC-2): one card per group company from the Tally mirror; Admin + Boss =================== */
 /* v6.284: the approved group list. Each pattern must fit exactly one Tally company: the Bridge also syncs a second copy of Cash & Bank
@@ -5450,7 +5459,7 @@ async function vDash(v) {
      <div class="grid dgap" id="d-sec-tr">
        ${ddShell()}
        <div class="dd-two" id="d-tr2" hidden><div class="card" id="d-tr-c" hidden><div class="ch ch-in"><h3>ব্যাংক ব্যালেন্স ট্রেন্ড</h3><div class="sp" style="flex:1"></div><div class="seg mini-seg" id="d-rng">${[[7, bi("৭দি", "7d")], [15, bi("১৫দি", "15d")], [30, bi("৩০দি", "30d")]].map(([n, l]) => `<span class="chip ${n === 30 ? "on" : ""}" data-n="${n}">${l}</span>`).join("")}</div></div>
-         <div id="d-tr"><div class="skel" style="height:110px"></div></div><div class="mut sm" id="d-tr-s"></div><div class="lgd"><span><i style="background:#6366f1"></i>Total</span><span><i style="background:#10b981"></i>Usable</span><span class="mut" style="margin-left:auto">আঙুল/মাউস দিয়ে দেখুন</span><a class="sm" href="#/reports">রিপোর্ট →</a></div></div>
+         <div id="d-tr"><div class="skel" style="height:110px"></div></div><div class="mut sm" id="d-tr-s"></div><div class="lgd"><span><i style="background:#2e6f95"></i>Total</span><span><i style="background:#10b981"></i>Usable</span><span class="mut" style="margin-left:auto">আঙুল/মাউস দিয়ে দেখুন</span><a class="sm" href="#/reports">রিপোর্ট →</a></div></div>
        <div class="card" id="d-cash-c" hidden><div class="ch ch-in"><h3>ক্যাশ: আয় বনাম ব্যয়</h3><span class="mut sm">১৪ দিন</span><div class="sp" style="flex:1"></div><a class="sm" href="#/cashsum">সামারি →</a></div><div id="d-cash"><div class="skel" style="height:90px"></div></div><div class="lgd"><span><i style="background:#10b981"></i>Receipt</span><span><i style="background:#ef4444"></i>Payment</span></div></div></div>
      </div>
      ${sh("d-sec-bk", bi("ব্যাংক ও চেক", "Banks & cheques"))}
@@ -5996,7 +6005,7 @@ function mfaStoredLevel() {
 function mfaBlocked(offline) {
   return new Promise(() => {
     const en = LANG === "en";
-    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>🔐 ${en ? "Two-step verification needed" : "টু-স্টেপ ভেরিফিকেশন দরকার"}</h2>
+    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="lkm">${brandMark()}</div><h2>🔐 ${en ? "Two-step verification needed" : "টু-স্টেপ ভেরিফিকেশন দরকার"}</h2>
       <div class="mut sm" id="mf-why" style="margin:6px 0 14px">${offline ? (en ? "Connect to the internet to verify your 2FA code, then try again." : "2FA কোড যাচাই করতে ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।") : (en ? "Your 2FA status could not be checked. Try again in a moment." : "আপনার 2FA অবস্থা যাচাই করা যায়নি। একটু পরে আবার চেষ্টা করুন।")}</div>
       <div class="row"><button class="btn pri" id="mf-retry" style="flex:1">${en ? "Try again" : "আবার চেষ্টা"}</button><button class="btn" id="mf-out">${en ? "Sign out" : "লগআউট"}</button></div></div></div>`;
     $("#mf-retry").onclick = () => location.reload();
@@ -6021,7 +6030,7 @@ function mfaGate(known) {
     const en = LANG === "en"; let f = known;
     if (!f) { try { f = await API.mfaFactor(); } catch (e) { console.warn("mfa factor", e); return mfaBlocked(!navigator.onLine); } }
     if (!f) return mfaBlocked(false);
-    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>🔐 ${en ? "Two-step verification" : "টু-স্টেপ ভেরিফিকেশন"}</h2>
+    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="lkm">${brandMark()}</div><h2>🔐 ${en ? "Two-step verification" : "টু-স্টেপ ভেরিফিকেশন"}</h2>
       <div class="mut sm" style="margin:6px 0 14px">${en ? "Open your authenticator app and enter the 6-digit code." : "অথেন্টিকেটর অ্যাপ খুলে ৬ অঙ্কের কোডটি দিন।"}</div>
       <input class="in big" id="mf-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="text-align:center;letter-spacing:.4em;font-size:22px"><div class="hint rd" id="mf-e"></div>
       <div class="row"><button class="btn pri" id="mf-ok" style="flex:1">${en ? "Verify" : "ভেরিফাই"}</button><button class="btn" id="mf-out">${en ? "Sign out" : "লগআউট"}</button></div></div></div>`;
@@ -6107,7 +6116,7 @@ function mfaForceEnroll() {
       for (const f of all) if (f.factor_type === "totp" && f.status !== "verified") { try { await sb.auth.mfa.unenroll({ factorId: f.id }); } catch { } }
       const r = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Nabiad " + Date.now().toString(36) }); if (r.error) throw r.error; d = r.data;
     } catch (e) { console.warn("mfa enroll", e); return mfaBlocked(!navigator.onLine); }   // 2FA is required for this role: do not continue without it
-    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="logo" style="margin:0 auto 10px"><img src="assets/icons/icon.svg" alt="Nabiad"></div><h2>🔐 ${en ? "2FA is required for your role" : "আপনার রোলের জন্য 2FA বাধ্যতামূলক"}</h2>
+    $("#app").innerHTML = `<div class="login"><div class="card lkc"><div class="lkm">${brandMark()}</div><h2>🔐 ${en ? "2FA is required for your role" : "আপনার রোলের জন্য 2FA বাধ্যতামূলক"}</h2>
       <ol class="mut sm" style="margin:8px 0 10px 18px;line-height:1.7;text-align:left"><li>${en ? "Install Google Authenticator or Microsoft Authenticator on your phone." : "ফোনে Google Authenticator বা Microsoft Authenticator ইনস্টল করুন।"}</li><li>${en ? "Scan this QR code (or type the key)." : "এই QR কোড স্ক্যান করুন (বা নিচের কী টাইপ করুন)।"}</li><li>${en ? "Enter the 6-digit code it shows." : "অ্যাপে যে ৬ অঙ্কের কোড দেখাবে সেটি দিন।"}</li></ol>
       <div style="display:grid;place-items:center;margin:8px 0"><img src="${esc(d.totp.qr_code)}" alt="QR" style="width:200px;height:200px;background:#fff;border-radius:12px;padding:6px"></div>
       <div class="mono xs" style="text-align:center;word-break:break-all;margin-bottom:10px">${esc(d.totp.secret)}</div>
