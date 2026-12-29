@@ -135,7 +135,7 @@ select.in{padding-right:30px;appearance:none;background-image:url("data:image/sv
 .btn:active{transform:translateY(1px) scale(.98)}
 .btn svg{width:16px;height:16px}
 .btn.pri{background:var(--grad);border-color:transparent;color:#fff;box-shadow:var(--sh-pri)}
-.btn.pri:hover{filter:brightness(1.08);transform:translateY(-1px);color:#fff}
+.btn.pri:hover{filter:brightness(1.08);color:#fff}
 .btn.ok{color:#fff;border-color:transparent;background:var(--g-green);box-shadow:0 4px 12px rgba(16,185,129,.28)}
 .btn.bad{color:#fff;border-color:transparent;background:var(--g-red);box-shadow:0 4px 12px rgba(225,29,72,.25)}
 .btn.ok:hover,.btn.bad:hover{filter:brightness(1.07);color:#fff}
@@ -2397,7 +2397,7 @@ button.as-kpi[aria-pressed="true"] { border-color: var(--pri); box-shadow: inset
 .iconbtn.cpi.gr { color: var(--gr); background: var(--gr-soft); border-color: color-mix(in srgb, var(--gr) 25%, var(--line)); }
 .iconbtn.cpi.vi { color: var(--vi); background: var(--vi-soft,var(--surface2)); border-color: color-mix(in srgb, var(--vi) 25%, var(--line)); }
 .iconbtn.cpi[disabled] { opacity:.45; cursor:not-allowed; transform:none; filter:none }
-.iconbtn.cpi:hover { filter: brightness(.95); transform: translateY(-1px); }
+.iconbtn.cpi:hover { filter: brightness(.95); }
 @media (max-width: 640px) { .cp-date-card .cp-dnav { width: 100%; } .cp-date-card .cp-dnav input.in { flex: 1 1 auto; width: auto; } #e-review-tools .cp-status-chips { flex-wrap: wrap; } }
 .cp-row-actions { gap: 4px; }
 .iconbtn.cpi { width: 30px; height: 30px; border-radius: 9px; flex: none; }
@@ -2430,7 +2430,7 @@ td:has(> .cp-row-actions) { width: 1%; white-space: nowrap; }
 .btn.s-photo { --rc: #0369a1;     background: color-mix(in srgb, #0ea5e9 11%, var(--surface)); }
 .btn.s-remind { --rc: #6d28d9;    background: color-mix(in srgb, #a8508f 11%, var(--surface)); }
 :is(.btn.s-close, .btn.s-edit, .btn.s-view, .btn.s-del, .btn.bad, .btn.rdo, .btn.s-print, .btn.s-share, .btn.s-photo, .btn.s-remind) { color: var(--rc); border-color: color-mix(in srgb, var(--rc) 32%, var(--line)); }
-:is(.btn.s-close, .btn.s-edit, .btn.s-view, .btn.s-del, .btn.bad, .btn.rdo, .btn.s-print, .btn.s-share, .btn.s-photo, .btn.s-remind):hover { background: color-mix(in srgb, var(--rc) 16%, var(--surface)); color: var(--rc); border-color: color-mix(in srgb, var(--rc) 55%, var(--line)); filter: none; transform: translateY(-1px); }
+:is(.btn.s-close, .btn.s-edit, .btn.s-view, .btn.s-del, .btn.bad, .btn.rdo, .btn.s-print, .btn.s-share, .btn.s-photo, .btn.s-remind):hover { background: color-mix(in srgb, var(--rc) 16%, var(--surface)); color: var(--rc); border-color: color-mix(in srgb, var(--rc) 55%, var(--line)); filter: none; }
 /* the header "✕ Close" pill on gradient modal headers uses the same close role */
 .shclose { background: var(--surface) !important; color: var(--txt2) !important; border: 1px solid var(--line) !important; box-shadow: none !important; font-weight: 650; }
 .shclose:hover { background: var(--surface2) !important; color: var(--txt) !important; }
@@ -2466,7 +2466,8 @@ td:has(> .cp-row-actions) { width: 1%; white-space: nowrap; }
 /* ---- UI polish (all pages): motion, depth, focus. Tokens: see UI_TOKENS.md ---- */
 .card, .btn, .tgl, .chip, .iconbtn, .dcx-stat { transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); }
 .card:hover { box-shadow: var(--sh), 0 10px 28px color-mix(in srgb, var(--pri) 10%, transparent); transform: none; }
-.btn:not(:disabled):hover, .iconbtn:not(:disabled):hover, .cb-action.btn:not(:disabled):hover { transform: translateY(-1px); }
+/* v6.307: buttons do not lift on hover. With the pointer on the lower edge a lifted button slips away and comes back, without end. */
+.btn:not(:disabled):hover, .iconbtn:not(:disabled):hover, .cb-action.btn:not(:disabled):hover { transform: none; }
 .btn:not(:disabled):active, .iconbtn:not(:disabled):active, .tgl:active, .chip:active { transform: translateY(0) scale(.97); }
 :is(input, select, textarea):focus-visible, .in:focus { outline: none; border-color: var(--pri); box-shadow: var(--glow); }
 :is(input, select, textarea, .in) { transition: box-shadow var(--dur-fast), border-color var(--dur-fast); }
@@ -3001,7 +3002,7 @@ td:has(> .cp-row-actions) { width: 1%; white-space: nowrap; }
 
 /* ===== v6.138 — Cheque Status: smart queue ===== */
 .cq-workspace .cq-filters .btn{position:relative;overflow:hidden;transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease),background .18s var(--ease)}
-.cq-workspace .cq-filters .btn:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.cq-workspace .cq-filters .btn:hover{box-shadow:var(--sh)}
 .cq-workspace .cq-filters .btn[aria-pressed="true"]{box-shadow:0 0 0 1px var(--pri),var(--sh-pri)}
 .cq-tl-t{display:inline-flex;align-items:center;gap:7px;font-weight:700;min-width:0}
 .cq-tl-t i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--pri-soft);color:var(--pri);flex:none}
