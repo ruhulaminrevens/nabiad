@@ -1,19 +1,19 @@
 {
  "files": {
-  "bridge.py": "29974f640a15955fe4e39f546d8234dfac0da895377a882571278f0c1d6072e6",
+  "bridge.py": "55aa170e6398318c0a5df133624d6b8c1d561cab3298f999343066c96f2c046a",
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
-  "collection_journal.py": "b304f522b7179d84ba35652644bf5fd745c3ccf734503fba996c34a3bdc8f66c",
-  "live_sync.py": "6566ba8b748acf9a5ec979e403c91d8ec06f9ef135d5f2af9e5f1ffe94f4b8f1",
-  "nabiad_bridge_app.pyw": "3be7d6b766d52f8e66f5110d6f63fb9812fa6754c82ad7e1a9d538909f546685",
-  "nightly_sync.py": "bfd7b8c7c8e5fdc53a2628fd3b0a26d21dec2e5b4d7a10f0a43fc14d16b0b37b",
-  "overview_model.py": "83fa2dc9d778c26591f1cb003269f25d225ce998928d36ba903707a146b950a4",
-  "overview_ui.py": "b7ecbd545e9b67f1c648d006231b7e56b9b4e16064214b2ef4bd0e9ac037a695",
-  "party_ledger.py": "6b9c5ca2521bb4929e216419beb80a0fcdbda23f85746912699f9211e23e0d82",
-  "ui_kit.py": "d9a6af6ef654f8c6fb16d875730e6b3943adef0fd1788d121499876f19263cce",
+  "collection_journal.py": "5476ba363343dba9d3507e2b9d3967229e9c72b295a1ebf0d0f6f4dd8a1757db",
+  "live_sync.py": "a5fe7f6a3380f5c57240bacdc12734c4e50ac39357d6127042d041b8e107f045",
+  "nabiad_bridge_app.pyw": "af9bb8e37ffd94225ba43e5e41ed5cf079ef2b07b92597ecdc210053a3bdf33b",
+  "nightly_sync.py": "c64a2a1bba57f0b117a0e3fd4668e5a0cd2c4064b837554665bf7df1db943a4d",
+  "overview_model.py": "d71695c939339df49b6c69fb6ef691ba78bfa854484753fa79169cddf27e6a28",
+  "overview_ui.py": "307635b5674a516762a5d2ae784c1149f3d5912c18c6dab7dd54ad100a6491ca",
+  "party_ledger.py": "c092dcbb7034a80aad6bbff5845be144c7a231edc339d062fde31741b0333166",
+  "ui_kit.py": "1d350b752e3fe50ffea9e5f4ae40db85e4ebfe28239bfb523321fc5698cc8107",
   "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
- "notes_bn": "Live sync (নতুন, Settings থেকে চালু করতে হয়): Tally-তে edit, নতুন entry, delete বা rename করলে পরের রাতের বদলে প্রায় এক মিনিটে app-এ আসে। Bridge প্রতি ২০ সেকেন্ডে প্রতি কোম্পানির ৪টি ছোট তথ্য দেখে, শুধু যা বদলেছে তা পড়ে। Tally-তে type করার সময় অপেক্ষা করে, প্রতিবার পড়ার পর বিশ্রাম নেয়, রাতের sync-এর সময় সরে থাকে, আর Tally সাড়া না দিলে নিজে বন্ধ হয়ে যায়। Ledger বা group rename করলে app-এও নাম বদলায়, bank, party ও ROI mapping সহ; Tally-তে আর নেই এমন পুরোনো নাম সরে যায় (schema_tally_live_sync.sql লাগবে)। Posting অপরিবর্তিত।",
- "notes_en": "Live sync (new, off until you turn it on in Settings): an edit, new entry, delete or rename made in Tally reaches the app in about a minute instead of the next night. The Bridge asks Tally for four small numbers per company every 20 seconds and reads only what changed. It waits while you type in Tally, rests after every read, stands aside during the nightly sync and switches itself off if Tally stops answering. A renamed ledger or group is renamed in the app too, with the bank, party and ROI mappings, and old names Tally no longer has are removed (needs schema_tally_live_sync.sql). Posting is unchanged.",
- "released": "2026-12-26",
- "version": "1.9.0"
+ "notes_bn": "Cash & Bank এখন একবারই পড়া হয়: শুধু ছোট-বড় হাতের অক্ষরে আলাদা নাম এখন একই কোম্পানি, তাই entry আর দুইবার জমে না, full sync-ও ছোট হয়। Tally-তে কোম্পানির নাম বদলালে Bridge নিজেই চিনে নেয় (একই Tally GUID): Bridge, app আর posting নতুন নামে চলতে থাকে, আলাদা করে কিছু বসাতে হয় না। যে কোম্পানিতে কাজ চলছে, Live sync সেটা দুই মিনিট ধরে প্রতি ৫ সেকেন্ডে দেখে, তাই বদল আরও তাড়াতাড়ি আসে। Overview-তে প্রতি কোম্পানির Live sync-এর সময় দেখা যায়, আর Settings-এ দেখা যায় গত এক ঘণ্টায় Tally এতে কতটা ব্যস্ত ছিল।",
+ "notes_en": "Cash & Bank is read once: company names that differ only in capital letters are now one company, so its entries are no longer kept twice and the full sync gets shorter. A company renamed in Tally is recognised by itself (same Tally GUID): the Bridge, the app and the posting go on with the new name, nothing has to be set again. Live sync asks a company you are working in every 5 seconds for two minutes, so changes arrive sooner. The Overview shows the live sync time per company, and Settings shows how much of the last hour Tally was busy with it.",
+ "released": "2026-12-29",
+ "version": "1.9.1"
 }

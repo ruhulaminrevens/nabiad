@@ -123,7 +123,7 @@ async function vRoi(v) {
   const load = async fresh => {
     save(); $$("[data-q]", v).forEach(b => { b.classList.toggle("on", b.dataset.q === F.q); b.setAttribute("aria-pressed", b.dataset.q === F.q); });
     $("#ro-fr", v).value = F.from; $("#ro-to", v).value = F.to; const m1 = F.from.slice(0, 7) === F.to.slice(0, 7) ? F.to.slice(0, 7) : ""; $("#ro-m", v).value = m1; $("#ro-nx", v).disabled = (m1 || F.to.slice(0, 7)) >= cur;
-    const my = ++seq, key = `roi:${F.from}:${F.to}`; if (fresh) dropCache("roi:"); out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
+    const my = ++seq, key = `roi:${F.from}:${F.to}`; if (fresh) dropCache("roi:"); tlSkel(out, `<div class="card"><div class="skel" style="height:320px"></div></div>`);
     let r; try { r = DEMO ? { data: roiDemo(F.from, F.to) } : await tallyCached(key, () => sb.rpc("group_roi", { p_from: F.from, p_to: F.to })); } catch (e) { r = { error: e }; }
     if (my !== seq || !out.isConnected) return;
     if (r.error || !r.data) { const miss = r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(r.error.message || "")); D = null; $("#ro-sum", v).innerHTML = "";
@@ -279,5 +279,5 @@ async function vRoi(v) {
     const grp = (h, L) => L.length ? [[h], ...L] : [];
     const s3 = [[bi("খাত", "Head"), bi("অঙ্ক", "Figure"), bi("টীকা", "Note")], ...grp(`${bi("Investment কোথায় আছে", "Where the investment is")}${f ? " · " + dmy(f.to) : ""}`, where(x.a).map(([, l, y, z]) => [l, n(y), pct(z)])), ...grp(bi("ROI কীসে বাড়ে-কমে", "What drives the ROI"), drive(x.a).map(([, l, , nt, y]) => [l, p1(y), nt])), ...grp(`${bi("Customer বাকি", "Customer dues")} · ${dmy(x.a.end)}`, dues(x.a).map(([l, , nt, y]) => [l, n(y), nt]))];
     await exportXlsx({ ROI: s1, Analysis: s3, Monthly: s2 }, `${fname(x)}.xlsx`); };
-  load();
+  tlPage(load); load();
 }

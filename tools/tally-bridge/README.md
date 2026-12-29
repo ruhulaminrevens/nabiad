@@ -159,13 +159,19 @@ read only after 1.5 seconds without a key or mouse move and the ledger list only
 voucher is being posted. After three failed answers in a row it stops until it is switched off and on. Work that fails for one company waits
 by itself; the other companies go on.
 
-**Limits.** A renamed *company* is not followed: the app and the posting know companies by name, so the log says what the new name is and
-sync of that company waits. A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
+**A company renamed in Tally (1.9.1)** is found by its Tally GUID, also by the nightly run. Its first name stays the key in `config.json`, the
+database and the posting; the new name goes to `"tally_names"` in `config.json` (used for every request to Tally, posting included) and to the app
+(`schema_tally_company_names.sql`), which shows it. When two open companies have that GUID, or the only one has lower change numbers (an old
+copy), nothing is taken over and the log says so. Names that differ only in capital letters are one company everywhere.
+
+**Limits.** A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
 compared; the nightly sync brings the rest.
 
 **The nightly sync** reads what it always read. With live sync on it also asks each company for its change numbers first, and renames and
 cleans up names as above. When a rename cannot be saved it reads
 nothing more for that company and reports it as failed, so old and new names never mix. With live sync off it works exactly as before.
+
+A company that just changed is asked every 5 seconds for two minutes. *Settings* shows how much of the last hour Tally was busy with live sync.
 
 **Database.** Needs `database/migrations/schema_tally_live_sync.sql`. Without it vouchers still arrive, but a rename adds a second name as
 before and the summaries follow the database's own 15-minute refresh. Every rename is listed in `tally_rename_log`.

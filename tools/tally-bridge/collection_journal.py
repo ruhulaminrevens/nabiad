@@ -142,6 +142,8 @@ def post_collection_journal(
 
 def build_journal_import(journal: CollectionJournal) -> bytes:
     """Build a company-scoped Tally XML request for a single new voucher."""
+    from bridge import tally_name
+
     if journal.company_name not in POSTING_COMPANIES:
         raise ValueError("Company is outside the Distribution posting scope")
     envelope = Element("ENVELOPE")
@@ -150,7 +152,7 @@ def build_journal_import(journal: CollectionJournal) -> bytes:
         SubElement(header, tag).text = value
     body = SubElement(envelope, "BODY")
     variables = SubElement(SubElement(body, "DESC"), "STATICVARIABLES")
-    SubElement(variables, "SVCURRENTCOMPANY").text = journal.company_name
+    SubElement(variables, "SVCURRENTCOMPANY").text = tally_name(journal.company_name)
     message = SubElement(SubElement(body, "DATA"), "TALLYMESSAGE")
     voucher = SubElement(message, "VOUCHER", {"VCHTYPE": "Journal", "ACTION": "Create"})
     SubElement(voucher, "DATE").text = journal.voucher_date.strftime("%Y%m%d")
@@ -558,13 +560,15 @@ def build_cancel_import(company: str, voucher_date: date, master_id: str, narrat
     narration = (narration or "").strip()
     if not narration:
         raise ValueError("The voucher narration is required to cancel a voucher")
+    from bridge import tally_name
+
     envelope = Element("ENVELOPE")
     header = SubElement(envelope, "HEADER")
     for tag, value in (("VERSION", "1"), ("TALLYREQUEST", "Import"), ("TYPE", "Data"), ("ID", "Vouchers")):
         SubElement(header, tag).text = value
     body = SubElement(envelope, "BODY")
     variables = SubElement(SubElement(body, "DESC"), "STATICVARIABLES")
-    SubElement(variables, "SVCURRENTCOMPANY").text = company
+    SubElement(variables, "SVCURRENTCOMPANY").text = tally_name(company)
     message = SubElement(SubElement(body, "DATA"), "TALLYMESSAGE")
     voucher = SubElement(message, "VOUCHER", {
         "DATE": voucher_date.strftime("%d-%b-%Y"), "TAGNAME": "Master ID", "TAGVALUE": master_id,
@@ -834,7 +838,7 @@ def main(argv: list[str] | None = None) -> int:
     from pathlib import Path
     from urllib.parse import urlsplit
 
-    from bridge import sb_login
+    from bridge import sb_login, use_tally_names
 
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--config", required=True, type=Path)
@@ -851,7 +855,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--confirm-live-post is required to run the posting pilot")
 
     with args.config.open(encoding="utf-8-sig") as config:
-        cfg = json.load(config)
+        cfg = use_tally_names(json.load(config))
     tally = urlsplit(cfg["tally_url"])
     if (
         tally.scheme != "http"

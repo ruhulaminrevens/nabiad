@@ -6,6 +6,7 @@ import datetime as dt
 import re
 
 STALE_HOURS = 30          # a company is "stale" when its last successful sync is older than this (nightly sync = every 24 h)
+LIVE_FRESH_MIN = 10       # live sync asked Tally about this company less than this ago: it is up to date now
 SESSION_GAP_MIN = 30      # runs closer together than this belong to the same sync session
 
 
@@ -160,11 +161,12 @@ def trend(runs, now, days=7):
 
 
 def summarize(runs, companies, now, *, running_company="", progress=None, tally_ok=None, db_ok=None, db_error="", login_saved=True,
-              cfg_error=False, sched=None, stale_hours=STALE_HOURS):
+              cfg_error=False, sched=None, stale_hours=STALE_HOURS, live=None):
     """Everything the Overview shows.
     runs: tally_sync_runs rows, newest first. companies: names selected in the Company Manager.
     sched: None (not asked yet) or dict(installed, start 'HH:MM', outdated).
-    progress: result of log_progress() when a run is going on, else None."""
+    progress: result of log_progress() when a run is going on, else None.
+    live: None, or {company: (last time live sync asked Tally, last change it brought or None)}."""
     last, last_ok = latest_per_company(runs)
     running_now = bool(progress and progress.get("running"))
     rows, counts = [], dict(synced=0, running=0, stale=0, failed=0, never=0)
@@ -185,7 +187,12 @@ def summarize(runs, companies, now, *, running_company="", progress=None, tally_
         else:
             state = "synced"
         counts[state] += 1
-        rows.append(dict(company=c, state=state, last_ok=ok_at, age_h=age_h, vouchers=(ok_run or {}).get("vouchers"),
+        seen, changed = (live or {}).get(c) or (None, None)
+        full_at, is_live = ok_at, False
+        if state == "synced" and seen and (ok_at is None or seen > ok_at):     # a problem of the full sync stays visible
+            ok_at, age_h = seen, max(0.0, (now - seen).total_seconds() / 3600)
+            is_live = age_h * 60 <= LIVE_FRESH_MIN
+        rows.append(dict(company=c, state=state, live=is_live, full_at=full_at, changed=changed, last_ok=ok_at, age_h=age_h, vouchers=(ok_run or {}).get("vouchers"),
                          error=((new_run or {}).get("error") or "")[:160] if state == "failed" else ""))
     order = {"failed": 0, "never": 1, "stale": 2, "running": 3, "synced": 4}
     rows_sorted = sorted(rows, key=lambda r: order[r["state"]])   # stable: problems first, then configured order

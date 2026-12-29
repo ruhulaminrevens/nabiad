@@ -279,7 +279,7 @@ class Live(unittest.TestCase):
         self.assertTrue(any("List of Accounts" in x for x in self.step(3)))   # the long list only after 10 quiet seconds
 
     def test_rests_three_times_as_long_as_tally_was_busy(self):
-        ticks = iter([10.0, 12.0])
+        ticks = iter([10.0, 12.0, 12.0])
         with mock.patch.object(self.live, "clock", lambda: next(ticks)):
             self.live._timed(lambda: None)
         self.assertEqual(self.rests, [6.0])
@@ -309,10 +309,68 @@ class Live(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.h.loaded = set(); bridge.fetch_day({**ns.load_cfg(), "pause_seconds": 0}, "Co A", TODAY, lambda m: None, strict=True)
 
-    def test_renamed_company_is_named_in_the_warning(self):
+    def sent_names(self):
+        return [b["p_names"] for n, b in FakeSupabase.rpcs if n == "tally_set_company_names"]
+
+    def test_renamed_company_goes_on_under_its_new_name(self):
         self.h.company_guid = "same"; self.settle()
-        self.h.loaded = {"Co A New"}; self.step()
-        self.assertTrue(any(lvl == "ERROR" and "now named 'Co A New'" in m for lvl, m in self.said), self.said)
+        self.h.loaded = {"Co A New"}; self.h.marks = (1, 4)
+        self.h.vouchers = [*mock_tally.VOUCHERS, mock_tally.voucher("g-9", "20261114", "Receipt", 4, "x", [("Cash", "-1.00"), ("Old Party", "1.00")])]
+        self.step(); self.step(3)
+        self.assertEqual(ns.load_cfg()["tally_names"], {"Co A": "Co A New"}); self.assertEqual(ns.load_cfg()["companies"], ["Co A"])
+        self.assertEqual(self.stored("g-9")["alter_id"], 4)                    # stored under the first name
+        self.assertEqual(self.sent_names(), [{"Co A": "Co A New"}])
+        self.assertTrue(any("'Co A' is now 'Co A New'" in m for _, m in self.said)); self.step(); self.assertEqual(len(self.sent_names()), 1)
+        self.assertEqual(bridge.app_company("CO A NEW"), "Co A")              # Detect companies does not add it a second time
+        self.h.loaded = {"Co A"}; self.step(); self.step(3)                   # named back
+        self.assertEqual(ns.load_cfg()["tally_names"], {}); self.assertEqual(self.sent_names()[-1], {})
+
+    def test_an_older_or_second_copy_is_not_taken_for_the_company(self):
+        self.h.company_guid = "same"; self.settle()
+        self.h.loaded = {"Co A old copy"}; self.h.marks = (1, 2); self.step()
+        self.assertFalse(ns.load_cfg().get("tally_names")); self.assertTrue(any(lvl == "ERROR" and "may be a copy" in m for lvl, m in self.said))
+        self.h.loaded = {"Copy 1", "Copy 2"}; self.h.marks = (1, 3); self.step(700)
+        self.assertFalse(ns.load_cfg().get("tally_names"))
+
+    def test_a_closed_posting_company_is_not_swapped_for_a_copy(self):
+        self.h.company_guid = "same"; self.settle(); self.h.loaded = {"Copy"}; state = LS._load(os.path.join(self.e.dir, "live_state.json"))
+        go = lambda recent, num=None, other=None: LS.adopt_names({**ns.load_cfg(), "companies": ["Co A", "Co B"]}, ["Co A"],
+            {**state, "Co A": {**state["Co A"], "num": num}, **({"Co B": {"guid": other}} if other else {})}, ns.CONFIG, lambda *a: None, recent=recent)
+        with mock.patch("collection_journal.POSTING_COMPANIES", {"Co A"}), mock.patch.object(LS, "read_number", return_value="10002"), mock.patch.object(LS, "save_names"):
+            self.assertEqual(go(()), {})                                          # closed or renamed? nobody knows
+            self.assertEqual(go(("Co A",)), {"Co A": "Copy"})                     # answered a moment ago: renamed
+            self.assertEqual(go(("Co A",), "10001"), {})                          # another company number: a copy
+            self.assertEqual(go((), "10002"), {"Co A": "Copy"})                   # the same number: renamed
+            self.assertEqual(go(("Co A",), None, state["Co A"]["guid"]), {})      # two companies share the book's GUID
+
+    def test_two_missing_companies_never_get_one_name(self):
+        self.h.company_guid = "same"; self.settle(); self.h.loaded = {"New"}
+        st = {**LS._load(os.path.join(self.e.dir, "live_state.json"))["Co A"], "num": "1"}
+        with mock.patch.object(LS, "read_number", return_value="1"), mock.patch.object(LS, "save_names"):
+            out = LS.adopt_names({**ns.load_cfg(), "companies": ["Co A", "Co B"]}, ["Co A", "Co B"], {"Co A": st, "Co B": st}, ns.CONFIG, lambda *a: None)
+        self.assertEqual(len(out), 1)
+
+    def test_the_first_name_open_again_ends_the_other_name(self):
+        self.h.company_guid = "same"; self.settle(); self.h.loaded = {"Copy"}; self.step(); self.step(3)
+        self.assertEqual(ns.load_cfg()["tally_names"], {"Co A": "Copy"})
+        self.h.loaded = {"Copy", "Co A"}; self.step(700); self.step(20)
+        self.assertEqual(ns.load_cfg()["tally_names"], {}); self.assertTrue(any(l == "ERROR" and "first name again" in m for l, m in self.said))
+
+    def test_vouchers_go_on_when_names_cannot_be_sent(self):
+        self.settle(); FakeSupabase.rpc_code = 500; self.h.marks = (1, 4)
+        self.h.vouchers = [*mock_tally.VOUCHERS, mock_tally.voucher("g-9", "20261114", "Receipt", 4, "x", [("Cash", "-1.00"), ("Old Party", "1.00")])]
+        self.live.names_sent = None; self.live.names_after = 0; self.step()
+        self.assertEqual(self.stored("g-9")["alter_id"], 4)
+
+    def test_nightly_run_finds_the_new_name_too(self):
+        self.h.company_guid = "same"; self.settle(); self.h.loaded = {"Co A New"}
+        self.assertTrue(ns.company_renamed(ns.load_cfg(), "Co A")); self.assertTrue(ns.company_loaded(ns.load_cfg(), "Co A"))
+        self.h.loaded = set(); self.assertFalse(ns.company_renamed(ns.load_cfg(), "Co A"))
+
+    def test_posting_uses_the_new_name(self):
+        from collection_journal import CASHBANK_COMPANY, build_cancel_import
+        bridge.use_tally_names({"tally_names": {CASHBANK_COMPANY: "New & Name"}}); self.addCleanup(bridge.use_tally_names, {})
+        self.assertIn(b"<SVCURRENTCOMPANY>New &amp; Name</SVCURRENTCOMPANY>", build_cancel_import(CASHBANK_COMPANY, TODAY, "12", "n"))
 
     def test_tally_without_counters(self):
         self.h.marks = None; self.step()
@@ -322,6 +380,59 @@ class Live(unittest.TestCase):
         self.set_cfg(companies=["Co A", "CO A"])
         self.settle()
         self.assertEqual(len(self.step()), 1)
+
+    def test_a_company_that_just_changed_is_asked_every_few_seconds_for_two_minutes(self):
+        self.settle()
+        edit = lambda n: mock_tally.voucher("g-9", "20261114", "Receipt", n, "x", [("Cash", "-10.00"), ("Old Party", "10.00")])
+        self.h.vouchers, self.h.marks = [*mock_tally.VOUCHERS, edit(4)], (1, 4)
+        self.step(); self.assertEqual(self.stored("g-9")["alter_id"], 4)
+        self.h.vouchers[-1], self.h.marks = edit(5), (1, 5)
+        self.step(6); self.assertEqual(self.stored("g-9")["alter_id"], 5)        # not after 20 seconds
+        self.assertTrue(self.live.checked["Co A"] and self.live.changed_at["Co A"])
+        self.step(20); self.idle = 0; self.assertEqual(self.step(6), []); self.idle = 999   # somebody types: nothing is asked
+        self.step(130); self.assertEqual(self.step(6), [])                        # quiet again: back to every 20 seconds
+
+    def test_tally_load_counts_only_the_last_hour(self):
+        self.assertIsNone(self.live.tally_load())
+        self.live._count(self.now, 2); self.live._count(self.now + 1, 1); self.now += 600; self.live._count(self.now, 3)
+        share, longest = self.live.tally_load()
+        self.assertAlmostEqual(share, 100 * 6 / (60 * 11)); self.assertEqual(longest, 3)
+        self.now += 3601; self.assertIsNone(self.live.tally_load())
+
+    def test_status_says_posting_when_posting_uses_tally(self):
+        self.settle()
+        with ns.try_lock(ns.POSTING_LOCK):
+            self.step()
+        self.assertEqual(self.live.status, "posting")
+
+
+class OneBookOneName(unittest.TestCase):
+    TWO = ["Nabiad-Cash & Bank", "Co A", "NABIAD-CASH & BANK", "co a"]
+
+    def test_capital_letters_do_not_make_a_second_company(self):
+        cfg = bridge.clean_companies({"companies": self.TWO, "company_start_dates": {"NABIAD-CASH & BANK": "2025-01-01", "Co A": "2026-01-01"},
+                                      "intercompany_ledgers": {"NABIAD-CASH & BANK": "NABIAD-CASH & BANK", "Nabiad-Cash & Bank": "Nabiad-Cash & Bank", "HO": "NABIAD-CASH & BANK", "Co A": "Co A"}})
+        self.assertEqual(cfg["companies"], ["Nabiad-Cash & Bank", "Co A"])
+        self.assertEqual(cfg["company_start_dates"], {"Co A": "2026-01-01"})
+        self.assertEqual(set(cfg["intercompany_ledgers"].values()), {"Nabiad-Cash & Bank", "Co A"})
+
+    def test_tallys_own_spelling_becomes_the_apps(self):
+        cfg = bridge.clean_companies({"companies": ["NABIAD-CASH & BANK"], "company_start_dates": {"NABIAD-CASH & BANK": "2025-01-01"}})
+        self.assertEqual((cfg["companies"], cfg["company_start_dates"]), (["Nabiad-Cash & Bank"], {"Nabiad-Cash & Bank": "2025-01-01"}))
+
+    def test_the_other_side_of_an_entry_gets_the_apps_name(self):
+        cfg = bridge.clean_companies({"companies": ["Co A", "Nabiad-Cash & Bank"], "intercompany_ledgers": {"NABIAD-CASH & BANK": "NABIAD-CASH & BANK"}})
+        xml = "<ENVELOPE><BODY>" + mock_tally.voucher("g-1", "20261114", "Receipt", 1, "x", [("NABIAD-CASH &amp; BANK", "-1.00"), ("Cash", "1.00")]) + "</BODY></ENVELOPE>"
+        self.assertEqual(bridge.parse_vouchers(xml, "Co A", cfg["intercompany_ledgers"])[0]["counter_company"], "Nabiad-Cash & Bank")
+        self.assertIsNone(bridge.parse_vouchers(xml, "Nabiad-Cash & Bank", cfg["intercompany_ledgers"])[0]["counter_company"])
+
+    def test_saved_settings_and_the_nightly_list_hold_it_once(self):
+        e = Env(tuple(self.TWO)); self.addCleanup(e.close)
+        with open(ns.CONFIG, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["companies"], self.TWO[:2])
+        with open(ns.CONFIG, "w", encoding="utf-8") as f:           # a file written by an older Bridge
+            json.dump({**e.cfg, "companies": self.TWO}, f)
+        self.assertEqual(ns.load_cfg()["companies"], self.TWO[:2])
 
 
 class Nightly(unittest.TestCase):

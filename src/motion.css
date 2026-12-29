@@ -47,3 +47,6 @@
   #view.mo-pg > *, #view .mo-rv, .modal, .pal .box, .sheet2 .box { animation: none !important; opacity: 1; }
 }
 :root[data-reduced-motion="true"] :is(#view.mo-pg > *, #view .mo-rv, .modal, .pal .box, .sheet2 .box) { animation: none; opacity: 1; }
+
+/* v6.305: figures renewed in place after a change in Tally must not play the page entrance again */
+#view.tl-quiet, #view.tl-quiet * { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; }

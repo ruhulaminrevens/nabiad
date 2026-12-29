@@ -204,7 +204,7 @@ function dashAct(att, admin) {
 function dashSys(el, b, h) {
   const hrs = at => at ? (Date.now() - new Date(at)) / 36e5 : Infinity, lvl = (x, fail) => fail || x >= 72 ? "bad" : x >= 26 ? "warn" : "ok";
   const row = (k, name, sub, tip) => `<div class="sysh-r ${k}"${tip ? ` title="${esc(tip)}"` : ""}><i aria-hidden="true"></i><b>${esc(name)}</b><span>${sub}</span></div>`;
-  const cos = tallyShown(h?.companies).map(c => ({ n: c.company, x: hrs(c.last_ok_at), fail: c.last_run_ok === false, at: c.last_ok_at, err: c.last_error })).sort((a, z) => z.x - a.x);
+  const cos = tallyShown(h?.companies).map(c => ({ n: tco(c.company), x: hrs(c.last_ok_at), fail: c.last_run_ok === false, at: c.last_ok_at, err: c.last_error })).sort((a, z) => z.x - a.x);
   const co = c => row(lvl(c.x, c.fail), c.n, c.fail ? bi("শেষ sync ব্যর্থ", "Last sync failed") : c.at ? relTime(c.at) : bi("কখনো না", "Never"), c.fail ? c.err : ""), late = cos.filter(c => lvl(c.x, c.fail) !== "ok");
   el.innerHTML = `<div class="sysh">${row(lvl(hrs(b?.at)), "Backup", b ? relTime(b.at) : bi("এখনো হয়নি", "None yet"))}
     ${row(!h ? "warn" : late.some(c => lvl(c.x, c.fail) === "bad") ? "bad" : late.length ? "warn" : "ok", "Tally Bridge", h ? bi(`${cos.length - late.length}/${cos.length} company আপ-টু-ডেট`, `${cos.length - late.length}/${cos.length} companies up to date`) : bi("তথ্য পাওয়া যায়নি", "Not available"))}

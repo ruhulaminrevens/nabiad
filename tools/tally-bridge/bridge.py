@@ -14,7 +14,7 @@ Credentials come from the environment (TALLY_BRIDGE_EMAIL / TALLY_BRIDGE_PASSWOR
 import argparse, datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 STOCK_DEFAULT = True  # month-end closing stock is read for every company unless "stock_snapshot" in the config says otherwise
 # (owner-approved 2026-12-02 after the one-company test matched Tally's own closing stock exactly)
 TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
@@ -39,9 +39,26 @@ def esc(s):
     return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
 
 
+# A company renamed in Tally keeps its first name in the app, the database and the posting (that name is its key). This is the
+# name Tally knows it by now: {first name: name in Tally}. Kept in config.json as "tally_names", found by live_sync.adopt_names.
+TALLY_NAMES = {}
+
+
+def use_tally_names(cfg):
+    global TALLY_NAMES
+    names = cfg.get("tally_names")
+    TALLY_NAMES = {k: v for k, v in names.items() if isinstance(v, str) and v.strip()} if isinstance(names, dict) else {}
+    return cfg
+
+
+def tally_name(company):
+    """The name to use when talking to Tally."""
+    return TALLY_NAMES.get(company, company)
+
+
 def request_xml(report, company, extra=None):
     """Standard export request. `extra` holds static variables such as SVFROMDATE."""
-    sv = {"SVEXPORTFORMAT": "$$SysName:XML", "SVCURRENTCOMPANY": company, **(extra or {})}
+    sv = {"SVEXPORTFORMAT": "$$SysName:XML", "SVCURRENTCOMPANY": tally_name(company), **(extra or {})}
     if company in USE_SELECTED_COMPANY:
         # Tally cannot set a company whose name has " & " via XML ("Could not set SVCurrentCompany": it drops the spaces
         # around "&"). For those, send no company: Tally answers for the company selected in its Gateway.
@@ -190,6 +207,36 @@ def add_inventory_postings(voucher_el, entries):
     if abs(sum(e["amount"] for e in merged)) < abs(sum(e["amount"] for e in entries)) - 0.005:
         return merged
     return entries
+
+
+# Tally does not tell apart company names that differ only in capital letters. The app and the posting know these by this spelling.
+APP_COMPANY_NAMES = ("Nabiad-Cash & Bank", "Nabiad Distribution Ltd.")
+
+
+def app_company(name):
+    """The app's own name of a company: its spelling, or the first name of a renamed one (other names come back unchanged)."""
+    renamed = next((k for k, v in TALLY_NAMES.items() if v.strip().casefold() == name.strip().casefold()), None)
+    return renamed or next((a for a in APP_COMPANY_NAMES if a.casefold() == name.strip().casefold()), name)
+
+
+def clean_companies(cfg):
+    """One line per Tally book: names that differ only in capital letters are one company, under the app's spelling, else the
+    first one in the list. Without this the same book is read twice and its entries are kept twice."""
+    use_tally_names(cfg)
+    keep = {}
+    for c in cfg.get("companies") or []:
+        keep.setdefault(c.strip().casefold(), app_company(c))
+    name = lambda c: keep.get(c.strip().casefold(), app_company(c))
+    old = cfg.get("companies") or []
+    cfg["companies"] = list(keep.values())
+    starts = cfg.get("company_start_dates")
+    if isinstance(starts, dict):       # a dropped spelling's date counts only when the kept spelling was not in the list
+        cfg["company_start_dates"] = {**{name(c): d for c, d in starts.items() if name(c) not in old}, **{c: d for c, d in starts.items() if name(c) == c}}
+    ic = cfg.get("intercompany_ledgers")
+    if isinstance(ic, dict):
+        cfg["intercompany_ledgers"] = {**{now: c for c, now in TALLY_NAMES.items() if c in ic.values()},
+                                       **{k: name(v) if isinstance(v, str) else v for k, v in ic.items()}}
+    return cfg
 
 
 def parse_vouchers(text, company, intercompany=None):
@@ -559,7 +606,7 @@ def main(argv=None):
     ap.add_argument("--save-raw", action="store_true", help="keep raw Tally XML (to check the real format)")
     a = ap.parse_args(argv)
     with open(a.config, encoding="utf-8") as f:
-        cfg = json.load(f)
+        cfg = clean_companies(json.load(f))
     if a.window_days is not None:
         cfg["window_days"] = a.window_days
     if a.deep_days is not None:
@@ -573,6 +620,7 @@ def main(argv=None):
         sys.exit("--to needs --from.")
     names = cfg["companies"]
     if a.company:
+        a.company = next((c for c in names if c.casefold() == a.company.casefold()), a.company)
         if a.company not in names:
             sys.exit(f"{a.company!r} is not in the config companies list.")
         names = [a.company]

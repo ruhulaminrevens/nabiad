@@ -601,8 +601,8 @@ async function vRegister(v) {
     rgViz([]); rgDesc();
     const admin = S.me.role === "admin", act = bi("ম্যাপ", "Map");
     out.innerHTML = icRows.length ? `<div class="tw cards"><table class="rg-table cl-ic"><thead><tr><th scope="col">${bi("Nabiad-Cash & Bank লেজার", "Nabiad-Cash & Bank ledger")}</th><th scope="col">${bi("Unit কোম্পানি · লেজার", "Unit company · ledger")}</th><th scope="col">${bi("কে · কখন", "By · when")}</th><th scope="col">${bi("অবস্থা", "Status")}</th></tr></thead><tbody>
-      ${icRows.map(r => `<tr><td data-l=""><b>${rgHl(r.name)}</b>${r.ic_hint ? `<div class="mut xs">Bridge: ↔ ${esc(r.ic_hint)}</div>` : ""}</td>
-        <td data-l="${esc(bi("Unit", "Unit"))}">${r.ic_company ? `<b>${esc(r.ic_company)}</b><div class="mut xs">${esc(r.ic_ledger)}</div>` : `<span class="mut">—</span>`}${r.ic_company && r.ic_hint && r.ic_company !== r.ic_hint ? `<div class="xs cl-bad">${bi("Bridge-এর কোম্পানির সাথে মেলে না", "Differs from the Bridge's company")}</div>` : ""}</td>
+      ${icRows.map(r => `<tr><td data-l=""><b>${rgHl(r.name)}</b>${r.ic_hint ? `<div class="mut xs">Bridge: ↔ ${esc(tco(r.ic_hint))}</div>` : ""}</td>
+        <td data-l="${esc(bi("Unit", "Unit"))}">${r.ic_company ? `<b>${esc(tco(r.ic_company))}</b><div class="mut xs">${esc(r.ic_ledger)}</div>` : `<span class="mut">—</span>`}${r.ic_company && r.ic_hint && r.ic_company !== r.ic_hint ? `<div class="xs cl-bad">${bi("Bridge-এর কোম্পানির সাথে মেলে না", "Differs from the Bridge's company")}</div>` : ""}</td>
         <td class="sm" data-l="${esc(bi("কে · কখন", "By · when"))}">${r.ic_by ? `${esc(r.ic_by)}<div class="mut xs">${esc(ledgerDate(r.ic_at))}</div>` : "—"}</td>
         <td data-l="${esc(bi("অবস্থা", "Status"))}"><span class="cl-tag ${r.ic_company ? "ok" : "warn"}">${r.ic_company ? bi("ম্যাপ হয়েছে", "Mapped") : bi("ম্যাপ হয়নি", "Not mapped")}</span>${admin ? ` <button type="button" class="btn sm" data-cb-icmap="${r.id}" aria-label="${esc(act + " · " + r.name)}">${ico("link")} ${r.ic_company ? bi("বদলান", "Change") : act}</button>` : ""}</td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty">${bi("কোনো ইন্টার-কোম্পানি লেজার নেই", "No inter-company ledgers")}</div>`;
@@ -786,7 +786,7 @@ async function vRegister(v) {
   excel.onclick = () => {
     if (source === "icmap") {
       if (icRows.length) exportXlsx({ "Inter-company": [["Nabiad-Cash & Bank ledger", "Bridge hint", "Unit company", "Unit ledger", "Status", "Mapped by", "Mapped at"],
-        ...icRows.map(r => [r.name, r.ic_hint || "", r.ic_company || "", r.ic_ledger || "", r.ic_company ? "Mapped" : "Not mapped", r.ic_by || "", r.ic_at ? ledgerDate(r.ic_at) : ""])] }, "Cash_Ledger_Inter_Company_Map.xlsx");
+        ...icRows.map(r => [r.name, tco(r.ic_hint) || "", tco(r.ic_company) || "", r.ic_ledger || "", r.ic_company ? "Mapped" : "Not mapped", r.ic_by || "", r.ic_at ? ledgerDate(r.ic_at) : ""])] }, "Cash_Ledger_Inter_Company_Map.xlsx");
       return;
     }
     if (source === "ledgers") {

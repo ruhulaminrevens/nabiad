@@ -22,6 +22,7 @@ The nightly sync stays as it is and catches anything live sync does not see. Off
 import datetime as dt, json, os, time, urllib.error, urllib.parse
 
 SWEEP_SECONDS = 20
+HOT_SECONDS, HOT_FOR = 5, 120   # a company that has just changed is asked again every 5 seconds for two minutes
 STEP_BUDGET = 15          # seconds of work per step; the next step carries on
 LIGHT_IDLE, HEAVY_IDLE, DEEP_IDLE = 1.5, 10, 30
 NEAR_DAYS, WINDOW_DAYS, DEEP_DAYS = 7, 60, 366
@@ -239,6 +240,7 @@ def idle_seconds():
 
 # ---------------------------------------------------------------- Tally's change counters
 def marks_request(company):
+    """company: the name Tally knows it by now."""
     from bridge import esc
     fields = "".join(f"<FETCH>{f}</FETCH>" for f in ("Name", "GUID", "AltMstId", "AltVchId"))
     return ("<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Object</TYPE><SUBTYPE>Company</SUBTYPE>"
@@ -246,22 +248,93 @@ def marks_request(company):
             f"<SVCURRENTCOMPANY>{esc(company)}</SVCURRENTCOMPANY></STATICVARIABLES><FETCHLIST>{fields}</FETCHLIST></DESC></BODY></ENVELOPE>")
 
 
-def read_marks(cfg, company):
-    """{"guid", "mst", "vch"} of one company."""
+def read_marks(cfg, company, now=None):
+    """{"guid", "name", "mst", "vch"} of one company. now: its name in Tally, when that is not the one known so far."""
     import bridge
-    root = bridge.parse_root(bridge.tally_post(cfg["tally_url"], marks_request(company), timeout=20))
+    now = now or bridge.tally_name(company)
+    root = bridge.parse_root(bridge.tally_post(cfg["tally_url"], marks_request(now), timeout=20))
     if any(bridge.local(e.tag) == "LINEERROR" for e in root.iter()):
         raise NotLoaded(company)
     for el in root.iter():
         if bridge.local(el.tag) != "COMPANY":
             continue
         name = el.get("NAME") or bridge.child_text(el, "NAME")
-        if name and name.strip().casefold() != company.strip().casefold():
+        if name and name.strip().casefold() != now.strip().casefold():
             raise NotLoaded(company)   # Tally answered for another company
         mst, vch = (bridge.child_text(el, t).replace(",", "") for t in ("ALTMSTID", "ALTVCHID"))
         if mst.isdigit():   # a company that never had a voucher sends no ALTVCHID
-            return {"guid": bridge.child_text(el, "GUID"), "mst": int(mst), "vch": int(vch) if vch.isdigit() else 0}
+            return {"guid": bridge.child_text(el, "GUID"), "name": (name or "").strip(), "mst": int(mst), "vch": int(vch) if vch.isdigit() else 0}
     raise NoMarks(company)
+
+
+def read_number(cfg, company, now=None):
+    """Tally's own number of a company (the one in its Select Company list), or None. A rename keeps it, a copy has another
+    one. Asked separately and only now and then, so a Tally that does not send it loses nothing."""
+    import bridge
+    now = now or bridge.tally_name(company)
+    xml = marks_request(now).replace("<FETCH>AltMstId</FETCH><FETCH>AltVchId</FETCH>", "<FETCH>CompanyNumber</FETCH>")
+    try:
+        root = bridge.parse_root(bridge.tally_post(cfg["tally_url"], xml, timeout=20))
+    except bridge.ET.ParseError:
+        return None
+    return next((bridge.child_text(e, "COMPANYNUMBER").strip() for e in root.iter()
+                 if bridge.local(e.tag) == "COMPANY" and bridge.child_text(e, "COMPANYNUMBER").strip()), None)
+
+
+def adopt_names(cfg, missing, state, config_path, log, ask=lambda fn, *a: fn(*a), recent=()):
+    """Companies Tally no longer knows by name: when exactly one other open company is the same book, it was renamed. Same book =
+    same GUID, change numbers not lower than last seen and, where Tally sends it, the same company number. Without the number a
+    company the Bridge posts to is taken over only when it answered under its old name minutes ago (recent), because an old
+    name that is merely closed looks the same. The Bridge uses the new name from then on; the app, the database and the posting
+    keep the first name as the key and show the new one. Returns {company: new name}."""
+    import bridge
+    import nightly_sync as ns
+    from collection_journal import POSTING_COMPANIES
+    known = {bridge.tally_name(c).strip().casefold() for c in cfg["companies"]}
+    found = {}
+    for n in ask(ns.list_companies, cfg["tally_url"]):
+        if n.casefold() not in known:
+            try:
+                m = ask(read_marks, cfg, n, n)
+            except (NotLoaded, NoMarks):
+                continue
+            m["num"] = ask(read_number, cfg, n, n)
+            found.setdefault(m["guid"], []).append((n, m))
+    out = {}
+    for c in missing:
+        st = state.get(c) or {}
+        same = found.get(st.get("guid")) if st.get("guid") else None
+        if not same:
+            continue
+        sure = [x for x in same if st.get("num") and x[1]["num"] == st["num"]]
+        others = [x for x in same if x not in sure and not (st.get("num") and x[1]["num"])]      # number not known: still possible
+        pick = sure or others
+        shared = any(o != c and o in cfg["companies"] and (state.get(o) or {}).get("guid") == st["guid"] for o in state)
+        behind = pick and (pick[0][1]["mst"] < (st.get("mst") or 0) or pick[0][1]["vch"] < (st.get("vch") or 0))
+        if len(pick) != 1 or behind or (not sure and (shared or (c in POSTING_COMPANIES and c not in recent))) or pick[0][0] in out.values():
+            log(f"Company '{c}' is not open in Tally. {', '.join(repr(x[0]) for x in same)} may be a copy of it, so its sync and posting wait. "
+                "Please open the right one under its old name, let the Bridge run, and then rename it.", "ERROR")
+            continue
+        out[c] = pick[0][0]
+    if out:
+        save_names(cfg, out, config_path, log)
+    return out
+
+
+def save_names(cfg, new, config_path, log):
+    """Write {company: name in Tally} to config.json and use it at once."""
+    import bridge
+    import nightly_sync as ns
+
+    def change(d):
+        names = d.get("tally_names") if isinstance(d.get("tally_names"), dict) else {}
+        d["tally_names"] = {c: n for c, n in {**names, **new}.items() if c != n}
+        return True
+    ns.update_config(change, config_path)
+    change(cfg)
+    bridge.clean_companies(cfg)
+    for c, n in new.items():
+        log(f"Company renamed in Tally: '{c}' is now '{n}'. The Bridge, the app and the posting go on with the new name.", "SUCCESS")
 
 
 def order_reread(path, company, guid=None):
@@ -362,6 +435,12 @@ class LiveSync:
         self.stopped = False
         self.status = "off"
         self.last_change = None
+        self.hot = {}                 # company -> until when it is asked more often
+        self.next_hot = 0
+        self.numbered, self.next_first = set(), 0
+        self.names_sent, self.names_after = None, 0        # company names the database has; when to try again
+        self.checked, self.changed_at = {}, {}      # company -> time of its last answer / last change brought to the app
+        self.reads = []               # (minute, seconds Tally was busy with us) of the last hour
 
     # ---- small helpers
     def _path(self, name):
@@ -384,7 +463,26 @@ class LiveSync:
             with lock:
                 return fn(*a)
         finally:
+            self._count(t0, self.clock() - t0)
             self.sleep(min(10.0, max(0.05, 3 * (self.clock() - t0))))
+
+    def _count(self, at, seconds):
+        minute = int(at // 60)
+        if self.reads and self.reads[-1][0] == minute:
+            self.reads[-1] = (minute, self.reads[-1][1] + seconds, max(self.reads[-1][2], seconds))
+        else:      # a new list, not a change in place: the window reads it from its own thread
+            self.reads = [r for r in self.reads if r[0] > minute - 60] + [(minute, seconds, seconds)]
+
+    def tally_load(self):
+        """(share of the last hour Tally was busy with live sync in percent, longest single read in seconds), or None."""
+        rows, minute = self.reads, int(self.clock() // 60)
+        rows = [r for r in rows if r[0] > minute - 60]
+        if not rows:
+            return None
+        return 100 * sum(r[1] for r in rows) / (60 * (minute - rows[0][0] + 1)), max(r[2] for r in rows)
+
+    def _changed(self, c):
+        self.last_change = self.changed_at[c] = dt.datetime.now()
 
     def _free(self, can_continue, need):
         import nightly_sync as ns
@@ -418,12 +516,16 @@ class LiveSync:
                 if not self._sweep(cfg, hdr, state, report, can_continue):
                     return
                 self.next_sweep = self.clock() + SWEEP_SECONDS
+                self._send_names(cfg, hdr)
+            elif now >= self.next_hot and not self.round:
+                self._ask_hot(cfg, state, can_continue)
+                self.next_hot = self.clock() + HOT_SECONDS
             self._work(cfg, hdr, state, report, can_continue, self.clock() + STEP_BUDGET)
             self.failures = self.downs = 0
             self.told.pop("fail", None)
             self.status = "retrying" if self.hold else "working" if self.jobs or self.tails else "watching"
         except Busy:
-            self.status = "waiting"
+            self.status = "waiting" if not ns.lock_is_free() else "posting"
         except bridge.TallyDown:
             self.downs, self.round = self.downs + 1, None
             self.status, self.retry_after = "offline", self.clock() + 60 * 2 ** (self.downs - 1)
@@ -439,11 +541,10 @@ class LiveSync:
 
     # ---- ask every company whether something changed
     def _sweep(self, cfg, hdr, state, report, can_continue):
+        import bridge
         import nightly_sync as ns
-        names, skip = [], set(cfg.get("use_selected_company") or [])
-        for c in cfg["companies"]:     # Tally does not tell apart names that differ only in capital letters
-            if c not in skip and c.casefold() not in {n.casefold() for n in names}:
-                names.append(c)
+        skip = set(cfg.get("use_selected_company") or [])
+        names = [c for c in cfg["companies"] if c not in skip]
         for work in (self.jobs, self.tails):
             for c in [c for c in work if c not in names]:
                 del work[c]
@@ -463,7 +564,7 @@ class LiveSync:
                 r["left"].pop(0); r["missing"].append(c); self.jobs.pop(c, None); self.tails.pop(c, None); continue
             except NoMarks:
                 r["left"].pop(0); r["no_marks"] += 1; continue
-            r["answered"] += 1
+            r["answered"] += 1; self.checked[c] = dt.datetime.now()
             self.told.pop(c, None)
             st = state.get(c)
             if st is None or (st.get("guid") and m["guid"] and st["guid"] != m["guid"]):   # first time, or another company under this name
@@ -474,15 +575,78 @@ class LiveSync:
                 del st["first"]                # the starting number is exact
                 save_state(self._path("live_state.json"), c, st)
             self._note(c, st, m)
+            if c not in self.numbered:
+                self.numbered.add(c)
+                num = self._timed(read_number, cfg, c)
+                if num and num != st.get("num"):
+                    st["num"] = num
+                    save_state(self._path("live_state.json"), c, st)
+            if m["name"] and m["name"] != bridge.tally_name(c):        # only the capital letters differ, or read_marks had refused
+                save_names(cfg, {c: m["name"]}, ns.CONFIG, report); self._changed(c)
         missing = r["missing"]
         if not r["answered"] and (r["no_marks"] or (missing and self._timed(ns.company_loaded, cfg, missing[0]))):
             self._tell(report, "marks", "Live sync: this TallyPrime does not send its change counters. The nightly sync carries on as before.")
             self.round, self.status, self.retry_after = None, "unsupported", self.clock() + 1800
             return False
         self.round = None
+        if self.clock() >= self.next_first:
+            self.next_first = self.clock() + 600
+            self._first_names_back(cfg, state, report)
         if missing:
-            self._missing(cfg, state, missing, report)
+            return not self._missing(cfg, state, missing, report)      # a renamed company is asked again at once
         return True
+
+    def _first_names_back(self, cfg, state, report):
+        """A renamed company whose first name is open again as the same book: the other one was a copy. Go back to the first name."""
+        import bridge
+        import nightly_sync as ns
+        for c, now in list(bridge.TALLY_NAMES.items()):
+            if c not in cfg["companies"] or c.casefold() == now.casefold():
+                continue
+            try:
+                m = self._timed(read_marks, cfg, c, c)
+            except (NotLoaded, NoMarks):
+                continue
+            st = state.get(c) or {}
+            num = self._timed(read_number, cfg, c, c)
+            if m["guid"] and m["guid"] == st.get("guid") and not (num and st.get("num") and num != st["num"]):
+                report(f"'{c}' is open in Tally under its first name again, so the Bridge goes back to it. If '{now}' is open too, it is a copy: "
+                       "please check whether the last posted entries went there.", "ERROR")
+                save_names(cfg, {c: c}, ns.CONFIG, lambda _m, _l: None); self._changed(c)
+
+    def _send_names(self, cfg, hdr):
+        """Give the app the names Tally uses now (only when they changed)."""
+        import bridge
+        names = {c: n for c, n in bridge.TALLY_NAMES.items() if c in cfg["companies"]}
+        if names == self.names_sent or self.clock() < self.names_after:
+            return
+        try:
+            _rpc(cfg, hdr, "tally_set_company_names", {"p_names": names})
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                raise                                  # sign in again
+            self.names_after = self.clock() + 600      # without the SQL the app goes on showing the first name; vouchers go on
+            return
+        self.names_sent = names
+
+    def _ask_hot(self, cfg, state, can_continue):
+        """Between two rounds, ask only the companies somebody is working in right now."""
+        now = self.clock()
+        self.hot = {c: until for c, until in self.hot.items() if until > now}
+        for c in list(self.hot):
+            st = state.get(c)
+            if c not in cfg["companies"] or st is None:
+                continue
+            if not self._free(can_continue, LIGHT_IDLE):
+                return
+            try:
+                m = self._timed(read_marks, cfg, c)
+            except (NotLoaded, NoMarks):
+                self.hot.pop(c, None)      # the next round deals with it
+                continue
+            if not st.get("guid") or not m["guid"] or st["guid"] == m["guid"]:
+                self.checked[c] = dt.datetime.now()
+                self._note(c, st, m)
 
     def _note(self, c, st, m):
         job = self.jobs.get(c) or Job()
@@ -494,6 +658,7 @@ class LiveSync:
             job.since = st["vch"] if m["vch"] > st["vch"] else 0   # lower than before: a backup was restored, take every voucher
             job.vouchers = m["vch"]
             job.restart()
+            self.hot[c] = self.clock() + HOT_FOR
             # just switched on: only a rough starting number is known, so look at the last week; the nightly sync has the rest
             job.reach = WINDOW_DAYS if not job.since else NEAR_DAYS if st.get("first") else None
         if job.masters is not None or job.vouchers is not None:
@@ -502,25 +667,21 @@ class LiveSync:
             self.jobs.pop(c, None)
 
     def _missing(self, cfg, state, missing, report):
-        """Say once that a company is not open; if it is open under a new name (same GUID), say that instead."""
+        """Say once that a company is not open; if it was renamed in Tally, go on under its new name. True = something was renamed."""
         import nightly_sync as ns
-        new_names = {}
-        if self.clock() >= self.next_name_check:
+        tell = lambda m, level: self._tell(report, m, m, level)
+        renamed = {}
+        if self.clock() >= self.next_name_check or any(c not in self.told for c in missing):
             self.next_name_check = self.clock() + 600
-            known = {c.casefold() for c in cfg["companies"]}
-            for n in self._timed(ns.list_companies, cfg["tally_url"]):
-                if n.casefold() not in known:
-                    try:
-                        new_names[self._timed(read_marks, cfg, n)["guid"]] = n
-                    except (NotLoaded, NoMarks):
-                        pass
+            now = dt.datetime.now()
+            recent = {c for c, at in self.checked.items() if (now - at).total_seconds() < 600}
+            renamed = adopt_names(cfg, missing, state, ns.CONFIG, tell, self._timed, recent)
         for c in missing:
-            guid = (state.get(c) or {}).get("guid")
-            if guid and guid in new_names:
-                self._tell(report, c, f"Company '{c}' is now named '{new_names[guid]}' in Tally. The app and the posting know it by the old name, "
-                                      "so its sync has stopped. Please name it back in Tally, or ask for the app to be changed.", "ERROR")
+            if c in renamed:
+                self.told.pop(c, None); self._changed(c)
             elif c not in self.told:
                 self._tell(report, c, f"Live sync: {c} is not loaded in Tally")
+        return bool(renamed)
 
     # ---- read what changed
     def _work(self, cfg, hdr, state, report, can_continue, until):
@@ -577,7 +738,7 @@ class LiveSync:
         if job.months and not self._touch(cfg, hdr, c, job.months):
             return False
         if job.changed or job.deleted:
-            self.last_change = dt.datetime.now()
+            self._changed(c)
             report(f"Live sync: {c}: {job.changed} voucher(s) updated" + (f", {job.deleted} deleted" if job.deleted else ""), "SUCCESS")
             job.changed = job.deleted = 0
         if job.tail:
@@ -616,7 +777,7 @@ class LiveSync:
         def tell(m):
             report("Live sync: " + m, "SUCCESS" if "renamed:" in m or "removed from" in m else "WARNING")
             if "renamed:" in m:
-                self.last_change = dt.datetime.now()
+                self._changed(c)
 
         ok = before_masters(cfg, hdr, c, lids, gids, path, ns.CONFIG, tell)
         if ok is False:

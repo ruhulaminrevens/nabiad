@@ -173,8 +173,9 @@ def have_secret():
 
 # ---------------------------------------------------------------- config
 def load_cfg():
+    from bridge import clean_companies
     with open(CONFIG, encoding="utf-8") as f:
-        return json.load(f)
+        return clean_companies(json.load(f))
 
 
 def update_config(change, path=None, wait=10):
@@ -202,6 +203,7 @@ def update_config(change, path=None, wait=10):
 
 def write_config(companies, start_dates, tally_url, supabase_url, anon_key, default_start="2023-01-01"):
     """Create or update config.json from the setup window. Existing keys (e.g. intercompany_ledgers) are kept."""
+    from bridge import clean_companies
     cfg = load_cfg() if os.path.exists(CONFIG) else {}
     cfg.update({"tally_url": tally_url, "supabase_url": supabase_url.rstrip("/"), "supabase_anon_key": anon_key,
                 "companies": list(companies), "use_selected_company": []})
@@ -209,9 +211,10 @@ def write_config(companies, start_dates, tally_url, supabase_url, anon_key, defa
                  "ledgers_every_days": 7, "pause_seconds": 0.4}.items():
         cfg.setdefault(k, v)
     ic = cfg.setdefault("intercompany_ledgers", {})
-    for c in companies:
+    for c in cfg["companies"]:
         ic.setdefault(c, c)  # a ledger named exactly like another company marks an inter-company entry
     cfg["company_start_dates"] = {c: d for c, d in start_dates.items() if c in companies and d and d != default_start}
+    clean_companies(cfg)
     with open(CONFIG, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
     return cfg
@@ -257,6 +260,19 @@ def company_loaded(cfg, company):
     text = bridge.tally_post(cfg["tally_url"], bridge.request_xml(
         "Day Book", company, {"SVCURRENTDATE": d, "SVFROMDATE": d, "SVTODATE": d}))
     return "LINEERROR" not in text.upper()
+
+
+def company_renamed(cfg, company):
+    """True when this company is open in Tally under a new name (known by its GUID); from now on that name is used."""
+    import live_sync
+    state = live_sync._load(os.path.join(os.path.dirname(os.path.abspath(CONFIG)), "live_state.json"))
+    if not (state.get(company) or {}).get("guid"):
+        return False
+    try:
+        return company in live_sync.adopt_names(cfg, [company], state, CONFIG, lambda m, _level: log(m))
+    except Exception as e:  # noqa: BLE001 - then it is simply "not loaded"
+        log(f"{company}: could not look for a new name ({e})")
+        return False
 
 
 def test_company(cfg, company, days_back=3):
@@ -648,7 +664,7 @@ def main(argv=None):
             deadline = now.replace(hour=h, minute=m, second=0, microsecond=0)
             if deadline <= now:
                 deadline = now + dt.timedelta(minutes=330)
-        todo = [c for c in cfg["companies"] if not a.company or c in a.company]
+        todo = [c for c in cfg["companies"] if not a.company or c.casefold() in {x.casefold() for x in a.company}]
         log(f"=== nightly run start. companies={len(todo)} until={deadline:%H:%M} backfill={a.backfill} dry_run={a.dry_run}")
         attempts, status = {c: 0 for c in todo}, {c: "pending" for c in todo}
         while todo and dt.datetime.now() < deadline and not stop_requested():
@@ -668,6 +684,8 @@ def main(argv=None):
                 except Exception as e:  # Tally went away
                     log(f"{company}: Tally did not answer ({e})")
                     break
+                if not loaded and not a.dry_run:
+                    loaded = company_renamed(cfg, company)
                 if not loaded:
                     status[company] = "not loaded in Tally"
                     log(f"{company}: NOT LOADED in Tally, skipped for now")
