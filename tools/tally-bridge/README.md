@@ -161,8 +161,9 @@ by itself; the other companies go on.
 
 **A company renamed in Tally (1.9.1)** is found by its Tally GUID, also by the nightly run. Its first name stays the key in `config.json`, the
 database and the posting; the new name goes to `"tally_names"` in `config.json` (used for every request to Tally, posting included) and to the app
-(`schema_tally_company_names.sql`), which shows it. When two open companies have that GUID, or the only one has lower change numbers (an old
-copy), nothing is taken over and the log says so. Names that differ only in capital letters are one company everywhere.
+(`schema_tally_company_names.sql`), which shows it. When two open companies have that GUID, the only one has lower change numbers or another
+company number (a copy), or a company the Bridge posts to was closed for over 10 minutes and Tally gives no company number (closed or renamed
+looks the same), nothing is taken over and the log says so. First name open again: the Bridge goes back to it. Names that differ only in capital letters are one company everywhere.
 
 **Limits.** A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
 compared; the nightly sync brings the rest.
