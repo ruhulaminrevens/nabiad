@@ -1168,7 +1168,7 @@ function shell() {
   let nav = ["dash"].filter(k => keys.includes(k)).map(link).join("");
   GR.forEach(([g, lab, ic, col]) => { const ks = inGroup(g); if (!ks.length) return; const n = ks.reduce((a, k) => a + (bd[k] || 0), 0);
     nav += `<div class="ng" data-g="${g}" data-ks="${ks.join(",")}" style="--gc:${col}"><button type="button" class="ng-h" aria-expanded="false" title="${esc(lab)}"><span class="gi">${ico(ic)}</span><span class="gl">${lab}</span><span class="gb badge" ${n ? "" : "hidden"}>${n || ""}</span><span class="chv">${ico("chev")}</span></button><div class="ng-b"><div class="ng-bi">${ks.map(link).join("")}</div></div></div>`; });
-  const ut = UTIL.filter(k => keys.includes(k)), navFix = ut.length ? `<div class="nsep"></div>` + ut.map(link).join("") : "";
+  const ut = UTIL.filter(k => k !== "settings" && keys.includes(k)), navFix = ut.length ? `<div class="nsep"></div>` + ut.map(link).join("") : "";   /* Settings opens from the profile picture in the top bar */
   const TABS = [
     [["entry", "status", "cheques"], "main", "চেক"],
     [["closing", "crep"], "bank", "ব্যাংক"],
@@ -1189,7 +1189,7 @@ function shell() {
       <header class="topbar"><div class="tb-brand">${brandMark()}${APP_BRAND.logo ? esc(APP_BRAND.name) : `<i class="nb-word" role="img" aria-label="NABIAD"></i>`}</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs"${isSales() ? ' style="display:none"' : ""}>${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
         <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
-        <span class="pill role" title="${bi("আপনার role", "Your role")}">${ico("shield")}${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
+        <button type="button" class="ub" id="ub" aria-haspopup="dialog" aria-expanded="false" title="${bi("প্রোফাইল ও সেটিংস", "Profile and settings")}" aria-label="${bi("প্রোফাইল ও সেটিংস", "Profile and settings")}">${avaEl(S.me.id, S.me.name, S.me.email, safeAvatarSrc(avaMap()[S.me.id]) ? "has" : "")}<b>${esc(S.me.role)}</b>${ico("chev")}</button></header>
       <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
   // Magic UI Magic Card, adapted for the static app: share one rAF-throttled pointer listener per view.
@@ -1213,7 +1213,7 @@ function shell() {
     if (!DEMO && Outbox.count() && !ask(bi(`${Outbox.count()}টি অফলাইন এন্ট্রি এখনো সিঙ্ক হয়নি। লগআউট করলে এই ডিভাইসে অন্য কেউ সেগুলো দেখতে পাবে না, তবে আবার লগইন করে সিঙ্ক করতে হবে। লগআউট করবেন?`, `${Outbox.count()} offline ${Outbox.count() === 1 ? "entry is" : "entries are"} not synced yet. They remain isolated to your account until you sign back in. Sign out now?`))) return;
     await API.logout(); location.hash = ""; location.reload();
   };   /* v6.210: in a preview, "log out" ends the preview */
-  $("#logout").onclick = lo; $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
+  $("#logout").onclick = lo; $("#ub").onclick = () => userMenu(lo); $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
   { let m = false; try { m = localStorage.getItem("nabiad_side") === "min"; } catch { } sideMin(m, false); }
@@ -1236,6 +1236,46 @@ function setTabActive(k) {
 }
 /* open the group that holds route k (or only the named group); everything else folds away */
 /* v6.58: minimized sidebar shows one icon per group; clicking it opens a small flyout with that group's pages */
+/* v6.306: the picture at the right end of the top bar opens the profile and settings menu */
+let userMenuClose = null;
+const ST_SECS = [["sx-pf", "users", "প্রোফাইল", "Profile", "নাম ও ছবি", "Name and photo"], ["sx-ap", "sliders", "চেহারা", "Appearance", "লেখার আকার, টেবিল, শুরুর পাতা", "Text size, tables, start page"], ["sx-al", "bell", "সতর্কতা", "Alerts", "রিমাইন্ডার ও নোটিফিকেশন", "Reminders and notifications"], ["sx-sc", "shield", "নিরাপত্তা", "Security", "পাসওয়ার্ড, 2FA, অটো-লক", "Password, 2FA, auto-lock"], ["sx-dt", "save", "অ্যাপ ও ডাটা", "App & data", "সংস্করণ ও সিঙ্ক", "Version and sync"]];
+function openSettings(id) {
+  const b = $(`#view .st-nav [data-jump="${id}"]`); if (b) return b.click();
+  S.stJump = id; location.hash = "#/settings";
+}
+function userMenu(lo) {
+  if (userMenuClose) return userMenuClose();
+  const ub = $("#ub"), keys = allowed(), el = document.createElement("div"), row = (x, ic, t, sub = "") => `<button type="button" class="um-r" data-u="${x}"><span class="um-i">${ico(ic)}</span><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`;
+  const seg = (x, opts, val) => `<div class="um-s" role="group">${opts.map(([k, l]) => `<button type="button" data-u="${x}:${k}" aria-pressed="${k === val}">${l}</button>`).join("")}</div>`;
+  el.className = "um"; el.id = "um"; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", bi("প্রোফাইল ও সেটিংস", "Profile and settings"));
+  el.innerHTML = `<div class="um-h">${avaEl(S.me.id, S.me.name, S.me.email, safeAvatarSrc(avaMap()[S.me.id]) ? "has" : "")}<div><b>${esc(S.me.name || "")}</b><small>${esc(S.me.email || "")}</small></div><span class="pill">${esc(S.me.role)}</span></div>
+    <div class="um-q"><span>${bi("থিম", "Theme")}</span>${seg("th", [["light", `${ico("sun")} ${bi("লাইট", "Light")}`], ["dark", `${ico("moon")} ${bi("ডার্ক", "Dark")}`]], getTheme())}<span>${bi("ভাষা", "Language")}</span>${seg("lg", [["bn", "বাংলা"], ["en", "English"]], LANG)}</div>
+    ${keys.includes("settings") ? `<div class="um-g">${ST_SECS.map(([id, ic, b, e, sb1, se]) => row("s:" + id, ic, bi(b, e), bi(sb1, se))).join("")}</div>` : ""}
+    <div class="um-g two">${keys.includes("admin") ? row("admin", "gear", bi("অ্যাডমিন", "Admin")) : ""}${row("wn", "bulb", bi("কী নতুন", "What's new"))}${isStandalone() ? "" : row("ins", "dl", bi("অ্যাপ ইনস্টল", "Install app"))}${row("lock", "lock", bi("এখনই লক", "Lock now"))}<button type="button" class="um-r out" data-u="lo"><span class="um-i">${ico("out")}</span><span><b>${S.viewAs ? bi("প্রিভিউ শেষ", "End preview") : bi("লগআউট", "Log out")}</b></span></button></div>`;
+  document.body.append(el); ub.setAttribute("aria-expanded", "true"); el.focus({ preventScroll: true });
+  const down = e => { if (!el.contains(e.target) && !ub.contains(e.target)) close(false); };
+  const nav = () => close(false);
+  function close(back = true) {
+    if (!userMenuClose) return; userMenuClose = null;
+    document.removeEventListener("pointerdown", down, true); window.removeEventListener("hashchange", nav);
+    el.inert = true; el.classList.add("out"); setTimeout(() => el.remove(), 160);
+    if (ub.isConnected) { ub.setAttribute("aria-expanded", "false"); if (back) ub.focus({ preventScroll: true }); }
+  }
+  userMenuClose = close; overlayKeys(el, close);
+  document.addEventListener("pointerdown", down, true); window.addEventListener("hashchange", nav);
+  el.onclick = e => {
+    const b = e.target.closest("[data-u]"); if (!b) return; const [x, val] = b.dataset.u.split(":");
+    if (x === "th") { setTheme(val); $$("[data-u^='th:']", el).forEach(o => o.setAttribute("aria-pressed", o === b)); return; }
+    close(false);
+    if (x === "lg") { if (val !== LANG) setLang(val); }
+    else if (x === "s") openSettings(val);
+    else if (x === "admin") location.hash = "#/admin";
+    else if (x === "wn") whatsNew();
+    else if (x === "ins") installModal();
+    else if (x === "lock") lockNow();
+    else if (x === "lo") lo();
+  };
+}
 function sideFlyClose() { const f = $("#sidefly"); if (f) { f._off && f._off(); f.remove(); } }
 function sideFly(g, h) {
   const old = $("#sidefly"), same = old && old.dataset.g === g.dataset.g; sideFlyClose(); if (same) return;
@@ -1438,6 +1478,7 @@ const RELEASE_NOTES = [
   { v: "6.306", d: "2026-12-29", items: [
     ["পুরো app-এ নতুন রং ও font: সবুজ N logo, Magenta থেকে Cyan gradient, হালকা sidebar। বাংলা digits এখন সব সমান চওড়া, তাই টাকার column সোজা থাকে।", "New colours and fonts in the whole app: the green N logo, a magenta-to-cyan gradient and a light sidebar. Bangla digits now have equal width, so amounts line up in columns."],
     ["নতুন Loading ও Login পাতা, আর popup, পাতা ও tab বদলানো এখন আরও মসৃণ।", "New start-up and log in screens, and smoother windows, page changes and tabs."],
+    ["উপরে ডানে আপনার ছবি: চাপলে থিম, ভাষা, সেটিংস, লক ও লগআউটের menu খোলে।", "Your picture at the top right opens a menu with theme, language, settings, lock and log out."],
     ["আগের বেগুনি রং ভালো লাগলে Admin → Brand-এ Classic Indigo বাছুন।", "If you prefer the earlier purple, the Admin can pick Classic Indigo in Admin → Brand."],
   ] },
   { v: "6.305", d: "2026-12-29", items: [
@@ -5732,6 +5773,7 @@ async function vSettings(v) {
   g("st-nt").onclick = () => { if (PREFS.sound) beep(); sysNotify(bi("🔔 পরীক্ষা — Nabiad", "🔔 Test — Nabiad"), bi("নোটিফিকেশন ঠিকমতো কাজ করছে", "Notifications are working"), "test"); toast(bi("পরীক্ষার নোটিফিকেশন পাঠানো হয়েছে", "Test notification sent")); };
   g("st-dead") && (g("st-dead").onclick = deadModal);
   g("st-wn").onclick = whatsNew;
+  if (S.stJump) { const id = S.stJump; S.stJump = null; setTimeout(() => $(`.st-nav [data-jump="${id}"]`, v)?.click(), 420); }   /* opened from the profile menu */
   g("st-sync").onclick = async () => { if (DEMO) return toast(bi("DEMO মোড", "DEMO mode")); await Outbox.flush(); await reload(); toast("✔ সিঙ্ক ও রিফ্রেশ হয়েছে"); };
   g("st-upd").onclick = async () => {
     toast(bi("নতুন সংস্করণ খোঁজা হচ্ছে…", "Checking for update…"));

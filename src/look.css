@@ -165,6 +165,20 @@ th{background:var(--surface2);color:var(--txt2)}
 [data-brand] .adm-bpv .nb-word{background:white} [data-brand] .adm-bpv .nb-mark{background:rgb(88 214 150)}
 :root:not([data-brand]) .adm-bpv{border:1px solid var(--line)} :root:not([data-brand]) .adm-bpv .brand b{color:var(--txt)} :root:not([data-brand]) .adm-bpv .brand-t span{color:var(--mut)} :root:not([data-brand]) .adm-bpv .brand-v{color:var(--pri-ink);background:var(--pri-soft)}
 @media (max-width:380px){.adm-metrics .adm-kpi strong{font-size:var(--fs-lg)}}
-/* the role at the right end of the top bar: same height, corner and border as the controls beside it */
-.topbar .pill.role{height:38px;gap:7px;padding:0 13px 0 10px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--txt);box-shadow:none;font-size:var(--fs-md);font-weight:700;letter-spacing:0;text-transform:capitalize;white-space:nowrap}
-.topbar .pill.role svg{width:17px;height:17px;margin:0;color:var(--pri)}
+/* ---------- 13. profile picture in the top bar and its menu ---------- */
+.ub{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 4px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--txt);font-size:var(--fs-md);cursor:pointer;flex:none;transition:background .2s,border-color .2s}
+.ub:hover,.ub[aria-expanded="true"]{background:var(--pri-soft)} .ub b{font-weight:700;text-transform:capitalize} .ub .ava{width:30px;height:30px;font-size:var(--fs-md)}
+.ub>svg{width:14px;height:14px;color:var(--mut);transform:rotate(-90deg);transition:transform .25s var(--ease)} .ub[aria-expanded="true"]>svg{transform:rotate(90deg)}
+.um{position:fixed;z-index:58;top:calc(var(--top) + 6px);right:clamp(8px,1.7vw,26px);width:min(348px,calc(100vw - 16px));max-height:calc(100dvh - var(--top) - 20px);overflow:auto;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--txt);box-shadow:var(--sh3,var(--sh2));transform-origin:top right;animation:umIn .24s var(--ease) both}
+.um:focus{outline:0} .um.out{pointer-events:none;animation:umOut .15s ease-in forwards}
+@keyframes umIn{from{opacity:0;transform:translateY(-8px) scale(.97)}} @keyframes umOut{to{opacity:0;transform:translateY(-6px) scale(.98)}}
+.um-h{display:flex;align-items:center;gap:11px;padding:2px 2px 12px;border-bottom:1px solid var(--line)} .um-h .ava{width:46px;height:46px;font-size:var(--fs-xl)} .um-h>div:nth-child(2){flex:1;min-width:0} .um-h b,.um-h small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .um-h b{font-size:var(--fs-lg)} .um-h small{color:var(--mut);font-size:var(--fs-sm)}
+.um-q{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)} .um-q>span{font-size:var(--fs-sm);font-weight:600;color:var(--txt2)}
+.um-s{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:11px;background:var(--surface2)} .um-s button{height:32px;border:0;border-radius:8px;background:none;color:var(--txt2);font-size:var(--fs-sm);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px} .um-s svg{width:15px;height:15px} .um-s button[aria-pressed="true"]{background:var(--grad);color:white}
+.um-g{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)} .um-g.two{grid-template-columns:1fr 1fr;border:0;padding-bottom:0}
+.um-r{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 8px;border:0;border-radius:11px;background:none;color:var(--txt);text-align:left;cursor:pointer;transition:background .15s} .um-r:hover{background:var(--pri-soft)} .um-r b{display:block;font-size:var(--fs-md);font-weight:650;line-height:1.35} .um-r small{display:block;font-size:var(--fs-xs);color:var(--mut);line-height:1.35}
+.um-i{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--pri-soft);color:var(--pri)} .um-i svg{width:17px;height:17px} .um-r.out .um-i{background:color-mix(in srgb,var(--rd) 11%,var(--surface));color:var(--rd)} .um-r.out b{color:var(--rd)}
+@media (max-width:900px){.ub{padding:0;border:0;background:none} .ub b,.ub>svg{display:none} .ub .ava{width:36px;height:36px}}
+@media (max-width:520px){.topbar .lang{display:none}}   /* on a phone the language is in this menu and under More */
+@media (prefers-reduced-motion:reduce){.um,.um.out{animation:none}}
+:root[data-reduced-motion="true"] :is(.um,.um.out){animation:none}
