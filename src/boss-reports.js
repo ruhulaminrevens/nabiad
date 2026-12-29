@@ -698,7 +698,7 @@ async function vTbal(v) {
   };
 
   const load = async () => {
-    const my = ++seq; D = null; out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
+    const my = ++seq; D = null; tlSkel(out, `<div class="card"><div class="skel" style="height:320px"></div></div>`);
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (!res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
@@ -725,7 +725,7 @@ async function vTbal(v) {
     const s2 = [["Ledger", "Sub-Group", "Primary Group", "Opening", "Debit", "Credit", "Closing"], ...D.tb.rows.map(r => [r.ledger, r.parent || "", r.grp || "", Math.round(r.opening || 0), Math.round(r.dr || 0), Math.round(r.cr || 0), Math.round(r.closing || 0)])];
     exportXlsx({ Summary: s1, Ledgers: s2 }, fname() + ".xlsx");
   };
-  load();
+  tlPage(load); load();
   return () => { seq++; };
 }
 
@@ -789,7 +789,7 @@ if (!T.stockUsed) notes.push(brStockNote(F));
   };
 
   const load = async () => {
-    const my = ++seq; D = null; out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
+    const my = ++seq; D = null; tlSkel(out, `<div class="card"><div class="skel" style="height:320px"></div></div>`);
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (!res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
@@ -817,7 +817,7 @@ if (!T.stockUsed) notes.push(brStockNote(F));
       Assets: [["Group", "Amount"], ...D.bs.assets.map(s => [s.label, Math.round(s.amount)]), ["Total", Math.round(D.bs.totals.totalAssets)]]
     }, fname() + ".xlsx");
   };
-  load();
+  tlPage(load); load();
   return () => { seq++; };
 }
 
@@ -933,7 +933,7 @@ async function vBflow(v) {
   };
 
   const load = async () => {
-    const my = ++seq; D = null; out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
+    const my = ++seq; D = null; tlSkel(out, `<div class="card"><div class="skel" style="height:320px"></div></div>`);
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (!res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
@@ -967,7 +967,7 @@ async function vBflow(v) {
       WorkingCapital: [["Head", "Side", "Opening", "Closing", "Effect"], ...fund.wcRows.map(r => [r.name, r.side === "ca" ? "Current Asset" : "Current Liability", Math.round(r.open), Math.round(r.close), Math.round(r.effect)])]
     }, fname() + ".xlsx");
   };
-  load();
+  tlPage(load); load();
   return () => { seq++; };
 }
 
@@ -1061,7 +1061,7 @@ async function vRatios(v) {
   };
 
   const load = async () => {
-    const my = ++seq; D = null; out.innerHTML = `<div class="card"><div class="skel" style="height:320px"></div></div>`;
+    const my = ++seq; D = null; tlSkel(out, `<div class="card"><div class="skel" style="height:320px"></div></div>`);
     const res = await brLoadData(F.co, F.from, F.to);
     if (my !== seq || !out.isConnected) return;
     if (F.co === "all" ? !res.plData : !res.lbData) { sumEl.innerHTML = brSummaryPills(F, null); out.innerHTML = brErrBox(res, coLabel()); return; }
@@ -1086,6 +1086,6 @@ async function vRatios(v) {
     if (!D) return toast(bi("ডাটা নেই", "No data"), "err");
     exportXlsx({ Ratios: [["Category", "Ratio", "Formula", "Value", "Before", "Status", "Usual", "Numerator", "Denominator", "Note"], ...D.ratios.map(r => [r.cat, r.name, r.formula, fmtVal(r), prevOf(r), stTxt(r), r.guide, waits(r) ? "" : Math.round(r.numVal || 0), waits(r) ? "" : Math.round(r.denVal || 0), r.note])] }, fname() + ".xlsx");
   };
-  load();
+  tlPage(load); load();
   return () => { seq++; };
 }

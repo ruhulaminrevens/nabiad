@@ -90,8 +90,8 @@ async function vBoss(v) {
   const load = async () => {
     save(); const P = bsPlan(F, t), my = ++seq; D = null;
     $$("[data-g]", v).forEach(b => b.setAttribute("aria-pressed", b.dataset.g === F.g));
-    $("#bs-l", v).textContent = P.ll; $("#bs-n", v).disabled = P.run; sumEl.innerHTML = "";
-    out.innerHTML = `<div class="card"><div class="skel" style="height:360px"></div></div>`;
+    $("#bs-l", v).textContent = P.ll; $("#bs-n", v).disabled = P.run; tlSkel(sumEl, "");
+    tlSkel(out, `<div class="card"><div class="skel" style="height:360px"></div></div>`);
     const recent = addDays(t, -60);
     const [main, due, trend, col, colB, colNew] = await Promise.all([P.mode === "pl" ? pl(P.from, P.to, P.cf, P.ct) : pulse(P.from, P.to, P.cf, P.ct),
       P.mode === "pl" ? pulse(P.to, P.to, P.ct, P.ct) : null, pl(P.tf, P.tt, P.tcf, P.tct), soft(API.dcolRange(P.from, P.to)), soft(API.dcolRange(P.cf, P.ct)), soft(API.dcolRange(recent, t))]);
@@ -116,7 +116,7 @@ async function vBoss(v) {
     const a = sum("a"), b = sum("b"), dueCo = sc.filter(x => x.dueOk && x.due != null), noDue = sc.filter(x => !x.dueOk && x.due != null);
     const due = dueCo.length ? dueCo.reduce((s, x) => s + +x.due, 0) : null, dueB = dueCo.length && dueCo.every(x => x.dueB != null) ? dueCo.reduce((s, x) => s + +x.dueB, 0) : null;
     /* the app's own collection entries (Distribution); compared only when the earlier period was already being entered */
-    const live = r => r.status !== "cancelled", hasCol = !one || /distribution/i.test(GRP_CO[+F.co][1]);
+    const live = r => r.status !== "cancelled", hasCol = !one || GRP_CO[+F.co][0].test("Nabiad Distribution Ltd.");
     const cA = D.col ? D.col.filter(live) : null, cB = D.colB && D.colB.length && daysBetween(P.cf, D.colB[0].date) <= Math.min(5, daysBetween(P.cf, P.ct) + 1) ? D.colB.filter(live) : null;
     const noStock = isPl ? sc.filter(x => x.a && !x.a.stock) : [], lack = sc.filter(x => !x.a || x.a.cov !== "full");
     /* figures by date: are the entries in up to the last working day of the period? if not, a fall is not a real fall */
@@ -270,6 +270,6 @@ async function vBoss(v) {
       Sections: [["Section", bi("অবস্থা", "State"), bi("বিস্তারিত", "Detail")], ...V.sec.map(s => [s.name, s.st[1], s.txt])] }, fname() + ".xlsx"); };
   const on = (id, fn) => { const b = $("#bs-" + id, v); b.onclick = async () => { if (!D) return toast(bi("ডাটা নেই", "No data"), "err"); b.disabled = true; try { await fn(); } catch (e) { console.error(e); toast(bi("ফাইল তৈরি হয়নি: ", "Could not make the file: ") + (e.message || e), "err"); } finally { b.disabled = false; } }; };
   on("img", () => ptImgSheet(snap(), fname())); on("pdf", pdf); on("xl", xl); on("pr", () => printSheet(pgs().join(""), fname())); on("sh", () => ptShareSheet(snap(), fname(), D.V.line));
-  load();
+  tlPage(load); load();
   return () => { seq++; };
 }

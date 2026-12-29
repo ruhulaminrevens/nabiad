@@ -137,5 +137,19 @@ class History(unittest.TestCase):
         self.assertEqual([r[2] for r in rec], ["B", "C"])
 
 
+class LiveTimes(unittest.TestCase):
+    def test_live_sync_time_counts_but_never_hides_a_failure(self):
+        at = NOW - dt.timedelta(minutes=2)
+        d = summary([run("A", 700), run("B", 700), run("C", 700, ok=False)], live={"A": (at, None), "C": (at, None)})
+        rows = {r["company"]: r for r in d["rows"]}
+        self.assertTrue(rows["A"]["live"]); self.assertEqual(rows["A"]["last_ok"], at); self.assertEqual(rows["A"]["state"], "synced")
+        self.assertFalse(rows["B"]["live"]); self.assertGreater(rows["B"]["age_h"], 11)
+        self.assertEqual((rows["C"]["live"], rows["C"]["state"]), (False, "failed"))
+
+    def test_live_sync_that_stopped_is_not_called_live(self):
+        r = summary([run("A", 700)], ["A"], live={"A": (NOW - dt.timedelta(hours=3), None)})["rows"][0]
+        self.assertFalse(r["live"]); self.assertAlmostEqual(r["age_h"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()

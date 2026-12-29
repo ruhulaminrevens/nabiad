@@ -148,6 +148,8 @@ jobs:
         run: node tests/ui/outbox-lock-test.js
       - name: Page speed cache test
         run: node tests/ui/nav-cache-test.js
+      - name: Tally changes reach an open page; renamed companies
+        run: node tests/ui/tally-live-test.js
       - name: Group Finance totals add the approved companies once
         run: node tests/ui/group-total-test.js
       - name: Boss page periods, figures and exports

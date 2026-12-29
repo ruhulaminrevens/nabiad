@@ -103,7 +103,7 @@ async function cbLedLoad(force) {
 }
 const cbLedCat = (m, t) => cashCategory(t === "r" ? m.cat_r : m.cat_p);
 /* v6.229: inter-company label "↔ unit · unit ledger" (Admin map) or the Bridge hint */
-const cbIcText = m => m?.ic_company ? `↔ ${m.ic_company} · ${m.ic_ledger}` : "";
+const cbIcText = m => m?.ic_company ? `↔ ${tco(m.ic_company)} · ${m.ic_ledger}` : "";
 const cbLedTag = m => m?.in_tally ? "Tally" : m?.origin === "admin" ? "Admin" : "";
 /* dropdown items for one side (v6.229): only active ledgers (Tally Cash ledgers from 01.01.2026 + Admin-added); this side first, then by use */
 function cbLedItems(t) {
@@ -1215,7 +1215,7 @@ async function cbIcMapModal(ledger, after) {
     <p class="mut sm">${bi("Nabiad-Cash & Bank-এর এই লেজারটি কোন কোম্পানির কোন লেজারের সাথে মিলবে, তা বেছে নিন। Reconcile-এর সময় এই জোড়া দেখা যাবে।", "Choose the unit company and its own ledger that pairs with this Nabiad-Cash & Bank ledger. Reconcile uses this pair.")}</p>
     <div class="cb-icm-src"><b>${esc(ledger.name)}</b> <span class="mut xs">Nabiad-Cash & Bank${ledger.ic_hint ? ` · Bridge: ↔ ${esc(ledger.ic_hint)}` : ""}</span></div>
     <label class="f" for="icm-co">${bi("কোম্পানি", "Company")}</label>
-    <select class="in" id="icm-co"><option value="">${bi("সব কোম্পানি", "All companies")}</option>${companies.map(c => `<option value="${esc(c)}" ${c === co0 ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <select class="in" id="icm-co"><option value="">${bi("সব কোম্পানি", "All companies")}</option>${companies.map(c => `<option value="${esc(c)}" ${c === co0 ? "selected" : ""}>${esc(tco(c))}</option>`).join("")}</select>
     <label class="f" for="icm-q">${bi("ঐ কোম্পানির লেজার", "Ledger in that company")}</label>
     <input class="in" id="icm-q" type="search" autocomplete="off" placeholder="${bi("লেজার খুঁজুন…", "Search ledgers…")}">
     <div class="cb-icm-list" id="icm-l" role="listbox" aria-label="${bi("লেজার", "Ledgers")}"></div>
@@ -1227,9 +1227,9 @@ async function cbIcMapModal(ledger, after) {
       const c = co.value, nq = norm(q.value);
       const rows = tallyShown(TL.rows).filter(r => r.company !== "Nabiad-Cash & Bank" && (!c || r.company === c) && (!nq || norm(r.name).includes(nq)));
       rows.sort((a, b) => (cbIsCbLedger(b.name) - cbIsCbLedger(a.name)) || a.name.localeCompare(b.name));   /* the unit's own "Cash & Bank" ledger first */
-      list.innerHTML = rows.slice(0, 80).map(r => `<button type="button" class="cb-icm-r${same(r) ? " on" : ""}" role="option" aria-selected="${!!same(r)}" data-co="${esc(r.company)}" data-n="${esc(r.name)}"><b>${esc(r.name)}</b><span class="mut xs">${esc(r.company)}${r.parent ? " · " + esc(r.parent) : ""}</span></button>`).join("")
+      list.innerHTML = rows.slice(0, 80).map(r => `<button type="button" class="cb-icm-r${same(r) ? " on" : ""}" role="option" aria-selected="${!!same(r)}" data-co="${esc(r.company)}" data-n="${esc(r.name)}"><b>${esc(r.name)}</b><span class="mut xs">${esc(tco(r.company))}${r.parent ? " · " + esc(r.parent) : ""}</span></button>`).join("")
         || `<div class="empty">${bi("কোনো লেজার মেলেনি", "No ledgers match")}</div>`;
-      g("icm-pick").textContent = pick ? `↔ ${pick.company} · ${pick.name}` : "";
+      g("icm-pick").textContent = pick ? `↔ ${tco(pick.company)} · ${pick.name}` : "";
     };
     co.onchange = () => { pick = null; draw(); };
     q.oninput = draw;

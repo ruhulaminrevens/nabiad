@@ -55,7 +55,7 @@ async function salesGroupsModal(u) {
   const inCo = () => [...pick].filter(k => k.startsWith(co + "\u0001"));
   modal(`<h2>${ico("net")} ${bi("পার্টি গ্রুপ", "Party groups")} · ${esc(u.name || u.email || "")}</h2>
     <p class="mut xs">${bi("এই login শুধু বাছাই করা Tally group (ও তার sub-group) এর পার্টি দেখবে ও কাজ করবে।", "This login sees and works only with the parties in the chosen Tally groups (and their sub-groups).")}</p>
-    <label class="f" for="sg-co">Tally company</label><select class="in" id="sg-co">${cos.map(c => `<option ${c === co ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <label class="f" for="sg-co">Tally company</label><select class="in" id="sg-co">${cos.map(c => `<option value="${esc(c)}" ${c === co ? "selected" : ""}>${esc(tco(c))}</option>`).join("")}</select>
     <input class="in" id="sg-q" type="search" placeholder="${bi("গ্রুপ খুঁজুন…", "Search groups…")}" aria-label="${bi("গ্রুপ খুঁজুন", "Search groups")}" autocomplete="off" style="margin-top:10px">
     <div id="sg-l" style="max-height:46vh;overflow:auto;margin-top:8px"></div>
     <div class="mut xs" id="sg-n" style="margin-top:6px"></div><div class="hint rd" id="sg-e" role="alert"></div>

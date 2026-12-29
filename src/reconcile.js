@@ -199,9 +199,9 @@ async function vRecon(v) {
     if (r.error || !r.data) { out.innerHTML = `<div class="card">${rcErr(r)}</div>`; X = null; return; }
     const S2 = r.data;
     if (!F.co || !S2.some(c => c.unit_company === F.co)) F.co = S2[0]?.unit_company || "";
-    X = { "Inter-company": [["Company", "C&B vouchers", "C&B amount", "Unit vouchers", "Unit amount", "Matched", "Suggested", "Open in C&B", "Open C&B amount", "Open in unit", "Open unit amount", "Marked"], ...S2.map(c => [c.unit_company, c.cb_n, +c.cb_amt, c.unit_n, +c.unit_amt, c.matched_n, c.suggested_n, c.cb_open_n, +c.cb_open_amt, c.unit_open_n, +c.unit_open_amt, c.marked_n])] };
+    X = { "Inter-company": [["Company", "C&B vouchers", "C&B amount", "Unit vouchers", "Unit amount", "Matched", "Suggested", "Open in C&B", "Open C&B amount", "Open in unit", "Open unit amount", "Marked"], ...S2.map(c => [tco(c.unit_company), c.cb_n, +c.cb_amt, c.unit_n, +c.unit_amt, c.matched_n, c.suggested_n, c.cb_open_n, +c.cb_open_amt, c.unit_open_n, +c.unit_open_amt, c.marked_n])] };
     out.innerHTML = `<div class="card"><div class="ch ch-in"><h3>${bi("কোম্পানি অনুযায়ী", "By company")}</h3><span class="mut sm rc-sub">${bi("Cash & Bank-এর দিকের ভাউচার বনাম ইউনিটের দিকের ভাউচার", "Cash & Bank side vouchers vs the unit's side")}</span>${admin ? `<div class="sp" style="flex:1"></div><button type="button" class="btn sm" id="rc-am">${ico("refresh")} ${bi("আবার মিলান", "Match again")}</button>` : ""}</div>
-      ${S2.length ? `<div class="rc-cos">${S2.map(c => { const pc = c.cb_n ? Math.round(c.matched_n / c.cb_n * 100) : 0; return `<button type="button" class="rc-co${c.unit_company === F.co ? " on" : ""}" data-co="${esc(c.unit_company)}"><b>${esc(c.unit_company)}</b>
+      ${S2.length ? `<div class="rc-cos">${S2.map(c => { const pc = c.cb_n ? Math.round(c.matched_n / c.cb_n * 100) : 0; return `<button type="button" class="rc-co${c.unit_company === F.co ? " on" : ""}" data-co="${esc(c.unit_company)}"><b>${esc(tco(c.unit_company))}</b>
           <div class="rc-bar-m"><i style="width:${pc}%" class="${pc >= 90 ? "ok" : pc >= 70 ? "mid" : "low"}"></i></div>
           <span class="mut sm">${bi("মিলেছে", "Matched")} ${money0(c.matched_n)} / ${money0(c.cb_n)}${c.suggested_n ? ` · ${bi("প্রস্তাব", "suggested")} ${c.suggested_n}` : ""}</span>
           <span class="rc-open"><em class="${c.cb_open_n ? "rd" : ""}">C&B ${money0(c.cb_open_n)} · ${tkS(+c.cb_open_amt)}</em><em class="${c.unit_open_n ? "rd" : ""}">${bi("ইউনিট", "Unit")} ${money0(c.unit_open_n)} · ${tkS(+c.unit_open_amt)}</em></span></button>`; }).join("")}</div>` : `<div class="empty">${bi("এই সময়ে কোনো ইন্টার-কোম্পানি ভাউচার নেই।", "No inter-company vouchers in this period.")}</div>`}</div>
@@ -228,7 +228,7 @@ async function vRecon(v) {
     ["cb", "unit"].forEach(s => [...IC[s]].forEach(g => { if (!by.get(s + ":" + g)?.status) return; IC[s].delete(g); }));
     [...IC.cb].forEach(g => { if (!by.has("cb:" + g)) IC.cb.delete(g); }); [...IC.unit].forEach(g => { if (!by.has("unit:" + g)) IC.unit.delete(g); });
     const types = [...new Set(all.map(x => x.vtype).filter(Boolean))].sort();
-    const coName = esc(co), sideName = s => s === "cb" ? "Cash & Bank" : coName;
+    const coName = esc(tco(co)), sideName = s => s === "cb" ? "Cash & Bank" : coName;
     const stL = { missing_unit: bi("ইউনিটে নেই", "Missing in unit"), missing_cb: bi("C&B-তে নেই", "Missing in C&B"), ignored: bi("বাদ", "Ignored") };
     box.innerHTML = `<div class="card rc-icf-card noprint"><div class="rc-icf">
         <div class="rc-icf-q"><label class="f" for="icf-q">${bi("খুঁজুন", "Search")}</label><input class="in" id="icf-q" type="search" autocomplete="off" placeholder="${esc(bi("narration, ledger, ভাউচার নং, টাকা", "narration, ledger, voucher no, amount"))}" value="${esc(fl.q)}"></div>

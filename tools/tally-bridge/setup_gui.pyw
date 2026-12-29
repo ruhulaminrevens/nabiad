@@ -137,7 +137,9 @@ class App(tk.Tk):
         self.say("Ready. Work down the numbered steps. Nothing is written to Tally.")
 
     def _add_row(self, name, ticked=True, start="2023-01-01"):
-        if name in self.rows:
+        import bridge
+        name = bridge.app_company(name)        # Tally's spelling may differ in capital letters; it is still the same book
+        if name.casefold() in {n.casefold() for n in self.rows}:
             return
         v, s = tk.BooleanVar(value=ticked), tk.StringVar(value=start)
         r = len(self.rows)

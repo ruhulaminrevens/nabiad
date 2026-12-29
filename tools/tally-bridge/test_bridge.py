@@ -56,7 +56,7 @@ class FakeSupabase(BaseHTTPRequestHandler):
             FakeSupabase.rpcs.append((table, body))
             if FakeSupabase.rpc_code:
                 return self._json({"message": "x"}, FakeSupabase.rpc_code)
-            return self._json({"tally_rename_master": {"changed": 2, "more": False}, "tally_prune_masters": {"removed": 0, "kept": 0}, "tally_live_touch": True}[table])
+            return self._json({"tally_rename_master": {"changed": 2, "more": False}, "tally_prune_masters": {"removed": 0, "kept": 0}, "tally_live_touch": True, "tally_set_company_names": None}[table])
         key = {"tally_ledgers": ("company", "name"), "tally_vouchers": ("company", "guid"), "tally_groups": ("company", "name"), "tally_stock": ("company", "as_of")}[table]
         t = FakeSupabase.tables.setdefault(table, {})
         for r in body:

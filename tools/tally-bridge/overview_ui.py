@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QProgressBar, QPushButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+import bridge
 import overview_model as M
 import ui_kit as K
 from ui_kit import t
@@ -279,13 +280,14 @@ def render(win, d, now):
     tb = win.ov_tbl
     tb.setRowCount(len(rows))
     for i, r in enumerate(rows):
-        vals = [r["company"], when(r["last_ok"], now) if r["last_ok"] else t("s.nonrec"), n(r["vouchers"]) if r["vouchers"] is not None else "-",
-                ago(r["age_h"]) if r["age_h"] is not None else "-", t(STATE_KEY[r["state"]])]
+        vals = [bridge.tally_name(r["company"]), when(r["last_ok"], now) if r["last_ok"] else t("s.nonrec"), n(r["vouchers"]) if r["vouchers"] is not None else "-",
+                ago(r["age_h"]) if r["age_h"] is not None else "-", t("s.live" if r["live"] else STATE_KEY[r["state"]])]
+        more = t("live2.row", when(r["full_at"], now) if r["full_at"] else "-", when(r["changed"], now) if r["changed"] else "-") if r["live"] else ""
         for j, x in enumerate(vals):
             it = tb.item(i, j)
             if it is None:
                 it = QTableWidgetItem(); tb.setItem(i, j, it)
-            it.setText(x); it.setToolTip(r["error"] if (j == 4 and r["error"]) else "")
+            it.setText(x); it.setToolTip(r["error"] if (j == 4 and r["error"]) else more)
         tb.item(i, 4).setForeground(QColor(p[STATE_COLOR[r["state"]]]))
     tb.setFixedHeight(34 + 36 * max(1, len(rows)) + 4)
 

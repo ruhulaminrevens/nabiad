@@ -33,12 +33,14 @@ def build_ledger_import(company: str, name: str, parent: str, *, address: str = 
     name, parent = clean(name, MAX_NAME), clean(parent, 120)
     if len(name) < 3 or not parent or any(ch in name for ch in '<>&"'):
         raise ValueError("Party ledger name or group is not valid")
+    from bridge import tally_name
+
     envelope = Element("ENVELOPE")
     header = SubElement(envelope, "HEADER")
     for tag, value in (("VERSION", "1"), ("TALLYREQUEST", "Import"), ("TYPE", "Data"), ("ID", "All Masters")):
         SubElement(header, tag).text = value
     body = SubElement(envelope, "BODY")
-    SubElement(SubElement(SubElement(body, "DESC"), "STATICVARIABLES"), "SVCURRENTCOMPANY").text = company
+    SubElement(SubElement(SubElement(body, "DESC"), "STATICVARIABLES"), "SVCURRENTCOMPANY").text = tally_name(company)
     ledger = SubElement(SubElement(SubElement(body, "DATA"), "TALLYMESSAGE"), "LEDGER", {"NAME": name, "ACTION": "Create"})
     SubElement(SubElement(ledger, "NAME.LIST", {"TYPE": "String"}), "NAME").text = name
     SubElement(ledger, "PARENT").text = parent

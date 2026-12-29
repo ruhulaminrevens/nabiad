@@ -520,6 +520,14 @@ class Ui(unittest.TestCase):
             self.assertEqual(w.c_v.value.text(), "12,34,577"); self.assertIn("Healthy", w.pill_op.text())              # South Asian grouping by default
             w.s_num.setCurrentIndex(1); self.assertEqual(w.c_v.value.text(), "1,234,577")                                 # number format is a setting
             self.assertEqual(w.ov_tbl.rowCount(), 2); self.assertEqual(w.ov_tbl.item(0, 4).text(), "Synced")
+            # live sync asked Tally a moment ago: the table says so; a renamed company shows its new name, the settings keep the first one
+            import bridge
+            w.live_sync.checked["Co A"] = dt.datetime.now(); bridge.use_tally_names({"tally_names": {"Co A": "Co A New"}}); self.addCleanup(bridge.use_tally_names, {})
+            w.show_company_names(); w.render_overview()
+            self.assertEqual((w.ov_tbl.item(0, 0).text(), w.ov_tbl.item(0, 4).text(), w.ov_tbl.item(1, 4).text()), ("Co A New", "Live", "Synced"))
+            self.assertIn("Last full sync", w.ov_tbl.item(0, 1).toolTip()); self.assertEqual((w.tbl.item(0, 1).text(), w.ticked()), ("Co A New", ["Co A", "Co B"]))
+            w.add_company_row("co a new"); self.assertEqual(w.tbl.rowCount(), 2)
+            bridge.use_tally_names({}); w.show_company_names(); self.assertEqual(w.tbl.item(0, 1).text(), "Co A"); w.live_sync.checked.clear(); w.render_overview()
             self.assertTrue(w.b_sync_ov.isEnabled()); self.assertTrue(w.b_stop_ov.isHidden()); self.assertFalse(w.lv_l1.isHidden())
             # a failed company shows up first, in the Action center, and the page says so
             w.runs.insert(0, {"company": "Co B", "ok": False, "kind": "daybook", "started_at": iso(now - dt.timedelta(minutes=5)), "finished_at": iso(now - dt.timedelta(minutes=4)), "error": "Tally did not answer"})

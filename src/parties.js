@@ -45,9 +45,9 @@ function ptDemoBook(company, ledger, from, to) {
 async function ptRpc(name, args, demo) {
   if (DEMO) return { data: demo() };
   const key = name + JSON.stringify(args), hit = PT_CACHE.get(key);
-  if (hit && Date.now() - hit.t < 180000) return { data: hit.data };   /* v6.253: 3 min (was 60 s): Tally ledgers change only when the Bridge syncs */
+  if (hit && Date.now() - hit.t < 180000) { hit.u = Date.now(); return { data: hit.data }; }   /* v6.253: 3 min (was 60 s): Tally ledgers change only when the Bridge syncs */
   const { data, error } = await sb.rpc(name, args);
-  if (!error) { PT_CACHE.set(key, { t: Date.now(), data }); if (PT_CACHE.size > 30) PT_CACHE.delete(PT_CACHE.keys().next().value); }
+  if (!error) { PT_CACHE.set(key, { t: Date.now(), u: Date.now(), data, name, args }); if (PT_CACHE.size > 30) PT_CACHE.delete(PT_CACHE.keys().next().value); }
   return { data, error };
 }
 /* a sales login reads the same figures through sales_ledger_* (only the ledgers under its Party groups; schema_sales_ledger_login.sql) */
@@ -116,7 +116,7 @@ async function ptTallyView(v, seg) {
       <button class="btn sm hide" id="pt-rs">${ico("x")} ${bi("ফিল্টার মুছুন", "Clear filters")}</button></div>
       <div id="pt-out"><div style="padding:14px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div></div>`;
   const out = $("#pt-out", v), co = $("#pt-co", v);
-  const c = await ptCompanies();
+  const tok = ROUTE_TOK, c = await ptCompanies();
   if (gone) return;
   if (c.error) {
     out.innerHTML = ptMissing(c.error) ? `<div class="alert am" style="margin:12px"><span>⚠ <b>${bi("Tally লেজার ব্যালান্সের ফাংশন এখনো বসানো হয়নি", "The Tally ledger balance functions are not installed yet")}</b> — ${bi(`Admin: Supabase SQL Editor-এ আগে <code>select make_backup('manual');</code>, তারপর <code>${ptFile()}</code> চালান। এটি শুধু পড়ে, কোনো ডেটা বদলায় না। ততক্ষণ “অ্যাপ পার্টি” দেখুন।`, `Admin: run <code>select make_backup('manual');</code> in the Supabase SQL Editor first, then <code>${ptFile()}</code>. It only reads; no data changes. Meanwhile use “App parties”.`)}</span></div>` : `<div class="alert rd" style="margin:12px">${ptErr(c.error)}</div>`;
@@ -124,7 +124,7 @@ async function ptTallyView(v, seg) {
   }
   const cos = tallyShown(c.data?.companies);
   if (!cos.some(x => x.company === F.company)) F.company = (cos.find(x => /distribution/i.test(x.company)) || cos[0] || {}).company || "";
-  co.innerHTML = cos.map(x => `<option value="${esc(x.company)}" ${x.company === F.company ? "selected" : ""}>${esc(x.company)} · ${money0(x.ledgers)}</option>`).join("") || `<option value="">${bi("কোনো Tally কোম্পানি নেই", "No Tally company")}</option>`;
+  co.innerHTML = cos.map(x => `<option value="${esc(x.company)}" ${x.company === F.company ? "selected" : ""}>${esc(tco(x.company))} · ${money0(x.ledgers)}</option>`).join("") || `<option value="">${bi("কোনো Tally কোম্পানি নেই", "No Tally company")}</option>`;
   try { dpLoad().catch(() => { }); } catch { }
 
   const gSel = () => {
@@ -192,11 +192,11 @@ async function ptTallyView(v, seg) {
     kpi(); table();
   }
   async function load() {
-    const my = ++epoch; F.lim = 300;
+    const my = ++epoch; if (!TL.quiet) F.lim = 300;
     $("#pt-fr", v).value = F.from; $("#pt-to", v).value = F.to;
     $$("#pt-pre .chip", v).forEach(b => b.classList.toggle("on", b.dataset.pp === ptPreKey()));
     if (!F.company) { out.innerHTML = `<div class="empty">${bi("কোনো Tally কোম্পানি নেই", "No Tally company")}</div>`; return; }
-    out.innerHTML = `<div style="padding:14px"><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:85%"></div></div>`;
+    tlSkel(out, `<div style="padding:14px"><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:85%"></div></div>`);
     let r; try { r = await ptBalances(F.company, F.from, F.to); } catch (e) { r = { error: e }; }
     if (gone || my !== epoch) return;
     if (r.error) { out.innerHTML = ptMissing(r.error) ? `<div class="alert am" style="margin:12px">${bi(`ফাংশন বসানো নেই: <code>${ptFile()}</code>`, `Function not installed: <code>${ptFile()}</code>`)}</div>` : `<div class="alert rd" style="margin:12px">${ptErr(r.error)}</div>`; $("#pt-kpi", v).innerHTML = ""; return; }
@@ -223,13 +223,13 @@ async function ptTallyView(v, seg) {
     const so = e.target.closest("[data-so]"); if (so) return sortBy(so.dataset.so);
     const tr = e.target.closest("tr[data-i]"); if (!tr) return; const r = out._rows[+tr.dataset.i]; if (!r) return;
     if (e.target.closest("[data-op]")) ptLedgerModal(F.company, r, F.from, F.to);
-    else if (e.target.closest("[data-sh]")) ptShareText(r.ledger, `${r.ledger}\n${F.company}${r.parent ? " · " + r.parent : ""}\n${dmy(F.from)} → ${dmy(F.to)}\n${LANG === "en" ? "Opening" : "ওপেনিং"}: ${ptBal(r.opening)}\n${LANG === "en" ? "Debit" : "ডেবিট"}: ${ptAmt(r.dr)}\n${LANG === "en" ? "Credit" : "ক্রেডিট"}: ${ptAmt(r.cr)}\n${LANG === "en" ? "Closing" : "ক্লোজিং"}: ${ptBal(r.closing)}\n— NABIAD Smart Finance Suite`);
+    else if (e.target.closest("[data-sh]")) ptShareText(r.ledger, `${r.ledger}\n${tco(F.company)}${r.parent ? " · " + r.parent : ""}\n${dmy(F.from)} → ${dmy(F.to)}\n${LANG === "en" ? "Opening" : "ওপেনিং"}: ${ptBal(r.opening)}\n${LANG === "en" ? "Debit" : "ডেবিট"}: ${ptAmt(r.dr)}\n${LANG === "en" ? "Credit" : "ক্রেডিট"}: ${ptAmt(r.cr)}\n${LANG === "en" ? "Closing" : "ক্লোজিং"}: ${ptBal(r.closing)}\n— NABIAD Smart Finance Suite`);
     else { const ap = e.target.closest("[data-ap]"); if (ap) { const p = (DPARTY || []).find(x => x.id === ap.dataset.ap); if (p) partyLedgerModal(p); } }
   };
   out.onkeydown = e => { const so = e.target.closest("[data-so]"); if (so && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sortBy(so.dataset.so); } };
   const sheetRows = () => (out._rows || vis);
   const sheet = (rows, cap) => {
-    const body = repBox(esc(F.company) + (F.g ? " · " + esc(F.g.slice(2)) : ""), ["SL", "~" + bi("লেজার", "Ledger"), "~" + bi("গ্রুপ / Under", "Group / Under"), bi("ওপেনিং", "Opening"), drH(bi("ডেবিট", "Debit")), crH(bi("ক্রেডিট", "Credit")), bi("ক্লোজিং", "Closing")],
+    const body = repBox(esc(tco(F.company)) + (F.g ? " · " + esc(F.g.slice(2)) : ""), ["SL", "~" + bi("লেজার", "Ledger"), "~" + bi("গ্রুপ / Under", "Group / Under"), bi("ওপেনিং", "Opening"), drH(bi("ডেবিট", "Debit")), crH(bi("ক্রেডিট", "Credit")), bi("ক্লোজিং", "Closing")],
       rows.slice(0, cap).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.ledger)}</td><td>${esc(r.parent || "")}</td><td class="r">${ptBalH(r.opening)}</td><td class="r">${r.dr ? drH(ptAmt(r.dr)) : ""}</td><td class="r">${r.cr ? crH(ptAmt(r.cr)) : ""}</td><td class="r">${ptBalH(r.closing)}</td></tr>`).join(""),
       `<tr class="tot"><td></td><td colspan="2"><b>${bi("মোট", "Total")} (${rows.length})</b></td><td class="r"><b>${ptBalH(sum(rows, "opening"))}</b></td><td class="r"><b>${drH(ptAmt(sum(rows, "dr")))}</b></td><td class="r"><b>${crH(ptAmt(sum(rows, "cr")))}</b></td><td class="r"><b>${ptBalH(sum(rows, "closing"))}</b></td></tr>`);
     return repSheet("pt-sheet", bi("লেজার ব্যালান্স", "Ledger balances"), F.from, F.to, repKpi([[bi("লেজার", "Ledgers"), rows.length], [bi("ওপেনিং", "Opening"), ptBalH(sum(rows, "opening"))], [bi("ডেবিট", "Debit"), drH(ptAmt(sum(rows, "dr")))], [bi("ক্রেডিট", "Credit"), crH(ptAmt(sum(rows, "cr")))], [bi("ক্লোজিং", "Closing"), ptBalH(sum(rows, "closing")), "k1"]]), body, rows.length > cap ? bi(`প্রথম ${cap}টি লেজার; মোট সব লেজারের।`, `First ${cap} ledgers; totals cover all.`) : "");
@@ -240,8 +240,8 @@ async function ptTallyView(v, seg) {
     exportXlsx({ Ledgers: [["SL", "Ledger", "Under (parent)", "Primary group", `Opening ${F.from} (Dr-/Cr+)`, "Debit", "Credit", `Closing ${F.to} (Dr-/Cr+)`, "Side", "Entries"], ...rows.map((r, i) => [i + 1, r.ledger, r.parent || "", r.grp || "", r.opening, r.dr, r.cr, r.closing, ptSide(r.closing) || "Nil", r.n])] }, fname() + ".xlsx"); };
   $("#pt-pr", v).onclick = () => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err"); printSheet(sheet(rows, 5000), fname()); };
   $("#pt-sh", v).onclick = async e => { const rows = sheetRows(); if (!rows.length) return toast(bi("ডাটা নেই", "No data"), "err"); const b = e.currentTarget; b.disabled = true;
-    try { await ptShareSheet(sheet(rows, 250), fname(), `${F.company} — ${dmy(F.from)} → ${dmy(F.to)} · ${rows.length} ${LANG === "en" ? "ledgers" : "লেজার"} · ${LANG === "en" ? "Closing" : "ক্লোজিং"} ${ptBal(sum(rows, "closing"))}`); } finally { b.disabled = false; } };
-  await load();
+    try { await ptShareSheet(sheet(rows, 250), fname(), `${tco(F.company)} — ${dmy(F.from)} → ${dmy(F.to)} · ${rows.length} ${LANG === "en" ? "ledgers" : "লেজার"} · ${LANG === "en" ? "Closing" : "ক্লোজিং"} ${ptBal(sum(rows, "closing"))}`); } finally { b.disabled = false; } };
+  tlPage(load, false, tok); await load();
   return () => { gone = true; clearTimeout(deb); };
 }
 
@@ -261,11 +261,11 @@ function ptLedgerModal(company, row, from, to) {
   };
   const sheet = () => { const ls = lines();
     return repSheet("pt-lsheet", bi("লেজার", "Ledger") + " · " + esc(row.ledger), f, t, repKpi([[bi("ওপেনিং", "Opening"), ptBalH(d.opening)], [bi("ডেবিট", "Debit"), drH(ptAmt(d.dr))], [bi("ক্রেডিট", "Credit"), crH(ptAmt(d.cr))], [bi("ক্লোজিং", "Closing"), ptBalH(d.closing), "k1"]]),
-      repBox(esc(row.ledger) + " · " + esc(company) + (d.parent ? " · " + esc(d.parent) : ""), ["~" + bi("তারিখ", "Date"), "~" + bi("ধরন / নং", "Type / No."), "~" + bi("বিবরণ", "Particulars"), drH(bi("ডেবিট", "Debit")), crH(bi("ক্রেডিট", "Credit")), bi("ব্যালান্স", "Balance")],
+      repBox(esc(row.ledger) + " · " + esc(tco(company)) + (d.parent ? " · " + esc(d.parent) : ""), ["~" + bi("তারিখ", "Date"), "~" + bi("ধরন / নং", "Type / No."), "~" + bi("বিবরণ", "Particulars"), drH(bi("ডেবিট", "Debit")), crH(bi("ক্রেডিট", "Credit")), bi("ব্যালান্স", "Balance")],
         `<tr><td>${dmy(f)}</td><td colspan="4"><b>${bi("ওপেনিং ব্যালান্স", "Opening balance")}</b></td><td class="r"><b>${ptBalH(d.opening)}</b></td></tr>` + ls.map(x => `<tr><td>${dmy(x.vdate)}</td><td>${esc(x.vtype || "")} ${esc(x.vno || "")}</td><td>${esc(x.other || "")}${x.narration ? ` — ${esc(x.narration)}` : ""}</td><td class="r">${x.amt < 0 ? drH(ptAmt(x.amt)) : ""}</td><td class="r">${x.amt > 0 ? crH(ptAmt(x.amt)) : ""}</td><td class="r">${ptBalH(x.run)}</td></tr>`).join(""),
         `<tr class="tot"><td colspan="3"><b>${bi("মোট / ক্লোজিং", "Total / Closing")}</b></td><td class="r"><b>${drH(ptAmt(d.dr))}</b></td><td class="r"><b>${crH(ptAmt(d.cr))}</b></td><td class="r"><b>${ptBalH(d.closing)}</b></td></tr>`)); };
   const fname = () => `Ledger_${norm(row.ledger).slice(0, 28)}_${f}_${t}`;
-  modal(`<h2 class="pt-mh"><span class="pt-mi">${ico("ledger")}</span><span><b>${esc(row.ledger)}</b><small>${esc(company)}${row.parent ? " · " + esc(row.parent) : ""}${row.grp && row.grp !== row.parent ? " · " + esc(row.grp) : ""}</small></span></h2>
+  modal(`<h2 class="pt-mh"><span class="pt-mi">${ico("ledger")}</span><span><b>${esc(row.ledger)}</b><small>${esc(tco(company))}${row.parent ? " · " + esc(row.parent) : ""}${row.grp && row.grp !== row.parent ? " · " + esc(row.grp) : ""}</small></span></h2>
     <div class="row pt-mf"><div><label class="f" for="pl-f">${bi("থেকে", "From")}</label><input class="in" type="date" id="pl-f" value="${f}"></div><div><label class="f" for="pl-t2">${bi("পর্যন্ত", "To")}</label><input class="in" type="date" id="pl-t2" value="${t}"></div>
       <div class="chips"><button class="chip" type="button" data-mp="m">${bi("চলতি মাস", "This month")}</button><button class="chip" type="button" data-mp="y">${bi("চলতি বছর", "This year")}</button></div></div>
     <div id="pl-k" style="margin:12px 0"><div class="skel"></div></div><div id="pl-t"><div class="skel"></div><div class="skel" style="width:60%"></div></div>
@@ -283,7 +283,7 @@ function ptLedgerModal(company, row, from, to) {
     if ($("#pl-img", root)) $("#pl-img", root).onclick = async e => { if (!d) return; const b = e.currentTarget; b.disabled = true; try { await ptImgSheet(sheet(), fname()); } finally { b.disabled = false; } };
     if ($("#pl-xl", root)) $("#pl-xl", root).onclick = () => { if (!d) return; exportXlsx({ Ledger: [["Date", "Type", "Voucher No", "Particulars", "Narration", "Debit", "Credit", "Balance (Dr-/Cr+)", "Side"], [f, "", "", "Opening balance", "", "", "", +d.opening, ptSide(d.opening)], ...lines().map(x => [x.vdate, x.vtype || "", x.vno || "", x.other || "", x.narration || "", x.amt < 0 ? -x.amt : 0, x.amt > 0 ? +x.amt : 0, x.run, ptSide(x.run)]), [t, "", "", "Closing balance", "", +d.dr, +d.cr, +d.closing, ptSide(d.closing)]] }, fname() + ".xlsx"); };
     $("#pl-pr", root).onclick = () => d && printSheet(sheet(), fname());
-    $("#pl-sh", root).onclick = async e => { if (!d) return; const b = e.currentTarget; b.disabled = true; try { await ptShareSheet(sheet(), fname(), `${row.ledger} — ${company}\n${dmy(f)} → ${dmy(t)} · ${LANG === "en" ? "Closing" : "ক্লোজিং"} ${ptBal(d.closing)}`); } finally { b.disabled = false; } };
+    $("#pl-sh", root).onclick = async e => { if (!d) return; const b = e.currentTarget; b.disabled = true; try { await ptShareSheet(sheet(), fname(), `${row.ledger} — ${tco(company)}\n${dmy(f)} → ${dmy(t)} · ${LANG === "en" ? "Closing" : "ক্লোজিং"} ${ptBal(d.closing)}`); } finally { b.disabled = false; } };
     load();
   });
 }

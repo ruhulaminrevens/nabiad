@@ -87,6 +87,23 @@ PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_live_sync.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_live_sync.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-live-sync-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Company names, the live mark and the one-off removal of the second Cash & Bank copy (same database)
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_company_names.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_company_names.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-company-names-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+one="database/migrations/schema_tally_one_cash_bank.sql"
+must_stop() { if psql -q -v ON_ERROR_STOP=1 -d "$db4" -f "$one" >/dev/null 2>&1; then echo "FAIL: $1"; exit 1; fi; [ "$(psql -qtA -d "$db4" -c "select count(*) > 0 from tally_vouchers where company = 'NABIAD-CASH & BANK'")" = t ] || { echo "FAIL: $1 (rows changed)"; exit 1; }; echo "NOTICE:  PASS: $1"; }
+psql -q -d "$db4" -c "update tally_refresh_state set checked_at = now() - interval '2 hours' where job = 'names'"
+must_stop "the copy stays while an old Bridge still reads it"
+psql -q -d "$db4" -c "update tally_refresh_state set checked_at = now() where job = 'names'; insert into tally_vouchers (company, guid, vdate, vtype, amount, entries) values ('NABIAD-CASH & BANK', 'only-here', '2026-11-03', 'Receipt', 1, '[]')"
+must_stop "the copy stays while one voucher has no twin"
+psql -q -d "$db4" -c "delete from tally_vouchers where guid = 'only-here'"
+psql -q -d "$db4" -c "insert into tally_stock (company, as_of, value) values ('NABIAD-CASH & BANK', '2020-01-31', 1)"
+must_stop "the copy stays while a stock value has no twin"
+psql -q -d "$db4" -c "update tally_stock set company = 'Depo' where company = 'NABIAD-CASH & BANK' and as_of = '2020-01-31'"
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f "$one"
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f "$one"  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-one-cash-bank-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
 db5="nabiad_test_cb_$$"

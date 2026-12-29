@@ -71,6 +71,7 @@ async function vTallyDash(v) {
     cleanup = r?.cleanup || null; reload = r?.reload || (() => {}); remember();
   }
   btns.forEach(b => b.onclick = () => { if (b.dataset.tdTab !== tab) open(b.dataset.tdTab); });
+  tlPage(() => tab === "recon" ? null : reload(), true);   // the check tab holds choices: it renews only when asked
   $("#td-refresh", v).onclick = () => { tdBust(); Promise.resolve(reload()).then(() => toast(bi("রিফ্রেশ হয়েছে", "Refreshed"), "info")); };
   $("#td-dense", v).onclick = e => { tdPrefs.dense = !tdPrefs.dense; tdSavePrefs(); out.classList.toggle("td-dense", tdPrefs.dense); e.currentTarget.setAttribute("aria-pressed", tdPrefs.dense); };
   const onKey = e => {   // Alt+1..6 switch tabs; "/" jumps to the search box of the open tab
@@ -105,8 +106,8 @@ function tdOpenAt(tab, patch) { if (TD.go && CUR === "tallydash") return TD.go(t
 window.paletteExtra = q => {
   if (S.me?.role !== "admin" || !q || q.trim().length < 2) return [];
   const t = q.trim(), y = tdDhaka().slice(0, 4) + "-01-01", g = bi("ট্যালি", "Tally");
-  const cos = tallyShown(tdMem.get((S.me?.id || "") + "|tally_voucher_filters|{}")?.v?.data?.companies).filter(c => norm(c.company).includes(norm(t))).slice(0, 3)
-    .map(c => ({ g, ic: "bank", t: `<b>${esc(c.company)}</b>`, s: bi(`${money0(c.n)}টি ভাউচার · কোম্পানির ভাউচার খুলুন`, `${money0(c.n)} vouchers · open this company's vouchers`), go: () => tdOpenAt("vouchers", { company: c.company, q: "" }) }));
+  const cos = tallyShown(tdMem.get((S.me?.id || "") + "|tally_voucher_filters|{}")?.v?.data?.companies).filter(c => norm(c.company + " " + tco(c.company)).includes(norm(t))).slice(0, 3)
+    .map(c => ({ g, ic: "bank", t: `<b>${esc(tco(c.company))}</b>`, s: bi(`${money0(c.n)}টি ভাউচার · কোম্পানির ভাউচার খুলুন`, `${money0(c.n)} vouchers · open this company's vouchers`), go: () => tdOpenAt("vouchers", { company: c.company, q: "" }) }));
   return [{ g, ic: "search", t: bi(`Tally ভাউচারে খুঁজুন: <b>${esc(t)}</b>`, `Search Tally vouchers: <b>${esc(t)}</b>`), s: bi("ভাউচার নং, লেজার/পার্টি, narration · এ বছর", "voucher no, ledger/party, narration · this year"), go: () => tdOpenAt("vouchers", { q: t, from: y, to: tdDhaka() }) },
     { g, ic: "list", t: bi(`Tally লেজারে খুঁজুন: <b>${esc(t)}</b>`, `Search Tally ledgers: <b>${esc(t)}</b>`), s: bi("লেজার বা গ্রুপের নাম · এ বছর", "ledger or group name · this year"), go: () => tdOpenAt("ledgers", { lq: t }) }, ...cos];
 };
@@ -226,7 +227,7 @@ function tdVDetail(x) {
   const es = x.entries || [], dr = es.reduce((a, e) => a + (e.amount < 0 ? -e.amount : 0), 0), cr = es.reduce((a, e) => a + (e.amount > 0 ? +e.amount : 0), 0), diff = Math.round((cr - dr) * 100) / 100;
   const rows = es.map(e => `<tr><td>${esc(e.ledger)}</td><td class="r num">${e.amount < 0 ? drH(money0(-e.amount)) : ""}</td><td class="r num">${e.amount > 0 ? crH(money0(e.amount)) : ""}</td></tr>`).join("");
   const check = !es.length ? `<span class="st am">${bi("যাচাই হয়নি — লাইন নেই", "Not verified — no lines")}</span>` : Math.abs(diff) < 0.01 ? `<span class="st gr">${bi("ডেবিট = ক্রেডিট", "Debit = credit")}</span>` : `<span class="st rd">${bi("পার্থক্য", "Difference")} ${money0(Math.abs(diff))}</span>`;
-  return `<div class="td-vd"><div class="td-vdh"><div class="mut sm">${esc(x.company)}${x.counter_company ? " ⇄ " + esc(x.counter_company) : ""} · ${esc(x.vtype || "—")} #${esc(x.vno || "—")} · ${dmy(x.vdate)}</div>${check}</div>
+  return `<div class="td-vd"><div class="td-vdh"><div class="mut sm">${esc(tco(x.company))}${x.counter_company ? " ⇄ " + esc(tco(x.counter_company)) : ""} · ${esc(x.vtype || "—")} #${esc(x.vno || "—")} · ${dmy(x.vdate)}</div>${check}</div>
     ${x.narration ? `<p class="sm" style="margin:6px 0">${esc(x.narration)}</p>` : ""}
     <table class="td-t"><thead><tr><th>${bi("লেজার", "Ledger")}</th><th class="r">${drH(bi("ডেবিট", "Debit"))}</th><th class="r">${crH(bi("ক্রেডিট", "Credit"))}</th></tr></thead><tbody>${rows || `<tr><td colspan="3" class="mut">${bi("কোনো লাইন কপি হয়নি", "No entry lines were mirrored")}</td></tr>`}</tbody>
     ${es.length ? `<tfoot><tr><td><b>${bi("মোট", "Total")}</b></td><td class="r num"><b>${drH(money0(dr))}</b></td><td class="r num"><b>${crH(money0(cr))}</b></td></tr></tfoot>` : ""}</table></div>`;
@@ -242,7 +243,7 @@ async function tdVouchers(out) {
   out.innerHTML = `${DEMO ? `<div class="alert am" style="margin-bottom:10px"><span>⚠ <b>${bi("DEMO মোড", "DEMO mode")}</b> — ${bi("কাল্পনিক ডেটা।", "fictional data.")}</span></div>` : ""}
     <form class="card td-vf" id="td-vf" role="search">
       <div class="td-vq"><label class="f" for="td-q">${bi("খুঁজুন", "Search")} <kbd>/</kbd></label><input class="in" id="td-q" type="search" autocomplete="off" maxlength="100" placeholder="${bi("ভাউচার নম্বর, লেজার/পার্টি, narration…", "Voucher no, ledger/party, narration…")}"></div>
-      <div><label class="f" for="td-co">${bi("কোম্পানি", "Company")}</label><select class="in" id="td-co">${opt("", bi("সব কোম্পানি", "All companies"))}${(fl.data.companies || []).map(c => opt(c.company, c.company)).join("")}</select></div>
+      <div><label class="f" for="td-co">${bi("কোম্পানি", "Company")}</label><select class="in" id="td-co">${opt("", bi("সব কোম্পানি", "All companies"))}${(fl.data.companies || []).map(c => opt(c.company, tco(c.company))).join("")}</select></div>
       <div><label class="f" for="td-ty">${bi("ধরন", "Voucher type")}</label><select class="in" id="td-ty">${opt("", bi("সব ধরন", "All types"))}${(fl.data.types || []).map(t => opt(t.vtype, t.vtype || bi("(ধরন নেই)", "(no type)"))).join("")}</select></div>
       <div><label class="f" for="td-fr">${bi("থেকে", "From")}</label><input class="in" id="td-fr" type="date"></div>
       <div><label class="f" for="td-to">${bi("পর্যন্ত", "To")}</label><input class="in" id="td-to" type="date"></div>
@@ -262,7 +263,7 @@ async function tdVouchers(out) {
   function drawRecent() {   // last five searches with text, kept on this device only
     const list = (tdPrefs.recentV || []).slice(0, 5);
     rec.hidden = !list.length;
-    rec.innerHTML = list.length ? `<span class="mut xs">${bi("সাম্প্রতিক", "Recent")}:</span> ${list.map((r, i) => `<button type="button" class="chip" data-rec="${i}" title="${esc([r.company, r.vtype, r.from && dmy(r.from) + " → " + (r.to ? dmy(r.to) : "…")].filter(Boolean).join(" · "))}">${esc(r.q)}</button>`).join("")}` : "";
+    rec.innerHTML = list.length ? `<span class="mut xs">${bi("সাম্প্রতিক", "Recent")}:</span> ${list.map((r, i) => `<button type="button" class="chip" data-rec="${i}" title="${esc([r.company && tco(r.company), r.vtype, r.from && dmy(r.from) + " → " + (r.to ? dmy(r.to) : "…")].filter(Boolean).join(" · "))}">${esc(r.q)}</button>`).join("")}` : "";
     rec.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => { const r = list[+b.dataset.rec]; $("#td-q", out).value = r.q; tdCoSet($("#td-co", out), r.company || ""); $("#td-ty", out).value = r.vtype || ""; $("#td-fr", out).value = r.from || ""; $("#td-to", out).value = r.to || ""; markPre(); run(0); });
   }
   function remember() { if (!f.q) return; const r = { q: f.q, company: f.company, vtype: f.vtype, from: f.from, to: f.to }; tdPrefs.recentV = [r, ...(tdPrefs.recentV || []).filter(x => x.q !== r.q)].slice(0, 5); tdSavePrefs(); drawRecent(); }
@@ -272,13 +273,13 @@ async function tdVouchers(out) {
     tdPagerSet(out, offset, size, total, run); xl.disabled = !total;
     $b.innerHTML = rows.map((x, i) => `<tr class="td-vr" data-i="${i}" tabindex="0" role="button" aria-expanded="false" aria-label="${bi("বিস্তারিত দেখুন", "Show details")}"><td class="sm">${dmy(x.vdate)}</td><td>${esc(x.vtype || "—")}</td><td>${esc(x.vno || "—")}</td>
       <td class="td-pt">${tdParty(x)}${x.narration ? `<div class="mut xs td-nar">${esc(x.narration)}</div>` : ""}</td><td class="r num">${money0(x.amount)}</td><td class="sm">${esc(tallyLbl(x.company))}</td>
-      <td>${x.cancelled ? `<span class="st rd">${bi("বাতিল", "Cancelled")}</span>` : ""}${x.counter_company ? `<span class="st am" title="${esc(x.counter_company)}">${bi("আন্তঃকোম্পানি", "Inter-company")}</span>` : ""}</td></tr>`).join("") ||
+      <td>${x.cancelled ? `<span class="st rd">${bi("বাতিল", "Cancelled")}</span>` : ""}${x.counter_company ? `<span class="st am" title="${esc(tco(x.counter_company))}">${bi("আন্তঃকোম্পানি", "Inter-company")}</span>` : ""}</td></tr>`).join("") ||
       `<tr><td colspan="7" class="mut" style="white-space:normal">${bi("কোনো ভাউচার মেলেনি — ফিল্টার বা সময় বদলে দেখুন।", "No vouchers match — try other filters or a wider period.")}</td></tr>`;
   }
   async function run(off = 0) {
     clearTimeout(deb); const my = ++epoch; offset = off; size = tdSize(); readForm();
     Object.assign(TD, { company: f.company, vtype: f.vtype, from: f.from, to: f.to });
-    $b.innerHTML = `<tr><td colspan="7"><div class="skel"></div></td></tr>`; tdPagerBusy(out); xl.disabled = true;
+    tlSkel($b, `<tr><td colspan="7"><div class="skel"></div></td></tr>`); if (!TL.quiet) tdPagerBusy(out); xl.disabled = true;
     let r; try { r = await tdVSearch(f, off, size); } catch (e) { r = { error: e }; }
     if (gone || my !== epoch || !out.isConnected) return;
     if (r.error) { if (r.error.name === "AbortError" || /abort/i.test(r.error.message || "")) return; $b.innerHTML = `<tr><td colspan="7" style="white-space:normal"><div class="alert rd" role="alert"><span>${esc(r.error.message || r.error)}</span></div>${tdTimeoutHint(r)}</td></tr>`; cnt.textContent = ""; return; }
@@ -301,7 +302,7 @@ async function tdVouchers(out) {
     try {
       for (let o = 0; o < cap; o += 200) { const r = await tdVSearch(f, o, 200); if (r.error) throw r.error; all.push(...(r.data.rows || [])); if (gone) return; }
       await exportXlsx({ Vouchers: [["Date", "Company", "Type", "Voucher No", "Entries", "Narration", "Amount", "Cancelled", "Inter-company"],
-        ...all.map(x => [x.vdate, x.company, x.vtype || "", x.vno || "", (x.entries || []).map(tdEntryText).join("; "), x.narration || "", Number(x.amount) || 0, x.cancelled ? "Yes" : "", x.counter_company || ""])] }, `tally_vouchers_${tdDhaka()}.xlsx`);
+        ...all.map(x => [x.vdate, tco(x.company), x.vtype || "", x.vno || "", (x.entries || []).map(tdEntryText).join("; "), x.narration || "", Number(x.amount) || 0, x.cancelled ? "Yes" : "", x.counter_company ? tco(x.counter_company) : ""])] }, `tally_vouchers_${tdDhaka()}.xlsx`);
       toast(total > cap ? bi(`প্রথম ${money0(cap)}টি এক্সপোর্ট হয়েছে — ফিল্টার ছোট করুন`, `Exported the first ${money0(cap)} — narrow the filters for the rest`) : bi(`${money0(all.length)}টি এক্সপোর্ট হয়েছে`, `Exported ${money0(all.length)}`), "info");
     } catch (e) { toast(bi("এক্সপোর্ট করা যায়নি", "Export failed") + ": " + (e.message || e), "err"); }
     xl.disabled = !last?.total;
@@ -353,7 +354,7 @@ async function tdLedgers(out) {
     <div id="tl-list">
     <form class="card td-vf" id="tl-vf" role="search">
       <div class="td-vq"><label class="f" for="tl-q">${bi("লেজার বা গ্রুপের নাম", "Ledger or group name")} <kbd>/</kbd></label><input class="in" id="tl-q" type="search" autocomplete="off" maxlength="100" placeholder="${bi("যেমন Cash, Bank, পার্টির নাম…", "e.g. Cash, Bank, a party name…")}"></div>
-      <div><label class="f" for="tl-co">${bi("কোম্পানি", "Company")}</label><select class="in" id="tl-co">${opt("", bi("সব কোম্পানি", "All companies"))}${(fl.data.companies || []).map(c => opt(c.company, c.company)).join("")}</select></div>
+      <div><label class="f" for="tl-co">${bi("কোম্পানি", "Company")}</label><select class="in" id="tl-co">${opt("", bi("সব কোম্পানি", "All companies"))}${(fl.data.companies || []).map(c => opt(c.company, tco(c.company))).join("")}</select></div>
       <div><label class="f" for="tl-fr">${bi("থেকে", "From")}</label><input class="in" id="tl-fr" type="date" value="${f.from}"></div>
       <div><label class="f" for="tl-to">${bi("পর্যন্ত", "To")}</label><input class="in" id="tl-to" type="date" value="${f.to}"></div>
       <div class="td-vq td-row">${tdPresetBar()}<div class="td-vb"><button class="btn pri" type="submit">${ico("search")} ${bi("খুঁজুন", "Search")}</button><button class="btn" type="button" id="tl-clr">${bi("মুছুন", "Clear")}</button></div></div>
@@ -377,7 +378,7 @@ async function tdLedgers(out) {
   }
   async function run(off = 0) {
     clearTimeout(deb); const my = ++epoch; offset = off; size = tdSize(); readForm(); Object.assign(TD, { company: f.company, from: f.from, to: f.to });
-    $b.innerHTML = `<tr><td colspan="7"><div class="skel"></div></td></tr>`; tdPagerBusy(L);
+    tlSkel($b, `<tr><td colspan="7"><div class="skel"></div></td></tr>`); if (!TL.quiet) tdPagerBusy(L);
     let r; try { r = await tdLList(f, off, size); } catch (e) { r = { error: e }; }
     if (gone || my !== epoch || !out.isConnected) return;
     if (r.error) { if (r.error.name === "AbortError" || /abort/i.test(r.error.message || "")) return; $b.innerHTML = `<tr><td colspan="7" style="white-space:normal">${tdError({ error: r.error, missing: tdRpcMissing(r.error), ledger: true })}${tdTimeoutHint(r)}</td></tr>`; cnt.textContent = ""; return; }
@@ -393,7 +394,7 @@ async function tdLedgers(out) {
     const lines = (d.rows || []).map(t => { run += -t.amt; return `<tr><td class="sm">${dmy(t.vdate)}</td><td>${esc(t.vtype || "—")}</td><td>${esc(t.vno || "—")}</td><td class="td-pt">${esc(t.other || "—")}${t.narration ? `<div class="mut xs td-nar">${esc(t.narration)}</div>` : ""}</td>
       <td class="r num">${t.amt < 0 ? drH(money0(-t.amt)) : ""}</td><td class="r num">${t.amt > 0 ? crH(money0(t.amt)) : ""}</td><td class="r num">${tdNet(run > 0 ? run : 0, run < 0 ? -run : 0)}</td></tr>`; }).join("");
     S.innerHTML = `<div class="td-vh noprint" style="margin-bottom:10px">${back}<div class="td-vb" style="margin:0"><button class="btn" type="button" id="ts-pr">${ico("print")} ${bi("প্রিন্ট", "Print")}</button><button class="btn" type="button" id="ts-xl">${ico("dl")} ${bi("এক্সেল", "Excel")}</button></div></div>
-      <div class="card"><h3 style="margin:0">${esc(x.ledger)}</h3><div class="mut sm">${esc(x.company)}${d.parent ? " · " + esc(d.parent) : ""} · ${dmy(f.from)} → ${dmy(f.to)}</div>
+      <div class="card"><h3 style="margin:0">${esc(x.ledger)}</h3><div class="mut sm">${esc(tco(x.company))}${d.parent ? " · " + esc(d.parent) : ""} · ${dmy(f.from)} → ${dmy(f.to)}</div>
         <div class="as-metrics" style="margin-block:12px"><div class="card as-kpi"><span>${bi("ডেবিট", "Debit")}</span><strong>${drH(money0(d.dr))}</strong></div><div class="card as-kpi"><span>${bi("ক্রেডিট", "Credit")}</span><strong>${crH(money0(d.cr))}</strong></div>
           <div class="card as-kpi"><span>${bi("নিট লেনদেন", "Net movement")}</span><strong>${tdNet(d.dr, d.cr)}</strong></div><div class="card as-kpi"><span>${bi("লাইন", "Lines")}</span><strong>${money0(d.n)}</strong></div></div>
         ${d.truncated ? `<div class="alert am" style="margin-bottom:10px"><span>${bi(`প্রথম ${money0(TD_STMT_MAX)}টি লাইন দেখানো হচ্ছে; মোট সংখ্যা ওপরে। সময় ছোট করুন।`, `Showing the first ${money0(TD_STMT_MAX)} lines; the totals above cover all. Narrow the period.`)}</span></div>` : ""}
@@ -427,9 +428,9 @@ const TD_MEM_MAX = 60;   // bounded: expired entries go first, then the oldest; 
 const tdTrim = () => { if (tdMem.size <= TD_MEM_MAX) return; const now = Date.now(); for (const [k, e] of tdMem) { if (tdMem.size <= TD_MEM_MAX) break; if (now - e.t > (TD_TTL[k.split("|")[1]] || 0)) tdMem.delete(k); } while (tdMem.size > TD_MEM_MAX) tdMem.delete(tdMem.keys().next().value); };
 const tdRpc = (name, args) => {
   const ttl = TD_TTL[name] || 0, key = (S.me?.id || "") + "|" + name + "|" + JSON.stringify(args || {}), hit = ttl && tdMem.get(key);
-  if (hit && Date.now() - hit.t < ttl) return Promise.resolve(hit.v);
+  if (hit && Date.now() - hit.t < ttl) { hit.u = Date.now(); return Promise.resolve(hit.v); }
   if (tdFly.has(key)) return tdFly.get(key);
-  const p = (async () => { try { const { data, error } = await sb.rpc(name, args); const v = { data, error, missing: tdRpcMissing(error) }; if (ttl && !error) { tdMem.set(key, { t: Date.now(), v }); tdTrim(); } return v; } finally { tdFly.delete(key); } })();
+  const p = (async () => { try { const { data, error } = await sb.rpc(name, args); const v = { data, error, missing: tdRpcMissing(error) }; if (ttl && !error) { tdMem.set(key, { t: Date.now(), u: Date.now(), v }); tdTrim(); } return v; } finally { tdFly.delete(key); } })();
   tdFly.set(key, p); return p;
 };
 const tdPct = (a, b) => (b ? a * 100 / b : 0).toFixed(2);
@@ -478,9 +479,9 @@ async function tdOverview(out) {
     <div class="td-vq td-row">${tdPresetBar(["today", "yday"])}<div class="td-vb"><button class="btn pri" type="submit">${bi("প্রয়োগ", "Apply")}</button><button class="btn" type="button" id="to-r">${bi("রিসেট", "Reset")}</button></div></div></form><div id="to-body" aria-live="polite"></div>`;
   const body = $("#to-body", out);
   flP.then(fl => { if (gone || !out.isConnected) return; const co = $("#to-co", out), ty = $("#to-ty", out); if (!co || !ty) return;
-    co.insertAdjacentHTML("beforeend", ((fl.data || {}).companies || []).map(c => opt(c.company, c.company, TD.company)).join("")); ty.insertAdjacentHTML("beforeend", ((fl.data || {}).types || []).map(t => opt(t.vtype, t.vtype || "—", TD.vtype)).join("")); tdCoSet(co, TD.company); ty.value = TD.vtype; }).catch(() => { });
+    co.insertAdjacentHTML("beforeend", ((fl.data || {}).companies || []).map(c => opt(c.company, tco(c.company), TD.company)).join("")); ty.insertAdjacentHTML("beforeend", ((fl.data || {}).types || []).map(t => opt(t.vtype, t.vtype || "—", TD.vtype)).join("")); tdCoSet(co, TD.company); ty.value = TD.vtype; }).catch(() => { });
   async function load() {
-    const my = ++epoch; body.innerHTML = `<div class="card" style="margin-top:12px"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div></div>`;
+    const my = ++epoch; tlSkel(body, `<div class="card" style="margin-top:12px"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div></div>`);
     const args = { p_company: TD.company || null, p_from: TD.from || null, p_to: TD.to || null, p_vtype: TD.vtype || null };
     let o, h;
     try { [o, h] = DEMO ? [{ data: tdDemoOverview(TD) }, { data: tdDemoHealth() }] : await Promise.all([tdRpc("tally_overview", args), tdRpc("tally_sync_health", { p_days: 7 })]); } catch (e) { o = { error: e }; }
@@ -494,7 +495,7 @@ async function tdOverview(out) {
     body.querySelectorAll("[data-dv]").forEach(b => b.onclick = () => { try { TD.go("vouchers", JSON.parse(b.dataset.dv)); } catch { } });
     if (!DEMO) tdRpc("tally_balance_check", { p_company: TD.company || null, p_live: false }).then(r => { const el = !gone && my === epoch && $("#to-bal", body); if (el) el.innerHTML = tdBalLine(r); });
   }
-  const chips = () => [TD.company && [bi("কোম্পানি", "Company"), TD.company], TD.vtype && [bi("ধরন", "Type"), TD.vtype], (TD.from || TD.to) && [bi("সময়", "Period"), `${TD.from ? dmy(TD.from) : "…"} → ${TD.to ? dmy(TD.to) : "…"}`]].filter(Boolean);
+  const chips = () => [TD.company && [bi("কোম্পানি", "Company"), tco(TD.company)], TD.vtype && [bi("ধরন", "Type"), TD.vtype], (TD.from || TD.to) && [bi("সময়", "Period"), `${TD.from ? dmy(TD.from) : "…"} → ${TD.to ? dmy(TD.to) : "…"}`]].filter(Boolean);
   const apply = () => { Object.assign(TD, { company: $("#to-co", out).value, vtype: $("#to-ty", out).value, from: $("#to-fr", out).value, to: $("#to-to", out).value }); load(); };
   $("#to-f", out).onsubmit = e => { e.preventDefault(); apply(); };
   const markPre = tdWirePresets(out, "#to-fr", "#to-to", apply);
@@ -553,7 +554,7 @@ async function tdCompanies(out) {
   const ageP = c => { const d = ageD(c); return d == null ? "—" : `<span class="td-age ${d <= 2 ? "gr" : d <= 7 ? "am" : "rd"}">${d === 0 ? bi("আজ", "today") : bi(`${d} দিন`, `${d} d`)}</span>`; };
   const val = (c, k) => k === "age" ? ageD(c) ?? 1e9 : k === "last_ok" ? c.sync?.last_ok_at || "" : k === "status" ? (c.sync?.open_issue ? 0 : c.sync?.recovered ? 1 : 2) : c[k];
   function paint() {
-    const list = rows.filter(c => !q || c.company.toLowerCase().includes(q)).sort((a, b) => { const x = val(a, sort.k), y = val(b, sort.k); return (x > y ? 1 : x < y ? -1 : 0) * sort.d; });
+    const list = rows.filter(c => !q || (c.company + " " + tco(c.company)).toLowerCase().includes(q)).sort((a, b) => { const x = val(a, sort.k), y = val(b, sort.k); return (x > y ? 1 : x < y ? -1 : 0) * sort.d; });
     out.querySelector("tbody").innerHTML = list.map(c => { const [k, l] = c.sync ? tdSyncStatus(c.sync) : ["am", "—"];
       return `<tr><td><b>${esc(tallyLbl(c.company))}</b></td><td class="r num">${money0(c.life_rows)}</td><td class="r num">${money0(c.ledgers)}</td><td class="r num">${money0(c.cancelled)} / ${money0(c.deleted)}</td><td class="sm">${c.first_date ? `<span class="td-nw">${dmy(c.first_date)} →</span> <span class="td-nw">${dmy(c.last_date)}</span>` : "—"}</td><td>${ageP(c)}</td><td class="sm">${tdTime(c.sync?.last_ok_at)}</td><td><span class="st ${k}">${l}</span></td><td><div class="td-ab">${tdDrill("vouchers", c.company)}${tdDrill("ledgers", c.company)}${tallyShown([c]).length ? `<button type="button" class="btn sm" data-ptco="${esc(c.company)}">${bi("ব্যালান্স", "Balances")}</button>` : ""}</div></td></tr>`; }).join("") || `<tr><td colspan="9" class="mut">${bi("কোনো কোম্পানি মেলেনি", "No company matches")}</td></tr>`;
     tdWireDrill(out);
@@ -667,7 +668,7 @@ const tdReconPanes = {
     async function go(o) { size = tdSize(); tdPagerBusy(card); const r2 = await tdRpc("tally_recon_shared", args(o)); if (stale() || r2.error) return; off = o; data = r2.data; draw(); }
     $("#tr-only", box).onchange = e => { only = e.target.checked; go(0); };
     $("#tr-sx", box).onclick = async e => { const b = e.currentTarget; b.disabled = true; const all = []; try { const n = Math.min(data.listed ?? data.total, TD_EXPORT_MAX); for (let o = 0; o < n; o += 200) { const r2 = await tdRpc("tally_recon_shared", args(o, 200)); if (r2.error) throw r2.error; all.push(...(r2.data.rows || [])); if (stale()) return; }
-      await exportXlsx({ SharedGUIDs: [["GUID", "Company A", "Date A", "Type A", "No A", "Amount A", "Lines A", "Company B", "Date B", "Type B", "No B", "Amount B", "Lines B", "Same content"], ...all.map(x => [x.guid, x.a_company, x.a_date, x.a_type || "", x.a_vno || "", Number(x.a_amount) || 0, x.a_lines, x.b_company, x.b_date, x.b_type || "", x.b_vno || "", Number(x.b_amount) || 0, x.b_lines, x.same_content ? "Yes" : "No"])] }, `tally_shared_guids_${tdDhaka()}.xlsx`);
+      await exportXlsx({ SharedGUIDs: [["GUID", "Company A", "Date A", "Type A", "No A", "Amount A", "Lines A", "Company B", "Date B", "Type B", "No B", "Amount B", "Lines B", "Same content"], ...all.map(x => [x.guid, tco(x.a_company), x.a_date, x.a_type || "", x.a_vno || "", Number(x.a_amount) || 0, x.a_lines, tco(x.b_company), x.b_date, x.b_type || "", x.b_vno || "", Number(x.b_amount) || 0, x.b_lines, x.same_content ? "Yes" : "No"])] }, `tally_shared_guids_${tdDhaka()}.xlsx`);
       toast(bi(`${money0(all.length)}টি এক্সপোর্ট হয়েছে`, `Exported ${money0(all.length)}`), "info"); } catch (e2) { toast(bi("এক্সপোর্ট করা যায়নি", "Export failed") + ": " + (e2.message || e2), "err"); } b.disabled = false; };
     draw();
   },
@@ -675,14 +676,14 @@ const tdReconPanes = {
     if (DEMO) return tdDemoNote();
     const fl = await tdVFilters(); if (stale()) return;
     const st = { company: "Nabiad-Cash & Bank", from: "", to: "" }; let off = 0, data = null, size = tdSize();
-    box.innerHTML = `<form class="card td-vf" id="tr-cf"><div><label class="f" for="tr-co">${bi("Tally কোম্পানি", "Tally company")}</label><select class="in" id="tr-co">${((fl.data || {}).companies || []).map(c => `<option ${c.company === st.company ? "selected" : ""}>${esc(c.company)}</option>`).join("")}</select></div>
+    box.innerHTML = `<form class="card td-vf" id="tr-cf"><div><label class="f" for="tr-co">${bi("Tally কোম্পানি", "Tally company")}</label><select class="in" id="tr-co">${((fl.data || {}).companies || []).map(c => `<option value="${esc(c.company)}" ${c.company === st.company ? "selected" : ""}>${esc(tco(c.company))}</option>`).join("")}</select></div>
         <div><label class="f" for="tr-fr">${bi("থেকে (ফাঁকা = app-এর সময়)", "From (blank = app period)")}</label><input class="in" id="tr-fr" type="date"></div><div><label class="f" for="tr-to">${bi("পর্যন্ত", "To")}</label><input class="in" id="tr-to" type="date"></div>
         <div class="td-vq td-row">${tdPresetBar(["today", "yday", "all"])}<div class="td-vb"><button class="btn pri" type="submit">${bi("মেলান", "Reconcile")}</button><button class="btn" type="button" id="tr-xl">${ico("dl")} ${bi("এক্সেল", "Excel")}</button></div></div></form><div id="tr-cb" style="margin-top:12px"></div>`;
     const cb = $("#tr-cb", box);
     const args = (o, l = size) => ({ p_company: st.company, p_from: st.from || null, p_to: st.to || null, p_limit: l, p_offset: o });
     const kindLab = k => k === "app_only" ? [bi("মেলেনি — শুধু app-এ", "Unmatched — app only"), "am"] : k === "mirror_only" ? [bi("মেলেনি — শুধু Tally-তে", "Unmatched — Tally only"), "rd"] : [bi("অস্পষ্ট — সংখ্যা আলাদা", "Ambiguous — count differs"), "am"];
     function draw() { const d = data, tot = d.exceptions || 0;
-      cb.innerHTML = `<div class="as-metrics"><div class="card as-kpi"><span>${bi("app-এর Tally ক্যাশ voucher", "App Tally cash vouchers")}</span><strong>${money0(d.app_rows)}</strong><small class="mut">${dmy(d.from)} → ${dmy(d.to)}</small></div><div class="card as-kpi"><span>${bi("Tally mirror Receipt/Payment", "Tally mirror Receipt/Payment")}</span><strong>${money0(d.mirror_vouchers)}</strong><small class="mut">${esc(d.company)}</small></div>
+      cb.innerHTML = `<div class="as-metrics"><div class="card as-kpi"><span>${bi("app-এর Tally ক্যাশ voucher", "App Tally cash vouchers")}</span><strong>${money0(d.app_rows)}</strong><small class="mut">${dmy(d.from)} → ${dmy(d.to)}</small></div><div class="card as-kpi"><span>${bi("Tally mirror Receipt/Payment", "Tally mirror Receipt/Payment")}</span><strong>${money0(d.mirror_vouchers)}</strong><small class="mut">${esc(tco(d.company))}</small></div>
         <div class="card as-kpi gr"><span>${bi("মিলেছে", "Matched")}</span><strong>${money0(d.matched_rows)}</strong><small class="mut">${tdPct(d.matched_rows, d.app_rows)}% ${bi("app সারির", "of app rows")}</small></div><div class="card as-kpi ${tot ? "am" : "gr"}"><span>${bi("পর্যালোচনা দরকার", "Review required")}</span><strong>${money0(tot)}</strong><small class="mut">${money0(d.app_only)} ${bi("শুধু app", "app only")} · ${money0(d.mirror_only)} ${bi("শুধু Tally", "Tally only")} · ${money0(d.count_diff_groups)} ${bi("অস্পষ্ট", "ambiguous")}</small></div></div>
         <div class="card"><p class="mut sm" style="margin:0 0 8px">${bi(`মেলানোর নিয়ম: তারিখ + ধরন + পরিমাণ + লেজারের নাম। ভাউচার নম্বর ব্যবহার হয়নি, কারণ দুই উৎসের নম্বর আলাদা (নম্বর মিলেছে মাত্র ${money0(d.same_voucher_no)}টির)। ‘অস্পষ্ট’ মানে একই তারিখ-পরিমাণ-লেজারে দুই পাশে সংখ্যা আলাদা। কোনো ব্যতিক্রম নিজে থেকে ঠিক করা হয় না; Tally-তে কিছু লেখা হয় না।`, `Rule: date + type + amount + ledger name. Voucher numbers are not used because the two sources number differently (numbers agree for only ${money0(d.same_voucher_no)}). ‘Ambiguous’ means the same date/amount/ledger appears a different number of times on each side. Nothing is corrected automatically and nothing is written to Tally.`)}</p>
         ${tdPager()}<div class="tw td-scroll"><table class="td-t"><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("ধরন", "Type")}</th><th>${bi("শ্রেণি", "Class")}</th><th>${bi("লেজার", "Ledger")}</th><th class="r">${bi("পরিমাণ", "Amount")}</th><th class="r">app</th><th class="r">Tally</th></tr></thead><tbody>${(d.rows || []).map(x => { const [l, c] = kindLab(x.kind); return `<tr><td class="sm">${dmy(x.d)}</td><td>${esc(x.t)}</td><td><span class="st ${c}">${l}</span></td><td class="td-pt">${esc(x.ledger || "—")}${x.vno ? `<div class="xs"><button type="button" class="td-link" ${tdDvAttr({ company: d.company, from: x.d, to: x.d, q: x.vno })}>#${esc(x.vno)} ›</button></div>` : ""}</td><td class="r num">${money0(x.amount)}</td><td class="r num">${money0(x.app_n)}</td><td class="r num">${money0(x.mirror_n)}</td></tr>`; }).join("") || `<tr><td colspan="7" class="mut">${bi("কোনো ব্যতিক্রম নেই — সব মিলেছে", "No exceptions — everything matched")}</td></tr>`}</tbody></table></div>${tdPager()}</div>`;
@@ -713,13 +714,13 @@ const tdReconPanes = {
     if (DEMO) return tdDemoNote();
     const fl = await tdVFilters(); if (stale()) return;
     box.innerHTML = `<div class="card td-vh" style="flex-wrap:wrap"><p class="mut sm" style="margin:0;flex:1 1 320px">${bi("প্রতিটি ভাউচারে ডেবিট = ক্রেডিট কি না। সারাংশ সার্ভারে প্রতি ৩০ মিনিটে হিসাব হয়; একটি কোম্পানি এখনই যাচাই করা যায়।", "Whether debit = credit in every voucher. The summary is computed on the server every 30 minutes; one company can be checked live right now.")}</p>
-        <div class="td-vb" style="margin:0"><select class="in" id="tb-co" aria-label="${bi("কোম্পানি", "Company")}"><option value="">${bi("সব কোম্পানি", "All companies")}</option>${((fl.data || {}).companies || []).map(c => `<option>${esc(c.company)}</option>`).join("")}</select><button class="btn pri" type="button" id="tb-live">${bi("এখনই যাচাই", "Check now")}</button></div></div><div id="tb-out" style="margin-top:12px"></div>`;
+        <div class="td-vb" style="margin:0"><select class="in" id="tb-co" aria-label="${bi("কোম্পানি", "Company")}"><option value="">${bi("সব কোম্পানি", "All companies")}</option>${((fl.data || {}).companies || []).map(c => `<option value="${esc(c.company)}">${esc(tco(c.company))}</option>`).join("")}</select><button class="btn pri" type="button" id="tb-live">${bi("এখনই যাচাই", "Check now")}</button></div></div><div id="tb-out" style="margin-top:12px"></div>`;
     const o = $("#tb-out", box), co = $("#tb-co", box), live = $("#tb-live", box);
     const paint = d => {
       const rows = d.rows || [], byc = d.by_company || [], tot = rows.reduce((a, x) => a + (+x.total || 0), 0), un = rows.reduce((a, x) => a + (+x.unbalanced || 0), 0), ne = (d.no_entries || []).reduce((a, x) => a + (+x.n || 0), 0);
       const comp = Object.values(byc.reduce((m, x) => { const c = m[x.company] || (m[x.company] = { company: x.company, total: 0, balanced: 0, unbalanced: 0 }); c.total += +x.total; c.balanced += +x.balanced; c.unbalanced += +x.unbalanced; return m; }, {}));
       const neMap = Object.fromEntries((d.no_entries || []).map(x => [x.company, x.n]));
-      o.innerHTML = `${tdSnapNote(d)}<div class="as-metrics"><div class="card as-kpi"><span>${bi("লাইনসহ ভাউচার", "Vouchers with lines")}</span><strong>${money0(tot)}</strong><small class="mut">${esc(d.company || bi("সব কোম্পানি", "all companies"))}</small></div><div class="card as-kpi gr"><span>${bi("সমান", "Balanced")}</span><strong>${money0(tot - un)}</strong><small class="mut">${tdPct(tot - un, tot)}%</small></div><div class="card as-kpi ${un ? "rd" : ""}"><span>${bi("পার্থক্য পাওয়া গেছে", "Difference detected")}</span><strong>${money0(un)}</strong><small class="mut">${bi("|ডেবিট − ক্রেডিট| ≥ ০.০১", "|debit − credit| ≥ 0.01")}</small></div><div class="card as-kpi"><span>${bi("যাচাই হয়নি", "Not verified")}</span><strong>${money0(ne)}</strong><small class="mut">${bi("লাইন নেই (stock/BoM ধরনের)", "no lines (stock/BoM types)")}</small></div></div>
+      o.innerHTML = `${tdSnapNote(d)}<div class="as-metrics"><div class="card as-kpi"><span>${bi("লাইনসহ ভাউচার", "Vouchers with lines")}</span><strong>${money0(tot)}</strong><small class="mut">${esc(d.company ? tco(d.company) : bi("সব কোম্পানি", "all companies"))}</small></div><div class="card as-kpi gr"><span>${bi("সমান", "Balanced")}</span><strong>${money0(tot - un)}</strong><small class="mut">${tdPct(tot - un, tot)}%</small></div><div class="card as-kpi ${un ? "rd" : ""}"><span>${bi("পার্থক্য পাওয়া গেছে", "Difference detected")}</span><strong>${money0(un)}</strong><small class="mut">${bi("|ডেবিট − ক্রেডিট| ≥ ০.০১", "|debit − credit| ≥ 0.01")}</small></div><div class="card as-kpi"><span>${bi("যাচাই হয়নি", "Not verified")}</span><strong>${money0(ne)}</strong><small class="mut">${bi("লাইন নেই (stock/BoM ধরনের)", "no lines (stock/BoM types)")}</small></div></div>
         <div class="td-grid2" style="margin-top:0">
           <div class="card"><h3 style="margin:0 0 8px">${bi("কোম্পানি অনুযায়ী", "By company")}</h3><div class="tw"><table class="td-t"><thead><tr><th>${bi("কোম্পানি", "Company")}</th><th class="r">${bi("মোট", "Total")}</th><th class="r">${bi("পার্থক্য", "Difference")}</th><th class="r">${bi("লাইন নেই", "No lines")}</th><th>${bi("অবস্থা", "State")}</th></tr></thead><tbody>${comp.map(c => `<tr><td><b>${esc(tallyLbl(c.company))}</b></td><td class="r num">${money0(c.total)}</td><td class="r num">${money0(c.unbalanced)}</td><td class="r num">${money0(neMap[c.company] || 0)}</td><td><span class="st ${c.unbalanced ? "rd" : "gr"}">${c.unbalanced ? bi("পর্যালোচনা", "Review") : bi("সমান", "Balanced")}</span></td></tr>`).join("") || `<tr><td colspan="5" class="mut">—</td></tr>`}</tbody></table></div></div>
           <div class="card"><h3 style="margin:0 0 8px">${bi("ভাউচারের ধরন অনুযায়ী", "By voucher type")}</h3><div class="tw"><table class="td-t"><thead><tr><th>${bi("ধরন", "Type")}</th><th class="r">${bi("মোট", "Total")}</th><th class="r">${bi("সমান", "Balanced")}</th><th class="r">${bi("পার্থক্য", "Difference")}</th><th class="r">%</th></tr></thead><tbody>${rows.map(x => `<tr><td>${esc(x.vtype || "—")}</td><td class="r num">${money0(x.total)}</td><td class="r num">${money0(x.balanced)}</td><td class="r num">${money0(x.unbalanced)}</td><td class="r num"><span class="st ${x.unbalanced ? "am" : "gr"}">${tdPct(x.balanced, x.total)}%</span></td></tr>`).join("")}</tbody></table></div></div></div>

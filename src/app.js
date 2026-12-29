@@ -1283,6 +1283,7 @@ async function route() {
   document.title = tr(ROUTES[k].t) + " · " + brandFull() + " " + appVer(); { const rl = $("#route-live"); if (rl) rl.textContent = tr(ROUTES[k].t); }
   window.NMotion?.pageStart();   /* v6.264: new page starts at the top at once (no long smooth scroll back up) */
   v.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="margin-top:12px"></div><div class="skel" style="margin-top:12px;width:70%"></div></div>`;
+  TL.page = null; TL.since = Date.now();
   const tok = ++ROUTE_TOK;   // v6.67: a slow page that finishes after the user moved on must never paint its error over the newer page
   perfWatch(k, v, tok);
   try { const c = await ROUTES[k].f()(v) || null; if (tok !== ROUTE_TOK) { try { c && c(); } catch { } return; } cleanup = c; }
@@ -1425,6 +1426,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.305", d: "2026-12-29", items: [
+    ["Tally-তে কিছু বদলালে খোলা পাতার অঙ্ক এখন নিজে থেকেই বদলায় (লাভ-ক্ষতি, ব্যালেন্স শিট, লেজার, Tally ড্যাশবোর্ড), Refresh চাপতে হয় না।", "When something changes in Tally, the figures on an open page now renew by themselves (Profit & Loss, Balance Sheet, ledgers, Tally Dashboard); no Refresh needed."],
+    ["Tally-তে কোম্পানির নাম বদলালে app-এও নতুন নাম দেখায়, পুরোনো হিসাব একই থাকে।", "A company renamed in Tally shows its new name in the app too; its earlier entries stay together."],
+  ] },
   { v: "6.304", d: "2026-12-27", items: [
     ["অ্যাডমিন পাতা নতুন করে সাজানো: পুরো চওড়া menu bar, আর সারসংক্ষেপে কী কাজ বাকি, টিমের শেষ লগইন ও সাম্প্রতিক কাজ এক নজরে।", "The Admin page is newly arranged: a full-width menu bar, and an overview that shows what needs attention, the team's last sign-ins and recent activity at a glance."],
     ["অডিট লগে সহজ নাম ও দিন-মাস-বছর তারিখ, আর বিস্তারিত button এক সারিতে।", "The audit log uses plain names and day-month-year dates, with the Details button on the same row."],
@@ -5211,15 +5216,15 @@ applyPrefs();
 /* =================== v6: small chart helpers =================== */
 const DCACHE = {}, DFLY = new Map();
 async function cached(key, ttl, fn) {
-  const c = DCACHE[key]; if (c && Date.now() - c.t < ttl) return c.v;
+  const c = DCACHE[key]; if (c && Date.now() - c.t < ttl) { c.u = Date.now(); return c.v; }
   if (DFLY.has(key)) return DFLY.get(key);
-  const p = Promise.resolve().then(fn).then(v => { DCACHE[key] = { t: Date.now(), v }; return v; }).finally(() => DFLY.delete(key));
+  const p = Promise.resolve().then(fn).then(v => { DCACHE[key] = { t: Date.now(), u: Date.now(), v, fn }; return v; }).finally(() => DFLY.delete(key));
   DFLY.set(key, p); return p;
 }
 /* v6.253 (speed): Tally figures (Group BI, P&L, reconcile) change only when the Bridge syncs, and their RPCs take 1-1.5 s.
    Keep a good answer for 5 minutes so going back to the Dashboard or P&L is instant; errors are never kept. */
 const TALLY_TTL = 300000;
-const tallyCached = (key, call, ttl = TALLY_TTL) => cached(key, ttl, async () => { const r = await call(); if (r?.error) throw r.error; return r; });
+const tallyCached = (key, call, ttl = TALLY_TTL) => cached(key, ttl, async () => { const r = await call(); if (r?.error) throw r.error; return r; });   // an open page renews these when Tally changes: tally-live.js
 const dropCache = p => { Object.keys(DCACHE).forEach(k => k.startsWith(p) && delete DCACHE[k]); for (const k of DFLY.keys()) if (k.startsWith(p)) DFLY.delete(k); };
 function spark(vals, color = "#6366f1", h = 64) {
   if (vals.length < 2) return `<div class="mut sm" style="padding:18px 0">ট্রেন্ড দেখাতে আরও ডাটা লাগবে</div>`;
@@ -5300,7 +5305,7 @@ const GRP_CO = [[/^Nabiad-Cash & Bank$/, "NABIAD CASH & BANK", ["কেন্দ
 const grpSeen = i => !!GRP_CO[i] && GRP_CO[i][3] >= 0;   // may this row be shown and picked?
 /* the same rule for lists that carry Tally's own names ({ company }) */
 const tallyShown = L => (L || []).filter(c => !GRP_CO.some(([re, , , g]) => g < 0 && re.test(c.company)));
-const tallyLbl = n => tallyShown([{ company: n }]).length ? n : `${n} (${bi("একই বই, দুইবার আসা", "same book, sent twice")})`;   // technical Tally tables keep it, but say what it is
+const tallyLbl = n => tallyShown([{ company: n }]).length ? tco(n) : `${n} (${bi("একই বই, দুইবার আসা", "same book, sent twice")})`;   // technical Tally tables keep it, but say what it is
 const GRP_G = () => [bi("ট্রেজারি", "Treasury"), bi("ট্রেডিং ও ডিস্ট্রিবিউশন", "Trading & distribution"), bi("ফ্যাক্টরি", "Factories"), bi("আলাদা বই (মোটে ধরা হয় না)", "Separate books (not in the totals)")];
 /* company picker options in groups; sel = chosen row number */
 const grpOpts = sel => GRP_G().map((g, k) => `<optgroup label="${esc(g)}">${GRP_CO.map(([, n, , gi], i) => gi === k ? `<option value="${i}"${String(i) === String(sel) ? " selected" : ""}>${esc(n)}</option>` : "").join("")}</optgroup>`).join("");
@@ -5327,15 +5332,16 @@ function grpDemo(from, to) {
 }
 async function grpDash(v) {
   const box = $("#d-grp-b", v), seg = $("#d-grp-p", v); if (!box) return;
+  let cur = "y";
   const load = async k => {
-    const [from, to] = grpRange(k); box.innerHTML = `<div class="skel" style="height:220px"></div>`;
+    cur = k; const [from, to] = grpRange(k); tlSkel(box, `<div class="skel" style="height:220px"></div>`);
     let r; try { r = DEMO ? { data: grpDemo(from, to) } : await tallyCached(`gbi:${from}:${to}`, () => sb.rpc("group_bi", { p_from: from, p_to: to })); } catch (e) { r = { error: e }; }
     if (!box.isConnected) return;
     if (r.error || !r.data) { const miss = r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(r.error.message || "")); box.innerHTML = `<div class="empty">${miss ? bi("Group BI এখনো চালু হয়নি (SQL বাকি)।", "Group BI is not set up yet (SQL pending).") : bi("তথ্য আনা যায়নি।", "Could not load.")}</div>`; return; }
     grpRender(box, r.data);
   };
   $$("[data-p]", seg).forEach(b => b.onclick = () => { $$("[data-p]", seg).forEach(x => x.classList.toggle("on", x === b)); load(b.dataset.p); });
-  load("y");
+  tlPage(() => load(cur)); load("y");
 }
 function grpRender(box, d) {
   const hrs = at => at ? (Date.now() - new Date(at)) / 36e5 : Infinity, lv = at => { const x = hrs(at); return x < 26 ? "ok" : x < 72 ? "warn" : "bad"; };
@@ -5358,7 +5364,7 @@ function grpRender(box, d) {
       <span class="grp-kv"><small>${bi("ক্যাশ মুভমেন্ট ইন / আউট", "Cash movement in / out")}</small><b class="num">${tkS(hc.cash_in)} / ${tkS(hc.cash_out)}</b></span><span class="grp-kv"><small>${bi("ব্যাংক মুভমেন্ট ইন / আউট", "Bank movement in / out")}</small><b class="num">${tkS(hc.bank_in)} / ${tkS(hc.bank_out)}</b></span>${fresh(hc)}</button>` : tile(hub)}
     <div class="grp-link" aria-hidden="true">↕ Receipt · Payment · Journal</div>
     ${GRP_G().map((g, k) => { const l = units.filter(r => r.g === k); return l.length ? `<h4 class="grp-gh"><span>${g}</span><small class="num">${l.length}</small></h4><div class="grp-grid${k === 3 ? " sep" : ""}">${l.map(tile).join("")}</div>` : ""; }).join("")}
-    ${extra.length ? `<p class="mut sm grp-note grp-out">${bi("নতুন company, এখনো তালিকায় বসানো হয়নি (মোটে নেই):", "New companies not placed in the list yet (not in the totals):")} ${extra.map(c => esc(c.company)).join(" · ")}</p>` : ""}
+    ${extra.length ? `<p class="mut sm grp-note grp-out">${bi("নতুন company, এখনো তালিকায় বসানো হয়নি (মোটে নেই):", "New companies not placed in the list yet (not in the totals):")} ${extra.map(c => esc(tco(c.company))).join(" · ")}</p>` : ""}
     <p class="mut sm grp-note">${anyX ? bi("* কিছু খরচ কোম্পানির নিজস্ব sub-group-এর নাম দেখে ধরা (আনুমানিক); Bridge-এ group tree এলে হুবহু Tally-র মতো হবে। ", "* Some expense is counted from the company's own sub-group names (approximate); exact once the Bridge sends the group tree. ") : ""}${bi("ইন/আউট মানে এই সময়ের লেনদেন, ব্যালেন্স নয়; ব্যালেন্স, collection, market due আর company-র মধ্যে পাওনা আসবে opening balance ও mapping যাচাইয়ের পরে।", "In/out is movement in the period, not a balance; balances, collection, market due and inter-company dues come after opening balances and mappings are verified.")}</p>`;
   $$("[data-i]", box).forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r.c) grpModal(r, d, cm(r.c)); });
 }
@@ -5368,7 +5374,7 @@ function grpModal(r, d, cm) {
     <div class="lgd"><span><i style="background:var(--pri)"></i>${bi("বিক্রি", "Sales")}</span><span><i style="background:var(--am)"></i>${bi("খরচ", "Expense")}</span></div>` : "";
   const kv = [[bi("নিট বিক্রি (Sales Accounts)", "Net sales (Sales Accounts)"), c.sales], [bi("ক্রয় (Purchase Accounts)", "Purchase (Purchase Accounts)"), c.purchase], [bi("খরচ (Direct + Indirect)", "Expense (Direct + Indirect)"), c.expense], [bi("বিক্রি − ক্রয় − খরচ (stock বাদে, লাভ নয়)", "Sales − purchase − expense (before stock, not profit)"), cm], [bi("ক্যাশ মুভমেন্ট ইন / আউট", "Cash movement in / out"), null, `${tkS(c.cash_in)} / ${tkS(c.cash_out)}`], [bi("ব্যাংক মুভমেন্ট ইন / আউট", "Bank movement in / out"), null, `${tkS(c.bank_in)} / ${tkS(c.bank_out)}`]];
   modal(`<h2>${esc(r.name)} <small class="mut">${bi(...r.cat)}</small></h2>
-    <p class="mut sm">${esc(c.company)} · ${dmy(d.from)} – ${dmy(d.to)}${c.last_vdate ? ` · ${bi("শেষ এন্ট্রি", "Last entry")} ${dmy(c.last_vdate)}` : ""}</p>
+    <p class="mut sm">${esc(tco(c.company))} · ${dmy(d.from)} – ${dmy(d.to)}${c.last_vdate ? ` · ${bi("শেষ এন্ট্রি", "Last entry")} ${dmy(c.last_vdate)}` : ""}</p>
     <div class="grp-kvs">${kv.map(([l, n, txt]) => `<div><small>${l}</small><b class="num">${txt || (n === null || n === undefined ? tkS(null) : "৳ " + money0(n))}</b></div>`).join("")}</div>
     <div class="grp-meta mut sm">${[[bi("Data আছে", "Coverage"), c.first_vdate ? `${dmy(c.first_vdate)} – ${c.last_vdate ? dmy(c.last_vdate) : "—"}` : "—"], [bi("শেষ সফল sync", "Last successful sync"), c.last_ok_sync ? relTime(c.last_ok_sync) : "—"], [bi("শেষ sync চেষ্টা", "Last sync attempt"), c.last_run ? relTime(c.last_run) + (c.last_run_ok === false ? " · " + bi("ব্যর্থ", "failed") : "") : "—"]].map(([l, x]) => `<span><b>${l}:</b> ${x}</span>`).join("")}</div>
     ${bars}

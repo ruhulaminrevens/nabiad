@@ -18,7 +18,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.9.0"
+APP_VERSION = "1.9.1"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 LIVE_POLL_MS = 3000
@@ -236,7 +236,7 @@ class Window(QMainWindow):
         self.job = None; self.tasks = set()
         self.posting_poller = ns.DistributionPostingPoller()
         self.posting_task = None
-        self.live_sync = LS.LiveSync()
+        self.live_sync = LS.LiveSync(); self._live_seen = None
         self.live_task = None; self._live_txt = None
         self.quit_after_posting = False
         self.runs = []; self.company_state = {}; self.log_rows = []
@@ -320,8 +320,20 @@ class Window(QMainWindow):
             return
         last = self.live_sync.last_change
         txt = t("live2." + self.live_sync.status) + (("   ·   " + t("live2.last", last.strftime("%H:%M"))) if last else "")
+        load = self.live_sync.tally_load() if self.live_sync.status != "off" else None
+        if load:
+            txt += "\n" + t("live2.load", f"{load[0]:.1f}", f"{load[1]:.1f}")
+        if last != self._live_seen:           # something new came from Tally: show it on the Overview at once
+            self._live_seen = last; self.show_company_names()
+            if self.stack.currentIndex() == 0:
+                self.render_overview()
         if txt != self._live_txt:
             self._live_txt = txt; self.s_live_state.setText(txt)
+
+    def live_times(self):
+        """{company: (last asked, last change)} of live sync, for the Overview."""
+        z = lambda d: d.astimezone() if d else None
+        return {c: (z(at), z(self.live_sync.changed_at.get(c))) for c, at in dict(self.live_sync.checked).items()}
 
     def set_live_sync(self, on):
         def change(cfg):
@@ -497,24 +509,39 @@ class Window(QMainWindow):
         self.al_dirty.set("info", t("al.unsaved") if on else "")
 
     def add_company_row(self, name, ticked=True, start="2023-01-01"):
+        import bridge
+        name = bridge.app_company(name)        # Tally's spelling may differ in capital letters; it is still the same book
         for r in range(self.tbl.rowCount()):
-            if self.tbl.item(r, 1).text() == name:
+            if self.row_company(r).casefold() == name.casefold():
                 return
         self.tbl.blockSignals(True)
         r = self.tbl.rowCount(); self.tbl.insertRow(r)
         chk = QTableWidgetItem(); chk.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled); chk.setCheckState(Qt.Checked if ticked else Qt.Unchecked)
-        nm = QTableWidgetItem(name); nm.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+        nm = QTableWidgetItem(bridge.tally_name(name)); nm.setData(Qt.UserRole, name); nm.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
         for c, it in enumerate((chk, nm, QTableWidgetItem(start), QTableWidgetItem("-"), QTableWidgetItem(t("s.notver")))):
             if c >= 3:
                 it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
             self.tbl.setItem(r, c, it)
         self.tbl.blockSignals(False); self.update_cards()
 
+    def row_company(self, r):
+        """The company of a table row. The cell shows the name Tally uses now; the app knows it by its first name."""
+        return self.tbl.item(r, 1).data(Qt.UserRole)
+
+    def show_company_names(self):
+        import bridge
+        self.tbl.blockSignals(True)
+        for r in range(self.tbl.rowCount()):
+            name = bridge.tally_name(self.row_company(r))
+            if self.tbl.item(r, 1).text() != name:
+                self.tbl.item(r, 1).setText(name)
+        self.tbl.blockSignals(False)
+
     def ticked(self):
-        return [self.tbl.item(r, 1).text() for r in range(self.tbl.rowCount()) if self.tbl.item(r, 0).checkState() == Qt.Checked]
+        return [self.row_company(r) for r in range(self.tbl.rowCount()) if self.tbl.item(r, 0).checkState() == Qt.Checked]
 
     def starts(self):
-        return {self.tbl.item(r, 1).text(): self.tbl.item(r, 2).text().strip() for r in range(self.tbl.rowCount())}
+        return {self.row_company(r): self.tbl.item(r, 2).text().strip() for r in range(self.tbl.rowCount())}
 
     def select_all(self, on):
         self.tbl.blockSignals(True)
@@ -1471,7 +1498,7 @@ class Window(QMainWindow):
             return
         now = dt.datetime.now().astimezone()
         d = OM.summarize(self.runs, self.ticked(), now, progress=self.ov_progress, tally_ok=self.tally_ok, db_ok=self.db_ok, db_error=self.db_err,
-                         login_saved=self.login_saved, cfg_error=getattr(self, "cfg_error", False), sched=self.sched_info)
+                         login_saved=self.login_saved, cfg_error=getattr(self, "cfg_error", False), sched=self.sched_info, live=self.live_times())
         OV.render(self, d, now)
 
     def stop_any(self):
@@ -1488,7 +1515,7 @@ class Window(QMainWindow):
     def set_company_status(self, c, text):
         self.company_state[c] = text
         for r in range(self.tbl.rowCount()):
-            if self.tbl.item(r, 1).text() == c:
+            if self.row_company(r) == c:
                 self.tbl.item(r, 4).setText(text)
 
     def render_runs(self):
@@ -1503,7 +1530,7 @@ class Window(QMainWindow):
                 return "-"
         self.tbl.blockSignals(True)     # these cells are read-only facts: they must not mark the settings "unsaved"
         for r in range(self.tbl.rowCount()):
-            c = self.tbl.item(r, 1).text(); self.tbl.item(r, 3).setText(fmt(last[c]) if c in last else "-")
+            c = self.row_company(r); self.tbl.item(r, 3).setText(fmt(last[c]) if c in last else "-")
             if c not in self.company_state:  # no test read in this session: show what the database says
                 self.tbl.item(r, 4).setText(t("s.synced") if c in last else t("s.notver"))
         self.tbl.blockSignals(False); self.tbl.viewport().update()

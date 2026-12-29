@@ -3,6 +3,15 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.305
+
+**Tally changes reach an open page by themselves; a company renamed in Tally is renamed everywhere (Bridge 1.9.1)**
+
+- An open Tally page (Business status, Profit & Loss, ROI, ratios, balance flow, Trial Balance, Balance Sheet, party ledgers, Tally Dashboard, Group Finance on the Dashboard) asks every 20 seconds, with one tiny read, when the last change came from Tally. Only when that moved are the page's own figures read again in the background, and the page is redrawn in place. It waits while somebody is typing, choosing or has a window open.
+- A company renamed in Tally keeps its first name as the key in the database, the posting and saved filters, and is shown with its new name in the app, the exports and the Bridge.
+- Bridge 1.9.1: names that differ only in capital letters are one company, so Cash & Bank is no longer read and kept twice; a renamed company is recognised by its Tally GUID and carries on; a company somebody is working in is asked every 5 seconds for two minutes; the Overview shows the live sync time and Settings shows how much of the last hour Tally was busy with it.
+- Database: `schema_tally_company_names.sql` (order 62, names and the live mark) and `schema_tally_one_cash_bank.sql` (order 63, one-off removal of the second Cash & Bank copy, after the Bridge update). Without them the app works as before.
+
 ## v6.304
 
 **Admin page: full-width section bar, an overview that says what to do, readable activity**
