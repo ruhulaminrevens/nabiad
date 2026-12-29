@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.308
+
+**Sharper logo, verification box in the middle**
+
+- The green N and the NABIAD wordmark are redrawn from the owner's original picture with fewer, smoother curves. The N sits on a 40 x 33 grid, so its straight edges fall on whole pixels at the sizes the app uses (40, 80, 120 px). On a tall window the log in page shows it at 120 px.
+- Two-step verification, 2FA setup, start-up error and Sales verification cards stood in the left column of an old two-column layout on wide screens. They are now in the middle at every width; `mfa-gate-test.js` checks it.
+- App icon files are unchanged. No database change.
+
 ## v6.307
 
 **Registration: a new person asks for a login, the Admin approves**
