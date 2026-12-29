@@ -143,7 +143,7 @@ th{background:var(--surface2);color:var(--txt2)}
 .lx-go{width:100%;height:50px!important;margin-top:4px;border:0;border-radius:13px;background:var(--grad)!important;color:white!important;box-shadow:var(--sh-pri)}
 .lx-go.busy span{opacity:0} .lx-go.busy::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid rgb(255 255 255 / .35);border-top-color:white;animation:spTurn .7s linear infinite}
 .login .hint{min-height:0;margin:0 0 8px} .lx-demo{width:100%} .login.lx .inst-link{width:auto;border:0;background:none;color:var(--txt2)}
-.login>.card{margin:auto}
+.login>.card{margin:auto;width:min(400px,100% - 28px)} .login .lkc .row>.btn:not(.pri){flex:0 1 auto} :root:not([data-side=min]) .side .brand{gap:9px;padding-inline:4px 0}
 .lx-ok{text-align:center;outline:0} .lx-ok i{display:grid;place-items:center;width:64px;height:64px;margin:4px auto 14px;border-radius:50%;color:var(--gr);background:var(--gr-soft)} .lx-ok i svg{width:30px;height:30px} .lx-ok b{color:var(--txt);overflow-wrap:anywhere} .lx-ok .btn{width:100%}
 @media (max-width:600px){.login.lx{align-items:start;padding-top:max(76px,9dvh)}.lx-p{padding-inline:18px}}
 

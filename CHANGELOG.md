@@ -9,6 +9,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 - The green N and the NABIAD wordmark are redrawn from the owner's original picture with fewer, smoother curves. The N sits on a 40 x 33 grid, so its straight edges fall on whole pixels at the sizes the app uses (40, 80, 120 px). On a tall window the log in page shows it at 120 px.
 - Two-step verification, 2FA setup, start-up error and Sales verification cards stood in the left column of an old two-column layout on wide screens. They are now in the middle at every width; `mfa-gate-test.js` checks it.
+- On phones these cards no longer touch the screen edges, and Verify is the wide button. "Smart Finance Suite" in the sidebar is no longer cut off.
 - App icon files are unchanged. No database change.
 
 ## v6.307
