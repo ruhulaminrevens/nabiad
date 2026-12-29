@@ -1484,6 +1484,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.308", d: "2026-12-29", items: [
+    ["লোগো নতুন করে আঁকা: ধার এখন মসৃণ ও স্পষ্ট; লগইন পেজে একটু বড়", "Logo redrawn: its edges are now smooth and sharp, and it is a little larger on the log in page"],
+    ["টু-স্টেপ ভেরিফিকেশনের বক্স এখন বড় স্ক্রিনেও মাঝখানে", "The two-step verification box now stands in the middle on wide screens too"],
+  ] },
   { v: "6.307", d: "2026-12-29", items: [
     ["Login পাতায় নিবন্ধন: নতুন লোক নাম, ইমেইল ও মোবাইল দিয়ে অনুরোধ পাঠাতে পারবেন। Admin অনুমোদন না দিলে লগইন চালু হবে না।", "Register on the log in screen: a new person sends name, email and mobile number. No login works until the Admin approves."],
     ["Admin → ব্যবহারকারী পাতায় অনুরোধগুলো থাকে: অনুমোদন দিয়ে Role ও পাসওয়ার্ড ঠিক করুন, অথবা বাতিল করুন। নতুন অনুরোধ এলে bell-এ জানাবে।", "Admin → Users lists the requests: approve with a role and a password, or reject. The bell tells the Admin about a new one."],

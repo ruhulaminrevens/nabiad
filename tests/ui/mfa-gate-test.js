@@ -127,6 +127,12 @@ async function run(browser, base, [name, sc, want, then]) {
   await page.goto(base + "/index.html");
   await page.waitForTimeout(1500);
   let got = await screen(page), note = "";
+  // v6.308: on a wide screen every one of these cards stands in the middle
+  if (got !== "pass") {
+    await page.setViewportSize({ width: 1920, height: 950 });
+    const off = await page.evaluate(() => { const r = document.querySelector(".login>.card").getBoundingClientRect(); return Math.max(Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2), r.height < innerHeight - 40 ? Math.abs(r.top + r.height / 2 - innerHeight / 2) : 0); });
+    if (off > 2) errors.push(`card is ${Math.round(off)} px off the centre`);
+  }
   if (then === "code" && got === "gate") {
     await page.fill("#mf-c", "123456"); await page.waitForTimeout(1200); got = await screen(page); want = "pass"; note = " (after code)";
   }

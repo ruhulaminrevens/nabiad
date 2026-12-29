@@ -47,12 +47,12 @@ th{background:var(--surface2);color:var(--txt2)}
 ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--cyan) 80%,transparent);background-clip:padding-box}
 .in:focus,.btn:focus-visible{--glow:0 0 0 3px color-mix(in srgb,var(--cyan) 20%,transparent)}
 
-/* ---------- 3. logo: the green N, no box ---------- */
+/* ---------- 3. logo: the green N, no box. The mark is drawn on a 40 x 33 grid: at 40, 80 or 120 px wide its straight edges sit on whole pixels ---------- */
 .nb-mark,.nb-word{display:block;flex:none;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.nb-mark{--m:url("../assets/icons/mark.svg");aspect-ratio:446/372;background:var(--brand-n)}
-.nb-word{--m:url("../assets/icons/wordmark.svg");aspect-ratio:600/116;background:var(--txt)}
-.logo.nb,.side .logo.nb{background:none;box-shadow:none!important;border-radius:0;width:38px;height:34px} .logo.nb .nb-mark{width:100%}
-.brand-t .nb-word{width:92px;margin-bottom:4px} .tb-brand .logo.nb{width:30px;height:26px} .tb-brand .nb-word{width:78px}
+.nb-mark{--m:url("../assets/icons/mark.svg");aspect-ratio:40/33;background:var(--brand-n)}
+.nb-word{--m:url("../assets/icons/wordmark.svg");aspect-ratio:600/115.7;background:var(--txt)}
+.logo.nb,.side .logo.nb{background:none;box-shadow:none!important;border-radius:0;width:40px;height:33px} .logo.nb .nb-mark{width:100%}
+.brand-t .nb-word{width:92px;margin-bottom:4px} .tb-brand .logo.nb{width:30px;height:25px} .tb-brand .nb-word{width:78px}
 
 /* ---------- 4. sidebar in the page's own colours (an Admin theme keeps its coloured sidebar) ---------- */
 :root:not([data-brand]) .side{color:var(--txt2);border-right:1px solid var(--line);box-shadow:none}
@@ -108,7 +108,7 @@ th{background:var(--surface2);color:var(--txt2)}
 /* ---------- 9. start-up screen ---------- */
 .boot.sp{background:radial-gradient(520px 420px at 50% 42%,color-mix(in srgb,var(--brand-n) 9%,transparent),transparent 72%),var(--bg)}
 .sp-logo{position:relative;width:200px;height:200px;margin:0 auto 14px;display:grid;place-items:center}
-.sp .nb-mark{width:112px;background:linear-gradient(105deg,transparent 40%,rgb(255 255 255 / .75) 50%,transparent 60%) 220% 0/220% 100% no-repeat,var(--brand-n);animation:spBreath 1.8s ease-in-out infinite,spSheen 2.6s .4s ease-in-out infinite}
+.sp .nb-mark{width:120px;background:linear-gradient(105deg,transparent 40%,rgb(255 255 255 / .75) 50%,transparent 60%) 220% 0/220% 100% no-repeat,var(--brand-n);animation:spBreath 1.8s ease-in-out infinite,spSheen 2.6s .4s ease-in-out infinite}
 .sp .nb-word{width:176px;margin:0 auto} .sp-t{margin-top:12px;font-size:var(--fs-base);color:var(--mut)}
 .sp-orb{position:absolute;inset:0;overflow:visible;animation:spTurn 1.5s linear infinite}
 .sp-orb circle{fill:none;stroke-width:4} .sp-tr{stroke:var(--line)} .sp-rg{stroke:url(#spg);stroke-linecap:round;stroke-dasharray:34 66;animation:spLen 1.8s ease-in-out infinite;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--cyan) 55%,transparent))}
@@ -125,7 +125,7 @@ th{background:var(--surface2);color:var(--txt2)}
 :root[data-theme="dark"] .lx-bg i{opacity:.42}
 @keyframes lxDrift{to{transform:translate3d(7vmax,5vmax,0) scale(1.12)}}
 .login.lx .tl-l{left:16px} .lx-c{width:min(412px,100%);display:grid;justify-items:center;gap:20px}
-.lx-logo{display:grid;justify-items:center;gap:9px;animation:moIn .6s var(--ease-apple) both} .lx-logo>.nb-mark{width:76px} .lx-logo>.nb-word{width:148px} .lx-logo>span{font-size:var(--fs-md);color:var(--mut)} .lx-logo b{font:800 var(--fs-3xl) var(--font-d)}
+.lx-logo{display:grid;justify-items:center;gap:12px;animation:moIn .6s var(--ease-apple) backwards} .lx-logo>.nb-mark{width:80px} .lx-logo>.nb-word{width:160px} @media (min-height:900px) and (min-width:601px){.lx-logo>.nb-mark{width:120px}.lx-logo>.nb-word{width:200px}} .lx-logo>span{font-size:var(--fs-md);color:var(--mut)} .lx-logo b{font:800 var(--fs-3xl) var(--font-d)}
 .login .lx-card{width:100%;padding:18px;border-radius:22px;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(22px) saturate(1.3);box-shadow:var(--sh2);animation:moIn .6s .08s var(--ease-apple) both}
 .lx-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--txt) 6%,transparent);isolation:isolate}
 .lx-tabs::before{content:"";position:absolute;z-index:-1;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:11px;background:var(--grad);box-shadow:var(--sh-pri);transition:transform .32s var(--ease-apple)} .lx-tabs[data-on=up]::before{transform:translateX(100%)}
@@ -143,7 +143,7 @@ th{background:var(--surface2);color:var(--txt2)}
 .lx-go{width:100%;height:50px!important;margin-top:4px;border:0;border-radius:13px;background:var(--grad)!important;color:white!important;box-shadow:var(--sh-pri)}
 .lx-go.busy span{opacity:0} .lx-go.busy::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid rgb(255 255 255 / .35);border-top-color:white;animation:spTurn .7s linear infinite}
 .login .hint{min-height:0;margin:0 0 8px} .lx-demo{width:100%} .login.lx .inst-link{width:auto;border:0;background:none;color:var(--txt2)}
-.login>.lkc{margin:auto}
+.login>.card{margin:auto;width:min(400px,100% - 28px)} .login .lkc .row>.btn:not(.pri){flex:0 1 auto} :root:not([data-side=min]) .side .brand{gap:9px;padding-inline:4px 0}
 .lx-ok{text-align:center;outline:0} .lx-ok i{display:grid;place-items:center;width:64px;height:64px;margin:4px auto 14px;border-radius:50%;color:var(--gr);background:var(--gr-soft)} .lx-ok i svg{width:30px;height:30px} .lx-ok b{color:var(--txt);overflow-wrap:anywhere} .lx-ok .btn{width:100%}
 @media (max-width:600px){.login.lx{align-items:start;padding-top:max(76px,9dvh)}.lx-p{padding-inline:18px}}
 
@@ -156,7 +156,7 @@ th{background:var(--surface2);color:var(--txt2)}
 :root[data-reduced-motion="true"] :is(.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel){animation:none!important;transition:none!important}
 
 /* ---------- 12. other sign-in cards, sidebar fly-out, templates ---------- */
-.lkm{display:grid;place-items:center;margin-bottom:12px} .lkm .logo.nb{width:64px;height:54px}
+.lkm{display:grid;place-items:center;margin-bottom:12px} .lkm .logo.nb{width:80px;height:66px}
 :root:not([data-brand]) .sidefly{color:var(--txt2);border-color:var(--line);box-shadow:var(--sh2)} :root:not([data-brand]) .sidefly a{color:var(--txt2)} :root:not([data-brand]) .sidefly a:not(.on):hover{color:var(--txt);background:var(--pri-soft)}
 .sidefly a.on,:root:not([data-brand]) .sidefly a.on{color:white;background:var(--grad)}
 [data-brand] .side .nb-word{background:white} [data-brand] .side .nb-mark{background:rgb(88 214 150)}
