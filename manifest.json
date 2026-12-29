@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "NABIAD Smart Finance Suite",
-  "short_name": "Nabiad",
+  "short_name": "NABIAD",
   "description": "NABIAD Smart Finance Suite — cheques, bank closing, cash and distribution collection",
   "lang": "bn",
   "dir": "ltr",
@@ -10,18 +10,18 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f4f6fa",
-  "theme_color": "#b7094c",
+  "theme_color": "#ffffff",
   "categories": ["finance", "business"],
   "icons": [
-    {"src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml"},
-    {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "assets/icons/nabiad-n.svg", "sizes": "any", "type": "image/svg+xml"},
+    {"src": "assets/icons/nabiad-n-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icons/nabiad-n-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icons/nabiad-n-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Cheque Posting", "url": "./#/entry", "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Bank Closing", "url": "./#/closing", "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Cash Entry", "url": "./#/cash", "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Collection Entry", "url": "./#/dcol", "icons": [{"src": "assets/icons/icon-192.png", "sizes": "192x192"}]}
+    {"name": "Cheque Posting", "url": "./#/entry", "icons": [{"src": "assets/icons/nabiad-n-192.png", "sizes": "192x192"}]},
+    {"name": "Bank Closing", "url": "./#/closing", "icons": [{"src": "assets/icons/nabiad-n-192.png", "sizes": "192x192"}]},
+    {"name": "Cash Entry", "url": "./#/cash", "icons": [{"src": "assets/icons/nabiad-n-192.png", "sizes": "192x192"}]},
+    {"name": "Collection Entry", "url": "./#/dcol", "icons": [{"src": "assets/icons/nabiad-n-192.png", "sizes": "192x192"}]}
   ]
 }

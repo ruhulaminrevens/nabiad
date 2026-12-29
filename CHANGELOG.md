@@ -11,6 +11,9 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - Fonts: Plus Jakarta Sans for English headings and big figures, Inter for text, Hind Siliguri for Bangla. Hind Siliguri's Bangla digits differ in width, so ০-৯ now come from a 4 KB subset of Noto Sans Bengali (`assets/fonts/bn-digits.woff2`, SIL OFL 1.1) and amounts line up.
 - Logo: the green N without a box, with the NABIAD wordmark (white in dark mode). New app icon.
 - Start-up screen from the first paint (`index.html`), new log in screen, page-shaped waiting picture, dialogs with a plain header and a short exit, messages at the top right, a sliding pill on the sidebar and tabs. All off with reduced motion.
+- The role at the right end of the top bar is now a control like the ones beside it (same height, corner and border).
+- App icons have new file names (`assets/icons/nabiad-n*`), so installed apps on phones and computers notice the change. The title bar of the installed app follows the page: white in light, dark in dark mode.
+- README: new pictures, modules and design rules.
 - Admin -> Brand: "NABIAD Magenta" is the built-in look; the earlier colours stay as "Classic Indigo".
 - No database change.
 

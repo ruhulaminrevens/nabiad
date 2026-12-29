@@ -117,7 +117,7 @@
   }
 
   /* ---------- 6. sliding pill: the coloured background glides from the old item to the new one (sidebar, tabs, language) ---------- */
-  const GROUPS = ".side, .tabs, .seg, .lang, .dg-jump, .mnav";
+  const GROUPS = ".side, .tabs, .seg, .lang";
   doc.addEventListener("click", e => {
     const g = !reduced() && e.target.closest && e.target.closest(GROUPS); if (!g) return;
     const pick = () => [...g.querySelectorAll(".on")].find(x => x.offsetWidth), old = pick(), a = old && old.getBoundingClientRect();
@@ -141,9 +141,13 @@
   /* ---------- 7. a closed dialog fades out: a lifeless copy plays the exit, the real one is already gone ---------- */
   function modalOut(back) {
     if (!back || reduced()) return;
+    const m = back.querySelector(".modal"), bs = getComputedStyle(back), ms = m && getComputedStyle(m);
     const c = back.cloneNode(true), sc = back.querySelector(".modal-body")?.scrollTop || 0;
     c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.inert = true; c.setAttribute("aria-hidden", "true");
-    c.classList.replace("mback", "mback-x"); c.classList.add("lk-out"); doc.body.append(c);
+    c.classList.replace("mback", "mback-x"); c.classList.add("lk-out");
+    c.style.cssText += `;align-items:${bs.alignItems};padding:${bs.padding}`;   /* keep the place and size it had */
+    if (ms) c.querySelector(".modal").style.cssText += `;width:${ms.width};max-width:none;height:${ms.height};max-height:none;border-radius:${ms.borderRadius}`;
+    doc.body.append(c);
     const bd = c.querySelector(".modal-body"); if (bd) bd.scrollTop = sc;
     setTimeout(() => c.remove(), 190);
   }

@@ -95,17 +95,17 @@ const BRAND_DEF = { name: "NABIAD", tagline: "Smart Finance Suite", logo: null, 
 let APP_BRAND = (() => { try { const b = JSON.parse(localStorage.getItem("nabiad_brand") || "null"); if (b && typeof b.name === "string") return { ...BRAND_DEF, ...b }; } catch { } return { ...BRAND_DEF }; })();
 /* 6.236 -> 6.2.36 (internal versions keep one dot; the last two digits run 01-99, then the middle digit goes up: 6.299 -> 6.301) */
 const vFmt = v => { const m = String(v || "").match(/^(\d+)\.(\d)(\d{2})$/); return m ? `${m[1]}.${m[2]}.${m[3]}` : String(v || ""); };
-const brandLogo = () => (typeof APP_BRAND.logo === "string" && APP_BRAND.logo.length <= 262144 && AVA_RX.test(APP_BRAND.logo)) ? APP_BRAND.logo : "assets/icons/icon.svg";
+const brandLogo = () => (typeof APP_BRAND.logo === "string" && APP_BRAND.logo.length <= 262144 && AVA_RX.test(APP_BRAND.logo)) ? APP_BRAND.logo : "assets/icons/nabiad-n.svg";
 const brandFull = () => [APP_BRAND.name, APP_BRAND.tagline].filter(Boolean).join(" ");
 const appVer = () => "v" + vFmt(RUN_V || RELEASE_NOTES[0].v);
 const brandMark = () => APP_BRAND.logo ? `<div class="logo"><img src="${esc(brandLogo())}" alt="${esc(APP_BRAND.name)}"></div>` : `<div class="logo nb" role="img" aria-label="${esc(APP_BRAND.name)}"><i class="nb-mark"></i></div>`;
 /* start-up screen: the same markup as #app in index.html, so the picture does not jump when the app takes over */
 const splashHTML = text => `<div class="boot sp" role="status"><div><div class="sp-logo"><i class="nb-mark"></i><svg class="sp-orb" viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="spg" x2="1"><stop offset="0" class="s1"/><stop offset=".55" class="s2"/><stop offset="1" class="s3"/></linearGradient></defs><circle class="sp-tr" cx="120" cy="120" r="108"/><circle class="sp-rg" cx="120" cy="120" r="108" pathLength="100"/></svg></div><i class="nb-word" role="img" aria-label="NABIAD"></i><div class="sp-t">${esc(text)}</div></div></div>`;
 const brandHTML = (opts = {}) => `${brandMark()}<div class="brand-t">${APP_BRAND.logo || APP_BRAND.name !== BRAND_DEF.name ? `<b${opts.dark ? ' style="color:var(--txt)"' : ""}>${esc(APP_BRAND.name)}</b>` : `<i class="nb-word" role="img" aria-label="NABIAD"></i>`}${APP_BRAND.tagline ? `<span${opts.dark ? ' class="mut"' : ""}>${esc(APP_BRAND.tagline)}</span>` : ""}${opts.ver ? `<a class="brand-v" href="#/settings" title="${bi("অ্যাপ সংস্করণ", "App version")}">${esc(appVer())}</a>` : ""}</div>`;
+const loginBrand = () => `${APP_BRAND.logo ? brandMark() : `<i class="nb-mark"></i>`}${APP_BRAND.logo || APP_BRAND.name !== BRAND_DEF.name ? `<b>${esc(APP_BRAND.name)}</b>` : `<i class="nb-word" role="img" aria-label="NABIAD"></i>`}<span>${esc(APP_BRAND.tagline || "")}</span>`;
 function applyBrand() {
   $$(".side .brand").forEach(el => { const t = el.querySelector(".sbtog"); el.innerHTML = brandHTML({ ver: true }); if (t) el.appendChild(t); });
-  $$(".login .art .brand").forEach(el => { el.innerHTML = brandHTML(); });
-  $$(".login .pane .brand").forEach(el => { el.innerHTML = brandHTML({ dark: true }); });
+  $$(".lx-logo").forEach(el => { el.innerHTML = loginBrand(); });
   const parts = document.title.split(" · ");
   document.title = (parts.length > 1 ? parts[0] + " · " : "") + brandFull() + " " + appVer();
 }
@@ -153,7 +153,7 @@ const btFit = (c, bg, to, min) => { let t = 0, o = c; while (btCon(o, bg) < min 
 function btClean(t) {
   if (!t || typeof t !== "object") return null;
   const p = btHex(t.p); if (!p) return null;
-  const k = BT_PRESETS.some(x => x.k === t.k) ? t.k : "custom";
+  const k = t.k === "nabiad" && p === "#4f46e5" ? "indigo" : BT_PRESETS.some(x => x.k === t.k) ? t.k : "custom";   /* before v6.306 "nabiad" was the indigo template */
   return { k, p, s: btHex(t.s) || p, a: btHex(t.a) || btHex(t.s) || p, side: t.side === "dark" ? "dark" : "brand" };
 }
 const BT_KEYS = ["--pri", "--pri2", "--pri-soft", "--pri-ink", "--grad", "--grad-soft", "--side-bg", "--sh-pri"];
@@ -183,7 +183,7 @@ function btApply(theme, save) {
   BT_ON = v ? btClean(theme) : null;
   BT_KEYS.forEach(k => set ? r.style.setProperty(k, set[k]) : r.style.removeProperty(k));
   v ? r.setAttribute("data-brand", BT_ON.k) : r.removeAttribute("data-brand");
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = v ? v.m : "#b7094c";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = v ? v.m : r.dataset.theme === "dark" ? "#131622" : "#ffffff";
   if (save) try { v ? localStorage.setItem("nabiad_bt", JSON.stringify(v)) : localStorage.removeItem("nabiad_bt"); } catch { }
 }
 /* suggest a palette from the logo: the two most common clear colours (grey, white and black pixels are ignored) */
@@ -1189,7 +1189,7 @@ function shell() {
       <header class="topbar"><div class="tb-brand">${brandMark()}${APP_BRAND.logo ? esc(APP_BRAND.name) : `<i class="nb-word" role="img" aria-label="NABIAD"></i>`}</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs"${isSales() ? ' style="display:none"' : ""}>${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
         <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
-        <span class="pill" style="align-self:center">${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
+        <span class="pill role" title="${bi("আপনার role", "Your role")}">${ico("shield")}${esc(S.me.role)}${DEMO ? " · demo" : ""}</span></header>
       <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
   // Magic UI Magic Card, adapted for the static app: share one rAF-throttled pointer listener per view.
@@ -1920,7 +1920,7 @@ function loginView(language = "en") {
   const eye = `<button type="button" class="lx-eye" data-eye aria-pressed="false" aria-label="${bi("পাসওয়ার্ড দেখান", "Show password")}">${ico("eye")}</button>`;
   $("#app").innerHTML = `<div class="login lx"><div class="lx-bg" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="tl-l"><button class="iconbtn th-ic" id="theme" title="Theme">${ico(getTheme() === "dark" ? "sun" : "moon")}</button></div><div class="tl">${langToggle()}</div>
-    <main class="lx-c"><div class="lx-logo">${APP_BRAND.logo ? brandMark() + `<b>${esc(APP_BRAND.name)}</b>` : `<i class="nb-mark"></i><i class="nb-word" role="img" aria-label="NABIAD"></i>`}<span>${esc(APP_BRAND.tagline)}</span></div>
+    <main class="lx-c"><div class="lx-logo">${loginBrand()}</div>
     <div class="card lx-card"><div class="lx-tabs" role="tablist"${REGISTER_ON ? "" : " hidden"}><button type="button" role="tab" data-lx="in" aria-selected="true" class="on">${bi("লগইন", "Log in")}</button><button type="button" role="tab" data-lx="up" aria-selected="false">${bi("নিবন্ধন", "Register")}</button></div>
     <div class="lx-h"><div class="lx-p on" data-p="in"><h2>${bi("স্বাগতম", "Welcome back")}</h2><p class="mut">${bi("অফিস ইমেইল ও পাসওয়ার্ড দিয়ে ঢুকুন", "Sign in with your office email and password")}</p>
       <form id="lf" novalidate>${fld("em", "mail", bi("ইমেইল", "Email"), `type="email" autocomplete="username" placeholder="name@example.com" required`)}${fld("pw", "lock", bi("পাসওয়ার্ড", "Password"), `type="password" autocomplete="current-password" placeholder="••••••••" required`, eye)}
@@ -1941,7 +1941,7 @@ function loginView(language = "en") {
   const bad = i => { const f = i.closest(".lx-f"); f.classList.remove("bad"); void f.offsetWidth; f.classList.add("bad"); i.addEventListener("input", () => f.classList.remove("bad"), { once: true }); };
   const check = form => { const miss = $$("input", form).filter(i => !i.value.trim() || !i.checkValidity()); miss.forEach(bad); miss[0]?.focus(); return !miss.length; };
   $("#rf").onsubmit = e => { e.preventDefault(); check(e.target); };   /* sending the request: waits for the owner's decision */
-  if (DEMO) $("#lf").onsubmit = e => { e.preventDefault(); check(e.target); };
+  if (DEMO) $("#lf").onsubmit = e => { e.preventDefault(); if (check(e.target)) toast(bi("Demo: নিচের একটি ভূমিকা বেছে নিন", "Demo: pick a role below")); };
   if (DEMO) $$("[data-demo]").forEach(c => c.onclick = async () => { const [r, n] = c.dataset.demo.split("|"); await done(await API.login(r, n)); });
   else $("#lf").onsubmit = async e => { e.preventDefault(); if (!check(e.target)) return; $("#lb").disabled = true; $("#lb").classList.add("busy"); try { const u = await API.login($("#em").value.trim(), $("#pw").value); if (!u) throw new Error("প্রোফাইল পাওয়া যায়নি বা নিষ্ক্রিয়"); await done(u); } catch (er) { $("#le").textContent = "লগইন হয়নি: " + (er.message || er); $("#le").className = "hint rd"; $("#lb").disabled = false; $("#lb").classList.remove("busy"); bad($("#pw")); } };
 }
@@ -4602,7 +4602,7 @@ async function vBrand(out) {
   const draw = () => {
     $("#br-pv", out).innerHTML = prev();
     const name = $("#br-n", out).value.trim() || APP_BRAND.name, tag = $("#br-t", out).value.trim(), src = clear ? null : logo;
-    $("#br-lg", out).innerHTML = `<div class="adm-blc"><img src="${esc(src || "assets/icons/icon.svg")}" alt=""><b>${esc(name)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}<i></i><i></i><em>${bi("লগইন", "Sign in")}</em></div>`;
+    $("#br-lg", out).innerHTML = `<div class="adm-blc"><img src="${esc(src || "assets/icons/nabiad-n.svg")}" alt=""><b>${esc(name)}</b>${tag ? `<small>${esc(tag)}</small>` : ""}<i></i><i></i><em>${bi("লগইন", "Sign in")}</em></div>`;
     const dirty = changed || themeDirty(), st = $("#br-state", out);
     if (st) st.textContent = dirty ? (themeDirty() ? bi("থিম প্রিভিউ চলছে: সেভ না করলে বাতিল হবে", "Previewing: not saved yet") : bi("সেভ করা হয়নি এমন পরিবর্তন আছে", "Unsaved changes")) : "";
     $("#br-undo", out).hidden = !dirty;
@@ -4632,7 +4632,7 @@ async function vBrand(out) {
   });
   $("#bt-sw", out).onclick = e => { const b = e.target.closest("[data-sw]"); if (b) { const c = b.dataset.sw; setT({ ...shown(), k: "custom", p: c, s: btMix(c, "#000000", .28), a: btMix(c, "#ffffff", .45) }); } };
   $("#bt-side", out).onclick = e => { const b = e.target.closest("[data-side]"); if (b) setT({ ...shown(), side: b.dataset.side }); };
-  $("#bt-logo", out).onclick = async () => { const t = await btFromLogo(clear ? "assets/icons/icon.svg" : (logo || brandLogo())); if (!t) return toast(bi("লোগোতে স্পষ্ট কোনো রং পাওয়া যায়নি", "No clear colour found in the logo"), "err"); setT({ ...t, side: shown().side }); toast(bi("লোগো থেকে রং নেওয়া হয়েছে", "Colours taken from the logo")); };
+  $("#bt-logo", out).onclick = async () => { const t = await btFromLogo(clear ? "assets/icons/nabiad-n.svg" : (logo || brandLogo())); if (!t) return toast(bi("লোগোতে স্পষ্ট কোনো রং পাওয়া যায়নি", "No clear colour found in the logo"), "err"); setT({ ...t, side: shown().side }); toast(bi("লোগো থেকে রং নেওয়া হয়েছে", "Colours taken from the logo")); };
   $("#br-undo", out).onclick = () => { logo = APP_BRAND.logo || null; clear = false; changed = false; $("#br-n", out).value = APP_BRAND.name; $("#br-t", out).value = APP_BRAND.tagline || ""; setT(btClean(APP_BRAND.theme)); };
   $("#br-save", out).onclick = async () => {
     const name = $("#br-n", out).value.trim(), tagline = $("#br-t", out).value.trim(), tDirty = themeDirty();
@@ -5122,7 +5122,7 @@ function updateBell() {
 function beep() { try { const C = new (window.AudioContext || window.webkitAudioContext)(); [0, 0.22].forEach(t0 => { const o = C.createOscillator(), g = C.createGain(); o.frequency.value = 880; o.connect(g); g.connect(C.destination); g.gain.setValueAtTime(0.0001, C.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.25, C.currentTime + t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, C.currentTime + t0 + 0.18); o.start(C.currentTime + t0); o.stop(C.currentTime + t0 + 0.2); }); setTimeout(() => { try { C.close(); } catch { } }, 600); } catch { } }
 async function sysNotify(title, body, tag) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  const opt = { body: body || "", icon: "assets/icons/icon-192.png", badge: "assets/icons/badge-96.png", tag, data: { url: "#/rem" } };
+  const opt = { body: body || "", icon: "assets/icons/nabiad-n-192.png", badge: "assets/icons/badge-96.png", tag, data: { url: "#/rem" } };
   try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) return await reg.showNotification(title, opt); new Notification(title, opt); } catch { }
 }
 const SEEN_KEY = "nabiad_rem_seen";

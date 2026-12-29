@@ -88,7 +88,7 @@ th{background:var(--surface2);color:var(--txt2)}
 .modal h2::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--grad)}
 .modal h2 .mut{color:var(--mut)} .modal h2 svg{color:var(--pri)} .modal h2 .st{background:var(--surface2)}
 .modal h2 .shclose{color:var(--txt2)}
-.mback-x{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--scrim)} @media (max-width:600px){.mback-x{align-items:end;padding:0}}
+.mback-x{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--scrim)}
 .lk-out{pointer-events:none;animation:lkFade .18s ease-in forwards} .lk-out .modal{animation:lkDrop .18s ease-in forwards}
 @keyframes lkFade{to{opacity:0}} @keyframes lkDrop{to{transform:scale(.97) translateY(6px)}}
 #toasts{top:74px;bottom:auto}
@@ -153,7 +153,7 @@ th{background:var(--surface2);color:var(--txt2)}
 .btn:active:not(:disabled),.chip:active,.iconbtn:active{transform:scale(.97)}
 .btn.pri{background:var(--grad);border-color:transparent;color:white}
 
-@media (prefers-reduced-motion:reduce){.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel,.lx-go.busy::after{animation:none!important;transition:none!important}}
 :root[data-reduced-motion="true"] :is(.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel){animation:none!important;transition:none!important}
 
 /* ---------- 12. other sign-in cards, sidebar fly-out, templates ---------- */
@@ -165,3 +165,6 @@ th{background:var(--surface2);color:var(--txt2)}
 [data-brand] .adm-bpv .nb-word{background:white} [data-brand] .adm-bpv .nb-mark{background:rgb(88 214 150)}
 :root:not([data-brand]) .adm-bpv{border:1px solid var(--line)} :root:not([data-brand]) .adm-bpv .brand b{color:var(--txt)} :root:not([data-brand]) .adm-bpv .brand-t span{color:var(--mut)} :root:not([data-brand]) .adm-bpv .brand-v{color:var(--pri-ink);background:var(--pri-soft)}
 @media (max-width:380px){.adm-metrics .adm-kpi strong{font-size:var(--fs-lg)}}
+/* the role at the right end of the top bar: same height, corner and border as the controls beside it */
+.topbar .pill.role{height:38px;gap:7px;padding:0 13px 0 10px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--txt);box-shadow:none;font-size:var(--fs-md);font-weight:700;letter-spacing:0;text-transform:capitalize;white-space:nowrap}
+.topbar .pill.role svg{width:17px;height:17px;margin:0;color:var(--pri)}
