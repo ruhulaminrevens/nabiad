@@ -231,3 +231,6 @@ a.adm-kpi{text-decoration:none;transition:background var(--dur) var(--ease)} a.a
 @media (max-width:640px){.bt-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .bt-cols{grid-template-columns:minmax(0,1fr)} .bt-opts>.btn{width:100%}}
 @media (max-width:560px){.adm-page .adm-setup1 .hcl{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.adm-nb{position:absolute;top:3px;left:calc(50% + 6px);min-width:16px;padding:0 4px;line-height:16px} .adm-ufilters .adm-seg{overflow:visible} .adm-ufilters .adm-seg .chip{flex:1 1 auto;gap:3px;padding-inline:4px;font-size:var(--fs-sm)} .adm-ufilters .adm-seg .chip em{min-width:0;padding:0;background:none}}
+/* v6.307 registration requests above the user list; on a phone the two buttons fill their own row */
+.adm-req.card{margin-bottom:14px} .adm-ra{display:flex;gap:8px;flex:none}
+@media (max-width:640px){.adm-req li{flex-wrap:wrap} .adm-ra{width:100%} .adm-ra .btn{flex:1}}

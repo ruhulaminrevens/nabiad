@@ -50,6 +50,9 @@ async function desktop(browser, base) {
     const s = await e.evaluate(x => { const c = getComputedStyle(x); return [c.boxShadow, c.borderTopWidth]; });
     ok(!/ 0px 0px 0px [2-9]px/.test(s[0]) && parseFloat(s[1]) <= 1, `${q}: no thick border on hover ${s.join(" ")}`);
   }
+  // a button that moves on hover slips away from a pointer on its edge and trembles
+  const lift = await p.evaluate(() => { const out = []; for (const s of document.styleSheets) { let rules; try { rules = s.cssRules; } catch { continue; } const walk = l => { for (const r of l) { if (r.cssRules?.length) walk(r.cssRules); if (/btn[^,]*:hover/.test(r.selectorText || "") && /translate/.test(r.style.transform)) out.push(r.selectorText); } }; walk(rules); } return out; });
+  ok(!lift.length, "no button moves on hover " + lift.join(" | "));
   const over = () => p.evaluate(() => { const r = document.querySelector("#rarbot").shadowRoot?.querySelector("#bot")?.getBoundingClientRect(); return r && [...document.querySelectorAll(".side a,.side button")].filter(e => { const b = e.getBoundingClientRect(), n = (e.closest(".ng-b") || e.closest(".nav") || e).getBoundingClientRect(); return b.height && Math.min(b.bottom, n.bottom) > r.top + 1 && Math.max(b.top, n.top) < r.bottom - 1 && b.right > r.left + 1 && b.left < r.right - 1; }).map(e => e.textContent.trim()); });
   await p.waitForTimeout(400); const at = await p.evaluate(() => { const b = document.querySelector("#rarbot").shadowRoot.querySelector("#bot").getBoundingClientRect(); return [b.width, b.right, document.querySelector(".side").getBoundingClientRect().right].map(Math.round); });
   ok(at[0] > 0 && at[1] <= at[2], `with room in the sidebar the robot stays there ${at}`);

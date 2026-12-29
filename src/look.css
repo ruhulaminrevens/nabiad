@@ -58,15 +58,13 @@ th{background:var(--surface2);color:var(--txt2)}
 :root:not([data-brand]) .side{color:var(--txt2);border-right:1px solid var(--line);box-shadow:none}
 :root:not([data-brand]) .side::before{display:none}
 :root:not([data-brand]) .side .brand{border-color:var(--line)}
-:root:not([data-brand]) .side .brand b{color:var(--txt)} :root:not([data-brand]) .side .brand-t span,:root:not([data-brand]) .me .mut{color:var(--mut)}
+:root:not([data-brand]) .side .brand b{color:var(--txt)} :root:not([data-brand]) .side .brand-t span{color:var(--mut)}
 :root:not([data-brand]) .side .brand-v{color:var(--pri-ink);background:var(--pri-soft);border-color:transparent}
 :root:not([data-brand]) .sbtog{color:var(--txt2);background:var(--surface2);border-color:var(--line)}
 :root:not([data-brand]) :is(.nav a:not(.on),.ng-h){color:var(--txt2)}
 :root:not([data-brand]) :is(.nav a:not(.on),.ng-h):hover,:root:not([data-brand]) .ng.open>.ng-h{color:var(--txt);background:var(--pri-soft)}
 :root:not([data-brand]) .ng.has-on:not(.open)>.ng-h .gl{color:var(--txt)}
 :root:not([data-brand]) .ng-h .gi{color:color-mix(in srgb,var(--gc) 72%,var(--txt));background:color-mix(in srgb,var(--gc) 14%,var(--surface));box-shadow:none}
-:root:not([data-brand]) .me{background:var(--surface2);border-color:var(--line)} :root:not([data-brand]) .me b{color:var(--txt)}
-:root:not([data-brand]) .me .iconbtn{color:var(--txt2);background:var(--surface);border-color:var(--line)}
 :root:not([data-brand]) .nav .nsep{background:var(--line)}
 .nav a{isolation:isolate} .nav a:hover{transform:none}
 .nav a.on,.nav a.on:hover{background:none;box-shadow:none;color:white;font-weight:650} .nav a.on::before{display:none}
@@ -146,6 +144,7 @@ th{background:var(--surface2);color:var(--txt2)}
 .lx-go.busy span{opacity:0} .lx-go.busy::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid rgb(255 255 255 / .35);border-top-color:white;animation:spTurn .7s linear infinite}
 .login .hint{min-height:0;margin:0 0 8px} .lx-demo{width:100%} .login.lx .inst-link{width:auto;border:0;background:none;color:var(--txt2)}
 .login>.lkc{margin:auto}
+.lx-ok{text-align:center;outline:0} .lx-ok i{display:grid;place-items:center;width:64px;height:64px;margin:4px auto 14px;border-radius:50%;color:var(--gr);background:var(--gr-soft)} .lx-ok i svg{width:30px;height:30px} .lx-ok b{color:var(--txt);overflow-wrap:anywhere} .lx-ok .btn{width:100%}
 @media (max-width:600px){.login.lx{align-items:start;padding-top:max(76px,9dvh)}.lx-p{padding-inline:18px}}
 
 /* ---------- 11. small motion ---------- */
@@ -157,7 +156,7 @@ th{background:var(--surface2);color:var(--txt2)}
 :root[data-reduced-motion="true"] :is(.sp *,.lx-bg i,.lx-h,.lx-p,.lx-tabs::before,.lx-logo,.lx-card,.lk-out,.lk-out .modal,.sk-pg,.skel){animation:none!important;transition:none!important}
 
 /* ---------- 12. other sign-in cards, sidebar fly-out, templates ---------- */
-.lkm{display:grid;place-items:center;margin-bottom:12px} .lkm .logo.nb{width:64px;height:54px} .lx-tabs[hidden]{display:none} .lx-tabs[hidden]+.lx-h{margin-top:-14px}
+.lkm{display:grid;place-items:center;margin-bottom:12px} .lkm .logo.nb{width:64px;height:54px}
 :root:not([data-brand]) .sidefly{color:var(--txt2);border-color:var(--line);box-shadow:var(--sh2)} :root:not([data-brand]) .sidefly a{color:var(--txt2)} :root:not([data-brand]) .sidefly a:not(.on):hover{color:var(--txt);background:var(--pri-soft)}
 .sidefly a.on,:root:not([data-brand]) .sidefly a.on{color:white;background:var(--grad)}
 [data-brand] .side .nb-word{background:white} [data-brand] .side .nb-mark{background:rgb(88 214 150)}
@@ -179,6 +178,5 @@ th{background:var(--surface2);color:var(--txt2)}
 .um-r{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 8px;border:0;border-radius:11px;background:none;color:var(--txt);text-align:left;cursor:pointer;transition:background .15s} .um-r:hover{background:var(--pri-soft)} .um-r b{display:block;font-size:var(--fs-md);font-weight:650;line-height:1.35} .um-r small{display:block;font-size:var(--fs-xs);color:var(--mut);line-height:1.35}
 .um-i{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--pri-soft);color:var(--pri)} .um-i svg{width:17px;height:17px} .um-r.out .um-i{background:color-mix(in srgb,var(--rd) 11%,var(--surface));color:var(--rd)} .um-r.out b{color:var(--rd)}
 @media (max-width:900px){.ub{padding:0;border:0;background:none} .ub b,.ub>svg{display:none} .ub .ava{width:36px;height:36px}}
-@media (max-width:520px){.topbar .lang{display:none}}   /* on a phone the language is in this menu and under More */
 @media (prefers-reduced-motion:reduce){.um,.um.out{animation:none}}
 :root[data-reduced-motion="true"] :is(.um,.um.out){animation:none}

@@ -15,7 +15,7 @@ const auditStamp = (value, options = {dateStyle:"medium", timeStyle:"short"}) =>
 /* readable names for tables that only the server writes */
 const AU_NAMES = { cashbook_days:["ক্যাশ খাতা","Cash Book"], cashbook_ledgers:["ক্যাশ লেজার","Cash ledger"], leaf_marks:["চেকের পাতা","Cheque leaf"], cheque_statement_verifications:["স্টেটমেন্ট যাচাই","Statement check"],
   balance_drafts:["ব্যাংক ক্লোজিং ড্রাফট","Bank closing draft"], cash_tally_vouchers:["Tally ভাউচার লিংক","Tally voucher link"], bank_tally_map:["ব্যাংক ও Tally লেজার","Bank to Tally ledger"],
-  ic_links:["কোম্পানির মধ্যে লেনদেন","Inter-company link"], app_brand:["ব্র্যান্ড","Brand"], party_ledger_settings:["পার্টি লেজার সেটিং","Party ledger setting"], party_requests:["নতুন পার্টি","Party request"],
+  ic_links:["কোম্পানির মধ্যে লেনদেন","Inter-company link"], app_brand:["ব্র্যান্ড","Brand"], party_ledger_settings:["পার্টি লেজার সেটিং","Party ledger setting"], party_requests:["নতুন পার্টি","Party request"], account_requests:["নিবন্ধনের অনুরোধ","Registration request"],
   distribution_party_ledger_map:["পার্টি ও Tally লেজার","Party to Tally ledger"], dist_asms:["সেলস টিম","Sales team"], cash_group_names:["ক্যাশ গ্রুপ","Cash group"], tally_roi_rules:["ROI নিয়ম","ROI rule"], backups:["ব্যাকআপ","Backup"] };
 const auditTable = tbl => Object.hasOwn(AU_NAMES,tbl) ? bi(...AU_NAMES[tbl]) : Object.hasOwn(AU_T,tbl) ? tr(AU_T[tbl]) : String(tbl || "—");
 Object.assign(AU_T, {inv_orders:"Inventory order", inv_items:"Inventory item", inv_demand:"Inventory demand", rm_daily:"RM daily stock",

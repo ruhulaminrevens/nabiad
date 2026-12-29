@@ -304,23 +304,24 @@ async function pickImage(file, o, again) { if (!file) return null; const r = awa
 
 function userErr(e) {
   const m = String(e?.message || e), en = LANG === "en";
-  const T = { admin_only: ["শুধু Admin এই কাজ করতে পারেন", "Only an admin can do this"], bad_email: ["ইমেইল ঠিক নয়", "Invalid email address"], weak_password: ["পাসওয়ার্ড কমপক্ষে ১০ অক্ষর হতে হবে", "Password must be at least 10 characters"], profiles_role_check: ["Sales role এর জন্য আগে schema_sales_role.sql চালাতে হবে", "The Sales role needs schema_sales_role.sql first"], bad_role: ["Role ঠিক নয় (Sales role এর জন্য আগে schema_sales_role.sql চালাতে হবে)", "Invalid role (the Sales role needs schema_sales_role.sql first)"], email_exists: ["এই ইমেইলে আগেই ব্যবহারকারী আছে", "A user with this email already exists"], no_user: ["ব্যবহারকারী পাওয়া যায়নি", "User not found"], edit_window_closed: ["এডিটের সময় শেষ বা বন্ধ — ছবি বদলানো যায়নি", "Your edit window is closed or off — photo not changed"], purpose_exists: ["এই খাত আগেই আছে", "This purpose already exists"], no_purpose: ["খাত পাওয়া যায়নি", "Purpose not found"], bad_name: ["নাম লিখুন", "Enter a name"], cannot_delete_self: ["নিজেকে মোছা যাবে না", "You cannot delete yourself"], deactivate_first: ["আগে ব্যবহারকারীকে নিষ্ক্রিয় করুন, তারপর মুছুন", "Deactivate the user first, then delete"], too_many_attempts: ["অনেকবার ভুল হয়েছে — ১০ মিনিট পরে চেষ্টা করুন", "Too many wrong attempts — try again in 10 minutes"] };
+  const T = { admin_only: ["শুধু Admin এই কাজ করতে পারেন", "Only an admin can do this"], bad_email: ["ইমেইল ঠিক নয়", "Invalid email address"], weak_password: ["পাসওয়ার্ড কমপক্ষে ১০ অক্ষর হতে হবে", "Password must be at least 10 characters"], profiles_role_check: ["Sales role এর জন্য আগে schema_sales_role.sql চালাতে হবে", "The Sales role needs schema_sales_role.sql first"], bad_role: ["Role ঠিক নয় (Sales role এর জন্য আগে schema_sales_role.sql চালাতে হবে)", "Invalid role (the Sales role needs schema_sales_role.sql first)"], email_exists: ["এই ইমেইলে আগেই ব্যবহারকারী আছে", "A user with this email already exists"], no_user: ["ব্যবহারকারী পাওয়া যায়নি", "User not found"], edit_window_closed: ["এডিটের সময় শেষ বা বন্ধ — ছবি বদলানো যায়নি", "Your edit window is closed or off — photo not changed"], purpose_exists: ["এই খাত আগেই আছে", "This purpose already exists"], no_purpose: ["খাত পাওয়া যায়নি", "Purpose not found"], bad_name: ["নাম লিখুন", "Enter a name"], cannot_delete_self: ["নিজেকে মোছা যাবে না", "You cannot delete yourself"], deactivate_first: ["আগে ব্যবহারকারীকে নিষ্ক্রিয় করুন, তারপর মুছুন", "Deactivate the user first, then delete"], bad_phone: ["সঠিক মোবাইল নম্বর দিন", "Enter a valid mobile number"], too_many_requests: ["এখন অনেক অনুরোধ জমা আছে। কিছুক্ষণ পরে চেষ্টা করুন বা Admin-কে বলুন।", "Too many requests right now. Try again later or tell the Admin."], request_closed: ["এই অনুরোধের সিদ্ধান্ত আগেই হয়েছে", "This request was already decided"], "request_account(": ["নিবন্ধন এখনো চালু হয়নি। Admin-কে বলুন।", "Registration is not switched on yet. Tell the Admin."], too_many_attempts: ["অনেকবার ভুল হয়েছে — ১০ মিনিট পরে চেষ্টা করুন", "Too many wrong attempts — try again in 10 minutes"] };
   for (const k in T) if (m.includes(k)) return new Error(T[k][en ? 1 : 0]);
   return e instanceof Error ? e : new Error(m);
 }
 function genPassword() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ", a = "abcdefghijkmnpqrstuvwxyz", d = "23456789", all = A + a + d, r = n => crypto.getRandomValues(new Uint32Array(n)); const pick = (set, x) => set[x % set.length]; const x = r(12); let o = [pick(A, x[0]), pick(a, x[1]), pick(d, x[2])]; for (let i = 3; i < 12; i++) o.push(pick(all, x[i])); const y = r(12); for (let i = o.length - 1; i > 0; i--) { const j = y[i] % (i + 1);[o[i], o[j]] = [o[j], o[i]]; } return o.join(""); }
 function pwField(id, val = "") { const en = LANG === "en"; return `<div class="pwf"><input class="in" id="${id}" type="text" autocomplete="off" spellcheck="false" value="${esc(val)}" placeholder="${en ? "At least 10 characters" : "কমপক্ষে ১০ অক্ষর"}"><button type="button" class="btn sm" data-gen="${id}" title="${en ? "Generate a strong password" : "শক্তিশালী পাসওয়ার্ড বানান"}">${ico("key")} ${en ? "Generate" : "জেনারেট"}</button><button type="button" class="btn sm" data-cp="${id}" title="${en ? "Copy" : "কপি"}">${ico("copy")}</button></div>`; }
 function pwBind(root) { $$("[data-gen]", root).forEach(b => b.onclick = () => { $("#" + b.dataset.gen, root).value = genPassword(); }); $$("[data-cp]", root).forEach(b => b.onclick = () => { const v = $("#" + b.dataset.cp, root).value; v ? copyText(v, LANG === "en" ? "Password copied" : "পাসওয়ার্ড কপি হয়েছে") : toast(LANG === "en" ? "Nothing to copy" : "কপি করার মতো কিছু নেই", "err"); }); }
-function newUserModal(after) {
+/* rq = a registration request: the same form, filled in; saving approves the request */
+function newUserModal(after, rq) {
   const en = LANG === "en";
-  modal(`<h2>➕ ${en ? "New user" : "নতুন ব্যবহারকারী"}</h2>
-    <div class="ug2"><div><label class="f">${en ? "Name" : "নাম"}</label><input class="in" id="nu-n" autocomplete="off" placeholder="${en ? "Full name" : "পুরো নাম"}"></div>
-    <div><label class="f">${en ? "Email (used to sign in)" : "ইমেইল (লগইনে ব্যবহার হবে)"}</label><input class="in" id="nu-e" type="email" autocomplete="off" inputmode="email" placeholder="name@company.com"></div>
+  modal(`<h2>${rq ? `${ico("users")} ${bi("অনুরোধ অনুমোদন", "Approve request")}` : `➕ ${en ? "New user" : "নতুন ব্যবহারকারী"}`}</h2>${rq ? `<p class="mut sm" style="margin:0 0 4px">${bi("মোবাইল", "Mobile")}: <b>${esc(rq.phone)}</b> · ${esc(relTime(rq.created_at))}</p>` : ""}
+    <div class="ug2"><div><label class="f">${en ? "Name" : "নাম"}</label><input class="in" id="nu-n" autocomplete="off" value="${esc(rq?.name || "")}" placeholder="${en ? "Full name" : "পুরো নাম"}"></div>
+    <div><label class="f">${en ? "Email (used to sign in)" : "ইমেইল (লগইনে ব্যবহার হবে)"}</label><input class="in" id="nu-e" type="email" value="${esc(rq?.email || "")}"${rq ? " readonly" : ""} autocomplete="off" inputmode="email" placeholder="name@company.com"></div>
     <div><label class="f">Role</label><div class="seg rl" id="nu-r" style="display:flex;width:100%">${[["staff", "Staff"], ["boss", "Boss"], ["sales", "Sales"], ["admin", "Admin"]].map(([r, l], i) => `<span class="chip ${i === 0 ? "on" : ""}" data-r="${r}" style="flex:1;text-align:center">${l}</span>`).join("")}</div>
     <div class="mut xs" style="margin-top:6px">${en ? "Staff: daily entry · Boss: view & reports · Sales: only the parties of their Tally groups (give Party groups after creating) · Admin: everything incl. this page" : "Staff: দৈনিক এন্ট্রি · Boss: দেখা ও রিপোর্ট · Sales: শুধু দেওয়া Tally group এর পার্টি (তৈরির পর পার্টি গ্রুপ দিন) · Admin: সব কিছু, এই পাতাসহ"}</div></div>
     <div><label class="f">${en ? "Password" : "পাসওয়ার্ড"}</label>${pwField("nu-p", genPassword())}</div></div>
     <div class="alert" style="margin-top:12px">${en ? "Copy the password and give it to the user. It is not shown again — you can always reset it from the user's card." : "পাসওয়ার্ড কপি করে ব্যবহারকারীকে দিন। এটা আর দেখানো হবে না — দরকার হলে ব্যবহারকারীর কার্ড থেকে নতুন বানাতে পারবেন।"}</div>
-    <div class="modal-actions"><button class="btn" id="nu-x">${en ? "Cancel" : "বাতিল"}</button><button class="btn pri" id="nu-ok">${ico("save")} ${en ? "Create user" : "তৈরি করুন"}</button></div>`, (root, close) => {
+    <div class="modal-actions"><button class="btn" id="nu-x">${en ? "Cancel" : "বাতিল"}</button><button class="btn pri" id="nu-ok">${ico(rq ? "check" : "save")} ${rq ? bi("অনুমোদন করুন", "Approve") : en ? "Create user" : "তৈরি করুন"}</button></div>`, (root, close) => {
     pwBind(root); $$("#nu-r .chip", root).forEach(c => c.onclick = () => $$("#nu-r .chip", root).forEach(x => x.classList.toggle("on", x === c)));
     $("#nu-x", root).onclick = close; setTimeout(() => $("#nu-n", root)?.focus(), 50);
     $("#nu-ok", root).onclick = async e => {
@@ -329,7 +330,7 @@ function newUserModal(after) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast(en ? "Enter a valid email" : "সঠিক ইমেইল দিন", "err");
       if (pw.length < 10) return toast(en ? "Password must be at least 10 characters" : "পাসওয়ার্ড কমপক্ষে ১০ অক্ষর", "err");
       e.target.disabled = true;
-      try { await API.createUser(email, pw, name, role); close(); toast(en ? "✔ User created" : "✔ ব্যবহারকারী তৈরি হয়েছে"); credModal(email, pw, name); after && after(); }
+      try { await (rq ? API.decideAccount(rq.id, true, pw, role, name) : API.createUser(email, pw, name, role)); close(); toast(en ? "✔ User created" : "✔ ব্যবহারকারী তৈরি হয়েছে"); credModal(email, pw, name); after && after(); }
       catch (er) { toast(er.message, "err"); e.target.disabled = false; }
     };
   });
@@ -607,6 +608,10 @@ const SbAPI = {
   async users() { const { data, error } = await sb.from("profiles").select("*").order("role"); if (error) throw error; return data; },
   async updateProfile(id, p) { const { error } = await sb.from("profiles").update(p).eq("id", id); if (error) throw userErr(error); },
   async createUser(email, password, name, role) { const { data, error } = await sb.rpc("admin_create_user", { p_email: email, p_password: password, p_name: name, p_role: role }); if (error) throw userErr(error); return data; },
+  /* v6.307 registration requests (schema_account_requests.sql) */
+  async requestAccount(name, email, phone) { const { error } = await sb.rpc("request_account", { p_name: name, p_email: email, p_phone: phone }); if (error) throw userErr(error); },
+  async accountRequests() { const { data, error } = await sb.from("account_requests").select("id,name,email,phone,created_at").eq("status", "pending").order("created_at"); if (error) throw error; return data; },
+  async decideAccount(id, ok, password, role, name) { const { error } = await sb.rpc("account_request_decide", { p_id: id, p_approve: ok, p_password: password || null, p_role: role || null, p_name: name || null }); if (error) throw userErr(error); },
   async setUserPassword(id, password) { const { error } = await sb.rpc("admin_set_password", { p_user: id, p_password: password }); if (error) throw userErr(error); },
   async avatars() { const { data, error } = await sb.from("user_avatars").select("user_id,img"); if (error) throw error; return Object.fromEntries((data || []).map(r => [r.user_id, r.img])); },
   async setAvatar(img) { const { error } = await sb.rpc("set_my_avatar", { a: img || null }); if (error) throw error; },
@@ -688,6 +693,9 @@ const DemoAPI = {
   async users() { return [{ id: S.me?.id || "1", email: "admin@demo", name: "Admin", role: "admin", active: true }, ...(demoStore.users || [])]; },
   async updateProfile() { },
   async createUser(email, password, name, role) { if (demoStore.users?.some(u => u.email === email)) throw userErr({ message: "email_exists" }); (demoStore.users ||= []).push({ id: "d" + Date.now(), email, name: name || email.split("@")[0], role, active: true }); this.aud("users", "insert", email, null, { role, event: "user_created" }); this.save(); },
+  async requestAccount(name, email, phone) { const all = demoStore.account_requests ||= []; if (all.filter(x => Date.now() - Date.parse(x.created_at) < 36e5).length >= 10) throw userErr("too_many_requests"); const known = all.some(x => x.email === email && x.status === "pending") || (demoStore.users || []).some(u => u.email === email); all.push({ id: crypto.randomUUID(), name, email, phone, status: known ? "known" : "pending", created_at: new Date().toISOString() }); this.save(); },
+  async accountRequests() { return (demoStore.account_requests || []).filter(x => x.status === "pending"); },
+  async decideAccount(id, ok, password, role, name) { const x = (demoStore.account_requests || []).find(y => y.id === id && y.status === "pending"); if (!x) throw userErr("request_closed"); if (ok) await this.createUser(x.email, password, name, role); x.status = ok ? "approved" : "rejected"; this.aud("account_requests", "update", x.email, { status: "pending" }, { status: x.status, name: x.name }); this.save(); },
   async avatars() { return { ...(demoStore.avatars || {}) }; },
   async setUserAvatar(id, img) { (demoStore.avatars ||= {}); if (img) demoStore.avatars[id] = img; else delete demoStore.avatars[id]; this.save(); },
   async setAvatar(img) { (demoStore.avatars ||= {}); if (img) demoStore.avatars[S.me.id] = img; else delete demoStore.avatars[S.me.id]; this.save(); },
@@ -932,7 +940,11 @@ const dataSig = () => (S.cheques || []).map(c => c.id + ":" + (c.events || []).l
 const userTyping = () => { const a = document.activeElement; return !!(a && a.closest && a.closest("#view") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
 async function quietReload(redraw) { if (userTyping()) return; const before = dataSig(); await reload(); if (dataSig() !== before) redraw(); }
 
+/* open registration requests for the Admin's bell; asked at most once in two minutes */
+let regAt = 0;
+function regCount(force) { if (S.me?.role !== "admin" || S.viewAs || (!force && Date.now() - regAt < 12e4)) return; regAt = Date.now(); API.accountRequests().then(x => { S.regReq = x; updateBell(); }).catch(() => { }); }
 async function reload() {
+  regCount();
   const [d, lb, lc, lbk, rm, mk] = await Promise.all([API.loadAll(), API.lastBalDate(), API.lastCashDate().then(x => { S.cashOff = false; return x; }).catch(() => { S.cashOff = true; return S.lastCash || null; }), API.lastBookDate().catch(() => S.lastBook || null), API.reminders().then(x => { S.remErr = null; return x; }).catch(e => { S.remErr = e.message || String(e); return null; }), API.marks().then(x => { S.marksOff = false; return x; }).catch(() => { S.marksOff = true; return null; })]);
   if (rm) S.reminders = rm; if (mk) S.marks = mk; S.lastCash = lc; S.lastBook = lbk;
   S.accounts = d.accounts; S.books = d.books; S.cheques = d.cheques.map(derive); S.statementReady = d.statementReady; S.lastBal = lb; S.loaded = true; saveCache(); setTimeout(() => typeof remTick === "function" && remTick(), 50);
@@ -1183,12 +1195,11 @@ function shell() {
   $("#app").innerHTML = `<button type="button" class="skip-link" id="skip">${bi("মূল অংশে যান", "Skip to content")}</button><div id="route-live" class="sr-only" role="status" aria-live="polite"></div><div class="shell">
     <aside class="side"><div class="brand">${brandHTML({ ver: true })}<button class="sbtog" id="sbtog" type="button">${ico("chev")}</button></div>
       <nav class="nav">${nav}</nav>
-      ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}
-      <div class="me">${avaEl(S.me.id, S.me.name, S.me.email)}<div class="who"><b>${esc(S.me.name)}</b><span class="mut">${esc(S.me.email)}</span></div><button class="iconbtn" id="logout" title="লগআউট">${ico("out")}</button></div></aside>
+      ${navFix ? `<nav class="nav navfix" aria-label="Utilities">${navFix}</nav>` : ""}</aside>
     <div class="mainwrap">${S.viewAs ? viewAsBar() : ""}
       <header class="topbar"><div class="tb-brand">${brandMark()}${APP_BRAND.logo ? esc(APP_BRAND.name) : `<i class="nb-word" role="img" aria-label="NABIAD"></i>`}</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs"${isSales() ? ' style="display:none"' : ""}>${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
-        <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}${langToggle()}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
+        <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
         <button type="button" class="ub" id="ub" aria-haspopup="dialog" aria-expanded="false" title="${bi("প্রোফাইল ও সেটিংস", "Profile and settings")}" aria-label="${bi("প্রোফাইল ও সেটিংস", "Profile and settings")}">${avaEl(S.me.id, S.me.name, S.me.email, safeAvatarSrc(avaMap()[S.me.id]) ? "has" : "")}<b>${esc(S.me.role)}</b>${ico("chev")}</button></header>
       <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
@@ -1213,14 +1224,13 @@ function shell() {
     if (!DEMO && Outbox.count() && !ask(bi(`${Outbox.count()}টি অফলাইন এন্ট্রি এখনো সিঙ্ক হয়নি। লগআউট করলে এই ডিভাইসে অন্য কেউ সেগুলো দেখতে পাবে না, তবে আবার লগইন করে সিঙ্ক করতে হবে। লগআউট করবেন?`, `${Outbox.count()} offline ${Outbox.count() === 1 ? "entry is" : "entries are"} not synced yet. They remain isolated to your account until you sign back in. Sign out now?`))) return;
     await API.logout(); location.hash = ""; location.reload();
   };   /* v6.210: in a preview, "log out" ends the preview */
-  $("#logout").onclick = lo; $("#ub").onclick = () => userMenu(lo); $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
+  $("#ub").onclick = () => userMenu(lo); $("#va-exit") && ($("#va-exit").onclick = () => viewAsEnd());
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
   { let m = false; try { m = localStorage.getItem("nabiad_side") === "min"; } catch { } sideMin(m, false); }
   $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); };
   $("#qs").onclick = palette; $("#bell").onclick = () => { const d = dueList(); if (d.length) dueModal(d); else location.hash = "#/rem"; }; updateBell();
   if ($("#sync")) { $("#sync").onclick = () => navigator.onLine ? Outbox.flush() : toast("ইন্টারনেট নেই — নেট এলে নিজে থেকে সিঙ্ক হবে", "err"); syncBadge(); }
-  $("#lang").onclick = () => setLang(LANG === "bn" ? "en" : "bn");
   $("#more").onclick = e => { e.preventDefault(); openMore(keys, mob, bd, lo); };
 
 }
@@ -1249,7 +1259,7 @@ function userMenu(lo) {
   const seg = (x, opts, val) => `<div class="um-s" role="group">${opts.map(([k, l]) => `<button type="button" data-u="${x}:${k}" aria-pressed="${k === val}">${l}</button>`).join("")}</div>`;
   el.className = "um"; el.id = "um"; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", bi("প্রোফাইল ও সেটিংস", "Profile and settings"));
   el.innerHTML = `<div class="um-h">${avaEl(S.me.id, S.me.name, S.me.email, safeAvatarSrc(avaMap()[S.me.id]) ? "has" : "")}<div><b>${esc(S.me.name || "")}</b><small>${esc(S.me.email || "")}</small></div><span class="pill">${esc(S.me.role)}</span></div>
-    <div class="um-q"><span>${bi("থিম", "Theme")}</span>${seg("th", [["light", `${ico("sun")} ${bi("লাইট", "Light")}`], ["dark", `${ico("moon")} ${bi("ডার্ক", "Dark")}`]], getTheme())}<span>${bi("ভাষা", "Language")}</span>${seg("lg", [["bn", "বাংলা"], ["en", "English"]], LANG)}</div>
+    <div class="um-q"><span>${bi("ভাষা", "Language")}</span>${seg("lg", [["bn", "বাংলা"], ["en", "English"]], LANG)}</div>
     ${keys.includes("settings") ? `<div class="um-g">${ST_SECS.map(([id, ic, b, e, sb1, se]) => row("s:" + id, ic, bi(b, e), bi(sb1, se))).join("")}</div>` : ""}
     <div class="um-g two">${keys.includes("admin") ? row("admin", "gear", bi("অ্যাডমিন", "Admin")) : ""}${row("wn", "bulb", bi("কী নতুন", "What's new"))}${isStandalone() ? "" : row("ins", "dl", bi("অ্যাপ ইনস্টল", "Install app"))}${row("lock", "lock", bi("এখনই লক", "Lock now"))}<button type="button" class="um-r out" data-u="lo"><span class="um-i">${ico("out")}</span><span><b>${S.viewAs ? bi("প্রিভিউ শেষ", "End preview") : bi("লগআউট", "Log out")}</b></span></button></div>`;
   document.body.append(el); ub.setAttribute("aria-expanded", "true"); el.focus({ preventScroll: true });
@@ -1265,7 +1275,6 @@ function userMenu(lo) {
   document.addEventListener("pointerdown", down, true); window.addEventListener("hashchange", nav);
   el.onclick = e => {
     const b = e.target.closest("[data-u]"); if (!b) return; const [x, val] = b.dataset.u.split(":");
-    if (x === "th") { setTheme(val); $$("[data-u^='th:']", el).forEach(o => o.setAttribute("aria-pressed", o === b)); return; }
     close(false);
     if (x === "lg") { if (val !== LANG) setLang(val); }
     else if (x === "s") openSettings(val);
@@ -1475,6 +1484,11 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.307", d: "2026-12-29", items: [
+    ["Login পাতায় নিবন্ধন: নতুন লোক নাম, ইমেইল ও মোবাইল দিয়ে অনুরোধ পাঠাতে পারবেন। Admin অনুমোদন না দিলে লগইন চালু হবে না।", "Register on the log in screen: a new person sends name, email and mobile number. No login works until the Admin approves."],
+    ["Admin → ব্যবহারকারী পাতায় অনুরোধগুলো থাকে: অনুমোদন দিয়ে Role ও পাসওয়ার্ড ঠিক করুন, অথবা বাতিল করুন। নতুন অনুরোধ এলে bell-এ জানাবে।", "Admin → Users lists the requests: approve with a role and a password, or reject. The bell tells the Admin about a new one."],
+    ["উপরের ভাষার বোতাম আর sidebar-এর নিচের নাম ও লগআউট সরানো হয়েছে। দুটোই এখন উপরে ডানে আপনার ছবির menu-তে। থিমের বোতাম আগের মতো উপরেই আছে।", "The language switch in the top bar and the name and log out card in the sidebar are gone. Both are in the menu behind your picture at the top right. The theme button stays in the top bar."],
+  ] },
   { v: "6.306", d: "2026-12-29", items: [
     ["পুরো app-এ নতুন রং ও font: সবুজ N logo, Magenta থেকে Cyan gradient, হালকা sidebar। বাংলা digits এখন সব সমান চওড়া, তাই টাকার column সোজা থাকে।", "New colours and fonts in the whole app: the green N logo, a magenta-to-cyan gradient and a light sidebar. Bangla digits now have equal width, so amounts line up in columns."],
     ["নতুন Loading ও Login পাতা, আর popup, পাতা ও tab বদলানো এখন আরও মসৃণ।", "New start-up and log in screens, and smoother windows, page changes and tabs."],
@@ -1937,7 +1951,6 @@ function installModal() {
 }
 
 /* ---------- login ---------- */
-const REGISTER_ON = false;   /* switched on together with the account request migration */
 /* Log in / Register: the pill slides, the card grows or shrinks to the new form, the two forms cross over */
 function loginTabs() {
   const box = $(".lx-h"), size = () => { box.style.height = $(".lx-p.on", box).offsetHeight + "px"; };
@@ -1949,7 +1962,7 @@ function loginTabs() {
   };
   $$("[data-lx]").forEach(b => b.onclick = () => go(b.dataset.lx)); go("in");
   document.fonts?.ready.then(() => box.isConnected && size());
-  new ResizeObserver(() => box.isConnected && size()).observe($(".lx-p", box));
+  const ro = new ResizeObserver(() => box.isConnected && size()); $$(".lx-p", box).forEach(p => ro.observe(p));
   $$("[data-eye]").forEach(b => b.onclick = () => { const i = b.parentElement.querySelector("input"), show = i.type === "password"; i.type = show ? "text" : "password"; b.setAttribute("aria-pressed", show); });
 }
 function loginView(language = "en") {
@@ -1962,13 +1975,13 @@ function loginView(language = "en") {
   $("#app").innerHTML = `<div class="login lx"><div class="lx-bg" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="tl-l"><button class="iconbtn th-ic" id="theme" title="Theme">${ico(getTheme() === "dark" ? "sun" : "moon")}</button></div><div class="tl">${langToggle()}</div>
     <main class="lx-c"><div class="lx-logo">${loginBrand()}</div>
-    <div class="card lx-card"><div class="lx-tabs" role="tablist"${REGISTER_ON ? "" : " hidden"}><button type="button" role="tab" data-lx="in" aria-selected="true" class="on">${bi("লগইন", "Log in")}</button><button type="button" role="tab" data-lx="up" aria-selected="false">${bi("নিবন্ধন", "Register")}</button></div>
+    <div class="card lx-card"><div class="lx-tabs" role="tablist"><button type="button" role="tab" data-lx="in" aria-selected="true" class="on">${bi("লগইন", "Log in")}</button><button type="button" role="tab" data-lx="up" aria-selected="false">${bi("নিবন্ধন", "Register")}</button></div>
     <div class="lx-h"><div class="lx-p on" data-p="in"><h2>${bi("স্বাগতম", "Welcome back")}</h2><p class="mut">${bi("অফিস ইমেইল ও পাসওয়ার্ড দিয়ে ঢুকুন", "Sign in with your office email and password")}</p>
       <form id="lf" novalidate>${fld("em", "mail", bi("ইমেইল", "Email"), `type="email" autocomplete="username" placeholder="name@example.com" required`)}${fld("pw", "lock", bi("পাসওয়ার্ড", "Password"), `type="password" autocomplete="current-password" placeholder="••••••••" required`, eye)}
       <div class="hint" id="le" role="alert"></div><button class="btn pri lg lx-go" id="lb"><span>${bi("প্রবেশ করুন", "Sign in")}</span></button></form></div>
     <div class="lx-p" data-p="up" inert><h2>${bi("নতুন অ্যাকাউন্ট", "New account")}</h2><p class="mut">${bi("অনুরোধ পাঠান। Admin অনুমোদন দিলে লগইন চালু হবে।", "Send a request. You can sign in once the Admin approves it.")}</p>
       <form id="rf" novalidate>${fld("rn", "users", bi("পুরো নাম", "Full name"), `autocomplete="name" placeholder="${bi("আপনার নাম", "Your name")}"`)}${fld("re", "mail", bi("অফিস ইমেইল", "Office email"), `type="email" autocomplete="email" placeholder="name@example.com"`)}${fld("rp", "phone", bi("মোবাইল নম্বর", "Mobile number"), `type="tel" autocomplete="tel" placeholder="01XXXXXXXXX"`)}
-      <button class="btn pri lg lx-go" type="submit"><span>${bi("অনুরোধ পাঠান", "Send request")}</span></button></form></div></div></div>
+      <div class="hint" id="rx" role="alert"></div><button class="btn pri lg lx-go" id="rb" type="submit"><span>${bi("অনুরোধ পাঠান", "Send request")}</span></button></form></div></div></div>
     ${demoBox ? `<div class="lx-demo">${demoBox}</div>` : ""}${isStandalone() ? "" : `<button class="inst-link" id="lg-inst" type="button">${ico("dl")} ${bi("অ্যাপ ইনস্টল করুন", "Install the app")}</button>`}</main></div>`;
   loginTabs();
   $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); }; $("#lg-inst") && ($("#lg-inst").onclick = installModal);
@@ -1981,7 +1994,18 @@ function loginView(language = "en") {
   };
   const bad = i => { const f = i.closest(".lx-f"); f.classList.remove("bad"); void f.offsetWidth; f.classList.add("bad"); i.addEventListener("input", () => f.classList.remove("bad"), { once: true }); };
   const check = form => { const miss = $$("input", form).filter(i => !i.value.trim() || !i.checkValidity()); miss.forEach(bad); miss[0]?.focus(); return !miss.length; };
-  $("#rf").onsubmit = e => { e.preventDefault(); check(e.target); };   /* sending the request: waits for the owner's decision */
+  $("#rf").onsubmit = async e => {
+    e.preventDefault(); if (!check(e.target)) return;
+    const name = $("#rn").value.trim(), email = $("#re").value.trim().toLowerCase(), phone = chequeDigits($("#rp").value).replace(/[\s().-]/g, ""), b = $("#rb"), x = $("#rx");
+    if (name.length < 2) return bad($("#rn")); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad($("#re")); if (!/^\+?\d{8,15}$/.test(phone)) return bad($("#rp"));
+    b.disabled = true; b.classList.add("busy"); x.textContent = "";
+    try {
+      await API.requestAccount(name, email, phone);
+      const p = $(".lx-p[data-p=up]"); if (!p) return;
+      p.innerHTML = `<div class="lx-ok" role="status" tabindex="-1"><i>${ico("check")}</i><h2>${bi("অনুরোধ পাঠানো হয়েছে", "Request sent")}</h2><p class="mut">${bi("Admin অনুমোদন দিলে আপনাকে পাসওয়ার্ড জানাবেন। তারপর এই ইমেইল দিয়ে লগইন করুন:", "Once the Admin approves, they will give you a password. Then sign in with:")}<br><b>${esc(email)}</b></p><button class="btn lg" type="button">${bi("লগইনে ফিরুন", "Back to log in")}</button></div>`;
+      $("button", p).onclick = () => $("[data-lx=in]").click(); $(".lx-ok", p).focus({ preventScroll: true });
+    } catch (er) { x.textContent = navigator.onLine ? er.message || er : bi("ইন্টারনেট নেই। সংযোগ এলে আবার পাঠান।", "You are offline. Send again when connected."); x.className = "hint rd"; b.disabled = false; b.classList.remove("busy"); }
+  };
   if (DEMO) $("#lf").onsubmit = e => { e.preventDefault(); if (check(e.target)) toast(bi("Demo: নিচের একটি ভূমিকা বেছে নিন", "Demo: pick a role below")); };
   if (DEMO) $$("[data-demo]").forEach(c => c.onclick = async () => { const [r, n] = c.dataset.demo.split("|"); await done(await API.login(r, n)); });
   else $("#lf").onsubmit = async e => { e.preventDefault(); if (!check(e.target)) return; $("#lb").disabled = true; $("#lb").classList.add("busy"); try { const u = await API.login($("#em").value.trim(), $("#pw").value); if (!u) throw new Error("প্রোফাইল পাওয়া যায়নি বা নিষ্ক্রিয়"); await done(u); } catch (er) { $("#le").textContent = "লগইন হয়নি: " + (er.message || er); $("#le").className = "hint rd"; $("#lb").disabled = false; $("#lb").classList.remove("busy"); bad($("#pw")); } };
@@ -4726,6 +4750,7 @@ function adminHome(d, { metrics, ageDays, ageText, incomplete, backupIssue }) {
   ]);
   /* [needs attention?, icon, title, detail when it does, detail when fine, button, link]; a check whose data did not load is left out */
   const checks = [
+    d.reqs?.length && [1, "users", bi("নিবন্ধনের অনুরোধ", "Registration requests"), bi(`${d.reqs.length} জন অপেক্ষায়: `, `${d.reqs.length} waiting: `) + names(d.reqs), "", bi("দেখুন", "Review"), go("usr")],
     [miss.length, "bank", bi("অ্যাকাউন্টের তথ্য", "Account details"), bi(`${miss.length}টি অ্যাকাউন্টে তথ্য বাকি: `, `${miss.length} incomplete: `) + names(miss), bi("সব সম্পূর্ণ", "All complete"), bi("ঠিক করুন", "Fix"), { ...go("acc"), missing: 1 }],
     ...[["cal", bi("ব্যাংক ক্লোজিং", "Bank closing"), "closing"], ["book", bi("ক্যাশ খাতা", "Cash Book"), "cash"]].map(([icon, name, key], i) => [days[i] == null || days[i] > 2, icon, name, days[i] == null ? bi("এখনো কোনো এন্ট্রি নেই", "No entry yet") : bi(`শেষ এন্ট্রি ${days[i]} দিন আগে`, `Last entry ${days[i]} days ago`), bi("সময়মতো চলছে", "Up to date"), bi("এন্ট্রি দিন", "Add entry"), page(key)]),
     d.backups && d.offsite !== undefined && [backupIssue(), "save", bi("ব্যাকআপ", "Backup"), backupIssue(), d.offsite ? bi("App ও off-site দুটোই ঠিক আছে", "In the app and off-site, both fine") : bi("সময়মতো হচ্ছে", "On schedule"), bi("ব্যাকআপ দেখুন", "Open backup"), go("backup")],
@@ -4766,7 +4791,7 @@ async function vAdmin(v) {
   }).join("")}</div>`;
   /* one live snapshot per Admin visit for the overview and the menu badges: undefined = loading, null = could not load */
   const live = {};
-  const liveJobs = { users: API.users(), sec: API.userSec(), logins: API.userLogins(), backups: API.backups(), offsite: API.offsiteRuns(), feed: API.audit({ limit: 8 }) };
+  const liveJobs = { users: API.users(), sec: API.userSec(), logins: API.userLogins(), backups: API.backups(), offsite: API.offsiteRuns(), feed: API.audit({ limit: 8 }), reqs: API.accountRequests() };
   let onLive = null;
   Object.entries(liveJobs).forEach(([key, job]) => job.catch(() => null).then(value => { live[key] = value === undefined ? null : value; onLive?.(); }));
   const ageDays = at => at ? Math.floor((Date.now() - new Date(at)) / 864e5) : null;
@@ -4796,7 +4821,7 @@ async function vAdmin(v) {
     let paintHome = null;
     onLive = () => {
       if (!out.isConnected) return;
-      badge("acc", incomplete() || "");
+      badge("acc", incomplete() || ""); badge("usr", live.reqs?.length || "");
       badge("help", live.backups !== undefined && live.offsite !== undefined && backupIssue() ? "!" : "");
       paintHome?.();
     };
@@ -4870,11 +4895,11 @@ async function vAdmin(v) {
       $("#ac-add", out).onclick = () => accountModal(null, refresh); list();
     } else if (tab === "usr") {
       out.innerHTML = `<div class="card empty">লোড হচ্ছে…</div>`;
-      let us, secM = {}, team = [];
+      let us, secM = {}, team = [], reqs = [];
       try {
-        const [users, security, asms] = await Promise.all([API.users(), API.userSec().catch(() => []), API.asms().catch(() => [])]);
+        const [users, security, asms, rq] = await Promise.all([API.users(), API.userSec().catch(() => []), API.asms().catch(() => []), API.accountRequests().catch(() => [])]);
         if (!out.isConnected) return;
-        us = users; team = asms; security.forEach(x => secM[x.user_id] = x);
+        us = users; team = asms; reqs = live.reqs = S.regReq = rq; onLive(); updateBell(); security.forEach(x => secM[x.user_id] = x);
       } catch (e) { if (out.isConnected) out.innerHTML = `<div class="alert rd">${esc(e.message)}</div>`; return; }
       const accessReady = DEMO || us.some(u => Object.hasOwn(u, "module_access"));
       const salesReady = DEMO || us.some(u => Object.hasOwn(u, "sales_person_id"));   /* v6.212: schema_sales_scope.sql applied */
@@ -4889,7 +4914,7 @@ async function vAdmin(v) {
         [bi("2FA চালু", "2FA on"), DEMO && !Object.keys(secM).length ? "—" : twoFa, {icon: "shield", tone: "bl", hint: bi(`কাস্টম অ্যাক্সেস: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`, `Custom access: ${us.filter(u => u.role !== "admin" && u.module_access != null).length}`)}]
       ]);
       const ROLES = [["", bi("সব রোল", "All roles")], ["admin", "Admin"], ["boss", "Boss"], ["staff", "Staff"], ["sales", "Sales"]];
-      out.innerHTML = head("", `<button class="btn pri" id="u-new" type="button">${ico("plus")} ${bi("নতুন ব্যবহারকারী", "New user")}</button>`) + `<div id="u-kpi">${kpis()}</div>` +
+      out.innerHTML = head("", `<button class="btn pri" id="u-new" type="button">${ico("plus")} ${bi("নতুন ব্যবহারকারী", "New user")}</button>`) + (reqs.length ? `<section class="card adm-card adm-req"><header>${ico("users")}<h3>${bi("নিবন্ধনের অনুরোধ", "Registration requests")}</h3><span class="adm-score am">${bi(`${reqs.length} জন অপেক্ষায়`, `${reqs.length} waiting`)}</span></header><ul class="adm-rows">${reqs.map(q => `<li><div class="ava">${avaInit(q.name, q.email)}</div><div><b>${esc(q.name)}</b><small>${esc(q.email)} · ${esc(q.phone)}</small><small>${esc(relTime(q.created_at))}</small></div><span class="adm-ra"><button type="button" class="btn sm" data-rj="${esc(q.id)}">${ico("x")} ${bi("বাতিল", "Reject")}</button><button type="button" class="btn sm pri" data-ap="${esc(q.id)}">${ico("check")} ${bi("অনুমোদন", "Approve")}</button></span></li>`).join("")}</ul></section>` : "") + `<div id="u-kpi">${kpis()}</div>` +
         `<div class="card adm-tools"><div class="adm-toolbar">${searchBox("u-find", bi("নাম বা ইমেইল", "Name or email"))}<select class="in" id="u-state" aria-label="${bi("অবস্থা", "Status")}"><option value="">${bi("সব অবস্থা", "Any status")}</option><option value="active">${bi("সক্রিয়", "Active")}</option><option value="inactive">${bi("নিষ্ক্রিয়", "Inactive")}</option></select></div>
           <div class="adm-ufilters"><div class="seg adm-seg" role="group" aria-label="${bi("রোল", "Role")}">${ROLES.map(([k, l]) => `<button type="button" class="chip${F.role === k ? " on" : ""}" data-role="${k}" aria-pressed="${F.role === k}">${l} <em>${roleN(k)}</em></button>`).join("")}</div></div></div>
           ${accessReady ? "" : `<div class="alert am adm-count">${bi("মডিউল অ্যাক্সেস চালু করতে schema_module_access.sql প্রয়োগ করুন।", "Apply schema_module_access.sql to enable module access.")}</div>`}
@@ -4925,6 +4950,12 @@ async function vAdmin(v) {
       $$("[data-role]", out).forEach(b => b.onclick = () => { F.role = b.dataset.role; list(); });
       $("#u-find", out).setAttribute("aria-label", bi("ব্যবহারকারী খুঁজুন","Search users"));
       $("#u-new", out).onclick = () => newUserModal(refresh);
+      $$("[data-ap]", out).forEach(b => b.onclick = () => newUserModal(refresh, reqs.find(q => q.id === b.dataset.ap)));
+      $$("[data-rj]", out).forEach(b => b.onclick = async () => {
+        const q = reqs.find(x => x.id === b.dataset.rj);
+        if (!ask(bi(`${q.name}-এর অনুরোধ বাতিল করবেন? লগইন তৈরি হবে না।`, `Reject the request from ${q.name}? No login will be created.`))) return;
+        b.disabled = true; try { await API.decideAccount(q.id, false); toast(bi("✔ অনুরোধ বাতিল হয়েছে", "✔ Request rejected")); refresh(); } catch (e) { toast(e.message, "err"); b.disabled = false; }
+      });
       list();
     } else {
       /* v6.242: Historical imports removed (one-time tools, no longer needed); Backup & Restore is the second tab of this page */
@@ -5150,6 +5181,7 @@ function sysAlerts() {
     if (!DEMO && Outbox.count()) o.push({ k: "am", ic: "clock", t: `${Outbox.count()}টি অফলাইন এন্ট্রি সিঙ্ক বাকি`, go: "" });
     if (!DEMO && Outbox.deadCount()) o.push({ k: "rd", ic: "alert", t: bi(`${Outbox.deadCount()}টি অফলাইন এন্ট্রি সার্ভার নেয়নি — সেটিংস-এ দেখুন`, `${Outbox.deadCount()} offline ${Outbox.deadCount() === 1 ? "entry was" : "entries were"} rejected by the server — see Settings`), go: "#/settings" });
   }
+  const rq = S.me.role === "admin" && !S.viewAs && S.regReq || []; if (rq.length) o.push({ id: "reg-" + rq.at(-1).id, k: "vi", ic: "users", t: bi(`${rq.length}টি নিবন্ধনের অনুরোধ অনুমোদনের অপেক্ষায়`, `${rq.length} registration request${rq.length > 1 ? "s" : ""} waiting for approval`), go: "#/admin?tab=usr", notify: true });
   const old = pendingOld(); if (old.length) o.push({ k: "am", ic: "clock", t: bi(`${old.length}টি চেক ${CFG.PENDING_ALERT_DAYS ?? 3} দিনের বেশি Pending`, `${old.length} cheques pending for more than ${CFG.PENDING_ALERT_DAYS ?? 3} days`), go: "#/status" });
   const miss = allMissing(); if (miss.length) o.push({ k: "am", ic: "book", t: bi(`মিসিং চেক পাতা আছে: ${miss.slice(0, 3).map(x => x.b.code).join(", ")}`, `Missing cheque leaves: ${miss.slice(0, 3).map(x => x.b.code).join(", ")}`), go: "#/books" });
   const om = openMarks(); if (om.length) o.push({ k: "am", ic: "book", t: bi(`${om.length}টি পাতা (মুড়ি ফাঁকা/হারানো) খুঁজে নিষ্পত্তি বাকি`, `${om.length} leaf(s) (blank stub / lost) still to be traced`), go: "#/books", pre: "leaves" });
@@ -5180,7 +5212,7 @@ function remTick() {
   if (PREFS.sound) beep();
   due.forEach(r => sysNotify("⏰ " + r.title, r.note || "Nabiad রিমাইন্ডার", "rem-" + r.id));
   sysN.forEach(a => sysNotify("⚠ " + a.t, "NABIAD Smart Finance Suite", a.id));
-  if (due.length && !$(".mback")) dueModal(due); else if (sysN.length) toast(sysN[0].t, "err");
+  if (due.length && !$(".mback")) dueModal(due); else if (sysN.length) toast(sysN[0].t, sysN[0].k === "rd" ? "err" : "info");
 }
 setInterval(remTick, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) remTick(); });
