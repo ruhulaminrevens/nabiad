@@ -9,7 +9,7 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 
 - Log in screen: the Register tab sends name, office email and mobile number. No password is asked for, and the answer never says whether an email is already known.
 - Admin -> Users lists the open requests. Approve opens the New user form, filled in, to choose the role and password; Reject closes the request. The bell, the Admin menu and "Needs attention" show how many are waiting.
-- The language switch and theme button left the top bar, and the name and log out card left the sidebar: the menu behind the user's picture has all of them.
+- The language switch left the top bar and the name and log out card left the sidebar: the menu behind the user's picture has both. The theme button is only in the top bar, now on phones too.
 - Buttons no longer lift on hover: with the pointer on the lower edge they trembled without end.
 - Database: `schema_account_requests.sql` (order 64). A signed-out visitor can only add a request (10 an hour, 30 a day; a known email counts the same); reading and deciding is for the Admin. Supabase's own public sign-up stays off. Without the migration the form says that registration is not switched on yet.
 

@@ -1199,7 +1199,7 @@ function shell() {
     <div class="mainwrap">${S.viewAs ? viewAsBar() : ""}
       <header class="topbar"><div class="tb-brand">${brandMark()}${APP_BRAND.logo ? esc(APP_BRAND.name) : `<i class="nb-word" role="img" aria-label="NABIAD"></i>`}</div><div class="crumb" id="crumb"></div><div class="sp"></div>
         <button class="searchbtn" id="qs"${isSales() ? ' style="display:none"' : ""}>${ico("search").replace("<svg", '<svg width="16" height="16"')}<span class="lbl">চেক / অ্যাকাউন্ট খুঁজুন…</span><kbd>Ctrl K</kbd></button>
-        <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}
+        <button class="iconbtn bell" id="bell" title="রিমাইন্ডার ও সতর্কতা">${ico("bell")}<span class="bb"></span></button>${DEMO ? "" : `<button class="sync" id="sync"></button>`}<button class="iconbtn th-ic" id="theme" title="থিম">${ico(getTheme() === "dark" ? "sun" : "moon")}</button>
         <button type="button" class="ub" id="ub" aria-haspopup="dialog" aria-expanded="false" title="${bi("প্রোফাইল ও সেটিংস", "Profile and settings")}" aria-label="${bi("প্রোফাইল ও সেটিংস", "Profile and settings")}">${avaEl(S.me.id, S.me.name, S.me.email, safeAvatarSrc(avaMap()[S.me.id]) ? "has" : "")}<b>${esc(S.me.role)}</b>${ico("chev")}</button></header>
       <main class="main" id="main" tabindex="-1"><div id="view"></div></main></div></div>
     <nav class="mnav">${TABS.map(([k, sec, lab]) => `<a href="#/${k}" data-tab="${k}" data-sec="${sec}"><span class="mi">${ico(ROUTES[k].ic)}</span><span class="ml">${lab}</span>${tabBadge(sec, bd)}</a>`).join("")}<button type="button" id="more" data-sec="more" aria-haspopup="dialog" aria-expanded="false"><span class="mi">${ico("more")}</span><span class="ml">আরও</span>${tabBadge("more", bd)}</button></nav>`;
@@ -1228,6 +1228,7 @@ function shell() {
   $("#sbtog").onclick = () => sideMin(document.documentElement.dataset.side !== "min");
   $$(".nav .ng-h").forEach(h => h.onclick = () => { const g = h.parentElement; if (document.documentElement.dataset.side === "min") return sideFly(g, h); const was = g.classList.contains("open"); sideGroup(was ? null : g.dataset.g); }); /* accordion: one group open at a time */
   { let m = false; try { m = localStorage.getItem("nabiad_side") === "min"; } catch { } sideMin(m, false); }
+  $("#theme").onclick = e => { const t = getTheme() === "dark" ? "light" : "dark"; window.NMotion ? NMotion.theme(e, () => setTheme(t)) : setTheme(t); };
   $("#qs").onclick = palette; $("#bell").onclick = () => { const d = dueList(); if (d.length) dueModal(d); else location.hash = "#/rem"; }; updateBell();
   if ($("#sync")) { $("#sync").onclick = () => navigator.onLine ? Outbox.flush() : toast("ইন্টারনেট নেই — নেট এলে নিজে থেকে সিঙ্ক হবে", "err"); syncBadge(); }
   $("#more").onclick = e => { e.preventDefault(); openMore(keys, mob, bd, lo); };
@@ -1258,7 +1259,7 @@ function userMenu(lo) {
   const seg = (x, opts, val) => `<div class="um-s" role="group">${opts.map(([k, l]) => `<button type="button" data-u="${x}:${k}" aria-pressed="${k === val}">${l}</button>`).join("")}</div>`;
   el.className = "um"; el.id = "um"; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", bi("প্রোফাইল ও সেটিংস", "Profile and settings"));
   el.innerHTML = `<div class="um-h">${avaEl(S.me.id, S.me.name, S.me.email, safeAvatarSrc(avaMap()[S.me.id]) ? "has" : "")}<div><b>${esc(S.me.name || "")}</b><small>${esc(S.me.email || "")}</small></div><span class="pill">${esc(S.me.role)}</span></div>
-    <div class="um-q"><span>${bi("থিম", "Theme")}</span>${seg("th", [["light", `${ico("sun")} ${bi("লাইট", "Light")}`], ["dark", `${ico("moon")} ${bi("ডার্ক", "Dark")}`]], getTheme())}<span>${bi("ভাষা", "Language")}</span>${seg("lg", [["bn", "বাংলা"], ["en", "English"]], LANG)}</div>
+    <div class="um-q"><span>${bi("ভাষা", "Language")}</span>${seg("lg", [["bn", "বাংলা"], ["en", "English"]], LANG)}</div>
     ${keys.includes("settings") ? `<div class="um-g">${ST_SECS.map(([id, ic, b, e, sb1, se]) => row("s:" + id, ic, bi(b, e), bi(sb1, se))).join("")}</div>` : ""}
     <div class="um-g two">${keys.includes("admin") ? row("admin", "gear", bi("অ্যাডমিন", "Admin")) : ""}${row("wn", "bulb", bi("কী নতুন", "What's new"))}${isStandalone() ? "" : row("ins", "dl", bi("অ্যাপ ইনস্টল", "Install app"))}${row("lock", "lock", bi("এখনই লক", "Lock now"))}<button type="button" class="um-r out" data-u="lo"><span class="um-i">${ico("out")}</span><span><b>${S.viewAs ? bi("প্রিভিউ শেষ", "End preview") : bi("লগআউট", "Log out")}</b></span></button></div>`;
   document.body.append(el); ub.setAttribute("aria-expanded", "true"); el.focus({ preventScroll: true });
@@ -1274,7 +1275,6 @@ function userMenu(lo) {
   document.addEventListener("pointerdown", down, true); window.addEventListener("hashchange", nav);
   el.onclick = e => {
     const b = e.target.closest("[data-u]"); if (!b) return; const [x, val] = b.dataset.u.split(":");
-    if (x === "th") { if (val !== getTheme()) window.NMotion ? NMotion.theme(e, () => setTheme(val)) : setTheme(val); $$("[data-u^='th:']", el).forEach(o => o.setAttribute("aria-pressed", o === b)); return; }
     close(false);
     if (x === "lg") { if (val !== LANG) setLang(val); }
     else if (x === "s") openSettings(val);
@@ -1487,7 +1487,7 @@ const RELEASE_NOTES = [
   { v: "6.307", d: "2026-12-29", items: [
     ["Login পাতায় নিবন্ধন: নতুন লোক নাম, ইমেইল ও মোবাইল দিয়ে অনুরোধ পাঠাতে পারবেন। Admin অনুমোদন না দিলে লগইন চালু হবে না।", "Register on the log in screen: a new person sends name, email and mobile number. No login works until the Admin approves."],
     ["Admin → ব্যবহারকারী পাতায় অনুরোধগুলো থাকে: অনুমোদন দিয়ে Role ও পাসওয়ার্ড ঠিক করুন, অথবা বাতিল করুন। নতুন অনুরোধ এলে bell-এ জানাবে।", "Admin → Users lists the requests: approve with a role and a password, or reject. The bell tells the Admin about a new one."],
-    ["উপরের ভাষা ও থিম বোতাম আর sidebar-এর নিচের নাম ও লগআউট সরানো হয়েছে। সব এখন উপরে ডানে আপনার ছবির menu-তে।", "The language and theme buttons in the top bar and the name and log out card in the sidebar are gone. They are all in the menu behind your picture at the top right."],
+    ["উপরের ভাষার বোতাম আর sidebar-এর নিচের নাম ও লগআউট সরানো হয়েছে। দুটোই এখন উপরে ডানে আপনার ছবির menu-তে। থিমের বোতাম আগের মতো উপরেই আছে।", "The language switch in the top bar and the name and log out card in the sidebar are gone. Both are in the menu behind your picture at the top right. The theme button stays in the top bar."],
   ] },
   { v: "6.306", d: "2026-12-29", items: [
     ["পুরো app-এ নতুন রং ও font: সবুজ N logo, Magenta থেকে Cyan gradient, হালকা sidebar। বাংলা digits এখন সব সমান চওড়া, তাই টাকার column সোজা থাকে।", "New colours and fonts in the whole app: the green N logo, a magenta-to-cyan gradient and a light sidebar. Bangla digits now have equal width, so amounts line up in columns."],
