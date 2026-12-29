@@ -175,3 +175,10 @@ psql -q -v ON_ERROR_STOP=1 -d "$db11" -f tests/db/tally-overview-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db11" -f database/migrations/schema_tally_overview_fast.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db11" -f database/migrations/schema_tally_overview_fast.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db11" -f tests/db/tally-overview-fast-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+
+# Registration: a visitor asks for a login, the Admin approves (own throw-away database)
+db12="nabiad_test_areq_$$"
+createdb "$db12"
+trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10" "$db11" "$db12"; do dropdb --if-exists "$d"; done' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db12" -f tests/db/supabase-stub.sql
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db12" -f tests/db/account-requests-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping\|already exists, skipping'

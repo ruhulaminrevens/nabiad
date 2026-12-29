@@ -118,6 +118,8 @@ jobs:
         run: node tests/ui/bank-branch-master-test.js
       - name: Inventory order rate test (demo mode)
         run: node tests/ui/inventory-rate-test.js
+      - name: Registration request and Admin approval (demo mode + mocked database answer)
+        run: node tests/ui/account-request-test.js
       - name: 2FA start-up gate test (mocked Supabase, fails closed)
         run: node tests/ui/mfa-gate-test.js
       - name: Collection delete guard test (mocked Supabase)
