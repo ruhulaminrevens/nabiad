@@ -56,7 +56,7 @@ jobs:
       - name: RAR-AI question door (Edge Function rar-ai-ask; fake Supabase and RAR-AI)
         run: node tests/unit/rar-ai-ask-test.mjs
       - name: Shell syntax
-        run: for f in scripts/backup/*.sh tests/db/run.sh; do bash -n "$f"; done
+        run: for f in scripts/backup/*.sh tests/db/run.sh tests/db/offsite-backup-test.sh; do bash -n "$f"; done
       - name: Version strings agree (index.html vs sw.js)
         run: python3 scripts/check-version.py
       - name: Backup table lists agree
@@ -73,6 +73,12 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: tests/db/run.sh
+      - name: Off-site backup script and restore (throw-away Postgres, no key)
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: tests/db/offsite-backup-test.sh
 
   # The browser tests run as two jobs side by side (same tests as before, none skipped).
   ui-smoke:

@@ -8,6 +8,7 @@
 | `.github/workflows/offsite-backup.yml` | দৈনিক schedule + manual run, upload, পুরনো মোছা (৩০ দিন daily, ১৩ মাস monthly) |
 
 **কী কী ব্যাকআপ হয়:** `public` schema (table, data, function, policy, trigger) + `auth.users`/`auth.identities` (লগইন)।
+**`backups` table:** app-এর ভেতরের দৈনিক ও manual snapshot-এর সারি off-site file-এ যায় না, কারণ একই table-গুলোর data ওই রাতের dump-এই থাকে (প্রতি রাতে database থেকে নামা data আনুমানিক এক-তৃতীয়াংশের বেশি কমে)। Table-টার structure থাকে। এককালীন archive (যেমন 2026-এর আগের purge), যার data আর কোথাও নেই, `backups-kept.csv`-তে থাকে।
 **Storage ছবি (`cheque-photos`):** Step 2 — নিচে।
 **হয় না:** Supabase Secrets, Edge Function সোর্স, pg_cron job — Restore → C-তে হাতে বসানোর তালিকা আছে।
 
@@ -49,7 +50,7 @@
 # Release থেকে nabiad-<stamp>.tar.age ডাউনলোড করুন
 sha256sum -c nabiad-<stamp>.tar.age.sha256
 age -d -i nabiad-backup.key nabiad-<stamp>.tar.age | tar -xf -
-# → public.dump, auth.dump, manifest.json
+# → public.dump, auth.dump, backups-kept.csv, manifest.json
 ```
 
 ### B. পরীক্ষা (মাসে একবার, **staging** project-এ)
@@ -62,10 +63,14 @@ age -d -i nabiad-backup.key nabiad-<stamp>.tar.age | tar -xf -
    ```bash
    pg_restore -d "$STAGING_URL" --data-only --no-owner auth.dump
    ```
-4. **মেলান:** `manifest.json`-এর প্রতিটি সংখ্যা বনাম staging-এ `select count(*)`; সাথে বিজনেস-চেক: সর্বশেষ cash closing, balances-এর শেষ তারিখ, collection মোট, inventory মোট ৳। চেকলিস্টে তারিখ ও সই রাখুন।
+4. এককালীন archive (`backups` table):
+   ```bash
+   psql "$STAGING_URL" -c "\copy public.backups (id, at, kind, size_rows, data) from 'backups-kept.csv' with (format csv, header)"
+   ```
+5. **মেলান:** `manifest.json`-এর প্রতিটি সংখ্যা বনাম staging-এ `select count(*)` (ব্যতিক্রম `backups`: সেখানে শুধু archive সারি থাকবে); সাথে বিজনেস-চেক: সর্বশেষ cash closing, balances-এর শেষ তারিখ, collection মোট, inventory মোট ৳। চেকলিস্টে তারিখ ও সই রাখুন।
 
 ### C. আসল বিপর্যয়ে (নতুন project)
-1. নতুন Supabase project (Singapore) → B-এর ধাপ ২–৩।
+1. নতুন Supabase project (Singapore) → B-এর ধাপ ২–৪।
 2. হাতে বসান: **Auth settings** (Site URL `https://app.nabiad.com`, sign-up বন্ধ, password ≥১০, MFA), **Storage bucket** `cheque-photos` (private, ৩MB, image) ও ফাইল (Step 2), **Edge Function `notify`** + Secrets (`VAPID_*`, `CRON_SECRET`, ঐচ্ছিক Resend/WhatsApp), **pg_cron** job (`nabiad-daily-backup` `0 18 * * *`, `nabiad-daily-summary` `0 14 * * *`) ও Vault secret `notify_cron_secret`।
 3. `config.js`-এ নতুন `SUPABASE_URL` ও anon key → version bump → push; DNS অপরিবর্তিত (GitHub Pages)।
 4. সব ইউজারকে একবার আবার লগইন; 2FA factor থাকলে `auth.factor*` সারি আলাদা — না থাকলে Admin → Users → 🛡 থেকে reset।

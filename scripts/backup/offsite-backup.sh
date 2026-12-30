@@ -13,9 +13,14 @@
 #   MIN_ROWS_FLOOR   ignore the alarm for tables smaller than this (default 20)
 #   SHRINK_IGNORE    space-separated tables the app prunes on purpose, never an alarm (default "backups":
 #                    make_backup() keeps only the newest 7 in-database copies since v6.257; they are still
-#                    counted in the manifest and in the dump)
+#                    counted in the manifest, see BACKUPS TABLE below)
 #   MIN_DUMP_BYTES   fail if public.dump is smaller (default 50000)
 #   SKIP_AUTH=1      skip the auth.users/identities dump (not recommended)
+#
+# BACKUPS TABLE: public.backups holds daily / manual snapshots of tables this dump already carries, over a third of
+# what the dump read from the database every night. Their rows are left out; the table itself, its rules and its
+# row count stay. Rows of any other kind (one-off archives such as the pre-2026 purge, whose data is nowhere else)
+# are saved in backups-kept.csv, next to public.dump inside the encrypted file.
 set -Eeuo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
@@ -44,7 +49,18 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT_DIR"
 
 echo "==> dumping public schema"
-pg pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --schema=public --file="$WORK/public.dump"
+pg pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --schema=public \
+  --exclude-table-data=public.backups --file="$WORK/public.dump"
+
+KEPT_SQL="from public.backups where kind is null or kind not in ('auto', 'manual')"
+if [ "$(pg psql "$DATABASE_URL" -X -At -v ON_ERROR_STOP=1 -c "select to_regclass('public.backups') is not null")" = "t" ]; then
+  echo "==> saving one-off archives of public.backups"
+  kept="$(pg psql "$DATABASE_URL" -X -At -v ON_ERROR_STOP=1 -c "select count(*) $KEPT_SQL")"
+  copied="$(pg psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+    -c "\\copy (select id, at, kind, size_rows, data $KEPT_SQL order by id) to '$WORK/backups-kept.csv' with (format csv, header)")"
+  [ "$copied" = "COPY $kept" ] || { echo "FAIL: backups-kept.csv: expected $kept rows, got '$copied'" >&2; exit 3; }
+  echo "$kept archive row(s) saved"
+fi
 
 if [ "${SKIP_AUTH:-0}" != "1" ]; then
   echo "==> dumping auth.users / auth.identities (logins)"
@@ -100,6 +116,7 @@ fi
 echo "==> encrypting"
 OUT="$OUT_DIR/nabiad-$STAMP.tar.age"
 files=(public.dump manifest.json); [ -f "$WORK/auth.dump" ] && files+=(auth.dump)
+[ -f "$WORK/backups-kept.csv" ] && files+=(backups-kept.csv)
 tar -C "$WORK" -cf - "${files[@]}" | age -r "$AGE_RECIPIENT" -o "$OUT"
 cp "$WORK/manifest.json" "$OUT_DIR/manifest.json"
 ( cd "$OUT_DIR" && sha256sum "nabiad-$STAMP.tar.age" > "nabiad-$STAMP.tar.age.sha256" )
