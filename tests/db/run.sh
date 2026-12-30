@@ -104,6 +104,10 @@ psql -q -d "$db4" -c "update tally_stock set company = 'Depo' where company = 'N
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f "$one"
 psql -q -v ON_ERROR_STOP=1 -d "$db4" -f "$one"  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-one-cash-bank-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Unchanged vouchers are not written again; "last synced" follows the sync runs (same database)
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_voucher_skip_same.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db4" -f database/migrations/schema_tally_voucher_skip_same.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db4" -f tests/db/tally-voucher-skip-same-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 # Cash & Bank mirror posting (own throw-away database, all Distribution posting migrations first)
 db5="nabiad_test_cb_$$"
