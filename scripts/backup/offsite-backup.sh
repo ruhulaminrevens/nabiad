@@ -53,7 +53,9 @@ pg pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --schema=p
   --exclude-table-data=public.backups --file="$WORK/public.dump"
 
 KEPT_SQL="from public.backups where kind is null or kind not in ('auto', 'manual')"
-if [ "$(pg psql "$DATABASE_URL" -X -At -v ON_ERROR_STOP=1 -c "select to_regclass('public.backups') is not null")" = "t" ]; then
+# assigned first, so that a failed query stops the run instead of reading as "no such table"
+has_backups="$(pg psql "$DATABASE_URL" -X -At -v ON_ERROR_STOP=1 -c "select to_regclass('public.backups') is not null")"
+if [ "$has_backups" = "t" ]; then
   echo "==> saving one-off archives of public.backups"
   kept="$(pg psql "$DATABASE_URL" -X -At -v ON_ERROR_STOP=1 -c "select count(*) $KEPT_SQL")"
   copied="$(pg psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \

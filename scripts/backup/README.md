@@ -8,7 +8,7 @@
 | `.github/workflows/offsite-backup.yml` | দৈনিক schedule + manual run, upload, পুরনো মোছা (৩০ দিন daily, ১৩ মাস monthly) |
 
 **কী কী ব্যাকআপ হয়:** `public` schema (table, data, function, policy, trigger) + `auth.users`/`auth.identities` (লগইন)।
-**`backups` table:** app-এর ভেতরের দৈনিক ও manual snapshot-এর সারি off-site file-এ যায় না, কারণ একই table-গুলোর data ওই রাতের dump-এই থাকে (প্রতি রাতে database থেকে নামা data আনুমানিক এক-তৃতীয়াংশের বেশি কমে)। Table-টার structure থাকে। এককালীন archive (যেমন 2026-এর আগের purge), যার data আর কোথাও নেই, `backups-kept.csv`-তে থাকে।
+**`backups` table:** app-এর ভেতরের দৈনিক ও manual snapshot-এর সারি off-site file-এ যায় না, কারণ একই table-গুলোর data ওই রাতের dump-এই থাকে (প্রতি রাতে database থেকে নামা data আনুমানিক এক-তৃতীয়াংশের বেশি কমে)। Table-টার structure থাকে। এককালীন archive (যেমন 2026-এর আগের purge), যার data আর কোথাও নেই, `backups-kept.csv`-তে থাকে। দিনের মাঝে নেওয়া manual backup শুধু database-এর ভেতরেই থাকে, off-site-এ যায় না।
 **Storage ছবি (`cheque-photos`):** Step 2 — নিচে।
 **হয় না:** Supabase Secrets, Edge Function সোর্স, pg_cron job — Restore → C-তে হাতে বসানোর তালিকা আছে।
 

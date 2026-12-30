@@ -31,13 +31,22 @@ expect "no daily or manual copy in the archive file" "$(grep -c DAILY-COPY "$tmp
 expect "the manifest still counts the table" "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['tables']['backups'])" "$tmp/x/manifest.json")" "3"
 
 # the restore steps of scripts/backup/README.md
-pg_restore -d "$dst" --no-owner --no-privileges --clean --if-exists "$tmp/x/public.dump"
+# (a client newer than this test server sends one setting the server does not know; any other error fails the test)
+pg_restore -d "$dst" --no-owner --no-privileges --clean --if-exists "$tmp/x/public.dump" 2> "$tmp/err" || true
+expect "restore without errors" "$(grep 'error:' "$tmp/err" | grep -vc 'unrecognized configuration parameter "transaction_timeout"' || true)" "0"
 expect "restored: other tables have their rows" "$(psql -XAt -d "$dst" -c 'select count(*) from balances')" "30"
 expect "restored: backups table is there, empty, with its rule" "$(psql -XAt -d "$dst" -c "select (select count(*) from backups), (select count(*) from pg_policies where tablename = 'backups')")" "0|1"
 psql -X -q -v ON_ERROR_STOP=1 -d "$dst" -c "\\copy backups (id, at, kind, size_rows, data) from '$tmp/x/backups-kept.csv' with (format csv, header)"
 q="select md5(string_agg(b::text, '|' order by id)) from backups b where kind = 'pre2026-purge'"
 expect "restored: the archive row is identical" "$(psql -XAt -d "$dst" -c "$q")" "$(psql -XAt -d "$src" -c "$q")"
 expect "restored: a new backup gets a free id" "$(psql -XAtq -d "$dst" -c "insert into backups default values returning id")" "4"
+
+# the database refuses only the question whether the table exists: no green backup without the archive rows
+mkdir "$tmp/bad"; real="$(command -v psql)"
+printf '#!/usr/bin/env bash\ncase "$*" in *"public.backups\x27) is not null"*) if [ ! -e "%s" ]; then touch "%s"; exit 2; fi;; esac\nexec "%s" "$@"\n' "$tmp/hit" "$tmp/hit" "$real" > "$tmp/bad/psql"; chmod +x "$tmp/bad/psql"
+if PATH="$tmp/bad:$PATH" OUT_DIR="$tmp/out4" STAMP=t4 bash scripts/backup/offsite-backup.sh >/dev/null 2>&1; then echo "FAIL: a failed table check gave a green backup"; exit 1; fi
+[ -e "$tmp/hit" ] || { echo "FAIL: the stub was not used"; exit 1; }
+echo "PASS: a failed table check stops the backup"
 
 # next night: older daily copies pruned is not an alarm; a missing table is
 psql -q -d "$src" -c "delete from backups where kind = 'auto'"
