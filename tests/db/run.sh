@@ -154,6 +154,12 @@ psql -q -v ON_ERROR_STOP=1 -d "$db8" -c "create table if not exists public.tally
 psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_distribution_party_ledger_map.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_distribution_party_ledger_map.sql  # applying twice must also work
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/party-ledger-map-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
+# Faster Cash & Bank work list: compared with the function it replaces (same database, last: it empties the queues)
+sed -n '/^create or replace function public.list_cashbank_posting_work()/,/^\$\$;/p' database/migrations/schema_tally_posting_reliability_v1.sql \
+  | sed 's/public.list_cashbank_posting_work()/public.old_cashbank_work()/' | psql -q -v ON_ERROR_STOP=1 -d "$db8"
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_cashbank_work_fast.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db8" -f database/migrations/schema_cashbank_work_fast.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db8" -f tests/db/cashbank-work-fast-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
 
 
 # App brand (own throw-away database)
