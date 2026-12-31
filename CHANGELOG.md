@@ -3,6 +3,14 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.311
+
+**Older Tally years: Admin list and voucher search (Bridge 1.9.3)**
+
+- Admin → Setup & Backup → Older Tally lists every company and year: in the archive, loading, still to load, or live; the voucher count; and whether each ledger closes like Tally on the archive's last day. A year opens its count and amount per voucher type. Until `schema_tally_archive.sql` is applied the page only says that the archive is not switched on.
+- Tally Dashboard → Voucher search continues into the archive when the period reaches back there: live vouchers first, then the older ones, one total, marked "Archive", also in Excel.
+- Bridge 1.9.3: `archive.py` loads the older years; "Find history in Tally" no longer leaves the dates blank on a real Tally.
+
 ## v6.310
 
 **Trial Balance on a phone: readable names**

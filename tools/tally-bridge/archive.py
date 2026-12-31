@@ -22,6 +22,31 @@ import nightly_sync as ns
 DAYS = 5          # days per upload
 
 
+def parse_trial(text):
+    """{ledger: balance} of a ledger-wise Trial Balance; negative = debit, as in vouchers. Its rows are a name and then its amounts."""
+    out, name = {}, None
+    for el in bridge.parse_root(text).iter():
+        t = bridge.local(el.tag)
+        if t == "DSPDISPNAME":
+            name = " ".join((el.text or "").split())
+            if name in out:
+                raise Stop(f"the Trial Balance lists {name!r} twice")
+            if name:
+                out[name] = 0.0
+        elif t in ("DSPCLDRAMTA", "DSPCLCRAMTA") and name and (el.text or "").strip():
+            out[name] = round(out[name] + bridge.num(el.text), 2)
+    return out
+
+
+def fetch_trial(cfg, source, day):
+    """Every ledger's balance at the end of `day`, from Tally's own Trial Balance. Checked on the real Tally 2026-12-31: SVFROMDATE and
+    SVTODATE are both needed, SVCURRENTDATE does nothing here, and income and expense ledgers count from SVFROMDATE on."""
+    time.sleep(cfg.get("pause_seconds", 2))
+    text = bridge.tally_post(cfg["tally_url"], bridge.request_xml("Trial Balance", source, {"SVFROMDATE": dt.date(day.year, 1, 1).strftime("%d-%b-%Y"),
+                             "SVTODATE": day.strftime("%d-%b-%Y"), "EXPLODEFLAG": "Yes", "ISLEDGERWISE": "Yes"}))
+    return parse_trial(text)
+
+
 class Stop(Exception):
     """Stop with a message; nothing is left half done (every upload is one transaction)."""
 
@@ -96,6 +121,13 @@ def read_days(cfg, item, f, t):
 def send(cfg, hdr, item, f, t, rows):
     r = rpc(cfg, hdr, "tally_arc_put", {"company": item["company"], "source": item["source"], "from": str(f), "to": str(t), "rows": rows})
     debit = round(sum(v["amount"] for v in rows), 2)
+    want = {}
+    for v in rows:
+        n, d = want.get(v["vtype"] or "", (0, 0.0)); want[v["vtype"] or ""] = (n + 1, d + v["amount"])
+    have = {k: (int(n), float(d)) for k, (n, d) in r["types"].items()}
+    odd = [k for k in want.keys() | have.keys() if want.get(k, (0, 0))[0] != have.get(k, (0, 0))[0] or abs(want.get(k, (0, 0))[1] - have.get(k, (0, 0))[1]) > 0.01]
+    if odd:
+        raise Stop(f"{item['source']} {f}..{t}: voucher type {sorted(odd)[0]!r} read {want.get(sorted(odd)[0], (0, 0))}, stored {have.get(sorted(odd)[0], (0, 0))}")
     if r["stored"] != len(rows) or abs(float(r["debit"]) - debit) > 0.01:
         raise Stop(f"{item['source']} {f}..{t}: read {len(rows)} vouchers / {debit:.2f}, the archive holds {r['stored']} / {float(r['debit']):.2f}")
     return r
@@ -112,15 +144,28 @@ def with_lock(fn, deadline):
         ns.release_lock()
 
 
-def load(cfg, hdr, item, deadline, log):
-    """True when every day of this source is in the archive."""
+def register(cfg, hdr, item, deadline):
+    """Send the ledger list with each ledger's opening (first day of the books) and Tally's own closing on the last day; None when stopped."""
     def masters():
         ledgers = bridge.fetch_ledgers(cfg, item["source"], lambda m: None)
+        name = lambda r: " ".join(r["name"].split())
+        # the day before the first day every balance must still be the opening, or older vouchers would be missed
+        old = fetch_trial(cfg, item["source"], item["from"] - dt.timedelta(days=1))
+        moved = [name(r) for r in ledgers if old and abs(old.get(name(r), 0) - (r.get("opening") or 0)) > 0.01]
+        if moved:
+            raise Stop(f"{item['source']}: {len(moved)} ledgers (such as {moved[0]!r}) had other balances before {item['from']}, so older vouchers exist; "
+                       "put an earlier \"from\" in the config")
+        end = fetch_trial(cfg, item["source"], item["to"])
+        if not end:
+            raise Stop(f"{item['source']}: Tally sent no Trial Balance for {item['to']}")
         return rpc(cfg, hdr, "tally_arc_begin", {"company": item["company"], "source": item["source"], "from": str(item["from"]), "to": str(item["to"]),
-                   "ledgers": [{"name": r["name"], "parent": r["parent"], "opening": r.get("opening")} for r in ledgers]})
-    st = with_lock(masters, deadline)
-    if st is None:
-        return False
+                   "ledgers": [{"name": r["name"], "parent": r["parent"], "opening": r.get("opening"),
+                                "closing": end.get(name(r), 0.0)} for r in ledgers]})
+    return with_lock(masters, deadline)
+
+
+def load(cfg, hdr, item, st, deadline, log):
+    """True when every day of this source is in the archive. st = the answer of register()."""
     todo = list(chunks(item["from"], item["to"], st["months"]))
     log(f"{item['source']} -> {item['company']}: {item['from']}..{item['to']}, {sum((b - a).days + 1 for a, b in todo)} days to read")
     n = 0
@@ -142,7 +187,9 @@ def load(cfg, hdr, item, deadline, log):
 def check(cfg, hdr, company, log):
     r = bridge.http_json("POST", f"{cfg['supabase_url']}/rest/v1/rpc/tally_arc_check", hdr, {"p_company": company}) or []
     for s in r:
-        log(f"CHECK {s['source']} up to {s['to']}: {s['ledgers'] - s['different']} of {s['ledgers']} ledgers close on the opening that follows"
+        if not (s["complete"] and s["checked"]):
+            log(f"CHECK {s['source']}: not possible yet"); continue
+        log(f"CHECK {s['source']} up to {s['to']}: {s['ledgers'] - s['different']} of {s['ledgers']} ledgers close like Tally's Trial Balance"
             + (f"; {s['different']} differ, {float(s['difference']):.2f} in all" if s["different"] else ""))
     return r
 
@@ -184,9 +231,14 @@ def main(argv=None):
             os.environ["TALLY_BRIDGE_EMAIL"], os.environ["TALLY_BRIDGE_PASSWORD"] = cred
         hdr = bridge.sb_login(cfg, cred)
         bridge._RELOGIN["cfg"] = cfg
-        done = True
-        for i in items:
-            if load(cfg, hdr, i, deadline, log):
+        done, ready = True, []
+        for i in items:   # all of them first, so the Admin list shows every year still to come
+            st = register(cfg, hdr, i, deadline)
+            if st is None:
+                log("Archive: not finished yet; run it again."); return 1
+            ready.append((i, st))
+        for i, st in ready:
+            if load(cfg, hdr, i, st, deadline, log):
                 check(cfg, hdr, i["company"], log)
             else:
                 done = False

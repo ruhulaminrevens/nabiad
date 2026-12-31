@@ -18,6 +18,7 @@
 -- Check after applying:   select public.tally_arc_status();   -- as Admin or Boss: {"sources": [], ...}
 -- Rollback: drop table public.tally_arc_vouchers, public.tally_arc_days, public.tally_arc_ledgers, public.tally_arc_prefixes,
 --   public.tally_arc_types, public.tally_arc_sources cascade; and drop the functions public.tally_arc_*.
+--   select cron.unschedule('tally_arc_live_refresh'); delete from public.tally_snapshot where key = 'arc_live';
 begin;
 
 create table if not exists public.tally_arc_sources (
@@ -32,12 +33,13 @@ create table if not exists public.tally_arc_prefixes (   -- first 36 characters 
   src smallint not null references public.tally_arc_sources(id) on delete cascade,
   prefix text not null, unique (src, prefix));
 create table if not exists public.tally_arc_types (      -- voucher types and counter companies
-  id smallint generated always as identity primary key, name text not null unique);
+  id smallint generated always as identity primary key, name text not null unique, is_type boolean not null default false);
 create table if not exists public.tally_arc_ledgers (
   id integer generated always as identity primary key,
   src smallint not null references public.tally_arc_sources(id) on delete cascade,
   name text not null, parent text,
-  opening numeric,                     -- opening of that Tally file, negative = debit; null = not in its ledger list
+  opening numeric,                     -- opening on the first day of that Tally file, negative = debit; null = not in its ledger list
+  closing numeric,                     -- Tally's own closing on the source's last day; null = zero there, or not read (see tally_arc_check)
   unique (src, name));
 create table if not exists public.tally_arc_vouchers (   -- widest columns first: no padding
   a1 bigint,                           -- amount of the first line; the second line is its opposite
@@ -108,7 +110,7 @@ begin
   end if;
 end $$;
 
--- Bridge: register one Tally file and its ledger list. {company, source, from, to, ledgers: [{name, parent, opening}]}
+-- Bridge: register one Tally file and its ledger list. {company, source, from, to, ledgers: [{name, parent, opening, closing}]}
 create or replace function public.tally_arc_begin(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -134,11 +136,11 @@ begin
     end if;
     update tally_arc_sources set d_from = f, d_to = t where id = sid and (d_from, d_to) is distinct from (f, t);
   end if;
-  insert into tally_arc_ledgers as a (src, name, parent, opening)
-  select sid, x->>'name', nullif(x->>'parent', ''), (x->>'opening')::numeric
+  insert into tally_arc_ledgers as a (src, name, parent, opening, closing)
+  select sid, x->>'name', nullif(x->>'parent', ''), (x->>'opening')::numeric, (x->>'closing')::numeric
     from (select distinct on (e->>'name') e as x from jsonb_array_elements(coalesce(p->'ledgers', '[]'::jsonb)) e where e->>'name' is not null order by e->>'name') q
-  on conflict (src, name) do update set parent = excluded.parent, opening = excluded.opening
-    where (a.parent, a.opening) is distinct from (excluded.parent, excluded.opening);
+  on conflict (src, name) do update set parent = excluded.parent, opening = excluded.opening, closing = excluded.closing
+    where (a.parent, a.opening, a.closing) is distinct from (excluded.parent, excluded.opening, excluded.closing);
   return jsonb_build_object('src', sid, 'months', coalesce((select jsonb_object_agg(m, days) from tally_arc_days where src = sid), '{}'::jsonb));
 end $$;
 
@@ -172,6 +174,7 @@ begin
   -- numbers for the names
   insert into tally_arc_types (name) select distinct x from arc_in cross join lateral (values (vtype), (counter_company)) z(x) where x is not null
     and not exists (select 1 from tally_arc_types y where y.name = x) on conflict do nothing;
+  update tally_arc_types set is_type = true where not is_type and name in (select vtype from arc_in);
   insert into tally_arc_ledgers (src, name) select distinct s.id, e->>'ledger' from arc_in, jsonb_array_elements(entries) e
     where not exists (select 1 from tally_arc_ledgers y where y.src = s.id and y.name = e->>'ledger') on conflict do nothing;
   insert into tally_arc_prefixes (src, prefix)
@@ -215,37 +218,61 @@ begin
             left join tally_arc_vouchers a on a.src = s.id and a.vdate >= b.m and a.vdate < b.m + interval '1 month' group by b.m) x
    where d.src = s.id and d.m = x.m;
   return (select jsonb_build_object('stored', count(*), 'debit', coalesce(sum(coalesce(amt, abs(a1))), 0) / 100.0, 'written', n, 'removed', gone,
-                                    'db_mb', pg_database_size(current_database()) / 1000000)
+                                    'db_mb', pg_database_size(current_database()) / 1000000,
+                                    'types', coalesce((select jsonb_object_agg(y.name, jsonb_build_array(y.n, y.debit)) from (
+                                        select t.name, count(*) as n, sum(coalesce(v.amt, abs(v.a1))) / 100.0 as debit from tally_arc_vouchers v join tally_arc_types t on t.id = v.vt
+                                         where v.src = s.id and v.vdate between (p->>'from')::date and (p->>'to')::date group by t.name) y), '{}'::jsonb))
             from tally_arc_vouchers where src = s.id and vdate between f and t);
 end $$;
 
--- Closing of a source on its last day against the opening of what follows it (the next source, else the live ledger list).
--- Income and expense ledgers start each Tally file at zero, so they are listed apart (pl) and are not counted as a difference.
+-- Closing of every ledger on a source's last day (opening of the Tally file + all its vouchers) against the closing Tally itself
+-- gives for that day. An opening in the live ledger list cannot be used for this: Tally gives it for the first day of the books,
+-- not for the first day the app holds. Income and expense ledgers start each year at zero in Tally, so they are counted apart (pl).
+-- complete = every day is read; checked = Tally's closings were read. Only then do the differences mean something.
 create or replace function public.tally_arc_check(p_company text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   if my_role() is distinct from 'admin' and my_role() is distinct from 'boss' and not is_tally_bridge() then raise exception 'admin or boss only' using errcode = '42501'; end if;
   return (
     with recursive s as (
-      select id, source, d_from, d_to, lead(id) over (order by d_from) as nxt from tally_arc_sources where company = p_company),
+      select a.id, a.source, a.d_from, a.d_to,
+             (select coalesce(sum(bit_count(d.days::bit(32))), 0) from tally_arc_days d where d.src = a.id) = a.d_to - a.d_from + 1 as complete,
+             exists (select 1 from tally_arc_ledgers l where l.src = a.id and l.closing is not null) as checked
+        from tally_arc_sources a where a.company = p_company),
     pl(name) as (
       select unnest(array['Sales Accounts', 'Purchase Accounts', 'Direct Expenses', 'Indirect Expenses', 'Direct Incomes', 'Indirect Incomes'])
       union select g.name from tally_groups g join pl on g.parent = pl.name where g.company = p_company),
-    mv as (select src, ledger, sum(amount) as mv from tally_arc_lines where src in (select id from s) group by 1, 2),
-    cl as (select l.src, l.name, l.parent, coalesce(l.opening, 0) + coalesce(mv.mv, 0) as closing
-             from tally_arc_ledgers l left join mv on mv.src = l.src and mv.ledger = l.id where l.src in (select id from s)),
-    nx as (select s.id as src, l.name, l.parent, coalesce(l.opening, 0) as opening from s join tally_arc_ledgers l on l.src = s.nxt
-           union all select s.id, l.name, l.parent, coalesce(l.opening, 0) from s join tally_ledgers l on l.company = p_company where s.nxt is null),
-    j as (select coalesce(cl.src, nx.src) as src, coalesce(cl.name, nx.name) as name, coalesce(cl.closing, 0) as closing, coalesce(nx.opening, 0) as opening,
-                 coalesce(cl.parent, nx.parent, '') in (select name from pl) as pl
-            from cl full join nx on nx.src = cl.src and nx.name = cl.name),
-    d as (select *, row_number() over (partition by src order by abs(closing - opening) desc, name) as rn from j where not pl and round(closing - opening, 2) <> 0)
-    select coalesce(jsonb_agg(jsonb_build_object('source', s.source, 'from', s.d_from, 'to', s.d_to,
+    mv as (select src, ledger, sum(amount) as mv from tally_arc_lines where src in (select id from s where complete and checked) group by 1, 2),
+    j as (select l.src, l.name, coalesce(l.opening, 0) + coalesce(mv.mv, 0) as closing, coalesce(l.closing, 0) as tally,
+                 coalesce(l.parent, '') in (select name from pl) as pl
+            from tally_arc_ledgers l left join mv on mv.src = l.src and mv.ledger = l.id where l.src in (select id from s where complete and checked)),
+    d as (select *, row_number() over (partition by src order by abs(closing - tally) desc, name) as rn from j where not pl and round(closing - tally, 2) <> 0)
+    select coalesce(jsonb_agg(jsonb_build_object('source', s.source, 'from', s.d_from, 'to', s.d_to, 'complete', s.complete, 'checked', s.checked,
         'ledgers', (select count(*) from j where j.src = s.id and not pl), 'different', (select count(*) from d where d.src = s.id),
-        'difference', (select coalesce(sum(abs(closing - opening)), 0) from d where d.src = s.id), 'pl_ledgers', (select count(*) from j where j.src = s.id and pl),
-        'rows', (select coalesce(jsonb_agg(jsonb_build_object('ledger', name, 'closing', closing, 'opening', opening) order by rn), '[]'::jsonb) from d where d.src = s.id and rn <= 200)
+        'difference', (select coalesce(sum(abs(closing - tally)), 0) from d where d.src = s.id), 'pl_ledgers', (select count(*) from j where j.src = s.id and pl),
+        'rows', (select coalesce(jsonb_agg(jsonb_build_object('ledger', name, 'closing', closing, 'tally', tally) order by rn), '[]'::jsonb) from d where d.src = s.id and rn <= 200)
       ) order by s.d_from), '[]'::jsonb) from s);
 end $$;
+
+-- One company, one year, per voucher type: to compare with Tally's own Statistics
+create or replace function public.tally_arc_year(p_company text, p_year int) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if my_role() is distinct from 'admin' and my_role() is distinct from 'boss' then raise exception 'admin or boss only' using errcode = '42501'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('vtype', q.name, 'n', q.n, 'cancelled', q.c, 'debit', q.debit) order by q.n desc, q.name), '[]'::jsonb) from (
+    select t.name, count(*) as n, count(*) filter (where v.cancelled) as c, sum(coalesce(v.amt, abs(v.a1))) / 100.0 as debit
+      from tally_arc_vouchers v join tally_arc_types t on t.id = v.vt
+     where v.src in (select id from tally_arc_sources where company = p_company) and v.vdate between make_date(p_year, 1, 1) and make_date(p_year, 12, 31) group by t.name) q);
+end $$;
+
+-- Vouchers per company and year in the live table, for the same list. Reading them takes seconds, so they are kept and renewed once a night.
+create or replace function public.tally_arc_live_refresh() returns void language sql security definer set search_path = public as $$
+  insert into tally_snapshot (key, data, refreshed_at)
+  select 'arc_live', coalesce(jsonb_object_agg(company, y), '{}'::jsonb), now() from (
+    select company, jsonb_object_agg(yr, n) as y from (
+      select company, extract(year from vdate)::int as yr, count(*) as n from tally_vouchers where not deleted group by 1, 2) a group by company) b
+  on conflict (key) do update set data = excluded.data, refreshed_at = excluded.refreshed_at;
+$$;
 
 -- Admin list: per company and year what has come in
 create or replace function public.tally_arc_status() returns jsonb
@@ -254,6 +281,8 @@ begin
   if my_role() is distinct from 'admin' and my_role() is distinct from 'boss' and not is_tally_bridge() then raise exception 'admin or boss only' using errcode = '42501'; end if;
   return jsonb_build_object(
     'db_mb', pg_database_size(current_database()) / 1000000, 'limit_mb', tally_arc_limit() / 1000000,
+    'types', (select coalesce(jsonb_agg(name order by name), '[]'::jsonb) from tally_arc_types where is_type),
+    'live', coalesce((select data from tally_snapshot where key = 'arc_live'), '{}'::jsonb),
     'archive_mb', round(pg_total_relation_size('public.tally_arc_vouchers') / 1000000.0, 1),
     'sources', (select coalesce(jsonb_agg(jsonb_build_object('company', s.company, 'source', s.source, 'from', s.d_from, 'to', s.d_to, 'years', y.years) order by s.company, s.d_from), '[]'::jsonb)
       from tally_arc_sources s cross join lateral (
@@ -325,14 +354,21 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['tally_arc_limit()', 'tally_arc_entries(public.tally_arc_vouchers)', 'tally_arc_guid(integer, integer)', 'tally_arc_room()'] loop
+  foreach f in array array['tally_arc_limit()', 'tally_arc_entries(public.tally_arc_vouchers)', 'tally_arc_guid(integer, integer)', 'tally_arc_room()', 'tally_arc_live_refresh()'] loop
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
   end loop;
-  foreach f in array array['tally_arc_begin(jsonb)', 'tally_arc_put(jsonb)', 'tally_arc_check(text)', 'tally_arc_status()',
+  foreach f in array array['tally_arc_begin(jsonb)', 'tally_arc_put(jsonb)', 'tally_arc_check(text)', 'tally_arc_status()', 'tally_arc_year(text, integer)',
       'tally_arc_search(text, text, text, date, date, boolean, integer, integer)', 'tally_arc_book(text, text, date, date)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon';
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
+end $$;
+
+select public.tally_arc_live_refresh();
+do $$ begin   -- 02:40 in Dhaka
+  if to_regclass('cron.job') is null then return; end if;   -- test databases
+  if exists (select 1 from cron.job where jobname = 'tally_arc_live_refresh') then perform cron.unschedule('tally_arc_live_refresh'); end if;
+  perform cron.schedule('tally_arc_live_refresh', '40 20 * * *', 'select public.tally_arc_live_refresh()');
 end $$;
 
 commit;

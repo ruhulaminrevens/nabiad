@@ -199,6 +199,7 @@ createdb "$db13"
 trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10" "$db11" "$db12" "$db13"; do dropdb --if-exists "$d"; done' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f tests/db/supabase-stub.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f tests/db/group-bi-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -c "create table public.tally_snapshot (key text primary key, data jsonb not null, refreshed_at timestamptz not null default now())"
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_group_bi.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_group_pl.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_tally_archive.sql

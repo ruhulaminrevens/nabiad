@@ -11,7 +11,7 @@ PRE = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9-"
 
 class FakeDb:
     def __init__(self):
-        self.v, self.months, self.begun, self.puts, self.lie, self.fail_after = {}, {}, [], [], 0, None
+        self.v, self.months, self.begun, self.puts, self.lie, self.fail_after, self.retype = {}, {}, [], [], 0, None, False
 
     def __call__(self, method, url, headers, payload=None, _retry=True):
         name = url.rsplit("/", 1)[1]
@@ -30,7 +30,12 @@ class FakeDb:
         for d in bridge.daterange(f, t):
             k = f"{d:%Y-%m}-01"; self.months[k] = self.months.get(k, 0) | 1 << (d.day - 1)
         here = [x for x in self.v.values() if p["from"] <= x["vdate"] <= p["to"]]
-        return {"stored": len(here) + self.lie, "debit": sum(x["amount"] for x in here), "db_mb": 300}
+        types = {}
+        for x in here:
+            n, d = types.get(x["vtype"], (0, 0)); types[x["vtype"]] = [n + 1, d + x["amount"]]
+        if self.retype:
+            types["Other"] = types.pop("Receipt")
+        return {"stored": len(here) + self.lie, "debit": sum(x["amount"] for x in here), "db_mb": 300, "types": types}
 
 
 class ArchiveTests(unittest.TestCase):
@@ -44,6 +49,8 @@ class ArchiveTests(unittest.TestCase):
                            voucher(PRE + "00000002", "20221130", "Journal", 2, "own", [("Me", "-5.00"), ("Cash", "5.00")]),
                            voucher(PRE + "00000003", "20221101", "Journal", 3, "first day", [("Factory", "-7.00"), ("Cash", "7.00")]),
                            voucher(PRE + "00000009", "20230101", "Receipt", 9, "live", [("Cash", "-1.00"), ("Factory", "1.00")])]
+        self.h.trial = lambda company, day: {"Cash": -1500.0} if day < D(2022, 11, 1) else {"Cash": -1498.5, "Test Party & Co": 10.5, "Opening Stock": -3.0}
+        self.addCleanup(lambda: setattr(self.h, "trial", None))
         self.cfg = {"tally_url": f"http://127.0.0.1:{self.srv.server_port}", "supabase_url": "https://example.invalid", "supabase_anon_key": "k",
                     "companies": ["Co A"], "start_date": "2023-01-01", "intercompany_ledgers": {"Me": "Co A", "Factory": "Co F"},
                     "archive": [{"company": "Co A", "tally_company": "Co A 2016-22", "from": "2022-11-01"}]}
@@ -73,7 +80,10 @@ class ArchiveTests(unittest.TestCase):
         self.assertIsNone(self.db.v[PRE + "00000002"]["counter_company"]); self.assertEqual(self.db.v[PRE + "00000003"]["counter_company"], "Co F")
         b = self.db.begun[0]
         self.assertEqual((b["source"], b["from"], b["to"]), ("Co A 2016-22", "2022-11-01", "2022-12-31"))
-        self.assertEqual(b["ledgers"][0], {"name": "Cash", "parent": "Cash-in-Hand", "opening": -1500.0})
+        self.assertEqual(b["ledgers"][0], {"name": "Cash", "parent": "Cash-in-Hand", "opening": -1500.0, "closing": -1498.5})
+        self.assertEqual({x["name"]: x["closing"] for x in b["ledgers"]}.get("Test Party & Co", 10.5), 10.5)
+        tb = [x for x in self.h.log if "Trial Balance" in x]
+        self.assertIn("<SVFROMDATE>01-Jan-2022</SVFROMDATE><SVTODATE>31-Dec-2022</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG><ISLEDGERWISE>Yes</ISLEDGERWISE>", tb[-1])
         self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in x for x in self.h.log))
         asked = len([x for x in self.h.log if "Day Book" in x])
         self.assertEqual(asked, 61)
@@ -97,6 +107,18 @@ class ArchiveTests(unittest.TestCase):
     def test_a_count_that_does_not_match_stops(self):
         self.db.lie = 1
         self.assertEqual(self.run_it("--upload"), 3); self.assertIn("the archive holds", self.said[-1])
+
+    def test_a_voucher_type_that_does_not_match_stops(self):
+        self.db.retype = True
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("voucher type 'Other'", self.said[-1])
+
+    def test_older_vouchers_before_the_period_stop_the_load(self):
+        self.h.trial = lambda company, day: {"Cash": -999.0}
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("older vouchers exist", self.said[-1]); self.assertEqual(self.db.begun, [])
+
+    def test_no_trial_balance_stops_the_load(self):
+        self.h.trial = None
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("no Trial Balance", self.said[-1]); self.assertEqual(self.db.puts, [])
 
     def test_dry_run_uploads_nothing(self):
         self.assertEqual(self.run_it(), 0)

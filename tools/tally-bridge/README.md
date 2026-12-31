@@ -180,8 +180,11 @@ Put the Tally files that hold the old years in `config.json`, one line per file:
 `from` defaults to that file's Books beginning, `to` to the day before the company's start date. `py archive.py --confirm-live` is a dry run (one
 day per company, nothing uploaded); `py archive.py --upload --confirm-live --until 06:00` loads, newest days first, a few days at a time, and
 gives the job lock back in between. Stopped or interrupted, the next run goes on where it was; the same day twice never doubles anything.
-It goes to separate `tally_arc_*` tables, so no live balance changes. After each upload the stored count and debit total must equal what was
-read, and at the end every ledger's closing is compared with the opening that follows (`CHECK` lines in `nightly_log.txt`). The database refuses
+It goes to separate `tally_arc_*` tables, so no live balance changes. After each upload the stored count and debit total,
+in all and per voucher type, must equal what was read. At the end opening + all archived vouchers of every ledger is compared with Tally's own
+ledger-wise Trial Balance of the last day (`CHECK` lines in `nightly_log.txt`; read with `SVFROMDATE` = 1 January, `SVTODATE`, `EXPLODEFLAG`
+and `ISLEDGERWISE`, checked on the real Tally). A load does not start when Tally's balances the day before `from` are not the openings: then
+older vouchers exist and `from` must be earlier. Tally gives a ledger's opening for the first day of its books, not for the Bridge's start date. The database refuses
 more once it is over `tally_arc_limit()`.
 
 **Limits.** A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
