@@ -1487,6 +1487,10 @@ const RELEASE_NOTES = [
   { v: "6.310", d: "2026-12-31", items: [
     ["ফোনে Trial Balance এর নামের কলাম চওড়া হয়েছে: group ও ledger এর নাম আর মাঝখানে ভাঙে না", "Trial Balance on a phone: the name column is wider, so group and ledger names no longer break in the middle of a word"],
   ] },
+  { v: "6.309", d: "2026-12-31", items: [
+    ["P&L আর period bar এর বছরের তালিকা এখন Tally তে থাকা প্রথম বছর থেকে শুরু হয় (পুরনো বছর আনা হলে সেগুলোও দেখা যাবে)", "P&L and period bar year lists now start at the first year the Tally mirror holds, so older years show once they are loaded"],
+    ["Bridge 1.9.2: \"Find history in Tally\" প্রতিটা company র Books beginning তারিখের report বানায়, শুধু পড়ে, কিছু upload করে না", "Bridge 1.9.2: \"Find history in Tally\" reports each company's Books beginning date; read-only, nothing is uploaded"],
+  ] },
   { v: "6.308", d: "2026-12-29", items: [
     ["লোগো নতুন করে আঁকা: ধার এখন মসৃণ ও স্পষ্ট; লগইন পেজে একটু বড়", "Logo redrawn: its edges are now smooth and sharp, and it is a little larger on the log in page"],
     ["টু-স্টেপ ভেরিফিকেশনের বক্স এখন বড় স্ক্রিনেও মাঝখানে", "The two-step verification box now stands in the middle on wide screens too"],
@@ -3823,8 +3827,18 @@ function pbShift(F, n) {
   else if (F.m === "year") F.d = `${+d.slice(0, 4) + n}-${d.slice(5, 7)}-01`;
 }
 const pbFmt = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+/* v6.309: the first year of the Tally mirror (earliest first voucher date of any company, remembered from the last
+   Group P&L answer). Year pickers start there, so older history shows once it is loaded. 2023 until a report has said. */
+const TALLY_Y0_KEY = "nabiad_tally_y0";
+function tallyY0() { const y = parseInt(localStorage.getItem(TALLY_Y0_KEY) || "", 10); return y >= 1990 && y <= +today().slice(0, 4) ? y : 2023; }
+function tallyY0Seen(cos) {
+  const ys = (cos || []).map(c => parseInt(String(c && c.first_vdate || "").slice(0, 4), 10)).filter(y => y >= 1990 && y <= +today().slice(0, 4));
+  if (!ys.length) return false;
+  const y = Math.min(...ys); if (y === tallyY0()) return false;
+  try { localStorage.setItem(TALLY_Y0_KEY, String(y)); } catch { } return true;
+}
 function pbBar(id, F, o = {}) {
-  const [a, b] = pbRange(F), yr = +today().slice(0, 4), ys = []; for (let y = yr + 1; y >= 2023; y--) ys.push(y);
+  const [a, b] = pbRange(F), yr = +today().slice(0, 4), ys = []; for (let y = yr + 1; y >= Math.min(tallyY0(), 2023); y--) ys.push(y);
   const chips = (o.all ? [["all", bi("সব", "All")]] : []).concat(PB_M()).map(([k, l]) => `<span class="chip ${k === F.m ? "on" : ""}" data-m="${k}">${l}</span>`).join("");
   let mid = "";
   if (F.m === "day") mid = `<input class="in big" type="date" id="${id}pb-d" value="${F.d}" aria-label="${bi("তারিখ", "Date")}">`;

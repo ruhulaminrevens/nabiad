@@ -10,6 +10,15 @@ Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new versi
 - The name column was 118 px wide, so "Accounts" broke into "Account / s" and the ledger count "(1)" stood in three lines. It is now 172 px, words and counts stay whole, and open groups are indented less. The Dr and Cr of the Grand Total stand in two lines there, so the Opening amounts fit beside the names. Wider screens are unchanged.
 - `mis-dashboard-test.js` opens every group on a phone and fails if a word in the name column breaks. No database change.
 
+## v6.309
+
+**Ready for older Tally years: year lists follow the data, and the Bridge can find each company's Books beginning date**
+
+- P&L and every period bar (Cheque register, Cash reports, Audit, Inventory) listed years from 2023 only. They now start at the first year the Tally mirror holds, taken from the Group P&L answer (earliest first voucher of any company) and remembered on the device. Until older years are loaded nothing changes: the list still starts at 2023.
+- The Tally page's "what the app has" list says "since" that first year instead of a fixed 2023.
+- Bridge 1.9.2: Company Manager -> "Find history in Tally" (or `py nightly_sync.py --discover`). Read-only: for every company open in Tally it reads the Books beginning and financial-year dates and saves a CSV report next to the Bridge with the years that are in Tally but not in the app, companies with the same Tally GUID, and companies whose names differ only by a year. No amounts, nothing uploaded, no setting changed.
+- No database change. No Tally history is loaded by this release.
+
 ## v6.308
 
 **Sharper logo, verification box in the middle**

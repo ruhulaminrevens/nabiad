@@ -3,6 +3,7 @@
 
 Run by Windows Task Scheduler (default 00:30, stops by 06:00):  py nightly_sync.py --until 06:00
 First full history load on a new PC:                              py nightly_sync.py --backfill
+Before loading older years (read-only report, uploads nothing):  py nightly_sync.py --discover
 
 What it does, in this order, for every company in config.json:
   1. check that Tally answers on its port (waits and retries until the end time, a crashed Tally is never hammered);
@@ -251,6 +252,91 @@ def list_companies(url):
         if n and n.strip() and n.strip() not in names:
             names.append(n.strip())
     return names
+
+
+def _tally_day(s):
+    """'20160401', '1-Apr-2016' or '01-Apr-16' -> '2016-04-01'; '' when Tally sent nothing usable."""
+    s = (s or "").strip()
+    if len(s) == 8 and s.isdigit():
+        return f"{s[:4]}-{s[4:6]}-{s[6:]}"
+    for f in ("%d-%b-%Y", "%d-%b-%y", "%Y-%m-%d"):
+        try:
+            return dt.datetime.strptime(s, f).date().isoformat()
+        except ValueError:
+            pass
+    return ""
+
+
+def company_books(url, name):
+    """Books beginning and financial-year start of one loaded company. Same documented Company object export with a
+    FETCHLIST that live sync already uses (no TDL, read-only). {"name", "guid", "books_from", "fy_from"}; dates as
+    YYYY-MM-DD, '' when Tally does not send one. None when Tally does not have that company open."""
+    import bridge
+    fields = "".join(f"<FETCH>{f}</FETCH>" for f in ("Name", "GUID", "BooksFrom", "StartingFrom"))
+    xml = ("<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Object</TYPE><SUBTYPE>Company</SUBTYPE>"
+           f'<ID TYPE="Name">{bridge.esc(name)}</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>'
+           f"<SVCURRENTCOMPANY>{bridge.esc(name)}</SVCURRENTCOMPANY></STATICVARIABLES><FETCHLIST>{fields}</FETCHLIST></DESC></BODY></ENVELOPE>")
+    root = bridge.parse_root(bridge.tally_post(url, xml, timeout=20))
+    if any(bridge.local(e.tag) == "LINEERROR" for e in root.iter()):
+        return None
+    for el in root.iter():
+        if bridge.local(el.tag) == "COMPANY":
+            return {"name": (el.get("NAME") or bridge.child_text(el, "NAME") or name).strip(), "guid": bridge.child_text(el, "GUID").strip(),
+                    "books_from": _tally_day(bridge.child_text(el, "BOOKSFROM")), "fy_from": _tally_day(bridge.child_text(el, "STARTINGFROM"))}
+    return None
+
+
+def _family(name):
+    """'Nabiad-ChawkBazar-2026' and 'Nabiad ChawkBazar 2025' -> 'nabiadchawkbazar': the same business in another year's file."""
+    import re
+    return re.sub(r"[^a-z]", "", re.sub(r"(19|20)\d\d(-\d\d)?", "", name.casefold()))
+
+
+DISCOVERY_COLS = ["company", "in_bridge", "books_from", "fy_from", "bridge_start", "not_in_app", "same_book_as", "maybe_same_business_as", "note"]
+
+
+def discover(cfg, log=print, pause=None):
+    """Read-only check before a full history load: every company open in Tally with its Books beginning date, the start
+    date the Bridge uses for it, the period that is in Tally but not in the app, and open companies that look like the
+    same business in another year's file (same Tally GUID, or the same name without the year). Reads nothing else,
+    uploads nothing and changes no setting. Returns a list of dicts with DISCOVERY_COLS."""
+    import bridge
+    url, wait = cfg["tally_url"], float(cfg.get("pause_seconds", 2) if pause is None else pause)
+    picked = {bridge.tally_name(c).strip().casefold(): c for c in cfg.get("companies", [])}
+    rows = []
+    for n in list_companies(url):
+        time.sleep(wait)
+        info = company_books(url, n)
+        c = picked.get(n.casefold())
+        start = bridge.company_cfg(cfg, c)["start_date"] if c else ""
+        info = info or {"name": n, "guid": "", "books_from": "", "fy_from": ""}
+        gap = ""
+        if c and info["books_from"] and start and info["books_from"] < start:
+            gap = f"{info['books_from']} .. {(dt.date.fromisoformat(start) - dt.timedelta(days=1)).isoformat()}"
+        note = ("Tally did not send the Books beginning date" if not info["books_from"] else
+                "not in the Bridge yet" if not c else "in the app from its Books beginning" if not gap else "older years are not in the app")
+        rows.append({"company": n, "in_bridge": "yes" if c else "no", "books_from": info["books_from"], "fy_from": info["fy_from"],
+                     "bridge_start": start, "not_in_app": gap, "same_book_as": "", "maybe_same_business_as": "", "note": note, "_guid": info["guid"]})
+        log(f"{n}: books from {info['books_from'] or '?'}, Bridge from {start or '-'}" + (f", not in the app {gap}" if gap else ""))
+    for r in rows:
+        r["same_book_as"] = "; ".join(o["company"] for o in rows if o is not r and r["_guid"] and o["_guid"] == r["_guid"])
+        r["maybe_same_business_as"] = "; ".join(o["company"] for o in rows if o is not r and _family(o["company"]) and _family(o["company"]) == _family(r["company"]))
+    for r in rows:
+        del r["_guid"]
+    return rows
+
+
+def write_discovery(rows, folder=None, now=None):
+    """Save the discovery as CSV (opens in Excel) and JSON next to the app. No amounts, only names and dates."""
+    import csv
+    folder = folder or os.path.dirname(CONFIG)   # the Bridge folder, next to config.json
+    stamp = (now or dt.datetime.now()).strftime("%Y%m%d-%H%M")
+    base = os.path.join(folder, f"tally_history_discovery_{stamp}")
+    with open(base + ".csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=DISCOVERY_COLS); w.writeheader(); w.writerows(rows)
+    with open(base + ".json", "w", encoding="utf-8") as f:
+        json.dump({"made": stamp, "companies": rows}, f, ensure_ascii=False, indent=1)
+    return base + ".csv"
 
 
 def company_loaded(cfg, company):
@@ -633,7 +719,15 @@ def main(argv=None):
     ap.add_argument("--pause", type=float, default=0.4)
     ap.add_argument("--retry-wait", type=int, default=300, help="seconds to wait when Tally is not answering")
     ap.add_argument("--dry-run", action="store_true", help="read from Tally, upload nothing")
+    ap.add_argument("--discover", action="store_true", help="read-only: list every open Tally company with its Books beginning date and save a report; nothing else")
     a = ap.parse_args(argv)
+    if a.discover:
+        cfg = load_cfg()
+        if not port_open(cfg["tally_url"]):
+            log("STOP: Tally is not answering on its port."); return 2
+        rows = discover(cfg, log)
+        log(f"Discovery saved: {write_discovery(rows)} ({len(rows)} companies). Nothing was uploaded or changed.")
+        return 0
 
     got = acquire_lock()
     for _ in range(4):  # the window only looks at the lock for a moment; that must not cancel the nightly run

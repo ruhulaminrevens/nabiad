@@ -40,6 +40,8 @@ class Handler(BaseHTTPRequestHandler):
     company_guid = None # the same GUID under a new company name = the company was renamed
     ledgers = groups = vouchers = None   # replace the standard answers
     loaded = None       # set of company names Tally has open; None = every company is loaded
+    books = None        # {company: (BooksFrom, StartingFrom)} as Tally writes them, e.g. ("20160401", "20250401")
+    guids = None        # {company: GUID}; two names with one GUID are the same book
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8")
@@ -55,6 +57,11 @@ class Handler(BaseHTTPRequestHandler):
                 f'<COMPANY NAME="{n.replace("&", "&amp;")}"><NAME>{n.replace("&", "&amp;")}</NAME></COMPANY>' for n in names) + "</COLLECTION></DATA></BODY></ENVELOPE>"
         elif Handler.loaded is not None and cname is not None and cname not in Handler.loaded:
             out = "<RESPONSE><LINEERROR>Could not set 'SVCurrentCompany' to '%s'</LINEERROR></RESPONSE>" % cname
+        elif "<TYPE>Object</TYPE>" in body and "<FETCH>BooksFrom</FETCH>" in body:   # Books beginning of one company
+            bf, fy = Handler.books.get(cname, ("", "")) if Handler.books is not None else ("", "")
+            guid = (Handler.guids or {}).get(cname, "co-" + (cname or ""))
+            out = (f'<ENVELOPE><BODY><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>{guid}</GUID>'
+                   f'<BOOKSFROM TYPE="Date">{bf}</BOOKSFROM><STARTINGFROM TYPE="Date">{fy}</STARTINGFROM></COMPANY></TALLYMESSAGE></DATA></BODY></ENVELOPE>')
         elif "<TYPE>Object</TYPE>" in body:   # the change counters of one company
             if Handler.marks is None:
                 out = "<ENVELOPE><BODY><DATA></DATA></BODY></ENVELOPE>"

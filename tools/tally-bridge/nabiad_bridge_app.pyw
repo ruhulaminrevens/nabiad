@@ -18,7 +18,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 LIVE_POLL_MS = 3000
@@ -486,6 +486,7 @@ class Window(QMainWindow):
             bar.addWidget(button(t("b.select_all"), "", lambda: self.select_all(True)))
             bar.addWidget(button(t("b.select_none"), "", lambda: self.select_all(False)))
             bar.addWidget(button("⟲  " + t("b.detect"), "primary", self.detect_companies))
+            bar.addWidget(button(t("b.discover"), "", self.discover_history))
             v.addLayout(bar)
             self.tbl = QTableWidget(0, 5)
             self._style_table(self.tbl, ["", t("col.company"), t("col.start"), t("col.last"), t("col.status")], stretch_first=False)
@@ -1019,6 +1020,24 @@ class Window(QMainWindow):
                 self.add_company_row(n, True, self.cfg.get("start_date", "2023-01-01"))
             self.set_dirty(True); self.toast(t("t.detected", len(names)), "success"); self.log("Tally has: " + ", ".join(names), "SUCCESS")
         self.run_bg(ns.list_companies, cb, url)
+
+    def discover_history(self):
+        """Read-only: Books beginning date of every company open in Tally, saved as a report (nightly_sync.discover)."""
+        cfg = {**self.cfg, **{k: v for k, v in self.cfg_now().items() if k in ("tally_url", "companies")}, "pause_seconds": 0.4}
+        def work():
+            rows = ns.discover(cfg, lambda m: None)
+            return rows, ns.write_discovery(rows)
+        def cb(res, err):
+            if err or not res:
+                self.toast(t("t.discover_bad"), "warn"); self.log(f"History discovery failed: {err}", "WARNING"); return
+            rows, path = res
+            for r in rows:
+                self.log(f"{r['company']}: books from {r['books_from'] or '?'}, Bridge from {r['bridge_start'] or '-'}"
+                         + (f", not in the app {r['not_in_app']}" if r["not_in_app"] else "")
+                         + (f", same book as {r['same_book_as']}" if r["same_book_as"] else "")
+                         + (f", maybe the same business as {r['maybe_same_business_as']}" if r["maybe_same_business_as"] else ""), "INFO")
+            self.toast(t("t.discovered", len(rows), os.path.basename(path)), "success")
+        self.run_bg(work, cb)
 
     def test_read(self):
         cos = self.ticked()

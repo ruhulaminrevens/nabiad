@@ -745,7 +745,7 @@ const tdReconPanes = {
   },
   async pending() {
     const S_ = { ok: ["gr", bi("চালু", "Available")], part: ["am", bi("আংশিক", "Partial")], no: ["", bi("প্রস্তুত নয়", "Not ready")] };
-    const have = [bi("ভাউচার (সব ধরন, ২০২৩ থেকে)", "Vouchers (all types, since 2023)"), bi("প্রতি ভাউচারের লেজার লাইন — ডেবিট = ক্রেডিট যাচাই করা", "Ledger lines per voucher — debit = credit verified"), bi("লেজার master: নাম, মূল গ্রুপ ও opening balance (Bridge 1.6)", "Ledger masters: name, parent group and opening balance (Bridge 1.6)"),
+    const have = [bi(`ভাউচার (সব ধরন, ${tallyY0()} থেকে)`, `Vouchers (all types, since ${tallyY0()})`), bi("প্রতি ভাউচারের লেজার লাইন — ডেবিট = ক্রেডিট যাচাই করা", "Ledger lines per voucher — debit = credit verified"), bi("লেজার master: নাম, মূল গ্রুপ ও opening balance (Bridge 1.6)", "Ledger masters: name, parent group and opening balance (Bridge 1.6)"),
       bi("সম্পূর্ণ গ্রুপ-কাঠামো, Primary পর্যন্ত (Bridge 1.6)", "Full group tree up to Primary (Bridge 1.6)"), bi("মাস-শেষের closing stock মূল্য (Bridge 1.7.4)", "Month-end closing stock value (Bridge 1.7.4)"), bi("নতুন লেজার একই সিঙ্কে master-এ আসে (Bridge 1.7.6)", "A new ledger reaches the masters in the same sync (Bridge 1.7.6)"), bi("বাতিল/মুছে ফেলা চিহ্ন, বৈদেশিক মুদ্রার টাকা অংশ", "Cancelled/deleted flags, foreign-currency BDT amounts")];
     const need = { bill: bi("Bill-wise বরাদ্দ (বিল ধরে পাওনা/দেনা)", "Bill-wise allocations (bill-by-bill dues)"), item: bi("পণ্যভিত্তিক stock লাইন", "Item-wise stock lines"), rule: bi("চেক রেফারেন্স মেলানোর নিয়ম (মালিকের অনুমোদন)", "Cheque reference match rule (owner approval)"), cls: bi("Cash Flow শ্রেণিবিন্যাস", "Cash flow classification") };
     const lk = h => ` <a class="td-link" href="${h}">${bi("খুলুন", "Open")} ›</a>`;
