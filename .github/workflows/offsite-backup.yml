@@ -40,7 +40,8 @@ jobs:
         run: |
           mkdir -p prev
           tag="$(bash scripts/backup/releases.sh latest db)"
-          if [ -n "$tag" ]; then gh release download "$tag" -R "$BACKUP_REPO" -p manifest.json -D prev || true; fi
+          # without this file the data-loss alarm would be off, so a failed download fails the run
+          if [ -n "$tag" ]; then gh release download "$tag" -R "$BACKUP_REPO" -p manifest.json -D prev || { sleep 20; gh release download "$tag" -R "$BACKUP_REPO" -p manifest.json -D prev --clobber; }; fi
           ls -la prev
 
       - name: Dump, verify, encrypt

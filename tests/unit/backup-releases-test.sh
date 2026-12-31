@@ -8,7 +8,7 @@ cat > "$tmp/bin/gh" <<'G'
 #!/usr/bin/env bash
 [ -z "${GH_BROKEN:-}" ] || exit 1
 case "$1 $2" in
-  "release list") ls "$REL" | shuf ;;
+  "release list") [[ " $* " == *" --exclude-drafts "* ]] || exit 9; ls "$REL" | shuf ;;
   "release delete") rm "$REL/$3" ;;
   "release view") [ -e "$REL/$3" ] ;;
   *) echo "unexpected gh $*" >&2; exit 9 ;;
@@ -19,7 +19,7 @@ r=scripts/backup/releases.sh
 ago() { date -u -d "$1 days ago" +%Y%m%d; }
 expect() { [ "$2" = "$3" ] || { echo "FAIL: $1 (expected '$3', got '$2')"; exit 1; }; echo "PASS: $1"; }
 
-expect "no backup yet: no previous one" "$($r latest db)" ""
+first="$($r latest db)"; expect "no backup yet: no previous one" "$first" ""
 for d in $(seq 0 60); do touch "$REL/backup-$(ago "$d")-1900"; done
 touch "$REL/monthly-$(ago 395)-1900" "$REL/unrelated" "$REL/backup-notes"
 for m in 20 50 80 110 140 420 450; do touch "$REL/monthly-$(ago $m)-0100"; done

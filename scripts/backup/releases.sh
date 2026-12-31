@@ -19,8 +19,8 @@ case "$kind" in
 esac
 STAMP_RE='[0-9]{8}-[0-9]{4}'
 
-all="$(gh release list -R "$BACKUP_REPO" -L 1000 --json tagName -q '.[].tagName')"
-# newest first; other releases are never looked at
+all="$(gh release list -R "$BACKUP_REPO" -L 1000 --exclude-drafts --json tagName -q '.[].tagName')"
+# drafts are uploads that never finished. newest first; other releases are never looked at
 tags() { printf '%s\n' "$all" | grep -E "^($1)-$STAMP_RE\$" | sed -E "s/^(.*)-($STAMP_RE)\$/\2 \1/" | sort -r | sed -E 's/^([^ ]+) (.*)$/\2-\1/' || true; }
 
 prune_family() {   # name, days

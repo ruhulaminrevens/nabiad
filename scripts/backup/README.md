@@ -37,7 +37,7 @@
    | `BACKUP_AGE_RECIPIENT` | `age1…` (public key) |
    | `BACKUP_REPO` | `ruhulaminrevens/nabiad-backups` |
    | `BACKUP_REPO_TOKEN` | ধাপ ৩-এর token |
-6. **প্রথম run:** Actions → "Off-site backup" → Run workflow। সবুজ হলে `nabiad-backups` → Releases-এ `backup-YYYYMMDD-HHMM` দেখবেন (৩টি ফাইল: `.tar.age`, `.sha256`, `manifest.json`)।
+6. **প্রথম run:** Actions → "Off-site backup" → Run workflow। সবুজ হলে `nabiad-backups` → Releases-এ `monthly-YYYYMMDD-HHMM` দেখবেন, মাসের প্রথম run বলে; পরের দিনগুলোর নাম `backup-…` (৩টি ফাইল: `.tar.age`, `.sha256`, `manifest.json`)।
 7. **প্রথম restore পরীক্ষা** (নিচে) — backup তখনই "আছে" বলা যায় যখন একবার ফেরত আনা গেছে।
 
 > Hardening (ঐচ্ছিক, 🔎 Supabase-এ যাচাই হয়নি): `postgres` role-এর বদলে আলাদা read-only role। RLS-এর কারণে `pg_dump` তখন `BYPASSRLS` ছাড়া ব্যর্থ হতে পারে; তাই শুরুতে `postgres` role ব্যবহার করুন এবং password পরিবর্তনের পর secret হালনাগাদ করুন।
