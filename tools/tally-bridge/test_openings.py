@@ -59,9 +59,25 @@ class Openings(unittest.TestCase):
         for trial, why in ((lambda c, d: {}, "is empty"), (lambda c, d: {**full(c, d), "Somebody else": 5.0}, "not in the ledger list")):
             self.h.trial = trial
             got, ok = self.run_it()
-            self.assertFalse(ok); self.assertEqual(set(got.values()), {"left out"}); self.assertIn(why, self.said[-1])
-        self.assertFalse(os.path.exists(self.path))
-        self.h.trial = full; self.assertTrue(self.run_it()[1])
+            self.assertFalse(bridge.openings_current(self.cfg, "Co A", self.path)); self.assertFalse(ok); self.assertEqual(set(got.values()), {"left out"}); self.assertIn(why, self.said[-1])
+        self.h.trial = full; self.assertTrue(self.run_it()[1]); self.assertTrue(bridge.openings_current(self.cfg, "Co A", self.path))
+        self.cfg["start_date"] = "2023-02-01"; self.assertFalse(bridge.openings_current(self.cfg, "Co A", self.path))
+        self.cfg["start_date"] = "2023-01-01"; self.h.trial = lambda c, d: {}   # a new ledger, read by live sync while the Trial Balance fails
+        self.h.ledgers = LEDGERS.replace("</BODY>", '<LEDGER NAME="New"><PARENT>Sundry Debtors</PARENT></LEDGER></BODY>')
+        self.assertFalse(self.run_it()[1]); self.assertFalse(bridge.openings_current(self.cfg, "Co A", self.path))
+
+    def test_an_answer_for_another_company_is_not_used(self):
+        with mock.patch("nightly_sync.company_books", return_value={"name": "Co B", "guid": "g", "books_from": "2026-01-01", "fy_from": ""}):
+            got, ok = self.run_it()
+        self.assertFalse(ok); self.assertIn("Co B", self.said[-1]); self.assertEqual(self.asked(), 0)
+
+    def test_days_before_the_start_date_are_refused(self):
+        path = os.path.join(self.tmp.name, "config.json")
+        with open(path, "w") as f:
+            json.dump({**self.cfg, "supabase_url": "http://127.0.0.1:9", "supabase_anon_key": "k"}, f)
+        with mock.patch.object(bridge, "sb_login", lambda *a, **k: {}), self.assertRaises(SystemExit) as e:
+            bridge.main(["--config", path, "--upload", "--from", "2022-01-01", "--to", "2022-01-02", "--state", os.path.join(self.tmp.name, "st.json")])
+        self.assertIn("before its start date", str(e.exception))
 
 
 if __name__ == "__main__":

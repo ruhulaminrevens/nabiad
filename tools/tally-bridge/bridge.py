@@ -385,31 +385,51 @@ def fetch_trial(cfg, company, day):
 
 
 TRIAL_OWN_ROWS = ("Opening Stock", "Profit & Loss A/c", "Purchase Bills to Come", "Sales Bills to Make", "Difference in opening balances")   # rows Tally adds by itself
-OPENINGS_KEEP = 20 * 3600   # seconds; live sync reads the ledger list after every master change, the balances only once a day
+OPENINGS_KEEP = 20 * 3600   # seconds; live sync reads the ledger list after every master change, the balances again only when a name or master opening changed
+
+
+def openings_current(cfg, company, path):
+    """False when the balances on this company's start date are still to be read: never, not since the start date changed, or the last try failed."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return (json.load(f).get(company) or {}).get("start") == company_cfg(cfg, company)["start_date"]
+    except (OSError, ValueError):
+        return False
+
+
+def save_openings(path, kept):
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(kept, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
 
 
 def live_openings(cfg, company, rows, path, log):
     """(rows, ok). `opening` of a ledger master is its balance on the first day of the Tally books. The app adds it to the vouchers from
     the company's start date on, so a company with older years needs its balance on that date: Tally's Trial Balance at the end of the
     start date, less the vouchers of that one day. When it cannot be read (ok False) the rows go up without `opening`, which leaves
-    the values in the database as they are."""
-    if not rows or "opening" not in rows[0]:
+    the values in the database as they are, and the next night tries again (openings_current)."""
+    if not rows:
         return rows, True
     start = dt.date.fromisoformat(company_cfg(cfg, company)["start_date"])
-    masters = {r["name"]: r["opening"] for r in rows}
+    masters = {r["name"]: r.get("opening") for r in rows}
     try:
         with open(path, encoding="utf-8") as f:
             kept = json.load(f)
     except (OSError, ValueError):
         kept = {}
     old = kept.get(company) or {}
+    if "opening" not in rows[0]:   # this Tally sends no openings
+        kept[company] = {"start": str(start)}; save_openings(path, kept)
+        return rows, True
     if old.get("start") == str(start) and old.get("masters") == masters and 0 <= time.time() - old.get("at", 0) < OPENINGS_KEEP:
         carry = old["carry"]
     else:
         try:
             from nightly_sync import company_books
             info = company_books(cfg["tally_url"], tally_name(company))
-            if info and info["books_from"] and info["books_from"] >= str(start):
+            if not info or info["name"].casefold() != tally_name(company).strip().casefold():
+                raise RuntimeError(f"Tally answered for {info['name'] if info else 'no company'!r}")
+            if info["books_from"] and info["books_from"] >= str(start):
                 carry = None                      # no older years: the master's opening is right
             else:
                 trial, moved = fetch_trial(cfg, company, start), {}
@@ -428,11 +448,11 @@ def live_openings(cfg, company, rows, path, log):
             raise
         except (RuntimeError, DataMismatch, ET.ParseError, urllib.error.URLError, TimeoutError) as e:
             log(f"note: {company}: balances on {start} not read ({e}); the openings in the app stay as they are")
+            if kept.pop(company, None):
+                save_openings(path, kept)
             return [{k: v for k, v in r.items() if k != "opening"} for r in rows], False
         kept[company] = {"start": str(start), "at": time.time(), "masters": masters, "carry": carry}
-        with open(path + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(kept, f, ensure_ascii=False)
-        os.replace(path + ".tmp", path)
+        save_openings(path, kept)
         if carry is not None:
             log(f"{company}: {sum(1 for n, x in carry.items() if x != (masters[n] or 0))} ledger openings moved to {start} (from Tally's Trial Balance)")
     return (rows if carry is None else [{**r, "opening": carry[r["name"]]} for r in rows]), True
@@ -725,6 +745,9 @@ def main(argv=None):
         st = state.setdefault(company, {})
         explicit = bool(a.d_from)
         live_path = os.path.join(os.path.dirname(os.path.abspath(a.state)), "live_state.json")
+        open_path = os.path.join(os.path.dirname(os.path.abspath(a.state)), "openings.json")
+        if explicit and a.upload and a.d_from < company_cfg(cfg, company)["start_date"]:
+            sys.exit(f"{company}: --from is before its start date; those vouchers are already in the openings.")
         live = a.upload and cfg.get("live_sync_enabled") is True
         if live and not explicit:
             import live_sync
@@ -748,7 +771,7 @@ def main(argv=None):
 
         def upload_masters(ls, gs):
             nonlocal reread, masters_ok
-            ls, st["openings_ok"] = live_openings(cfg, company, ls, os.path.join(os.path.dirname(os.path.abspath(a.state)), "openings.json"), log)
+            ls, _ = live_openings(cfg, company, ls, open_path, log)
             ok = None
             if live:
                 from live_sync import after_masters, before_masters, order_reread
@@ -772,7 +795,7 @@ def main(argv=None):
                 if mark and before.get("mst") != mark["mst"]:
                     st.pop("ledgers_at", None)    # a ledger or group changed: read the masters before any voucher
             stale = (not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
-                     or st.get("tree_v") != TREE_VERSION or st.get("openings_ok") is False)  # group tree + opening balances not read yet: read once now
+                     or st.get("tree_v") != TREE_VERSION or not openings_current(cfg, company, open_path))  # group tree + opening balances not read yet: read once now
             if not a.skip_ledgers and (explicit or stale):
                 ledgers = fetch_ledgers(cfg, company, log, raw_dir, lids)
                 groups = fetch_groups(cfg, company, log, raw_dir, gids)
