@@ -135,6 +135,10 @@ begin
       raise exception 'the period of % is shorter than what is already loaded', s using errcode = '22023';
     end if;
     update tally_arc_sources set d_from = f, d_to = t where id = sid and (d_from, d_to) is distinct from (f, t);
+    -- empty days that are now outside the period no longer count as read
+    update tally_arc_days d set days = d.days & coalesce((select bit_or(1 << (extract(day from g)::int - 1))
+        from generate_series(greatest(f, d.m), least(t, (d.m + interval '1 month')::date - 1), interval '1 day') g), 0)
+      where d.src = sid and (d.m < f or d.m + interval '1 month' > t + 1);
   end if;
   insert into tally_arc_ledgers as a (src, name, parent, opening, closing)
   select sid, x->>'name', nullif(x->>'parent', ''), (x->>'opening')::numeric, (x->>'closing')::numeric
@@ -145,13 +149,13 @@ begin
 end $$;
 
 -- Bridge: all vouchers of the days from..to of one source, in the form of tally_vouchers rows. Replaces those days.
--- {company, source, from, to, rows: [...], force: true only when a person has looked}
--- Answers what is stored now for these days; the Bridge compares it with what it read.
+-- {company, source, from, to, rows: [...], want: {voucher type: [count, debit]}, force: true only when a person has looked}
+-- Compares what is stored now with `want`, and saves nothing (and marks no day as read) when it differs.
 create or replace function public.tally_arc_put(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   s record; f date := (p->>'from')::date; t date := (p->>'to')::date;
-  had int; gone int; n int;
+  had int; gone int; n int; res jsonb;
 begin
   if not is_tally_bridge() then raise exception 'bridge only' using errcode = '42501'; end if;
   perform tally_arc_room();
@@ -217,12 +221,16 @@ begin
             from (select date_trunc('month', g)::date as m from generate_series(date_trunc('month', f), t, interval '1 month') g) b
             left join tally_arc_vouchers a on a.src = s.id and a.vdate >= b.m and a.vdate < b.m + interval '1 month' group by b.m) x
    where d.src = s.id and d.m = x.m;
-  return (select jsonb_build_object('stored', count(*), 'debit', coalesce(sum(coalesce(amt, abs(a1))), 0) / 100.0, 'written', n, 'removed', gone,
+  select jsonb_build_object('stored', count(*), 'debit', coalesce(sum(coalesce(amt, abs(a1))), 0) / 100.0, 'written', n, 'removed', gone,
                                     'db_mb', pg_database_size(current_database()) / 1000000,
                                     'types', coalesce((select jsonb_object_agg(y.name, jsonb_build_array(y.n, y.debit)) from (
                                         select t.name, count(*) as n, sum(coalesce(v.amt, abs(v.a1))) / 100.0 as debit from tally_arc_vouchers v join tally_arc_types t on t.id = v.vt
                                          where v.src = s.id and v.vdate between (p->>'from')::date and (p->>'to')::date group by t.name) y), '{}'::jsonb))
-            from tally_arc_vouchers where src = s.id and vdate between f and t);
+    into res from tally_arc_vouchers where src = s.id and vdate between f and t;
+  if p ? 'want' and p->'want' is distinct from res->'types' then
+    raise exception 'count or debit differs from Tally for % to %; nothing saved. Read: %, stored: %', f, t, p->'want', res->'types' using errcode = '22023';
+  end if;
+  return res;
 end $$;
 
 -- Closing of every ledger on a source's last day (opening of the Tally file + all its vouchers) against the closing Tally itself
@@ -309,8 +317,10 @@ begin
     if replace(q, ',', '') ~ '^[0-9]{1,13}(\.[0-9]{1,2})?$' then paisa := (replace(q, ',', '')::numeric * 100)::bigint; end if;
   end if;
   return (
-    with f as materialized (
-      select v.pfx, v.gid, v.vdate, s.company from tally_arc_vouchers v join tally_arc_sources s on s.id = v.src
+    with s as materialized (   -- days that are in the live table by now are listed from there
+      select a.id, a.company, coalesce((select min(vdate) from tally_vouchers l where l.company = a.company and not l.deleted), 'infinity') as live from tally_arc_sources a),
+    f as materialized (
+      select v.pfx, v.gid, v.vdate, s.company from tally_arc_vouchers v join s on s.id = v.src and v.vdate < s.live
        where (p_company is null or s.company = p_company) and (p_vtype is null or v.vt = (select id from tally_arc_types where name = p_vtype))
          and (p_from is null or v.vdate >= p_from) and (p_to is null or v.vdate <= p_to) and (p_include_cancelled or not v.cancelled)
          and (pat is null or v.vno ilike pat or v.narration ilike pat or v.l1 = any(led) or v.l2 = any(led) or coalesce(v.amt, abs(v.a1)) = paisa

@@ -12,7 +12,7 @@ Tally. The live tables are not touched. config.json says where the old years are
   company        the app's name of the company
   tally_company  the Tally company file that holds the old years; must be open in Tally. Default: the company itself
   from, to       optional: Books beginning of that file, and the day before the app's start date for the company
-A few days are read at a time and the job lock is given back in between, so live sync and the nightly sync keep running.
+A few days are read at a time and the job lock is given back for a moment in between; the nightly sync waits for that moment.
 """
 import argparse, datetime as dt, json, os, sys, time, urllib.error
 
@@ -20,6 +20,7 @@ import bridge
 import nightly_sync as ns
 
 DAYS = 5          # days per upload
+BREAK = 2         # seconds the job lock stays free between two uploads
 
 
 def parse_trial(text):
@@ -44,6 +45,10 @@ def fetch_trial(cfg, source, day):
     time.sleep(cfg.get("pause_seconds", 2))
     text = bridge.tally_post(cfg["tally_url"], bridge.request_xml("Trial Balance", source, {"SVFROMDATE": dt.date(day.year, 1, 1).strftime("%d-%b-%Y"),
                              "SVTODATE": day.strftime("%d-%b-%Y"), "EXPLODEFLAG": "Yes", "ISLEDGERWISE": "Yes"}))
+    from collection_journal import _daybook_error
+    err = _daybook_error(bridge.parse_root(text))
+    if err:
+        raise Stop(f"{source}: Tally did not return the Trial Balance of {day} ({err})")
     return parse_trial(text)
 
 
@@ -72,6 +77,8 @@ def plan(cfg, log=print):
         src = (it.get("tally_company") or "").strip() or bridge.tally_name(c)
         if c not in cfg["companies"]:
             raise Stop(f"{c!r} is not in the companies list")
+        if bridge.tally_name(src) != src:   # every request would go to the renamed company, not to this file
+            raise Stop(f"{src!r} is also a key of tally_names (now {bridge.tally_name(src)!r}), so its old file cannot be told apart; give the old file another name in Tally")
         info = ns.company_books(cfg["tally_url"], src)
         if not info:
             log(f"{src}: not open in Tally, skipped"); continue
@@ -86,7 +93,7 @@ def plan(cfg, log=print):
             raise Stop(f"{src}: \"to\" must be before {start}, the start of the live data")
         if f > t:
             log(f"{src}: nothing before {start}"); continue
-        out.append({"company": c, "source": src, "from": f, "to": t})
+        out.append({"company": c, "source": src, "from": f, "to": t, "books": info["books_from"]})
     return out
 
 
@@ -108,22 +115,24 @@ def chunks(f, t, months, size=DAYS):
 def read_days(cfg, item, f, t):
     """All vouchers of the days f..t, as the live sync would store them under the app's company name."""
     got = {}
+    ic = {k: c for k, c in (cfg.get("intercompany_ledgers") or {}).items() if c != item["company"]}
+    cfg = {**cfg, "intercompany_ledgers": ic}
     for day in bridge.daterange(f, t):
         for v in bridge.fetch_day(cfg, item["source"], day, lambda m: None, strict=True):
             v["company"] = item["company"]
-            if v["counter_company"] == item["company"]:
-                v["counter_company"] = None
             del v["deleted"]
             got[v["guid"]] = v
     return list(got.values())
 
 
 def send(cfg, hdr, item, f, t, rows):
-    r = rpc(cfg, hdr, "tally_arc_put", {"company": item["company"], "source": item["source"], "from": str(f), "to": str(t), "rows": rows})
+    """Upload these days with their count and debit per voucher type. The database compares before it saves, so days that do not match
+    are never marked as read; the answer is compared here once more."""
     debit = round(sum(v["amount"] for v in rows), 2)
     want = {}
     for v in rows:
-        n, d = want.get(v["vtype"] or "", (0, 0.0)); want[v["vtype"] or ""] = (n + 1, d + v["amount"])
+        n, d = want.get(v["vtype"] or "", (0, 0.0)); want[v["vtype"] or ""] = (n + 1, round(d + v["amount"], 2))
+    r = rpc(cfg, hdr, "tally_arc_put", {"company": item["company"], "source": item["source"], "from": str(f), "to": str(t), "rows": rows, "want": want})
     have = {k: (int(n), float(d)) for k, (n, d) in r["types"].items()}
     odd = [k for k in want.keys() | have.keys() if want.get(k, (0, 0))[0] != have.get(k, (0, 0))[0] or abs(want.get(k, (0, 0))[1] - have.get(k, (0, 0))[1]) > 0.01]
     if odd:
@@ -151,6 +160,8 @@ def register(cfg, hdr, item, deadline):
         name = lambda r: " ".join(r["name"].split())
         # the day before the first day every balance must still be the opening, or older vouchers would be missed
         old = fetch_trial(cfg, item["source"], item["from"] - dt.timedelta(days=1))
+        if not old and not (item["books"] and str(item["from"]) <= item["books"]):   # empty is right only before the first day of the books
+            raise Stop(f"{item['source']}: Tally sent no Trial Balance for the day before {item['from']}, so older vouchers cannot be ruled out")
         moved = [name(r) for r in ledgers if old and abs(old.get(name(r), 0) - (r.get("opening") or 0)) > 0.01]
         if moved:
             raise Stop(f"{item['source']}: {len(moved)} ledgers (such as {moved[0]!r}) had other balances before {item['from']}, so older vouchers exist; "
@@ -179,6 +190,7 @@ def load(cfg, hdr, item, st, deadline, log):
         if got is None:
             return False
         n += got[0]
+        time.sleep(BREAK)
         if f.day == 1:
             log(f"{item['source']}: {f:%Y-%m} done, {n} vouchers this time, database {got[1]['db_mb']} MB")
     return True
@@ -217,6 +229,8 @@ def main(argv=None):
         except OSError:
             pass
     try:
+        if a.upload:
+            open(ns.ARCHIVE_FLAG, "w").close()   # tells the nightly sync to wait for a gap instead of giving up
         items = [i for i in plan(cfg, log) if not a.company or i["company"].casefold() == a.company.casefold()]
         if not items:
             log("Archive: nothing to load. Fill \"archive\" in config.json and open those companies in Tally."); return 0
@@ -248,8 +262,11 @@ def main(argv=None):
         log(f"Archive STOP: {e}"); return 3
     except bridge.TallyDown as e:
         log(f"Archive STOP: {e}. Not contacting Tally again in this run."); return 2
-    except urllib.error.URLError as e:
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         log(f"Archive STOP: the database did not answer ({e}). The next run goes on."); return 2
+    finally:
+        if a.upload and os.path.exists(ns.ARCHIVE_FLAG):
+            os.remove(ns.ARCHIVE_FLAG)
 
 
 if __name__ == "__main__":

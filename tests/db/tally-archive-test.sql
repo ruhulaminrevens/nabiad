@@ -100,6 +100,25 @@ select ta.expect((c->>'different')::int = 1 and (c->>'difference')::numeric = 10
 reset role; update public.tally_arc_days set days = days & ~1 where m = '2022-12-01'; set role authenticated;
 select ta.expect(not (c->>'complete')::boolean and (c->>'different')::int = 0, 'a day missing: not complete, no differences claimed') from (select public.tally_arc_check('Co A')->0 c) x;
 reset role;
+-- a comparison that fails saves nothing and marks no day as read
+set t.role = 'bridge'; set role authenticated;
+create function pg_temp.want(d numeric) returns jsonb language sql as $$ select public.tally_arc_put(jsonb_build_object('company', 'Co A', 'source', 'Co A old', 'from', '2022-12-01', 'to', '2022-12-01',
+  'rows', '[{"guid":"w1","vdate":"2022-12-01","vtype":"Receipt","amount":5.50,"entries":[]}]'::jsonb, 'want', jsonb_build_object('Receipt', jsonb_build_array(1, d)))) $$;
+select ta.fails('select pg_temp.want(6)', 'nothing saved', 'a debit that differs is refused');
+select ta.expect(ta.n() = 600 and not (public.tally_arc_check('Co A')->0->>'complete')::boolean, 'nothing saved, the day is still to be read');
+select ta.expect((pg_temp.want(5.5)->>'stored')::int = 1, 'the right debit is saved');
+select ta.expect((public.tally_arc_check('Co A')->0->>'complete')::boolean, 'and the day counts as read');
+-- empty days outside a changed period no longer count as read
+select ta.begin('Co A', 'Co A old', '2021-01-01', '2022-12-15');
+select ta.expect((public.tally_arc_check('Co A')->0->>'complete')::boolean, 'a shorter period is still complete');
+select ta.begin('Co A', 'Co A old', '2021-01-01', '2022-12-31');
+select ta.expect(not (public.tally_arc_check('Co A')->0->>'complete')::boolean, 'the days cut off are to be read again');
+reset role;
+-- live data that later reaches further back: no voucher twice in the search
+insert into public.tally_vouchers (company, guid, vdate, vtype, amount, entries) values ('Co A', 'live-0', '2022-01-01', 'Receipt', 5, '[]');
+set t.role = 'admin'; set role authenticated;
+select ta.expect((public.tally_arc_search()->>'total')::int = (select count(*) from ta.src where vdate < '2022-01-01'), 'days now in the live table are not listed from the archive');
+reset role; delete from public.tally_vouchers where guid = 'live-0';
 -- the size stop
 create or replace function public.tally_arc_limit() returns bigint language sql immutable as $$ select 1::bigint $$;
 set t.role = 'bridge'; set role authenticated;

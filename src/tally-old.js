@@ -37,18 +37,20 @@ function otCheck(list) {
 
 /* v6.311: years before the live start date are in the Tally archive (schema_tally_archive.sql). A period that reaches back there lists
    the live vouchers first, then the archived ones, as one list with one total. Without the archive nothing changes. */
+let tdArcOff = 0;
 async function tdArcStatus() {
   if (DEMO) return { data: tdDemoArc() };
-  const r = await tdRpc("tally_arc_status"); return r.missing ? { data: null } : r;
+  if (Date.now() - tdArcOff < 600000) return { data: null };   // not in this database: ask again after ten minutes, not with every search
+  const r = await tdRpc("tally_arc_status"); if (r.missing) { tdArcOff = Date.now(); return { data: null }; } return r;
 }
 const tdArcReach = (st, f) => (st?.sources || []).some(s => (!f.company || s.company === f.company) && (!f.from || f.from <= s.to) && (!f.to || f.to >= s.from) && s.years.some(y => +y.vouchers));
-async function tdArcSearch(f, offset, limit) {
+async function tdArcSearch(f, offset, limit, xl) {
   if (DEMO) {
     const q = (f.q || "").toLowerCase(), all = tdDemoArcRows().filter(x => (!f.company || x.company === f.company) && (!f.vtype || x.vtype === f.vtype) && (!f.from || x.vdate >= f.from) && (!f.to || x.vdate <= f.to) && (f.cancelled || !x.cancelled)
       && (!q || (x.vno + " " + (x.narration || "") + " " + JSON.stringify(x.entries)).toLowerCase().includes(q)));
     return { data: { total: all.length, rows: all.slice(offset, offset + limit) } };
   }
-  const { data, error } = await sb.rpc("tally_arc_search", { p_q: f.q || null, p_company: f.company || null, p_vtype: f.vtype || null, p_from: f.from || null, p_to: f.to || null, p_include_cancelled: !!f.cancelled, p_limit: limit, p_offset: offset }).abortSignal(limit > 100 ? new AbortController().signal : tdSignal("asearch"));
+  const { data, error } = await sb.rpc("tally_arc_search", { p_q: f.q || null, p_company: f.company || null, p_vtype: f.vtype || null, p_from: f.from || null, p_to: f.to || null, p_include_cancelled: !!f.cancelled, p_limit: limit, p_offset: offset }).abortSignal(xl ? new AbortController().signal : tdSignal("asearch"));
   return { data, error };
 }
 async function tdVFilters() {
@@ -62,7 +64,7 @@ async function tdVSearch(f, offset, limit = tdSize(), live = tdVLive, arc = tdAr
   const key = JSON.stringify([S.me?.id, f]);
   let n = tdArcSeen.key === key && offset >= tdArcSeen.n ? tdArcSeen.n : null, rows = [];
   if (n === null) { const r = await live(f, offset, limit); if (r.error) return r; n = +r.data.total || 0; rows = r.data.rows || []; Object.assign(tdArcSeen, { key, n }); }
-  const a = await arc(f, Math.max(0, offset - n), Math.max(1, limit - rows.length)); if (a.error) return a;
+  const a = await arc(f, Math.max(0, offset - n), Math.max(1, limit - rows.length), limit > 100); if (a.error) return a;
   const old = rows.length < limit ? (a.data.rows || []).map(x => ({ ...x, arc: true })) : [];
   return { data: { total: n + (+a.data.total || 0), rows: [...rows, ...old], limit, offset, arc: +a.data.total || 0 } };
 }

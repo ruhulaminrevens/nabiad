@@ -3,8 +3,8 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const src = fs.readFileSync(path.join(__dirname, "../../src/tally-old.js"), "utf8");
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("FAIL " + m); } else console.log("ok   " + m); };
-const ctx = vm.createContext({ DEMO: false, S: { me: { id: "u" } }, tdSize: () => 50, tallyShown: L => L.filter(c => !/copy/.test(c.company)), Set, Map, Math, Promise, JSON, Object, Array, Number });
-vm.runInContext(src + ";this.search=tdVSearch;this.model=otModel;this.chk=otCheck", ctx);
+const ctx = vm.createContext({ DEMO: false, S: { me: { id: "u" } }, tdSize: () => 50, tallyShown: L => L.filter(c => !/copy/.test(c.company)), Set, Map, Math, Promise, JSON, Object, Array, Number, Date });
+vm.runInContext(src + ";this.search=tdVSearch;this.model=otModel;this.chk=otCheck;this.stat=tdArcStatus", ctx);
 const page = (L, o, n) => ({ data: { total: L.length, rows: L.slice(o, o + n) } });
 (async () => {
   const LIVE = Array.from({ length: 73 }, (_, i) => ({ id: "L" + i })), OLD = Array.from({ length: 121 }, (_, i) => ({ id: "A" + i })), want = [...LIVE, ...OLD].map(x => x.id).join();
@@ -23,6 +23,11 @@ const page = (L, o, n) => ({ data: { total: L.length, rows: L.slice(o, o + n) } 
   const e = await ctx.search({}, 0, 50, async () => page(LIVE, 0, 50), async () => ({ error: { message: "x" } }), async () => ({ data: st })); ok(e.error, "an archive error is shown, not hidden");
   const e2 = await ctx.search({}, 0, 50, async () => page(LIVE, 0, 50), null, async () => ({ error: { message: "x" } })); ok(e2.error, "a status error too");
   const none = await ctx.search({ z: 1 }, 0, 50, async () => page(LIVE, 0, 50), null, async () => ({ data: null })); ok(none.data.total === 73, "without the archive the live search is unchanged");
+
+  let asked = 0; ctx.tdRpc = async () => (asked++, { missing: true, error: { code: "PGRST202" } });
+  const off = [await ctx.stat(), await ctx.stat()]; ok(asked === 1 && off.every(r => r.data === null && !r.error), "SQL not applied: no archive, no error, asked once");
+  const flags = []; await ctx.search({ x: 1 }, 0, 200, async () => page(LIVE.concat(LIVE, LIVE).slice(0, 200), 0, 200), async (_, a, b, xl) => (flags.push(b, xl), page(OLD, a, b)), async () => ({ data: st }));
+  ok(flags.join() === "1,true", "an export page stays an export page in the archive too");
 
   const y = (year, days, days_read, vouchers, loaded_at) => ({ year, days, days_read, vouchers, loaded_at });
   const m = ctx.model({ live: { "Co A": { 2023: 9, 2024: 8 }, "Co C": { 2024: 3 }, "Co A copy": { 2024: 8 } }, sources: [

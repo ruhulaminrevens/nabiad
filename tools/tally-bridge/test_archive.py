@@ -11,7 +11,7 @@ PRE = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9-"
 
 class FakeDb:
     def __init__(self):
-        self.v, self.months, self.begun, self.puts, self.lie, self.fail_after, self.retype = {}, {}, [], [], 0, None, False
+        self.v, self.months, self.begun, self.puts, self.lie, self.fail_after, self.retype, self.refuse = {}, {}, [], [], 0, None, False, False
 
     def __call__(self, method, url, headers, payload=None, _retry=True):
         name = url.rsplit("/", 1)[1]
@@ -23,6 +23,8 @@ class FakeDb:
         assert name == "tally_arc_put", name
         if self.fail_after is not None and len(self.puts) >= self.fail_after:
             raise urllib.error.HTTPError(url, 400, "bad", {}, io.BytesIO(b'{"message":"archive stopped: the database is full"}'))
+        if self.refuse:   # the database compares before it saves
+            raise urllib.error.HTTPError(url, 400, "bad", {}, io.BytesIO(b'{"message":"count or debit differs from Tally; nothing saved"}'))
         self.puts.append(p)
         f, t = D.fromisoformat(p["from"]), D.fromisoformat(p["to"])
         self.v = {g: x for g, x in self.v.items() if not p["from"] <= x["vdate"] <= p["to"]}
@@ -56,8 +58,8 @@ class ArchiveTests(unittest.TestCase):
                     "archive": [{"company": "Co A", "tally_company": "Co A 2016-22", "from": "2022-11-01"}]}
         books = lambda url, name: {"name": name, "guid": "g", "books_from": "2022-10-15", "fy_from": ""} if name in self.h.loaded else None
         path = lambda n: os.path.join(self.tmp.name, n)
-        for p in (patch.multiple(ns, CONFIG=path("config.json"), LOCK=path("l"), LOG=path("log"), STOP_FLAG=path("stop"), SECRET=path("none")),
-                  patch.object(ns, "log", self.said.append), patch.object(ns, "company_books", books), patch.object(bridge, "http_json", self.db),
+        for p in (patch.multiple(ns, CONFIG=path("config.json"), LOCK=path("l"), LOG=path("log"), STOP_FLAG=path("stop"), ARCHIVE_FLAG=path("arc"), SECRET=path("none")),
+                  patch.object(ns, "log", self.said.append), patch.object(archive, "BREAK", 0), patch.object(ns, "company_books", books), patch.object(bridge, "http_json", self.db),
                   patch.object(bridge, "sb_login", lambda *a, **k: {"Authorization": "x"})):
             p.start(); self.addCleanup(p.stop)
         self.addCleanup(bridge._RELOGIN.update, {"cfg": None})
@@ -81,7 +83,7 @@ class ArchiveTests(unittest.TestCase):
         b = self.db.begun[0]
         self.assertEqual((b["source"], b["from"], b["to"]), ("Co A 2016-22", "2022-11-01", "2022-12-31"))
         self.assertEqual(b["ledgers"][0], {"name": "Cash", "parent": "Cash-in-Hand", "opening": -1500.0, "closing": -1498.5})
-        self.assertEqual({x["name"]: x["closing"] for x in b["ledgers"]}.get("Test Party & Co", 10.5), 10.5)
+        self.assertEqual(self.db.puts[0]["want"], {"Receipt": (1, 10.5)}); self.assertFalse(os.path.exists(ns.ARCHIVE_FLAG))
         tb = [x for x in self.h.log if "Trial Balance" in x]
         self.assertIn("<SVFROMDATE>01-Jan-2022</SVFROMDATE><SVTODATE>31-Dec-2022</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG><ISLEDGERWISE>Yes</ISLEDGERWISE>", tb[-1])
         self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in x for x in self.h.log))
@@ -107,6 +109,38 @@ class ArchiveTests(unittest.TestCase):
     def test_a_count_that_does_not_match_stops(self):
         self.db.lie = 1
         self.assertEqual(self.run_it("--upload"), 3); self.assertIn("the archive holds", self.said[-1])
+
+    def test_days_the_database_refuses_are_read_again(self):
+        self.db.refuse = True
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("nothing saved", self.said[-1]); self.assertEqual(self.db.months, {})
+        self.db.refuse = False
+        self.assertEqual(self.run_it("--upload"), 0); self.assertEqual(len(self.db.v), 3)
+
+    def test_a_database_that_does_not_answer(self):
+        with patch.object(archive, "send", side_effect=TimeoutError("read timed out")):
+            self.assertEqual(self.run_it("--upload"), 2)
+        self.assertIn("did not answer", self.said[-1]); self.assertFalse(os.path.exists(ns.ARCHIVE_FLAG))
+
+    def test_an_old_file_whose_name_is_mapped_to_another_company_stops(self):
+        with patch.dict(bridge.TALLY_NAMES, {"Co A 2016-22": "Co A 2026"}), patch.object(ns, "load_cfg", lambda: self.cfg):
+            self.assertEqual(archive.main(["--pause", "0", "--upload"]), 3)
+        self.assertIn("tally_names", self.said[-1]); self.assertEqual(self.db.begun, [])
+
+    def test_an_empty_first_trial_balance_stops_unless_the_books_begin_there(self):
+        full = self.h.trial; self.h.trial = lambda company, day: {} if day.year < 2023 and day < D(2022, 11, 1) else full(company, day)
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("cannot be ruled out", self.said[-1]); self.assertEqual(self.db.begun, [])
+
+    def test_the_nightly_sync_waits_for_a_gap(self):
+        open(ns.ARCHIVE_FLAG, "w").close(); free = iter([False] * 8 + [True])
+        with patch.object(ns, "acquire_lock", lambda: next(free)), patch.object(ns.time, "sleep", lambda s: None), \
+             patch.object(ns, "load_cfg", side_effect=KeyboardInterrupt), patch.object(ns, "release_lock", lambda: None):
+            with self.assertRaises(KeyboardInterrupt):
+                ns.main([])
+        self.assertFalse(any("does nothing" in x for x in self.said))
+
+    def test_own_ledger_name_does_not_hide_another_company(self):
+        self.h.vouchers = [voucher(PRE + "00000004", "20221231", "Journal", 4, "", [("Me", "-5.00"), ("Factory", "5.00")])]
+        self.assertEqual(self.run_it("--upload"), 0); self.assertEqual(self.db.v[PRE + "00000004"]["counter_company"], "Co F")
 
     def test_a_voucher_type_that_does_not_match_stops(self):
         self.db.retype = True

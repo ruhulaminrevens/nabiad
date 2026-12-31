@@ -304,8 +304,9 @@ async function tdVouchers(out) {
     xl.disabled = true; const total = last?.total || 0, cap = Math.min(total, TD_EXPORT_MAX), all = [];
     try {
       for (let o = 0; o < cap; o += 200) { const r = await tdVSearch(f, o, 200); if (r.error) throw r.error; all.push(...(r.data.rows || [])); if (gone) return; }
-      await exportXlsx({ Vouchers: [["Date", "Company", "Type", "Voucher No", "Entries", "Narration", "Amount", "Cancelled", "Inter-company", "Archive"],
-        ...all.map(x => [x.vdate, tco(x.company), x.vtype || "", x.vno || "", (x.entries || []).map(tdEntryText).join("; "), x.narration || "", Number(x.amount) || 0, x.cancelled ? "Yes" : "", x.counter_company ? tco(x.counter_company) : "", x.arc ? "Yes" : ""])] }, `tally_vouchers_${tdDhaka()}.xlsx`);
+      const arc = all.some(x => x.arc);
+      await exportXlsx({ Vouchers: [["Date", "Company", "Type", "Voucher No", "Entries", "Narration", "Amount", "Cancelled", "Inter-company", ...(arc ? ["Archive"] : [])],
+        ...all.map(x => [x.vdate, tco(x.company), x.vtype || "", x.vno || "", (x.entries || []).map(tdEntryText).join("; "), x.narration || "", Number(x.amount) || 0, x.cancelled ? "Yes" : "", x.counter_company ? tco(x.counter_company) : "", ...(arc ? [x.arc ? "Yes" : ""] : [])])] }, `tally_vouchers_${tdDhaka()}.xlsx`);
       toast(total > cap ? bi(`প্রথম ${money0(cap)}টি এক্সপোর্ট হয়েছে — ফিল্টার ছোট করুন`, `Exported the first ${money0(cap)} — narrow the filters for the rest`) : bi(`${money0(all.length)}টি এক্সপোর্ট হয়েছে`, `Exported ${money0(all.length)}`), "info");
     } catch (e) { toast(bi("এক্সপোর্ট করা যায়নি", "Export failed") + ": " + (e.message || e), "err"); }
     xl.disabled = !last?.total;
