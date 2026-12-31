@@ -159,6 +159,13 @@ const tileHeights = p => p.$$eval(".pl-kpi .pl-k, .td-root .as-metrics .as-kpi",
   await q.shot("phone-pl-drill");
   await q.go("boss", "#bs-out .pl-kpi"); await q.shot("phone-boss");
   await q.go("roi", "#pl-out .pl-kpi"); await q.shot("phone-roi");
+  /* v6.310: Trial Balance name column: no word and no "(5)" count breaks over two lines, every group open (after a hyphen, as in Stock-in-Hand, is a normal break) */
+  await q.go("tbal", "#tb-out .pl-t"); await q.click("#tb-ex"); while (await q.locator("#tb-out [data-s][aria-expanded=false]").count()) await q.locator("#tb-out [data-s][aria-expanded=false]").first().click();
+  const split = await q.$$eval("#tb-out .pl-t tbody th", ths => ths.flatMap(th => { const out = [], tw = document.createTreeWalker(th, NodeFilter.SHOW_TEXT); let n, m; while ((n = tw.nextNode())) { const re = /[^\s-]+/g; while ((m = re.exec(n.data))) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); if (new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) out.push(m[0]); } } return out; }));
+  ok(await q.locator("#tb-out tr.pl-dd.l2").count() > 0 && !split.length, `phone Trial Balance: no name breaks inside a word ${split.join(", ")}`);
+  const cutOp = await q.$eval("#tb-out .rep-scroll", b => { const r = b.getBoundingClientRect().right; return [...b.querySelectorAll("tbody td:nth-child(2)")].filter(t => { const g = document.createRange(); g.selectNodeContents(t); return g.getBoundingClientRect().right > r; }).length; });
+  ok(!cutOp, `phone Trial Balance: Opening fits beside the names (${cutOp} cut)`);
+  await q.shot("phone-tbal");
   ok(!q.errs.length, `phone: no page error ${q.errs.join(" | ")}`);
 
   /* 7. v6.292: tiles fill their rows, no amount is cut, report total row readable in the dark theme, chart dates apart */

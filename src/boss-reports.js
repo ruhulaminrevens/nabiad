@@ -682,10 +682,10 @@ async function vTbal(v) {
         </tr></thead>
         <tbody>${body || `<tr><td colspan="5" class="mut">${bi("কিছু পাওয়া যায়নি", "Nothing found")}</td></tr>`}
           <tr class="pl-tot"><th scope="row">${bi("মোট (Grand Total)", "Grand Total")}</th>
-            <td class="r num">${drH(brMoney(T.openDr))} Dr / ${crH(brMoney(T.openCr))} Cr</td>
+            <td class="r num br-2"><span>${drH(brMoney(T.openDr))} Dr /</span> <span>${crH(brMoney(T.openCr))} Cr</span></td>
             <td class="r num">${drH(brMoney(T.dr))}</td>
             <td class="r num">${crH(brMoney(T.cr))}</td>
-            <td class="r num">${drH(brMoney(T.closeDr))} Dr / ${crH(brMoney(T.closeCr))} Cr</td></tr>
+            <td class="r num br-2"><span>${drH(brMoney(T.closeDr))} Dr /</span> <span>${crH(brMoney(T.closeCr))} Cr</span></td></tr>
         </tbody></table>
       </div>
       <div class="pl-notes mut sm"><p>${bi("যেকোনো লেজারে চাপ দিলে তার ভাউচার খাতা খুলবে। ডেবিট লাল (Dr), ক্রেডিট সবুজ (Cr)। Tally mirror থেকে; বাতিল ও non-accounting ভাউচার বাদ।", "Tap any ledger to open its voucher register. Debit is red (Dr), credit is green (Cr). From the Tally mirror; cancelled and non-accounting vouchers excluded.")}</p><p>${bi("আয় ও খরচের ledger-এ শুধু এই সময়ের হিসাব; আগের সময়ের অংশ 'আগের লাভ/ক্ষতি' লাইনে।", "Income and expense ledgers show this period only; what came before is on the 'Earlier profit / loss' line.")}</p>${Math.abs(T.stock0) >= 1 ? `<p>${brStock0Note(T.stock0)}</p>` : ""}</div>

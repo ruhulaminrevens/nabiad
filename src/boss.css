@@ -55,3 +55,5 @@ a.bs-s:hover{border-color:var(--pri)}
 .br-h4{margin:14px 0 8px;font-size:var(--fs-md)}
 @media (max-width:1100px){.br-flt:not(:has(.br-q)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.br-ratio th,.br-ratio td{padding-left:6px;padding-right:6px} .br-ratio tbody th{min-width:112px}}
+/* v6.310: Trial Balance on a phone: the name column is wide enough that no word or ledger count breaks in the middle */
+@media (max-width:600px){#tb-out .pl-t tbody tr>th:first-child{min-width:172px;overflow-wrap:break-word} #tb-out .pl-t tr.pl-dd>th{padding-left:calc(10px + var(--lv,1)*12px)} #tb-out .pl-x small{white-space:nowrap} #tb-out .br-2{white-space:normal} .br-2 span{display:inline-block;white-space:nowrap}}
