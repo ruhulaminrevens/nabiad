@@ -204,4 +204,5 @@ psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_group_bi.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_group_pl.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_tally_archive.sql
 psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_tally_archive.sql  # applying twice must also work
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_tally_archive_check_pl.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db13" -f tests/db/tally-archive-test.sql 2>&1 | sed 's/^psql:[^ ]* //'
