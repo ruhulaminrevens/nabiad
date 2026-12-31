@@ -165,6 +165,13 @@ database and the posting; the new name goes to `"tally_names"` in `config.json` 
 company number (a copy), or a company the Bridge posts to was closed for over 10 minutes and Tally gives no company number (closed or renamed
 looks the same), nothing is taken over and the log says so. First name open again: the Bridge goes back to it. Names that differ only in capital letters are one company everywhere.
 
+**Before loading older years: "Find history in Tally" (1.9.2).** Company Manager → *Find history in Tally*, or `py nightly_sync.py --discover`.
+Read-only: it asks Tally for the list of open companies and, per company, the documented Company object with `BooksFrom` and `StartingFrom`
+(the same no-TDL export live sync uses). It writes `tally_history_discovery_<date>.csv` and `.json` next to `config.json`: Books beginning,
+financial-year start, the Bridge start date, the period that is in Tally but not in the app, companies with the same Tally GUID, and companies
+whose names differ only by a year (the same business in another year's file). No amounts, nothing uploaded, no setting changed. Only companies
+open in Tally are seen, so load the old-year companies first. The report file is git-ignored.
+
 **Limits.** A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
 compared; the nightly sync brings the rest.
 
@@ -236,7 +243,7 @@ On 24-11-2026 a hand-written custom TDL query made the live TallyPrime crash. So
 - only companies in the config file; port 9000 needs `--confirm-live`; the default is a dry run (JSON files only)
 - if Tally answers for a different date than asked, the run stops and writes nothing (exit code 3)
 
-## How it keeps up with late and old edits (the app needs data from 2023-01-01)
+## How it keeps up with late and old edits (from each company's start date)
 Vouchers are upserted by GUID, so edits overwrite. Each night (default mode, with `--upload`):
 1. re-reads the last `window_days` (60) days,
 2. plus the next `deep_days` (150) days of history, moving forward each night and wrapping around from `start_date` (progress is kept in `bridge_state.json`), so an old edit is found within one cycle,

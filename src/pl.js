@@ -119,7 +119,7 @@ async function vPl(v) {
   const save = () => { try { localStorage.setItem(PL_KEY, JSON.stringify(F)); } catch { } };
   /* open statement heads (the Business status page can ask for some), and which groups show all their ledgers */
   const DD = { open: new Set(Array.isArray(F.dd) ? F.dd.filter(k => PL_DDK.includes(k)).map(k => "h:" + k) : []), more: new Set(), jump: Array.isArray(F.dd) && F.dd.length ? "h:" + F.dd[0] : "" }; delete F.dd;
-  const yrs = []; for (let y = ty; y >= 2023; y--) yrs.push(y);
+  let yrs = []; const mkYrs = () => { yrs = []; for (let y = ty; y >= tallyY0(); y--) yrs.push(y); }; mkYrs();
   const M = PL_MON(), mo = sel => M.map((l, i) => `<option value="${i + 1}"${i + 1 === sel ? " selected" : ""}>${l}</option>`).join(""), yo = sel => yrs.map(y => `<option${y === sel ? " selected" : ""}>${y}</option>`).join("");
   const QK = [["m", bi("এই মাস", "This month")], ["pm", bi("গত মাস", "Last month")], ["q", bi("এই কোয়ার্টার", "This quarter")], ["ytd", bi("বছর শুরু থেকে", "Year to date")], ["fy", bi("পুরো বছর", "Full year")], ["ly", bi("গত বছর", "Last year")]];
   const qOf = () => { const q0 = Math.floor((tm - 1) / 3) * 3 + 1;
@@ -153,7 +153,9 @@ async function vPl(v) {
     let r; try { r = DEMO ? { data: plDemo(R.from, R.to, R.cf, R.ct) } : await tallyCached(`gpl:${R.from}:${R.to}:${R.cf}:${R.ct}`, () => sb.rpc("group_pl", { p_from: R.from, p_to: R.to, p_cmp_from: R.cf, p_cmp_to: R.ct })); } catch (e) { r = { error: e }; }
     if (my !== seq || !out.isConnected) return;
     if (r.error || !r.data) { const miss = r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(r.error.message || "")); D = null; $("#pl-sum", v).innerHTML = ""; out.innerHTML = `<div class="card"><div class="empty">${miss ? bi("P&L এখনো চালু হয়নি (SQL বাকি: schema_group_pl.sql)।", "P&L is not set up yet (SQL pending: schema_group_pl.sql).") : bi("তথ্য আনা যায়নি।", "Could not load.")}</div></div>`; return; }
-    D = { ...r.data, R }; draw();
+    D = { ...r.data, R };
+    if (!DEMO && tallyY0Seen(D.companies)) { mkYrs(); const ys = $("#pl-y", v), cs = $("#pl-cy", v); if (ys) ys.innerHTML = yo(F.y); if (cs) cs.innerHTML = yo(F.cy); }   // older history arrived: offer its years
+    draw();
   };
   const cos = () => GRP_CO.map(([re, name, , , n], i) => ({ i, name, n, c: (D.companies || []).find(c => re.test(c.company)) }));
   const all = which => plSum(cos().map(x => grpPart(x.i, x.c, which)));   // combined: counted companies only
