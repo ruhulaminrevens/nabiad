@@ -211,6 +211,11 @@ full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for
 Ledger masters (group, opening) and the group tree are re-read every `ledgers_every_days` (default 7), and since 1.7.6 also in
 the same sync whenever a voucher names a ledger the database does not have yet (a ledger created in Tally since the last read).
 
+Openings (1.9.3): Tally's ledger master holds the balance on the first day of the Tally books, but the app counts vouchers from the
+company's start date. For a company with older years `live_openings()` therefore sends the balance on the start date: Tally's own ledger-wise
+Trial Balance at the end of that day, less that day's vouchers. Read-only, at most once a day per company unless the ledger list changes, kept in
+`openings.json`. If it cannot be read, the openings in the app stay as they are and the next night tries again.
+
 ## Files the app creates next to itself
 `config.json` (settings, no password) · `bridge_secret.json` (encrypted login) · `bridge_state.json` (progress) ·
 `nightly_log.txt`, `nightly_status.json` (job log and summary) · `ui_settings.json` (theme, language, window) ·

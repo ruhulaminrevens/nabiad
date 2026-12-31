@@ -59,7 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         elif Handler.loaded is not None and cname is not None and cname not in Handler.loaded:
             out = "<RESPONSE><LINEERROR>Could not set 'SVCurrentCompany' to '%s'</LINEERROR></RESPONSE>" % cname
         elif "<TYPE>Object</TYPE>" in body and "<FETCH>BooksFrom</FETCH>" in body:   # Books beginning of one company
-            bf, fy = Handler.books.get(cname, ("", "")) if Handler.books is not None else ("", "")
+            bf, fy = Handler.books.get(cname, ("", "")) if Handler.books is not None else ("20261101", "20261101")
             guid = (Handler.guids or {}).get(cname, "co-" + (cname or ""))
             # the real Tally sends object counts first, one of them also called COMPANY
             out = (f'<ENVELOPE><BODY><DESC><CMPINFO><COMPANY>0</COMPANY><GROUP>0</GROUP></CMPINFO></DESC><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>{guid}</GUID>'

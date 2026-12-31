@@ -23,33 +23,12 @@ DAYS = 5          # days per upload
 BREAK = 2         # seconds the job lock stays free between two uploads
 
 
-def parse_trial(text):
-    """{ledger: balance} of a ledger-wise Trial Balance; negative = debit, as in vouchers. Its rows are a name and then its amounts."""
-    out, name = {}, None
-    for el in bridge.parse_root(text).iter():
-        t = bridge.local(el.tag)
-        if t == "DSPDISPNAME":
-            name = " ".join((el.text or "").split())
-            if name in out:
-                raise Stop(f"the Trial Balance lists {name!r} twice")
-            if name:
-                out[name] = 0.0
-        elif t in ("DSPCLDRAMTA", "DSPCLCRAMTA") and name and (el.text or "").strip():
-            out[name] = round(out[name] + bridge.num(el.text), 2)
-    return out
-
-
 def fetch_trial(cfg, source, day):
-    """Every ledger's balance at the end of `day`, from Tally's own Trial Balance. Checked on the real Tally 2026-12-31: SVFROMDATE and
-    SVTODATE are both needed, SVCURRENTDATE does nothing here, and income and expense ledgers count from SVFROMDATE on."""
-    time.sleep(cfg.get("pause_seconds", 2))
-    text = bridge.tally_post(cfg["tally_url"], bridge.request_xml("Trial Balance", source, {"SVFROMDATE": dt.date(day.year, 1, 1).strftime("%d-%b-%Y"),
-                             "SVTODATE": day.strftime("%d-%b-%Y"), "EXPLODEFLAG": "Yes", "ISLEDGERWISE": "Yes"}))
-    from collection_journal import _daybook_error
-    err = _daybook_error(bridge.parse_root(text))
-    if err:
-        raise Stop(f"{source}: Tally did not return the Trial Balance of {day} ({err})")
-    return parse_trial(text)
+    """bridge.fetch_trial; an answer that cannot be used stops this file."""
+    try:
+        return bridge.fetch_trial(cfg, source, day)
+    except RuntimeError as e:
+        raise Stop(f"{source}, {day}: {e}")
 
 
 class Stop(Exception):
