@@ -60,7 +60,8 @@ class Handler(BaseHTTPRequestHandler):
         elif "<TYPE>Object</TYPE>" in body and "<FETCH>BooksFrom</FETCH>" in body:   # Books beginning of one company
             bf, fy = Handler.books.get(cname, ("", "")) if Handler.books is not None else ("", "")
             guid = (Handler.guids or {}).get(cname, "co-" + (cname or ""))
-            out = (f'<ENVELOPE><BODY><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>{guid}</GUID>'
+            # the real Tally sends object counts first, one of them also called COMPANY
+            out = (f'<ENVELOPE><BODY><DESC><CMPINFO><COMPANY>0</COMPANY><GROUP>0</GROUP></CMPINFO></DESC><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>{guid}</GUID>'
                    f'<BOOKSFROM TYPE="Date">{bf}</BOOKSFROM><STARTINGFROM TYPE="Date">{fy}</STARTINGFROM></COMPANY></TALLYMESSAGE></DATA></BODY></ENVELOPE>')
         elif "<TYPE>Object</TYPE>" in body:   # the change counters of one company
             if Handler.marks is None:

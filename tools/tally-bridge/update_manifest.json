@@ -5,16 +5,16 @@
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
   "collection_journal.py": "5476ba363343dba9d3507e2b9d3967229e9c72b295a1ebf0d0f6f4dd8a1757db",
   "live_sync.py": "a5fe7f6a3380f5c57240bacdc12734c4e50ac39357d6127042d041b8e107f045",
-  "nabiad_bridge_app.pyw": "6dfc0353de92d419b8e0dfaf0f2473d7e3dbfd260d0fc6d6ed055518a118abeb",
-  "nightly_sync.py": "826a84666e2634b0a21d523e48c6e5c66cb6ef2975e7edf1334c4bfa5c1d7db8",
+  "nabiad_bridge_app.pyw": "3ef799438268052d8cbec3ed263177b926e49ee504fbf85934a5227927c4f028",
+  "nightly_sync.py": "84ad823de9704a25abd75733ae02936dbe3c7b7d6d0a92f2382c982249aa8b16",
   "overview_model.py": "d71695c939339df49b6c69fb6ef691ba78bfa854484753fa79169cddf27e6a28",
   "overview_ui.py": "307635b5674a516762a5d2ae784c1149f3d5912c18c6dab7dd54ad100a6491ca",
   "party_ledger.py": "c092dcbb7034a80aad6bbff5845be144c7a231edc339d062fde31741b0333166",
   "ui_kit.py": "9d31404d4e6c9d65c0d4b1d3221ad5921ad2f1ee43b7e1d184331860d7674d17",
   "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
- "notes_bn": "Company Manager-এ নতুন একটি শুধু-পড়া button আছে, \"Tally-তে পুরনো বছর খুঁজুন\": Tally-তে খোলা প্রতিটি কোম্পানির Books beginning তারিখ দেখায়, কোন পুরনো বছর এখনো app-এ নেই আর কোন কোম্পানি অন্য বছরের একই ব্যবসা মনে হয় তা বলে, আর তালিকাটি Bridge-এর পাশে CSV report হিসেবে সেভ করে। এটি শুধু কোম্পানির তালিকা আর তারিখ পড়ে, কিছু upload করে না, কোনো setting বদলায় না।",
- "notes_en": "Company Manager has a new read-only button, \"Find history in Tally\": it lists every company open in Tally with its Books beginning date, shows which older years are not in the app yet and which companies look like the same business in another year, and saves the list as a CSV report next to the Bridge. It reads only the company list and each company's dates, uploads nothing and changes no setting.",
+ "notes_bn": "ঠিক করা হয়েছে: আসল Tally-তে \"Tally-তে পুরনো বছর খুঁজুন\" report-এ Books beginning তারিখ ফাঁকা আসত। নতুন: পুরনো বছর app-এর Tally archive-এ আনার archive.py; config.json-এ বছরগুলি না লিখলে এটি কিছু করে না। 1.9.2 থেকে Company Manager-এ নতুন একটি শুধু-পড়া button আছে, \"Tally-তে পুরনো বছর খুঁজুন\": Tally-তে খোলা প্রতিটি কোম্পানির Books beginning তারিখ দেখায়, কোন পুরনো বছর এখনো app-এ নেই আর কোন কোম্পানি অন্য বছরের একই ব্যবসা মনে হয় তা বলে, আর তালিকাটি Bridge-এর পাশে CSV report হিসেবে সেভ করে। এটি শুধু কোম্পানির তালিকা আর তারিখ পড়ে, কিছু upload করে না, কোনো setting বদলায় না।",
+ "notes_en": "Fixed: \"Find history in Tally\" left every Books beginning date blank on a real Tally. Also new: archive.py, which loads the older years into the app's Tally archive; it does nothing until those years are listed in config.json. Since 1.9.2, Company Manager has a new read-only button, \"Find history in Tally\": it lists every company open in Tally with its Books beginning date, shows which older years are not in the app yet and which companies look like the same business in another year, and saves the list as a CSV report next to the Bridge. It reads only the company list and each company's dates, uploads nothing and changes no setting.",
  "released": "2026-12-31",
- "version": "1.9.2"
+ "version": "1.9.3"
 }
