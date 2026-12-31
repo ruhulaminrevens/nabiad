@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 VERSION = "0.5.1"
 STOCK_DEFAULT = True  # month-end closing stock is read for every company unless "stock_snapshot" in the config says otherwise
 # (owner-approved 2026-12-02 after the one-company test matched Tally's own closing stock exactly)
-TREE_VERSION = 1  # bump to make every company re-read ledgers + group tree once on the next run
+TREE_VERSION = 2  # 2: openings on the start date (live_openings); bump to make every company re-read ledgers + group tree once on the next run
 
 
 class RenameFailed(Exception):
@@ -350,6 +350,93 @@ def fetch_ledgers(cfg, company, log, raw_dir=None, ids=None):
     return parse_ledgers(text, company)
 
 
+# As tally_bi_non_accounting() in schema_group_bi.sql: vouchers of these types do not count in the app's balances.
+NON_ACCOUNTING = re.compile(r"(order|stock journal|physical stock|bom|mixture|finish(ed)? goods?|delivery note|receipt note|rejections? (in|out)|memorandum|reversing journal|attendance|payroll)", re.I)
+one_line = lambda s: " ".join((s or "").split())
+
+
+def parse_trial(text):
+    """{ledger: balance} of a ledger-wise Trial Balance; negative = debit, as in vouchers. Its rows are a name and then its amounts."""
+    out, name = {}, None
+    root = parse_root(text)
+    from collection_journal import _daybook_error
+    err = _daybook_error(root)
+    if err:
+        raise RuntimeError(f"Tally did not return the Trial Balance ({err})")
+    for el in root.iter():
+        t = local(el.tag)
+        if t == "DSPDISPNAME":
+            name = one_line(el.text)
+            if name in out:
+                raise RuntimeError(f"the Trial Balance lists {name!r} twice")
+            if name:
+                out[name] = 0.0
+        elif t in ("DSPCLDRAMTA", "DSPCLCRAMTA") and name and (el.text or "").strip():
+            out[name] = round(out[name] + num(el.text), 2)
+    return out
+
+
+def fetch_trial(cfg, company, day):
+    """Every ledger's balance at the end of `day`, from Tally's own Trial Balance. Checked on the real Tally 2026-12-31: SVFROMDATE and
+    SVTODATE are both needed, SVCURRENTDATE does nothing here, and income and expense ledgers count from SVFROMDATE on."""
+    time.sleep(cfg.get("pause_seconds", 2))
+    return parse_trial(tally_post(cfg["tally_url"], request_xml("Trial Balance", company, {"SVFROMDATE": dt.date(day.year, 1, 1).strftime("%d-%b-%Y"),
+                       "SVTODATE": day.strftime("%d-%b-%Y"), "EXPLODEFLAG": "Yes", "ISLEDGERWISE": "Yes"})))
+
+
+OPENINGS_KEEP = 20 * 3600   # seconds; live sync reads the ledger list after every master change, the balances only once a day
+
+
+def live_openings(cfg, company, rows, path, log):
+    """(rows, ok). `opening` of a ledger master is its balance on the first day of the Tally books. The app adds it to the vouchers from
+    the company's start date on, so a company with older years needs its balance on that date: Tally's Trial Balance at the end of the
+    start date, less the vouchers of that one day. When it cannot be read (ok False) the rows go up without `opening`, which leaves
+    the values in the database as they are."""
+    if not rows or "opening" not in rows[0]:
+        return rows, True
+    start = dt.date.fromisoformat(company_cfg(cfg, company)["start_date"])
+    masters = {r["name"]: r["opening"] for r in rows}
+    try:
+        with open(path, encoding="utf-8") as f:
+            kept = json.load(f)
+    except (OSError, ValueError):
+        kept = {}
+    old = kept.get(company) or {}
+    if old.get("start") == str(start) and old.get("masters") == masters and 0 <= time.time() - old.get("at", 0) < OPENINGS_KEEP:
+        carry = old["carry"]
+    else:
+        try:
+            from nightly_sync import company_books
+            info = company_books(cfg["tally_url"], tally_name(company))
+            if info and info["books_from"] and info["books_from"] >= str(start):
+                carry = None                      # no older years: the master's opening is right
+            else:
+                trial, moved = fetch_trial(cfg, company, start), {}
+                if not trial:
+                    raise RuntimeError("the Trial Balance is empty")
+                for v in fetch_day(cfg, company, start, lambda m: None, strict=True):
+                    if not v["cancelled"] and not NON_ACCOUNTING.search(v["vtype"] or ""):
+                        for e in v["entries"]:
+                            moved[one_line(e["ledger"])] = moved.get(one_line(e["ledger"]), 0.0) + e["amount"]
+                names = {one_line(n) for n in masters}
+                lost = [n for n, x in trial.items() if x and n not in names and n not in ("Opening Stock", "Profit & Loss A/c")]
+                if lost:
+                    raise RuntimeError(f"{len(lost)} names of the Trial Balance are not in the ledger list, such as {lost[0]!r}")
+                carry = {n: round(trial.get(one_line(n), 0.0) - moved.get(one_line(n), 0.0), 2) + 0.0 for n in masters}
+        except TallyDown:
+            raise
+        except (RuntimeError, DataMismatch, ET.ParseError, urllib.error.URLError, TimeoutError) as e:
+            log(f"note: {company}: balances on {start} not read ({e}); the openings in the app stay as they are")
+            return [{k: v for k, v in r.items() if k != "opening"} for r in rows], False
+        kept[company] = {"start": str(start), "at": time.time(), "masters": masters, "carry": carry}
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(kept, f, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
+        if carry is not None:
+            log(f"{company}: {sum(1 for n, x in carry.items() if x != (masters[n] or 0))} ledger openings moved to {start} (from Tally's Trial Balance)")
+    return (rows if carry is None else [{**r, "opening": carry[r["name"]]} for r in rows]), True
+
+
 def fetch_groups(cfg, company, log, raw_dir=None, ids=None):
     log(f"{company}: groups")
     time.sleep(cfg.get("pause_seconds", 2))
@@ -660,6 +747,7 @@ def main(argv=None):
 
         def upload_masters(ls, gs):
             nonlocal reread, masters_ok
+            ls, st["openings_ok"] = live_openings(cfg, company, ls, os.path.join(os.path.dirname(os.path.abspath(a.state)), "openings.json"), log)
             ok = None
             if live:
                 from live_sync import after_masters, before_masters, order_reread
@@ -683,7 +771,7 @@ def main(argv=None):
                 if mark and before.get("mst") != mark["mst"]:
                     st.pop("ledgers_at", None)    # a ledger or group changed: read the masters before any voucher
             stale = (not st.get("ledgers_at") or (today - dt.date.fromisoformat(st["ledgers_at"])).days >= int(cfg.get("ledgers_every_days", 7))
-                     or st.get("tree_v") != TREE_VERSION)  # group tree + opening balances not read yet: read once now
+                     or st.get("tree_v") != TREE_VERSION or st.get("openings_ok") is False)  # group tree + opening balances not read yet: read once now
             if not a.skip_ledgers and (explicit or stale):
                 ledgers = fetch_ledgers(cfg, company, log, raw_dir, lids)
                 groups = fetch_groups(cfg, company, log, raw_dir, gids)

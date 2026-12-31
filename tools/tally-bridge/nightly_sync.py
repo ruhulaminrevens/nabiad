@@ -280,7 +280,7 @@ def company_books(url, name):
     if any(bridge.local(e.tag) == "LINEERROR" for e in root.iter()):
         return None
     for el in root.iter():
-        if bridge.local(el.tag) == "COMPANY":
+        if bridge.local(el.tag) == "COMPANY" and len(el):   # Tally also sends an object count called COMPANY, before the company itself
             return {"name": (el.get("NAME") or bridge.child_text(el, "NAME") or name).strip(), "guid": bridge.child_text(el, "GUID").strip(),
                     "books_from": _tally_day(bridge.child_text(el, "BOOKSFROM")), "fy_from": _tally_day(bridge.child_text(el, "STARTINGFROM"))}
     return None

@@ -1,5 +1,5 @@
 """Fake Tally HTTP server for tests. Mimics the shape of standard XML exports; not a copy of any real company."""
-import re, threading
+import datetime as dt, re, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LEDGERS = """<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA>
@@ -40,6 +40,7 @@ class Handler(BaseHTTPRequestHandler):
     company_guid = None # the same GUID under a new company name = the company was renamed
     ledgers = groups = vouchers = None   # replace the standard answers
     loaded = None       # set of company names Tally has open; None = every company is loaded
+    trial = None        # (company, day) -> {ledger: balance}, negative = debit
     books = None        # {company: (BooksFrom, StartingFrom)} as Tally writes them, e.g. ("20160401", "20250401")
     guids = None        # {company: GUID}; two names with one GUID are the same book
 
@@ -58,9 +59,10 @@ class Handler(BaseHTTPRequestHandler):
         elif Handler.loaded is not None and cname is not None and cname not in Handler.loaded:
             out = "<RESPONSE><LINEERROR>Could not set 'SVCurrentCompany' to '%s'</LINEERROR></RESPONSE>" % cname
         elif "<TYPE>Object</TYPE>" in body and "<FETCH>BooksFrom</FETCH>" in body:   # Books beginning of one company
-            bf, fy = Handler.books.get(cname, ("", "")) if Handler.books is not None else ("", "")
+            bf, fy = Handler.books.get(cname, ("", "")) if Handler.books is not None else ("20261101", "20261101")
             guid = (Handler.guids or {}).get(cname, "co-" + (cname or ""))
-            out = (f'<ENVELOPE><BODY><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>{guid}</GUID>'
+            # the real Tally sends object counts first, one of them also called COMPANY
+            out = (f'<ENVELOPE><BODY><DESC><CMPINFO><COMPANY>0</COMPANY><GROUP>0</GROUP></CMPINFO></DESC><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>{guid}</GUID>'
                    f'<BOOKSFROM TYPE="Date">{bf}</BOOKSFROM><STARTINGFROM TYPE="Date">{fy}</STARTINGFROM></COMPANY></TALLYMESSAGE></DATA></BODY></ENVELOPE>')
         elif "<TYPE>Object</TYPE>" in body:   # the change counters of one company
             if Handler.marks is None:
@@ -69,6 +71,12 @@ class Handler(BaseHTTPRequestHandler):
                 mst, vch = Handler.marks
                 out = (f'<ENVELOPE><BODY><DATA><TALLYMESSAGE><COMPANY NAME="{cm.group(1)}"><GUID>co-{Handler.company_guid or cm.group(1)}</GUID>'
                        f'<ALTMSTID TYPE="Number"> {mst}</ALTMSTID><ALTVCHID TYPE="Number"> {vch}</ALTVCHID></COMPANY></TALLYMESSAGE></DATA></BODY></ENVELOPE>')
+        elif rid == "Trial Balance":   # ledger-wise, as the real Tally answers: a name, then its debit (negative) or credit
+            to = dt.datetime.strptime(re.search(r"<SVTODATE>(.*?)</SVTODATE>", body).group(1), "%d-%b-%Y").date()
+            rows = (Handler.trial or (lambda company, day: {}))(cname, to)
+            out = "<ENVELOPE>" + "".join(
+                f"<DSPACCNAME><DSPDISPNAME>{n.replace('&', '&amp;')}</DSPDISPNAME></DSPACCNAME><DSPACCINFO><DSPCLDRAMT><DSPCLDRAMTA>{a if a < 0 else ''}</DSPCLDRAMTA></DSPCLDRAMT>"
+                f"<DSPCLCRAMT><DSPCLCRAMTA>{a if a > 0 else ''}</DSPCLCRAMTA></DSPCLCRAMT></DSPACCINFO>" for n, a in rows.items()) + "</ENVELOPE>"
         elif rid == "List of Accounts" and "<ACCOUNTTYPE>Groups</ACCOUNTTYPE>" in body:
             out = Handler.groups or GROUPS
         elif rid == "List of Accounts":

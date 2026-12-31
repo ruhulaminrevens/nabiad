@@ -773,6 +773,7 @@ class LiveSync:
             raise RuntimeError("Tally returned no ledgers")
         groups = self._timed(bridge.fetch_groups, cfg, c, quiet, None, gids)
         path = self._path("master_ids.json")
+        ledgers, _ = self._timed(bridge.live_openings, cfg, c, ledgers, self._path("openings.json"), lambda m: report("Live sync: " + m, "WARNING") if m.startswith("note:") else None)
 
         def tell(m):
             report("Live sync: " + m, "SUCCESS" if "renamed:" in m or "removed from" in m else "WARNING")
