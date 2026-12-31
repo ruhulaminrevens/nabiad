@@ -124,6 +124,13 @@ class T(unittest.TestCase):
         bad = inv.replace("600.00", "-600.00").replace("400.00", "-400.00")
         self.assertEqual(len(bridge.parse_vouchers(v(party + bad), "Co")[0]["entries"]), 1)
 
+    def test_an_optional_voucher_counts_in_no_balance(self):
+        import mock_tally
+        x = mock_tally.voucher("g-9", "20250222", "Payment", 9797, "labour bill", [("Labour", "-1030.00"), ("Cash", "1030.00")])
+        rows = lambda flag: bridge.parse_vouchers("<ENVELOPE>" + x.replace("<ISCANCELLED>", f"<ISOPTIONAL>{flag}</ISOPTIONAL><ISCANCELLED>") + "</ENVELOPE>", "Co")[0]
+        self.assertTrue(rows("Yes")["cancelled"]); self.assertEqual(rows("Yes")["narration"], "Optional in Tally. labour bill"); self.assertEqual(len(rows("Yes")["entries"]), 2)
+        self.assertFalse(rows("No")["cancelled"]); self.assertEqual(rows("No")["narration"], "labour bill")
+
     def test_foreign_currency_amount_uses_base_currency_figure(self):
         self.assertEqual(bridge.num("-$ 12,000.00 @ Rs 110/$ = -Rs 1,320,000.00"), -1320000.0)
         self.assertEqual(bridge.num("$ 5,000.00 @ Rs 110/$ = Rs 550,000.00"), 550000.0)
