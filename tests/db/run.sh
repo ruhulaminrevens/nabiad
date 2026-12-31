@@ -192,3 +192,15 @@ createdb "$db12"
 trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10" "$db11" "$db12"; do dropdb --if-exists "$d"; done' EXIT
 psql -q -v ON_ERROR_STOP=1 -d "$db12" -f tests/db/supabase-stub.sql
 PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db12" -f tests/db/account-requests-test.sql 2>&1 | sed 's/^psql:[^ ]* //' | grep -v 'does not exist, skipping\|already exists, skipping'
+
+# Tally history archive: compact, exact, repeatable (own throw-away database)
+db13="nabiad_test_arc_$$"
+createdb "$db13"
+trap 'for d in "$db" "$db2" "$db3" "$db4" "$db5" "$db6" "$db7" "$db8" "$db9" "$db10" "$db11" "$db12" "$db13"; do dropdb --if-exists "$d"; done' EXIT
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f tests/db/supabase-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f tests/db/group-bi-stub.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_group_bi.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_group_pl.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_tally_archive.sql
+psql -q -v ON_ERROR_STOP=1 -d "$db13" -f database/migrations/schema_tally_archive.sql  # applying twice must also work
+PGOPTIONS="-c client_min_messages=notice" psql -q -v ON_ERROR_STOP=1 -d "$db13" -f tests/db/tally-archive-test.sql 2>&1 | sed 's/^psql:[^ ]* //'

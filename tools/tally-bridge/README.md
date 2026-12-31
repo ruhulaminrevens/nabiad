@@ -172,6 +172,18 @@ financial-year start, the Bridge start date, the period that is in Tally but not
 whose names differ only by a year (the same business in another year's file). No amounts, nothing uploaded, no setting changed. Only companies
 open in Tally are seen, so load the old-year companies first. The report file is git-ignored.
 
+**Loading the older years: `archive.py`.** Needs `database/migrations/schema_tally_archive.sql` (owner's "yes" and a manual backup first).
+Put the Tally files that hold the old years in `config.json`, one line per file:
+```
+"archive": [{"company": "Nabiad-ChawkBazar-2026", "tally_company": "<name of the older file in Tally>", "to": "2025-12-31"}]
+```
+`from` defaults to that file's Books beginning, `to` to the day before the company's start date. `py archive.py --confirm-live` is a dry run (one
+day per company, nothing uploaded); `py archive.py --upload --confirm-live --until 06:00` loads, newest days first, a few days at a time, and
+gives the job lock back in between. Stopped or interrupted, the next run goes on where it was; the same day twice never doubles anything.
+It goes to separate `tally_arc_*` tables, so no live balance changes. After each upload the stored count and debit total must equal what was
+read, and at the end every ledger's closing is compared with the opening that follows (`CHECK` lines in `nightly_log.txt`). The database refuses
+more once it is over `tally_arc_limit()`.
+
 **Limits.** A company in `use_selected_company` is left out. In the first minutes after switching on only the last 7 days are
 compared; the nightly sync brings the rest.
 

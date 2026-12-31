@@ -1,0 +1,122 @@
+"""archive.py against the fake Tally and a fake archive that keeps days like tally_arc_put()."""
+import datetime as dt, io, json, os, tempfile, unittest, urllib.error
+from unittest.mock import patch
+
+import archive, bridge, mock_tally, nightly_sync as ns
+from mock_tally import voucher
+
+D = dt.date
+PRE = "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9-"
+
+
+class FakeDb:
+    def __init__(self):
+        self.v, self.months, self.begun, self.puts, self.lie, self.fail_after = {}, {}, [], [], 0, None
+
+    def __call__(self, method, url, headers, payload=None, _retry=True):
+        name = url.rsplit("/", 1)[1]
+        if name == "tally_arc_check":
+            return []
+        p = payload["p"]
+        if name == "tally_arc_begin":
+            self.begun.append(p); return {"src": 1, "months": dict(self.months)}
+        assert name == "tally_arc_put", name
+        if self.fail_after is not None and len(self.puts) >= self.fail_after:
+            raise urllib.error.HTTPError(url, 400, "bad", {}, io.BytesIO(b'{"message":"archive stopped: the database is full"}'))
+        self.puts.append(p)
+        f, t = D.fromisoformat(p["from"]), D.fromisoformat(p["to"])
+        self.v = {g: x for g, x in self.v.items() if not p["from"] <= x["vdate"] <= p["to"]}
+        self.v.update({x["guid"]: x for x in p["rows"]})
+        for d in bridge.daterange(f, t):
+            k = f"{d:%Y-%m}-01"; self.months[k] = self.months.get(k, 0) | 1 << (d.day - 1)
+        here = [x for x in self.v.values() if p["from"] <= x["vdate"] <= p["to"]]
+        return {"stored": len(here) + self.lie, "debit": sum(x["amount"] for x in here), "db_mb": 300}
+
+
+class ArchiveTests(unittest.TestCase):
+    def setUp(self):
+        self.srv, self.h = mock_tally.start()
+        self.addCleanup(self.srv.server_close); self.addCleanup(self.srv.shutdown)
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.db, self.said = FakeDb(), []
+        self.h.loaded = {"Co A", "Co A 2016-22"}
+        self.h.vouchers = [voucher(PRE + "00000001", "20221231", "Receipt", 1, "last day", [("Cash", "-10.50"), ("Test Party &amp; Co", "10.50")]),
+                           voucher(PRE + "00000002", "20221130", "Journal", 2, "own", [("Me", "-5.00"), ("Cash", "5.00")]),
+                           voucher(PRE + "00000003", "20221101", "Journal", 3, "first day", [("Factory", "-7.00"), ("Cash", "7.00")]),
+                           voucher(PRE + "00000009", "20230101", "Receipt", 9, "live", [("Cash", "-1.00"), ("Factory", "1.00")])]
+        self.cfg = {"tally_url": f"http://127.0.0.1:{self.srv.server_port}", "supabase_url": "https://example.invalid", "supabase_anon_key": "k",
+                    "companies": ["Co A"], "start_date": "2023-01-01", "intercompany_ledgers": {"Me": "Co A", "Factory": "Co F"},
+                    "archive": [{"company": "Co A", "tally_company": "Co A 2016-22", "from": "2022-11-01"}]}
+        books = lambda url, name: {"name": name, "guid": "g", "books_from": "2022-10-15", "fy_from": ""} if name in self.h.loaded else None
+        path = lambda n: os.path.join(self.tmp.name, n)
+        for p in (patch.multiple(ns, CONFIG=path("config.json"), LOCK=path("l"), LOG=path("log"), STOP_FLAG=path("stop"), SECRET=path("none")),
+                  patch.object(ns, "log", self.said.append), patch.object(ns, "company_books", books), patch.object(bridge, "http_json", self.db),
+                  patch.object(bridge, "sb_login", lambda *a, **k: {"Authorization": "x"})):
+            p.start(); self.addCleanup(p.stop)
+        self.addCleanup(bridge._RELOGIN.update, {"cfg": None})
+
+    def run_it(self, *args):
+        with open(ns.CONFIG, "w", encoding="utf-8") as f:
+            json.dump(self.cfg, f)
+        return archive.main(["--pause", "0", *args])
+
+    def test_chunks_skip_read_days_and_never_cross_a_month(self):
+        got = list(archive.chunks(D(2022, 11, 27), D(2022, 12, 7), {"2022-12-01": 0b0000100}))   # 3 December is read
+        self.assertEqual(got, [(D(2022, 12, 4), D(2022, 12, 7)), (D(2022, 12, 1), D(2022, 12, 2)), (D(2022, 11, 27), D(2022, 11, 30))])
+        days = [d for a, b in archive.chunks(D(2020, 1, 1), D(2022, 12, 31), {}) for d in bridge.daterange(a, b)]
+        self.assertEqual(len(days), len(set(days))); self.assertEqual(len(days), 1096)
+
+    def test_loads_old_years_under_the_app_name_and_leaves_live_days_alone(self):
+        self.assertEqual(self.run_it("--upload"), 0)
+        self.assertEqual(sorted(self.db.v), [PRE + "00000001", PRE + "00000002", PRE + "00000003"])
+        self.assertEqual({v["company"] for v in self.db.v.values()}, {"Co A"})
+        self.assertIsNone(self.db.v[PRE + "00000002"]["counter_company"]); self.assertEqual(self.db.v[PRE + "00000003"]["counter_company"], "Co F")
+        b = self.db.begun[0]
+        self.assertEqual((b["source"], b["from"], b["to"]), ("Co A 2016-22", "2022-11-01", "2022-12-31"))
+        self.assertEqual(b["ledgers"][0], {"name": "Cash", "parent": "Cash-in-Hand", "opening": -1500.0})
+        self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in x for x in self.h.log))
+        asked = len([x for x in self.h.log if "Day Book" in x])
+        self.assertEqual(asked, 61)
+        self.assertEqual(self.run_it("--upload"), 0)
+        self.assertEqual(len([x for x in self.h.log if "Day Book" in x]), asked, "a second run reads no day again")
+
+    def test_stops_and_goes_on(self):
+        self.db.fail_after = 3
+        self.assertEqual(self.run_it("--upload"), 3)
+        self.assertIn("the database is full", self.said[-1])
+        self.assertTrue(ns.lock_is_free())
+        self.db.fail_after = None
+        self.assertEqual(self.run_it("--upload"), 0); self.assertEqual(len(self.db.v), 3)
+
+    def test_stop_flag(self):
+        open(ns.STOP_FLAG, "w").close()   # left over from an earlier run: ignored
+        with patch.object(archive, "send", side_effect=lambda *a: open(ns.STOP_FLAG, "w").close() or {"db_mb": 1}) as sent:
+            self.assertEqual(self.run_it("--upload"), 1)
+        self.assertEqual(sent.call_count, 1); self.assertIn("run it again", self.said[-1])
+
+    def test_a_count_that_does_not_match_stops(self):
+        self.db.lie = 1
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("the archive holds", self.said[-1])
+
+    def test_dry_run_uploads_nothing(self):
+        self.assertEqual(self.run_it(), 0)
+        self.assertEqual((self.db.begun, self.db.puts), ([], [])); self.assertIn("1 vouchers on 2022-12-31", self.said[-1])
+
+    def test_file_not_open_or_reaching_into_live_data(self):
+        self.h.loaded = {"Co A"}
+        self.assertEqual(self.run_it("--upload"), 0); self.assertIn("not open in Tally", self.said[0]); self.assertEqual(self.db.begun, [])
+        self.h.loaded = {"Co A", "Co A 2016-22"}; self.cfg["archive"][0]["to"] = "2023-01-01"
+        self.assertEqual(self.run_it("--upload"), 3); self.assertEqual(self.db.begun, [])
+
+    def test_books_beginning_is_the_default_start(self):
+        del self.cfg["archive"][0]["from"]
+        self.assertEqual(self.run_it("--upload"), 0); self.assertEqual(self.db.begun[0]["from"], "2022-10-15")
+
+    def test_real_tally_needs_confirm_live(self):
+        self.cfg["tally_url"] = "http://localhost:9000"
+        with self.assertRaises(SystemExit):
+            self.run_it()
+
+
+if __name__ == "__main__":
+    unittest.main()

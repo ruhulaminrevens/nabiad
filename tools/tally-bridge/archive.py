@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Nabiad Bridge: load the years before the live start date into the app's Tally archive (schema_tally_archive.sql).
+
+  py archive.py                                      dry run: reads one day per company, uploads nothing
+  py archive.py --upload --confirm-live --until 06:00   load, newest days first; stop any time, the next run goes on
+
+Reads with the same standard reports as the nightly sync (ledger list and one Day Book per day), nothing is ever written to
+Tally. The live tables are not touched. config.json says where the old years are:
+
+  "archive": [{"company": "Nabiad-ChawkBazar-2026", "tally_company": "Nabiad ChawkBazar", "from": "2016-07-01", "to": "2025-12-31"}]
+
+  company        the app's name of the company
+  tally_company  the Tally company file that holds the old years; must be open in Tally. Default: the company itself
+  from, to       optional: Books beginning of that file, and the day before the app's start date for the company
+A few days are read at a time and the job lock is given back in between, so live sync and the nightly sync keep running.
+"""
+import argparse, datetime as dt, json, os, sys, time, urllib.error
+
+import bridge
+import nightly_sync as ns
+
+DAYS = 5          # days per upload
+
+
+class Stop(Exception):
+    """Stop with a message; nothing is left half done (every upload is one transaction)."""
+
+
+def rpc(cfg, hdr, name, body):
+    try:
+        return bridge.http_json("POST", f"{cfg['supabase_url']}/rest/v1/rpc/{name}", hdr, {"p": body})
+    except urllib.error.HTTPError as e:
+        try:
+            why = json.loads(e.read()).get("message") or ""
+        except Exception:
+            why = ""
+        if e.code == 404:
+            why = "run schema_tally_archive.sql in Supabase first"
+        raise Stop(f"the database refused it ({e.code}): {why}") from e
+
+
+def plan(cfg, log=print):
+    """The archive list of config.json with every date filled in. Asks Tally for the Books beginning date of each file."""
+    out = []
+    for it in cfg.get("archive") or []:
+        c = bridge.app_company((it.get("company") or "").strip())
+        src = (it.get("tally_company") or "").strip() or bridge.tally_name(c)
+        if c not in cfg["companies"]:
+            raise Stop(f"{c!r} is not in the companies list")
+        info = ns.company_books(cfg["tally_url"], src)
+        if not info:
+            log(f"{src}: not open in Tally, skipped"); continue
+        if info["name"].casefold() != src.casefold():
+            log(f"{src}: Tally answered for {info['name']!r}, skipped"); continue
+        start = dt.date.fromisoformat(bridge.company_cfg(cfg, c)["start_date"])
+        f, t = it.get("from") or info["books_from"], it.get("to") or str(start - dt.timedelta(days=1))
+        if not f:
+            log(f"{src}: Tally did not send the Books beginning date; put \"from\" in the config, skipped"); continue
+        f, t = dt.date.fromisoformat(f), dt.date.fromisoformat(t)
+        if t >= start:
+            raise Stop(f"{src}: \"to\" must be before {start}, the start of the live data")
+        if f > t:
+            log(f"{src}: nothing before {start}"); continue
+        out.append({"company": c, "source": src, "from": f, "to": t})
+    return out
+
+
+def chunks(f, t, months, size=DAYS):
+    """Runs of at most `size` days not read yet, newest first, never across a month. months: {"2022-12-01": bit mask of days read}"""
+    run, d = [], t
+    while d >= f:
+        got = (int(months.get(f"{d:%Y-%m}-01", 0)) >> (d.day - 1)) & 1
+        if run and (got or len(run) == size or run[-1].month != d.month):
+            yield run[-1], run[0]
+            run = []
+        if not got:
+            run.append(d)
+        d -= dt.timedelta(days=1)
+    if run:
+        yield run[-1], run[0]
+
+
+def read_days(cfg, item, f, t):
+    """All vouchers of the days f..t, as the live sync would store them under the app's company name."""
+    got = {}
+    for day in bridge.daterange(f, t):
+        for v in bridge.fetch_day(cfg, item["source"], day, lambda m: None, strict=True):
+            v["company"] = item["company"]
+            if v["counter_company"] == item["company"]:
+                v["counter_company"] = None
+            del v["deleted"]
+            got[v["guid"]] = v
+    return list(got.values())
+
+
+def send(cfg, hdr, item, f, t, rows):
+    r = rpc(cfg, hdr, "tally_arc_put", {"company": item["company"], "source": item["source"], "from": str(f), "to": str(t), "rows": rows})
+    debit = round(sum(v["amount"] for v in rows), 2)
+    if r["stored"] != len(rows) or abs(float(r["debit"]) - debit) > 0.01:
+        raise Stop(f"{item['source']} {f}..{t}: read {len(rows)} vouchers / {debit:.2f}, the archive holds {r['stored']} / {float(r['debit']):.2f}")
+    return r
+
+
+def with_lock(fn, deadline):
+    while not ns.acquire_lock():
+        if time.time() > deadline or ns.stop_requested():
+            return None
+        time.sleep(3)
+    try:
+        return fn()
+    finally:
+        ns.release_lock()
+
+
+def load(cfg, hdr, item, deadline, log):
+    """True when every day of this source is in the archive."""
+    def masters():
+        ledgers = bridge.fetch_ledgers(cfg, item["source"], lambda m: None)
+        return rpc(cfg, hdr, "tally_arc_begin", {"company": item["company"], "source": item["source"], "from": str(item["from"]), "to": str(item["to"]),
+                   "ledgers": [{"name": r["name"], "parent": r["parent"], "opening": r.get("opening")} for r in ledgers]})
+    st = with_lock(masters, deadline)
+    if st is None:
+        return False
+    todo = list(chunks(item["from"], item["to"], st["months"]))
+    log(f"{item['source']} -> {item['company']}: {item['from']}..{item['to']}, {sum((b - a).days + 1 for a, b in todo)} days to read")
+    n = 0
+    for f, t in todo:
+        if time.time() > deadline or ns.stop_requested():
+            log(f"{item['source']}: stopped at {t}, {n} vouchers this time; the next run goes on"); return False
+        def one():
+            rows = read_days(cfg, item, f, t)
+            return len(rows), send(cfg, hdr, item, f, t, rows)
+        got = with_lock(one, deadline)
+        if got is None:
+            return False
+        n += got[0]
+        if f.day == 1:
+            log(f"{item['source']}: {f:%Y-%m} done, {n} vouchers this time, database {got[1]['db_mb']} MB")
+    return True
+
+
+def check(cfg, hdr, company, log):
+    r = bridge.http_json("POST", f"{cfg['supabase_url']}/rest/v1/rpc/tally_arc_check", hdr, {"p_company": company}) or []
+    for s in r:
+        log(f"CHECK {s['source']} up to {s['to']}: {s['ledgers'] - s['different']} of {s['ledgers']} ledgers close on the opening that follows"
+            + (f"; {s['different']} differ, {float(s['difference']):.2f} in all" if s["different"] else ""))
+    return r
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--upload", action="store_true", help="write to the archive (default: dry run)")
+    ap.add_argument("--confirm-live", action="store_true", help="required to talk to the real Tally on port 9000")
+    ap.add_argument("--until", default="06:00", help="stop starting new work at this time (HH:MM)")
+    ap.add_argument("--company", help="only this company")
+    ap.add_argument("--pause", type=float, default=0.4)
+    a = ap.parse_args(argv)
+    log = ns.log
+    cfg = ns.load_cfg()
+    cfg["pause_seconds"] = max(0.0, a.pause)
+    if bridge.urllib.parse.urlparse(cfg["tally_url"]).port == 9000 and not a.confirm_live:
+        sys.exit("This would talk to the real Tally (port 9000). Re-run with --confirm-live after a fresh Tally backup.")
+    h, m = ns._hhmm(a.until)
+    now = dt.datetime.now()
+    end = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    deadline = (end if end > now else end + dt.timedelta(days=1)).timestamp()
+    if ns.lock_is_free():   # a Stop asked for an earlier run
+        try:
+            os.remove(ns.STOP_FLAG)
+        except OSError:
+            pass
+    try:
+        items = [i for i in plan(cfg, log) if not a.company or i["company"].casefold() == a.company.casefold()]
+        if not items:
+            log("Archive: nothing to load. Fill \"archive\" in config.json and open those companies in Tally."); return 0
+        if not a.upload:
+            for i in items:
+                rows = with_lock(lambda: read_days(cfg, i, i["to"], i["to"]), deadline)
+                log(f"dry run {i['source']} -> {i['company']}: {i['from']}..{i['to']}, {(i['to'] - i['from']).days + 1} days; {len(rows or [])} vouchers on {i['to']}. Nothing uploaded.")
+            return 0
+        email, password = ns.load_secret()
+        cred = (email, password) if email else None
+        if cred:   # a token renewed during a long run needs the login too
+            os.environ["TALLY_BRIDGE_EMAIL"], os.environ["TALLY_BRIDGE_PASSWORD"] = cred
+        hdr = bridge.sb_login(cfg, cred)
+        bridge._RELOGIN["cfg"] = cfg
+        done = True
+        for i in items:
+            if load(cfg, hdr, i, deadline, log):
+                check(cfg, hdr, i["company"], log)
+            else:
+                done = False
+        log("Archive: everything is loaded." if done else "Archive: not finished yet; run it again.")
+        return 0 if done else 1
+    except (Stop, bridge.DataMismatch, RuntimeError) as e:
+        log(f"Archive STOP: {e}"); return 3
+    except bridge.TallyDown as e:
+        log(f"Archive STOP: {e}. Not contacting Tally again in this run."); return 2
+    except urllib.error.URLError as e:
+        log(f"Archive STOP: the database did not answer ({e}). The next run goes on."); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
