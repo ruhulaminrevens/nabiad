@@ -258,15 +258,16 @@ def parse_vouchers(text, company, intercompany=None):
         entries = add_inventory_postings(el, entries)
         counter = next((ic[e["ledger"].strip().lower()] for e in entries
                         if e["ledger"].strip().lower() in ic and ic[e["ledger"].strip().lower()] != company), None)
+        optional = child_text(el, "ISOPTIONAL").lower() == "yes"   # in the Day Book, but in no balance of Tally: kept like a cancelled one until it is made regular
         out.append({
             "company": company, "guid": guid, "vdate": vdate,
             "vtype": child_text(el, "VOUCHERTYPENAME") or el.get("VCHTYPE"),
             "vno": child_text(el, "VOUCHERNUMBER") or None,
-            "narration": child_text(el, "NARRATION") or None,
+            "narration": (("Optional in Tally. " if optional else "") + child_text(el, "NARRATION")).strip() or None,
             "amount": round(sum(-e["amount"] for e in entries if e["amount"] < 0), 2),
             "entries": entries, "counter_company": counter,
             "alter_id": int(child_text(el, "ALTERID") or 0) or None,
-            "cancelled": child_text(el, "ISCANCELLED").lower() == "yes",
+            "cancelled": optional or child_text(el, "ISCANCELLED").lower() == "yes",
             "deleted": False,
         })
     return out

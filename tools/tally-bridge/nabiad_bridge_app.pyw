@@ -18,7 +18,7 @@ import ui_kit as K  # noqa: E402
 import updater as U  # noqa: E402
 from ui_kit import t  # noqa: E402
 
-APP_VERSION = "1.9.4"
+APP_VERSION = "1.9.5"
 FROZEN = bool(getattr(sys, "frozen", False))
 POSTING_POLL_MS = 5000
 LIVE_POLL_MS = 3000

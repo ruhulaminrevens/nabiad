@@ -211,6 +211,9 @@ full load resumes from `bridge_state.json`. Vouchers Tally no longer returns for
 Ledger masters (group, opening) and the group tree are re-read every `ledgers_every_days` (default 7), and since 1.7.6 also in
 the same sync whenever a voucher names a ledger the database does not have yet (a ledger created in Tally since the last read).
 
+Optional vouchers (1.9.5): Tally shows them in the Day Book but counts them in no balance. The Bridge sends them as not counting
+(`cancelled`), with "Optional in Tally." before the narration; made regular in Tally, they count again with the next sync of that day.
+
 Openings (1.9.3): Tally's ledger master holds the balance on the first day of the Tally books, but the app counts vouchers from the
 company's start date. For a company with older years `live_openings()` therefore sends the balance on the start date: Tally's own ledger-wise
 Trial Balance at the end of that day, less that day's vouchers. Read-only, at most once a day per company unless the ledger list changes, kept in

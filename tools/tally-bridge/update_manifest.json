@@ -1,11 +1,11 @@
 {
  "files": {
   "archive.py": "476b5cf741ffbad67db6e8bec66c9f840a1ab4689db2c4671107b9a3c7d0d84e",
-  "bridge.py": "28c6cc677d1085450fb608f84f2f3ab3e495fb78991569f6d416f195a3c7d13a",
+  "bridge.py": "d49f6e47d0c1ccdd7ff7672f626cd0c4a2633e4b34746a103fb0494e50b838e3",
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
   "collection_journal.py": "5476ba363343dba9d3507e2b9d3967229e9c72b295a1ebf0d0f6f4dd8a1757db",
   "live_sync.py": "710b28c33eb71c414d379dabc75bcbda0c2e9d285ff49144fd7488404eb7006a",
-  "nabiad_bridge_app.pyw": "4ea5f411066318ede982c8ed80e587964cfb379a1c96947c38e8cb892422ebab",
+  "nabiad_bridge_app.pyw": "87f4afb2000456da5cd75a19d9bb88f034630e150e59b3bf20e9a39f51e3f3bd",
   "nightly_sync.py": "2c846248495440601b5ca9f21653d02af2026eb42943fdbfab2febb60babcfa4",
   "overview_model.py": "d71695c939339df49b6c69fb6ef691ba78bfa854484753fa79169cddf27e6a28",
   "overview_ui.py": "307635b5674a516762a5d2ae784c1149f3d5912c18c6dab7dd54ad100a6491ca",
@@ -13,8 +13,8 @@
   "ui_kit.py": "9d31404d4e6c9d65c0d4b1d3221ad5921ad2f1ee43b7e1d184331860d7674d17",
   "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
- "notes_bn": "নতুন: পুরনো বছর app-এর Tally archive-এ আনার archive.py; config.json-এ বছরগুলি না লিখলে এটি কিছু করে না। 1.9.3 থেকে যেসব কোম্পানির Tally বই app-এর শুরুর তারিখের চেয়ে পুরনো, তাদের ledger balance ঠিক আসে: Bridge শুরুর তারিখের balance Tally-র নিজের Trial Balance থেকে পড়ে (শুধু পড়া), আর রাতের sync-এ app ঠিক হয়ে যায়।",
- "notes_en": "New: archive.py, which loads the older years into the app's Tally archive; it does nothing until those years are listed in config.json. Since 1.9.3, companies whose Tally books are older than their start date in the app get the right ledger balances: the Bridge reads Tally's own Trial Balance on the start date (read-only), and the nightly sync corrects the app.",
+ "notes_bn": "ঠিক করা হয়েছে: Tally-তে Optional করা voucher Day Book-এ থাকে কিন্তু কোনো balance-এ ধরা হয় না; app সেটি balance-এ ধরছিল। এখন voucher-টি থাকবে, কিন্তু Tally-তে regular না করা পর্যন্ত balance-এ আসবে না। নতুন: পুরনো বছর app-এর Tally archive-এ আনার archive.py; config.json-এ বছরগুলি না লিখলে এটি কিছু করে না। 1.9.3 থেকে যেসব কোম্পানির Tally বই app-এর শুরুর তারিখের চেয়ে পুরনো, তাদের ledger balance ঠিক আসে: Bridge শুরুর তারিখের balance Tally-র নিজের Trial Balance থেকে পড়ে (শুধু পড়া), আর রাতের sync-এ app ঠিক হয়ে যায়।",
+ "notes_en": "Fixed: a voucher marked Optional in Tally stands in the Day Book but in no balance; the app counted it. It is now kept but left out of every balance until it is made regular in Tally. New: archive.py, which loads the older years into the app's Tally archive; it does nothing until those years are listed in config.json. Since 1.9.3, companies whose Tally books are older than their start date in the app get the right ledger balances: the Bridge reads Tally's own Trial Balance on the start date (read-only), and the nightly sync corrects the app.",
  "released": "2026-12-31",
- "version": "1.9.4"
+ "version": "1.9.5"
 }
