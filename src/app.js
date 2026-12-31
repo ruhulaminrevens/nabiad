@@ -1484,6 +1484,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.310", d: "2026-12-31", items: [
+    ["ফোনে Trial Balance এর নামের কলাম চওড়া হয়েছে: group ও ledger এর নাম আর মাঝখানে ভাঙে না", "Trial Balance on a phone: the name column is wider, so group and ledger names no longer break in the middle of a word"],
+  ] },
   { v: "6.309", d: "2026-12-31", items: [
     ["P&L আর period bar এর বছরের তালিকা এখন Tally তে থাকা প্রথম বছর থেকে শুরু হয় (পুরনো বছর আনা হলে সেগুলোও দেখা যাবে)", "P&L and period bar year lists now start at the first year the Tally mirror holds, so older years show once they are loaded"],
     ["Bridge 1.9.2: \"Find history in Tally\" প্রতিটা company র Books beginning তারিখের report বানায়, শুধু পড়ে, কিছু upload করে না", "Bridge 1.9.2: \"Find history in Tally\" reports each company's Books beginning date; read-only, nothing is uploaded"],
