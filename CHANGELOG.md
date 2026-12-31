@@ -3,6 +3,13 @@
 Each app version bumps `sw.js` and every `?v=` in `index.html`. When a new version reaches `main`,
 `.github/workflows/release.yml` publishes a GitHub Release using the matching section below.
 
+## v6.310
+
+**Trial Balance on a phone: readable names**
+
+- The name column was 118 px wide, so "Accounts" broke into "Account / s" and the ledger count "(1)" stood in three lines. It is now 172 px, words and counts stay whole, and open groups are indented less. The Dr and Cr of the Grand Total stand in two lines there, so the Opening amounts fit beside the names. Wider screens are unchanged.
+- `mis-dashboard-test.js` opens every group on a phone and fails if a word in the name column breaks. No database change.
+
 ## v6.308
 
 **Sharper logo, verification box in the middle**

@@ -1484,6 +1484,9 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.310", d: "2026-12-31", items: [
+    ["ফোনে Trial Balance এর নামের কলাম চওড়া হয়েছে: group ও ledger এর নাম আর মাঝখানে ভাঙে না", "Trial Balance on a phone: the name column is wider, so group and ledger names no longer break in the middle of a word"],
+  ] },
   { v: "6.308", d: "2026-12-29", items: [
     ["লোগো নতুন করে আঁকা: ধার এখন মসৃণ ও স্পষ্ট; লগইন পেজে একটু বড়", "Logo redrawn: its edges are now smooth and sharp, and it is a little larger on the log in page"],
     ["টু-স্টেপ ভেরিফিকেশনের বক্স এখন বড় স্ক্রিনেও মাঝখানে", "The two-step verification box now stands in the middle on wide screens too"],
