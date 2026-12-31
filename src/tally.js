@@ -176,7 +176,7 @@ function tdDemoVouchers() {
   }
   return (tdDemoVouchers.c = rows);
 }
-async function tdVFilters() {
+async function tdVFiltersLive() {
   if (DEMO) { const r = tdDemoVouchers(), cnt = k => Object.entries(r.reduce((a, x) => (a[x[k]] = (a[x[k]] || 0) + 1, a), {})).map(([n, c]) => [n, c]).sort((a, b) => b[1] - a[1]);
     return { data: { companies: cnt("company").map(([company, n]) => ({ company, n })), types: cnt("vtype").map(([vtype, n]) => ({ vtype, n })) } }; }
   const r = await tdRpc("tally_voucher_filters"); return { data: r.data && { ...r.data, companies: tallyShown(r.data.companies) }, error: r.error };
@@ -199,7 +199,7 @@ async function tdNoCopy(kind, f, offset, size, get) {
   const c = await cnt, bad = c.find(r => r.error); if (bad) return bad;
   return { data: { ...first, total: first.total - c.reduce((s, r) => s + (r.data.total || 0), 0), offset, limit: size, rows: rows.slice(offset - from) } };
 }
-async function tdVSearch(f, offset, limit = tdSize()) {
+async function tdVLive(f, offset, limit = tdSize()) {
   if (DEMO) {
     const q = (f.q || "").toLowerCase(), all = tdDemoVouchers().filter(x => (!f.company || x.company === f.company) && (!f.vtype || x.vtype === f.vtype) && (!f.from || x.vdate >= f.from) && (!f.to || x.vdate <= f.to) && (f.cancelled || !x.cancelled)
       && (!q || (x.vno + " " + (x.narration || "") + " " + JSON.stringify(x.entries)).toLowerCase().includes(q))).sort((a, b) => b.vdate.localeCompare(a.vdate));
@@ -251,6 +251,7 @@ async function tdVouchers(out) {
       <div class="td-vq td-row">${tdPresetBar()}<div class="td-vb"><button class="btn pri" type="submit">${ico("search")} ${bi("খুঁজুন", "Search")}</button><button class="btn" type="button" id="td-clr">${bi("মুছুন", "Clear")}</button></div></div>
       <div class="td-vq td-recent" id="td-rec" hidden></div>
     </form>
+    <div class="td-arc" id="td-arc" role="status" hidden></div>
     <div class="card" style="margin-top:12px"><div class="td-vh"><div id="td-cnt" class="mut sm" aria-live="polite"></div><button class="btn" type="button" id="td-xl" title="${bi(`সব মিলে যাওয়া ভাউচার, সর্বোচ্চ ${money0(TD_EXPORT_MAX)}`, `All matching vouchers, up to ${money0(TD_EXPORT_MAX)}`)}">${ico("dl")} ${bi("এক্সেল", "Excel")}</button></div>
       ${tdPager()}
       <div class="tw td-scroll"><table class="td-t td-vt"><thead><tr><th>${bi("তারিখ", "Date")}</th><th>${bi("ধরন", "Type")}</th><th>${bi("নং", "No.")}</th><th>${bi("লেজার / পার্টি", "Ledger / Party")}</th><th class="r">${bi("পরিমাণ", "Amount")}</th><th>${bi("কোম্পানি", "Company")}</th><th>${bi("অবস্থা", "Status")}</th></tr></thead><tbody id="td-body"></tbody></table></div>
@@ -271,9 +272,11 @@ async function tdVouchers(out) {
     const total = last?.total || 0;
     cnt.textContent = bi(`মোট ${money0(total)}টি ভাউচার`, `${money0(total)} vouchers`) + (f.from || f.to ? ` · ${f.from ? dmy(f.from) : "…"} → ${f.to ? dmy(f.to) : "…"}` : ` · ${bi("সব সময়", "all time")}`);
     tdPagerSet(out, offset, size, total, run); xl.disabled = !total;
+    const old = last?.arc || 0, ab = $("#td-arc", out); ab.hidden = !old;
+    if (old) ab.innerHTML = `${ico("book")}<span><b>${old === total ? bi("এই সময়ের data archive থেকে দেখানো হচ্ছে।", "This period is shown from the archive.") : bi(`শেষের ${money0(old)}টি ভাউচার archive থেকে।`, `The last ${money0(old)} vouchers are from the archive.`)}</b> ${bi("খোঁজা, বিস্তারিত আর Excel আগের মতোই চলে।", "Search, details and Excel work as before.")}</span>`;
     $b.innerHTML = rows.map((x, i) => `<tr class="td-vr" data-i="${i}" tabindex="0" role="button" aria-expanded="false" aria-label="${bi("বিস্তারিত দেখুন", "Show details")}"><td class="sm">${dmy(x.vdate)}</td><td>${esc(x.vtype || "—")}</td><td>${esc(x.vno || "—")}</td>
       <td class="td-pt">${tdParty(x)}${x.narration ? `<div class="mut xs td-nar">${esc(x.narration)}</div>` : ""}</td><td class="r num">${money0(x.amount)}</td><td class="sm">${esc(tallyLbl(x.company))}</td>
-      <td>${x.cancelled ? `<span class="st rd">${bi("বাতিল", "Cancelled")}</span>` : ""}${x.counter_company ? `<span class="st am" title="${esc(tco(x.counter_company))}">${bi("আন্তঃকোম্পানি", "Inter-company")}</span>` : ""}</td></tr>`).join("") ||
+      <td>${x.cancelled ? `<span class="st rd">${bi("বাতিল", "Cancelled")}</span>` : ""}${x.counter_company ? `<span class="st am" title="${esc(tco(x.counter_company))}">${bi("আন্তঃকোম্পানি", "Inter-company")}</span>` : ""}${x.arc ? `<span class="st av">Archive</span>` : ""}</td></tr>`).join("") ||
       `<tr><td colspan="7" class="mut" style="white-space:normal">${bi("কোনো ভাউচার মেলেনি — ফিল্টার বা সময় বদলে দেখুন।", "No vouchers match — try other filters or a wider period.")}</td></tr>`;
   }
   async function run(off = 0) {
@@ -301,8 +304,9 @@ async function tdVouchers(out) {
     xl.disabled = true; const total = last?.total || 0, cap = Math.min(total, TD_EXPORT_MAX), all = [];
     try {
       for (let o = 0; o < cap; o += 200) { const r = await tdVSearch(f, o, 200); if (r.error) throw r.error; all.push(...(r.data.rows || [])); if (gone) return; }
-      await exportXlsx({ Vouchers: [["Date", "Company", "Type", "Voucher No", "Entries", "Narration", "Amount", "Cancelled", "Inter-company"],
-        ...all.map(x => [x.vdate, tco(x.company), x.vtype || "", x.vno || "", (x.entries || []).map(tdEntryText).join("; "), x.narration || "", Number(x.amount) || 0, x.cancelled ? "Yes" : "", x.counter_company ? tco(x.counter_company) : ""])] }, `tally_vouchers_${tdDhaka()}.xlsx`);
+      const arc = all.some(x => x.arc);
+      await exportXlsx({ Vouchers: [["Date", "Company", "Type", "Voucher No", "Entries", "Narration", "Amount", "Cancelled", "Inter-company", ...(arc ? ["Archive"] : [])],
+        ...all.map(x => [x.vdate, tco(x.company), x.vtype || "", x.vno || "", (x.entries || []).map(tdEntryText).join("; "), x.narration || "", Number(x.amount) || 0, x.cancelled ? "Yes" : "", x.counter_company ? tco(x.counter_company) : "", ...(arc ? [x.arc ? "Yes" : ""] : [])])] }, `tally_vouchers_${tdDhaka()}.xlsx`);
       toast(total > cap ? bi(`প্রথম ${money0(cap)}টি এক্সপোর্ট হয়েছে — ফিল্টার ছোট করুন`, `Exported the first ${money0(cap)} — narrow the filters for the rest`) : bi(`${money0(all.length)}টি এক্সপোর্ট হয়েছে`, `Exported ${money0(all.length)}`), "info");
     } catch (e) { toast(bi("এক্সপোর্ট করা যায়নি", "Export failed") + ": " + (e.message || e), "err"); }
     xl.disabled = !last?.total;
@@ -421,7 +425,7 @@ async function tdLedgers(out) {
 /* Shared filter state: Overview filters drive drill-downs; a company click opens the explorers already scoped to it. */
 const TD = { company: "", from: "", to: "", vtype: "", go: null, rt: "", q: "", lq: "", pending: null, restored: false };
 /* v6.177: one in-flight request per identical read, short result cache (per signed-in user), errors never cached. Refresh button clears it. */
-const TD_TTL = { tally_balance_check: 60000, tally_voucher_filters: 600000, tally_overview: 120000, tally_sync_health: 60000, tally_sync_runs_list: 30000, tally_recon_shared: 60000, tally_recon_coverage: 120000, tally_recon_changes: 60000 };
+const TD_TTL = { tally_arc_status: 60000, tally_arc_check: 600000, tally_arc_year: 600000, tally_balance_check: 60000, tally_voucher_filters: 600000, tally_overview: 120000, tally_sync_health: 60000, tally_sync_runs_list: 30000, tally_recon_shared: 60000, tally_recon_coverage: 120000, tally_recon_changes: 60000 };
 const tdMem = new Map(), tdFly = new Map();
 const tdBust = () => { tdMem.clear(); ["gbi:", "gpl:", "roi:", "rc:"].forEach(k => dropCache(k)); };   // v6.253: Refresh also renews the kept Group BI / P&L / reconcile answers
 const TD_MEM_MAX = 60;   // bounded: expired entries go first, then the oldest; logout always reloads the page, which drops everything

@@ -31,6 +31,8 @@ STATUS = os.path.join(HERE, "nightly_status.json")
 LOCK = os.path.join(HERE, "nightly.lock")
 POSTING_LOCK = os.path.join(HERE, "distribution_posting.lock")
 STOP_FLAG = os.path.join(HERE, "nightly_stop.flag")
+ARCHIVE_FLAG = os.path.join(HERE, "archive_running.flag")   # archive.py is loading old years, a few days at a time
+ARCHIVE_WAIT = 900   # seconds the nightly sync waits for that
 SCHEDULE_STATE = os.path.join(HERE, "schedule_state.json")
 SCHEDULE_REVISION = 2  # raise when the way the task is created changes; the app then asks for one click on "Install schedule"
 TASK_NAME = "NabiadBridgeNightly"
@@ -733,6 +735,10 @@ def main(argv=None):
     for _ in range(4):  # the window only looks at the lock for a moment; that must not cancel the nightly run
         if got:
             break
+        time.sleep(0.3)
+        got = acquire_lock()
+    wait = time.time() + ARCHIVE_WAIT
+    while not got and os.path.exists(ARCHIVE_FLAG) and time.time() < wait:   # archive.py gives the lock back after every few days it has read
         time.sleep(0.3)
         got = acquire_lock()
     if not got:

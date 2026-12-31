@@ -1484,6 +1484,10 @@ function shortcutsHelp() {
 }
 /* ---------- v6.193: What's new (release notes, shown once per release) ---------- */
 const RELEASE_NOTES = [
+  { v: "6.311", d: "2026-12-31", items: [
+    ["Admin → সেটআপ ও ব্যাকআপ → পুরনো Tally: কোন কোম্পানির কোন বছর archive এ এসেছে, কত voucher, আর closing Tally র সাথে মিলেছে কি না", "Admin → Setup & Backup → Older Tally: which years of each company are in the archive, how many vouchers, and whether the closing matches Tally"],
+    ["ভাউচার খুঁজুন এ পুরনো বছরের voucher ও পাওয়া যাবে (archive চালু হলে)", "Voucher search also finds vouchers of older years (once the archive is switched on)"],
+  ] },
   { v: "6.310", d: "2026-12-31", items: [
     ["ফোনে Trial Balance এর নামের কলাম চওড়া হয়েছে: group ও ledger এর নাম আর মাঝখানে ভাঙে না", "Trial Balance on a phone: the name column is wider, so group and ledger names no longer break in the middle of a word"],
   ] },
@@ -4795,10 +4799,10 @@ async function vAdmin(v) {
   const sections = [["home", "grid", bi("সারসংক্ষেপ", "Overview"), bi("সারাংশ", "Overview")], ["acc", "bank", bi("অ্যাকাউন্ট", "Accounts"), bi("ব্যাংক", "Accounts")],
     ["usr", "users", bi("ব্যবহারকারী ও সিকিউরিটি", "Users & Security"), bi("ইউজার", "Users")], ["brand", "img", bi("ব্র্যান্ড", "Brand"), bi("ব্র্যান্ড", "Brand")],
     ["help", "save", bi("সেটআপ ও ব্যাকআপ", "Setup & Backup"), bi("সেটআপ", "Setup")], ["audit", "list", bi("অডিট লগ", "Audit log"), bi("লগ", "Log")]];
-  const VIEWS = { brand: vBrand, audit: vAudit, sec: vSec, backup: vBackup };
-  const SUBS = { usr: [["usr", "users", bi("ব্যবহারকারী", "Users")], ["sec", "shield", bi("সাইন-ইন ও সিকিউরিটি", "Sign-ins & security")]], help: [["help", "pulse", bi("সিস্টেম অবস্থা", "System status")], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore")]] };
-  const PARENT = { sec: "usr", backup: "help" };
-  const pages = new Set([...sections.map(([key]) => key), "sec", "backup"]);
+  const VIEWS = { brand: vBrand, audit: vAudit, sec: vSec, backup: vBackup, oldtally: vOldTally };
+  const SUBS = { usr: [["usr", "users", bi("ব্যবহারকারী", "Users")], ["sec", "shield", bi("সাইন-ইন ও সিকিউরিটি", "Sign-ins & security")]], help: [["help", "pulse", bi("সিস্টেম অবস্থা", "System status")], ["backup", "save", bi("ব্যাকআপ ও রিস্টোর", "Backup & Restore")], ["oldtally", "book", bi("পুরনো Tally", "Older Tally")]] };
+  const PARENT = { sec: "usr", backup: "help", oldtally: "help" };
+  const pages = new Set([...sections.map(([key]) => key), "sec", "backup", "oldtally"]);
   const navOf = key => PARENT[key] || key;
   const requested = new URLSearchParams(location.hash.split("?")[1]).get("tab");
   let tab = pages.has(requested) ? requested : "home";

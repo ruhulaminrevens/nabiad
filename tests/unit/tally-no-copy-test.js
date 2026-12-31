@@ -1,7 +1,7 @@
 /* Tally explorers: a book that the Bridge sends under two names is left out of rows, count and pages (src/tally.js tdNoCopy).
  * Run: node tests/unit/tally-no-copy-test.js */
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = fs.readFileSync(path.join(__dirname, "../../src/tally.js"), "utf8"), a = src.indexOf("const tdCopies"), b = src.indexOf("async function tdVSearch");
+const src = fs.readFileSync(path.join(__dirname, "../../src/tally.js"), "utf8"), a = src.indexOf("const tdCopies"), b = src.indexOf("async function tdVLive");
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("FAIL " + m); } else console.log("ok   " + m); };
 const cos = ["Book A", "Book A copy", "Book B"], RAW = Array.from({ length: 431 }, (_, i) => ({ id: i, company: cos[(i * 7 + (i >> 3)) % 3] }));
 const ctx = vm.createContext({ DEMO: false, S: { me: { id: "u" } }, tdRpc: async () => ({ data: { companies: cos.map(company => ({ company })) } }), tallyShown: L => L.filter(c => !/copy/.test(c.company)), Set, Map, Math, Promise, JSON });

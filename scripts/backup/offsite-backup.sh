@@ -50,7 +50,7 @@ mkdir -p "$OUT_DIR"
 
 echo "==> dumping public schema"
 pg pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --schema=public \
-  --exclude-table-data=public.backups --file="$WORK/public.dump"
+  --exclude-table-data=public.backups --exclude-table-data='public.tally_arc_*' --file="$WORK/public.dump"
 
 KEPT_SQL="from public.backups where kind is null or kind not in ('auto', 'manual')"
 # assigned first, so that a failed query stops the run instead of reading as "no such table"

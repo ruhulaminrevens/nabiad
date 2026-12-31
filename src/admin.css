@@ -234,3 +234,22 @@ a.adm-kpi{text-decoration:none;transition:background var(--dur) var(--ease)} a.a
 /* v6.307 registration requests above the user list; on a phone the two buttons fill their own row */
 .adm-req.card{margin-bottom:14px} .adm-ra{display:flex;gap:8px;flex:none}
 @media (max-width:640px){.adm-req li{flex-wrap:wrap} .adm-ra{width:100%} .adm-ra .btn{flex:1}}
+/* ---------- Older Tally years (v6.311) ---------- */
+.ah-w{overflow-x:auto}.ah-t{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.ah-t th{font-size:var(--fs-sm);color:var(--mut);font-weight:700;padding:10px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.ah-t :is(th,td):first-child{text-align:start;width:21%;padding-inline-start:16px}
+.ah-t td{padding:6px 3px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle} .ah-t tr:hover td{background:none}
+.ah-n,.ah-s{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ah-n{font-weight:700} .ah-s{font-size:var(--fs-xs);color:var(--mut)}
+.ah-c{display:grid;gap:1px;place-items:center;align-content:center;width:100%;min-height:42px;padding:2px;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+button.ah-c{cursor:pointer;transition:box-shadow var(--dur) var(--ease)} button.ah-c:hover{box-shadow:inset 0 0 0 1px currentColor}
+.ah-c small{display:flex;gap:3px;align-items:center;font-weight:600;font-size:var(--fs-xs)} .ah-c small svg{width:11px;height:11px}
+.ah-c.ok{background:var(--gr-soft);color:var(--gr)} .ah-c.no{border:1px dashed var(--line);color:var(--mut)} .ah-c.live{background:color-mix(in srgb,var(--mut) 9%,var(--surface));color:var(--txt)} .ah-c.nil{color:var(--mut);opacity:.5}
+.ah-c.go{background:linear-gradient(90deg,color-mix(in srgb,var(--pri) 24%,var(--surface)) var(--p),var(--pri-soft) var(--p));color:var(--pri-ink)}
+.ah-k{display:inline-flex;gap:4px;align-items:center;margin-top:2px;padding:0;border:0;background:none;font:inherit;font-size:var(--fs-xs);font-weight:700} .ah-k svg{width:12px;height:12px} .ah-k.am{color:var(--am);cursor:pointer} .ah-k.gr{color:var(--gr)}
+.ah-bar{display:flex;height:8px;margin-top:4px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--mut) 15%,var(--surface))} .ah-bar b{background:var(--pri)} .ah-bar em{background:var(--gr)}
+.ah-d{margin:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden} .ah-d header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--pri-soft);color:var(--pri-ink);font-weight:700} .ah-d.am header{background:var(--am-soft);color:var(--am)}
+.ah-d table{width:100%;border-collapse:collapse;font-size:var(--fs-md)} .ah-d :is(th,td){padding:8px 14px;text-align:end;border-top:1px solid var(--line);font-variant-numeric:tabular-nums} .ah-d th{color:var(--mut);font-size:var(--fs-sm)} .ah-d :is(th,td):first-child{text-align:start} .ah-tot td{font-weight:700}
+.ah-lg{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 16px;font-size:var(--fs-sm);color:var(--mut)} .ah-lg span{display:flex;gap:6px;align-items:center} .ah-lg i{flex:none;width:14px;height:14px;min-height:0;border-radius:5px}
+.ah-m{display:none} .ah-t :is(th,td):last-child{padding-inline-end:12px}
+@media (max-width:700px){.ah-w{display:none} .ah-m{display:grid;gap:10px;padding:12px} .ah-m>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px} .ah-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px} .ah-g .ah-c{min-height:52px} .ah-y{font-size:var(--fs-xs);opacity:.75;font-weight:600}
+  .adm-sub.s-help a{font-size:var(--fs-sm);padding-inline:4px;gap:5px} .ah-d{margin:0 12px 12px} .ah-d table{table-layout:fixed;min-width:0} .ah-d :is(th,td){padding:7px 6px;font-size:var(--fs-xs);white-space:normal;letter-spacing:0;overflow-wrap:anywhere}}

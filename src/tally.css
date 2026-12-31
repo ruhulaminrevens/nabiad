@@ -485,3 +485,5 @@ html:has(.td-root) { scroll-behavior: smooth; }
 @media (max-width:1199px){.ro-top,.ro-three,.ro-three.n2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:800px){.ro-sum2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.ro-tabs{grid-template-columns:repeat(4,minmax(0,1fr))} .ro-tabs button{font-size:var(--fs-xs);padding-inline:0} .ro-tabs button:first-child{grid-column:span 2} .ro-st{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v6.311: rows from the archive of older years */
+.td-arc{display:flex;flex-wrap:nowrap;gap:10px;align-items:center;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--pri-soft);color:var(--pri-ink)} .td-arc[hidden]{display:none} .td-arc svg{flex:none;width:18px;height:18px} .st.av{background:var(--pri-soft);color:var(--pri-ink)}

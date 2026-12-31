@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: JavaScript syntax
-        run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/roi.js src/boss.js src/boss-reports.js src/cash.js src/reports.js src/inv.js src/weather.js src/dash.js src/tally.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
+        run: for f in src/boot-theme.js src/app.js src/audit.js src/collection.js src/parties.js src/pl.js src/roi.js src/boss.js src/boss-reports.js src/cash.js src/reports.js src/inv.js src/weather.js src/dash.js src/tally.js src/tally-old.js src/cashbook.js src/reconcile.js src/sales.js src/sales-login.js src/sales-entry.js src/party-requests.js src/cheque-verification.js src/i18n.js src/pulsoicon.js src/motion.js src/rarbot-talk.js src/rarbot.js config.js sw.js; do node --check "$f"; done
       - name: Bank branch master and search
         run: node tests/unit/bank-branch-master-test.js
       - name: Paged balance reads (fetchPaged)
@@ -162,6 +162,8 @@ jobs:
         run: node tests/ui/nav-cache-test.js
       - name: Tally changes reach an open page; renamed companies
         run: node tests/ui/tally-live-test.js
+      - name: Older Tally years (one list with the live vouchers, Admin table sums)
+        run: node tests/unit/tally-old-test.js
       - name: Group Finance totals add the approved companies once
         run: node tests/ui/group-total-test.js
       - name: Boss page periods, figures and exports

@@ -1,19 +1,20 @@
 {
  "files": {
+  "archive.py": "476b5cf741ffbad67db6e8bec66c9f840a1ab4689db2c4671107b9a3c7d0d84e",
   "bridge.py": "28c6cc677d1085450fb608f84f2f3ab3e495fb78991569f6d416f195a3c7d13a",
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
   "collection_journal.py": "5476ba363343dba9d3507e2b9d3967229e9c72b295a1ebf0d0f6f4dd8a1757db",
   "live_sync.py": "710b28c33eb71c414d379dabc75bcbda0c2e9d285ff49144fd7488404eb7006a",
-  "nabiad_bridge_app.pyw": "3ef799438268052d8cbec3ed263177b926e49ee504fbf85934a5227927c4f028",
-  "nightly_sync.py": "84ad823de9704a25abd75733ae02936dbe3c7b7d6d0a92f2382c982249aa8b16",
+  "nabiad_bridge_app.pyw": "4ea5f411066318ede982c8ed80e587964cfb379a1c96947c38e8cb892422ebab",
+  "nightly_sync.py": "2c846248495440601b5ca9f21653d02af2026eb42943fdbfab2febb60babcfa4",
   "overview_model.py": "d71695c939339df49b6c69fb6ef691ba78bfa854484753fa79169cddf27e6a28",
   "overview_ui.py": "307635b5674a516762a5d2ae784c1149f3d5912c18c6dab7dd54ad100a6491ca",
   "party_ledger.py": "c092dcbb7034a80aad6bbff5845be144c7a231edc339d062fde31741b0333166",
   "ui_kit.py": "9d31404d4e6c9d65c0d4b1d3221ad5921ad2f1ee43b7e1d184331860d7674d17",
   "updater.py": "4dbad3d4220852ac52066d88052714b7481c3353d03b2672315c9a77aa51d4f2"
  },
- "notes_bn": "ঠিক করা হয়েছে: যেসব কোম্পানির Tally বই app-এর শুরুর তারিখের চেয়ে পুরনো, তাদের ledger balance। Tally opening দেয় বইয়ের প্রথম দিনের, তাই শুরুর তারিখের আগের লেনদেন balance থেকে বাদ পড়ত। এখন Bridge শুরুর তারিখের balance Tally-র নিজের Trial Balance থেকে পড়ে (শুধু পড়া, দিনে একবারের বেশি নয়) আর app-এ পাঠায়। পরের রাতের sync-এ app নিজে থেকেই ঠিক হয়ে যাবে। আরও ঠিক করা হয়েছে: \"Tally-তে পুরনো বছর খুঁজুন\"-এ Books beginning তারিখ ফাঁকা আসত।",
- "notes_en": "Fixed: ledger balances of companies whose Tally books are older than their start date in the app. Tally gives a ledger's opening for the first day of its books, so everything before the start date was missing from the balance. The Bridge now reads Tally's own Trial Balance on the start date (read-only, once a day at most) and sends that balance. The next nightly sync corrects the app by itself. Also fixed: \"Find history in Tally\" left every Books beginning date blank.",
+ "notes_bn": "নতুন: পুরনো বছর app-এর Tally archive-এ আনার archive.py; config.json-এ বছরগুলি না লিখলে এটি কিছু করে না। 1.9.3 থেকে যেসব কোম্পানির Tally বই app-এর শুরুর তারিখের চেয়ে পুরনো, তাদের ledger balance ঠিক আসে: Bridge শুরুর তারিখের balance Tally-র নিজের Trial Balance থেকে পড়ে (শুধু পড়া), আর রাতের sync-এ app ঠিক হয়ে যায়।",
+ "notes_en": "New: archive.py, which loads the older years into the app's Tally archive; it does nothing until those years are listed in config.json. Since 1.9.3, companies whose Tally books are older than their start date in the app get the right ledger balances: the Bridge reads Tally's own Trial Balance on the start date (read-only), and the nightly sync corrects the app.",
  "released": "2026-12-31",
- "version": "1.9.3"
+ "version": "1.9.4"
 }
