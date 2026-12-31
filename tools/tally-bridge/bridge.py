@@ -384,6 +384,7 @@ def fetch_trial(cfg, company, day):
                        "SVTODATE": day.strftime("%d-%b-%Y"), "EXPLODEFLAG": "Yes", "ISLEDGERWISE": "Yes"})))
 
 
+TRIAL_OWN_ROWS = ("Opening Stock", "Profit & Loss A/c", "Purchase Bills to Come", "Sales Bills to Make", "Difference in opening balances")   # rows Tally adds by itself
 OPENINGS_KEEP = 20 * 3600   # seconds; live sync reads the ledger list after every master change, the balances only once a day
 
 
@@ -419,7 +420,7 @@ def live_openings(cfg, company, rows, path, log):
                         for e in v["entries"]:
                             moved[one_line(e["ledger"])] = moved.get(one_line(e["ledger"]), 0.0) + e["amount"]
                 names = {one_line(n) for n in masters}
-                lost = [n for n, x in trial.items() if x and n not in names and n not in ("Opening Stock", "Profit & Loss A/c")]
+                lost = [n for n, x in trial.items() if x and n not in names and n not in TRIAL_OWN_ROWS]
                 if lost:
                     raise RuntimeError(f"{len(lost)} names of the Trial Balance are not in the ledger list, such as {lost[0]!r}")
                 carry = {n: round(trial.get(one_line(n), 0.0) - moved.get(one_line(n), 0.0), 2) + 0.0 for n in masters}

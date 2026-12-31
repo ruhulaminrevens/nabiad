@@ -1,6 +1,6 @@
 {
  "files": {
-  "bridge.py": "2f6112aeefce73f327b383888a78fd567b01b1fcc1ccbb3bb5efe677b66242ce",
+  "bridge.py": "a1a17086f2d4b452cd85be7c35fe2e2684a693546782dae86a6444da9af53a54",
   "cashbank_journal.py": "8e41a009204ef4e8f0796e787b33014020c8d4eaccad81f16c88d791f4e0c382",
   "collection_journal.py": "5476ba363343dba9d3507e2b9d3967229e9c72b295a1ebf0d0f6f4dd8a1757db",
   "live_sync.py": "710b28c33eb71c414d379dabc75bcbda0c2e9d285ff49144fd7488404eb7006a",

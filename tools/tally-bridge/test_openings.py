@@ -18,7 +18,7 @@ class Openings(unittest.TestCase):
         self.h.books = {"Co A": ("20160701", "20260101")}; self.h.ledgers = LEDGERS
         self.addCleanup(lambda: (setattr(self.h, "books", None), setattr(self.h, "trial", None)))
         # 31-12-2022: Cash 700 debit, Party 900 debit, Capital 1500 credit, profit 100 credit. 1-1-2023: Party pays 50, rent 20, and three vouchers that do not count.
-        self.h.trial = lambda c, day: {"Cash": -730.0, "Party & Co": -850.0, "Rent": -20.0, "Capital": 1500.0, "Profit & Loss A/c": 100.0} if day == dt.date(2023, 1, 1) else {}
+        self.h.trial = lambda c, day: {"Cash": -730.0, "Party & Co": -850.0, "Rent": -20.0, "Capital": 1500.0, "Profit & Loss A/c": 100.0, "Opening Stock": -3.0, "Sales Bills to Make": 3.0} if day == dt.date(2023, 1, 1) else {}
         self.h.vouchers = [voucher("a", "20230101", "Receipt", 1, "", [("Cash", "-50.00"), ("Party  &amp; Co", "50.00")]),
                            voucher("b", "20230101", "Payment", 2, "", [("Rent", "-20.00"), ("Cash", "20.00")]),
                            voucher("c", "20230101", "Sales Order", 3, "", [("Party  &amp; Co", "-999.00"), ("Rent", "999.00")]),
