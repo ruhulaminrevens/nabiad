@@ -124,7 +124,7 @@ STR = {
     # buttons
     "b.test_conn": ("Test connections", "সংযোগ পরীক্ষা"), "b.full": ("Run full history load", "পুরো ইতিহাস লোড"), "b.logs": ("View activity logs", "লগ দেখুন"),
     "b.sync_now": ("Sync now", "এখনই সিঙ্ক"), "b.tour": ("Take the tour", "ট্যুর দেখুন"),
-    "b.select_all": ("Select all", "সব নির্বাচন"), "b.select_none": ("Select none", "কোনোটিই নয়"), "b.detect": ("Detect companies in Tally", "Tally থেকে কোম্পানি খুঁজুন"),
+    "b.select_all": ("Select all", "সব নির্বাচন"), "b.select_none": ("Select none", "কোনোটিই নয়"), "b.detect": ("Detect companies in Tally", "Tally থেকে কোম্পানি খুঁজুন"), "b.discover": ("Find history in Tally", "Tally-তে পুরনো বছর খুঁজুন"),
     "b.add": ("Add", "যোগ করুন"), "b.remove": ("Remove selected row (settings only)", "নির্বাচিত সারি সরান (শুধু সেটিংস)"),
     "b.test_read": ("Test reading selected (last 3 days)", "নির্বাচিত পড়ার পরীক্ষা (শেষ ৩ দিন)"), "b.save": ("Save settings", "সেটিংস সেভ"),
     "b.check_tally": ("Check Tally", "Tally পরীক্ষা"), "b.login_save": ("Test login and save", "Login পরীক্ষা ও সেভ"),
@@ -216,7 +216,7 @@ STR = {
     "t.saved": ("Settings saved ({0} companies).", "সেটিংস সেভ হয়েছে ({0}টি কোম্পানি)।"), "t.login_ok": ("Database login verified and saved.", "Database login যাচাই হয়ে সেভ হয়েছে।"),
     "t.login_fail": ("Login failed: {0}", "Login ব্যর্থ: {0}"), "t.tally_ok": ("Tally answers on {0}.", "Tally সাড়া দিচ্ছে ({0})।"),
     "t.tally_bad": ("Tally is not answering. Open TallyPrime and load the companies.", "Tally সাড়া দিচ্ছে না। TallyPrime খুলে কোম্পানি load করুন।"),
-    "t.detected": ("{0} companies found in Tally.", "Tally-তে {0}টি কোম্পানি পাওয়া গেছে।"), "t.read_ok": ("{0}: read OK ({1})", "{0}: পড়া সফল ({1})"),
+    "t.detected": ("{0} companies found in Tally.", "Tally-তে {0}টি কোম্পানি পাওয়া গেছে।"), "t.discovered": ("{0} companies checked. Report saved: {1}. Nothing was uploaded.", "{0}টি কোম্পানি দেখা হয়েছে। Report সেভ: {1}। কিছু upload হয়নি।"), "t.discover_bad": ("Could not read the companies from Tally. Is TallyPrime open with the companies loaded?", "Tally থেকে কোম্পানি পড়া যায়নি। TallyPrime খোলা আর কোম্পানি load করা আছে তো?"), "t.read_ok": ("{0}: read OK ({1})", "{0}: পড়া সফল ({1})"),
     "t.read_bad": ("{0}: {1}", "{0}: {1}"), "t.job_started": ("{0} started.", "{0} শুরু হয়েছে।"), "t.job_done": ("Sync finished.", "সিঙ্ক শেষ হয়েছে।"),
     "t.job_prob": ("Sync finished with problems. Check Activity & Logs.", "সিঙ্ক শেষ হয়েছে কিছু সমস্যাসহ। কার্যকলাপ ও লগ দেখুন।"),
     "t.stop_req": ("Stop requested. Progress is kept.", "থামানোর অনুরোধ হয়েছে। অগ্রগতি সংরক্ষিত।"),
