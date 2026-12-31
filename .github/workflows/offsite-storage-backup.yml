@@ -33,7 +33,7 @@ jobs:
       - name: Fetch previous storage manifest (change alarm)
         run: |
           mkdir -p prev
-          tag="$(gh release list -R "$BACKUP_REPO" -L 100 --json tagName -q '[.[] | select(.tagName | test("^storage-"))][0].tagName // empty' || true)"
+          tag="$(bash scripts/backup/releases.sh latest storage)"
           if [ -n "$tag" ]; then gh release download "$tag" -R "$BACKUP_REPO" -p storage-manifest.json -D prev || true; fi
           ls -la prev
 
@@ -51,11 +51,10 @@ jobs:
       - name: Upload to private repo release
         run: |
           stamp="$(ls out/nabiad-storage-*.tar.age | sed -E 's/.*nabiad-storage-(.*)\.tar\.age/\1/')"
-          tag="storage-$stamp"
-          [ "$(date -u +%d)" -le 7 ] && [ "$(date -u +%u)" = "7" ] && tag="storage-monthly-$stamp"
+          tag="$(bash scripts/backup/releases.sh tag storage "$stamp")"
           gh release create "$tag" out/nabiad-storage-*.tar.age out/nabiad-storage-*.tar.age.sha256 out/storage-manifest.json \
             -R "$BACKUP_REPO" --title "$tag" --notes "Encrypted Nabiad storage (cheque photos) backup. Restore: scripts/backup/README.md"
-          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          { echo "STAMP=$stamp"; echo "TAG=$tag"; } >> "$GITHUB_ENV"
 
       - name: Remove unused Sales slip files (already in this backup)
         continue-on-error: true
@@ -67,17 +66,9 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_S3_SECRET_ACCESS_KEY }}
         run: bash scripts/backup/slip-cleanup.sh
 
-      - name: Prune old storage backups (5 weekly, 13 months first-Sunday)
+      - name: Prune old storage backups (5 weekly, 13 months of monthly copies)
         run: |
-          now=$(date -u +%s)
-          gh release list -R "$BACKUP_REPO" -L 500 --json tagName,createdAt | jq -r '.[] | "\(.tagName) \(.createdAt)"' |
-          while read -r tag created; do
-            age=$(( (now - $(date -u -d "$created" +%s)) / 86400 ))
-            case "$tag" in
-              storage-monthly-*) [ "$age" -gt 400 ] && gh release delete "$tag" -R "$BACKUP_REPO" --cleanup-tag -y ;;
-              storage-*)         [ "$age" -gt 35 ]  && gh release delete "$tag" -R "$BACKUP_REPO" --cleanup-tag -y ;;
-            esac
-          done || true
+          bash scripts/backup/releases.sh prune storage "$TAG"
 
       - name: Record result for the app's Backup page
         if: always()

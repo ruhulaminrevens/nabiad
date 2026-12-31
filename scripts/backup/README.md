@@ -5,10 +5,11 @@
 | ফাইল | কাজ |
 |---|---|
 | `scripts/backup/offsite-backup.sh` | dump → verify → encrypt (লোকালেও চলে) |
+| `scripts/backup/releases.sh` | আগের backup খোঁজা, মাসের প্রথমটিকে monthly নাম দেওয়া, পুরনো মোছা। বয়স ধরা হয় tag-এর তারিখ থেকে; নতুন backup না থাকলে run ব্যর্থ হয় |
 | `.github/workflows/offsite-backup.yml` | দৈনিক schedule + manual run, upload, পুরনো মোছা (৩০ দিন daily, ১৩ মাস monthly) |
 
 **কী কী ব্যাকআপ হয়:** `public` schema (table, data, function, policy, trigger) + `auth.users`/`auth.identities` (লগইন)।
-**`backups` table:** app-এর ভেতরের দৈনিক ও manual snapshot-এর সারি off-site file-এ যায় না, কারণ একই table-গুলোর data ওই রাতের dump-এই থাকে (প্রতি রাতে database থেকে নামা data আনুমানিক এক-তৃতীয়াংশের বেশি কমে)। Table-টার structure থাকে। এককালীন archive (যেমন 2026-এর আগের purge), যার data আর কোথাও নেই, `backups-kept.csv`-তে থাকে। দিনের মাঝে নেওয়া manual backup শুধু database-এর ভেতরেই থাকে, off-site-এ যায় না।
+**`backups` table:** app-এর ভেতরের দৈনিক ও manual snapshot-এর সারি off-site file-এ যায় না, কারণ একই table-গুলোর data ওই রাতের dump-এই থাকে (প্রতি রাতে database থেকে নামা data আনুমানিক এক-তৃতীয়াংশের বেশি কমে)। Table-টার structure থাকে। এককালীন archive (যেমন 2026-এর আগের purge), যার data আর কোথাও নেই, `backups-kept.csv.gz`-তে থাকে। দিনের মাঝে নেওয়া manual backup শুধু database-এর ভেতরেই থাকে, off-site-এ যায় না।
 **Storage ছবি (`cheque-photos`):** Step 2 — নিচে।
 **হয় না:** Supabase Secrets, Edge Function সোর্স, pg_cron job — Restore → C-তে হাতে বসানোর তালিকা আছে।
 
@@ -50,7 +51,7 @@
 # Release থেকে nabiad-<stamp>.tar.age ডাউনলোড করুন
 sha256sum -c nabiad-<stamp>.tar.age.sha256
 age -d -i nabiad-backup.key nabiad-<stamp>.tar.age | tar -xf -
-# → public.dump, auth.dump, backups-kept.csv, manifest.json
+# → public.dump, auth.dump, backups-kept.csv.gz, manifest.json
 ```
 
 ### B. পরীক্ষা (মাসে একবার, **staging** project-এ)
@@ -65,6 +66,7 @@ age -d -i nabiad-backup.key nabiad-<stamp>.tar.age | tar -xf -
    ```
 4. এককালীন archive (`backups` table):
    ```bash
+   gunzip backups-kept.csv.gz
    psql "$STAGING_URL" -c "\copy public.backups (id, at, kind, size_rows, data) from 'backups-kept.csv' with (format csv, header)"
    ```
 5. **মেলান:** `manifest.json`-এর প্রতিটি সংখ্যা বনাম staging-এ `select count(*)` (ব্যতিক্রম `backups`: সেখানে শুধু archive সারি থাকবে); সাথে বিজনেস-চেক: সর্বশেষ cash closing, balances-এর শেষ তারিখ, collection মোট, inventory মোট ৳। চেকলিস্টে তারিখ ও সই রাখুন।
@@ -81,7 +83,7 @@ age -d -i nabiad-backup.key nabiad-<stamp>.tar.age | tar -xf -
 
 ## Step 2 — Storage ছবি (`cheque-photos`)
 
-`offsite-storage-backup.yml` প্রতি সোমবার ০২:০০ (ঢাকা) bucket-টা Supabase-এর S3-compatible endpoint দিয়ে sync করে, প্রতিটি ফাইলের SHA-256 সহ manifest বানায়, একই age key দিয়ে encrypt করে একই private repo-তে রাখে (`storage-*` release; ৫টি সাপ্তাহিক + ১৩ মাসের মাসের প্রথম রবিবারের কপি)। সময় বদলাতে workflow-র `cron` দিন (দৈনিক চাইলে `0 20 * * *`)।
+`offsite-storage-backup.yml` প্রতি সোমবার ০২:০০ (ঢাকা) bucket-টা Supabase-এর S3-compatible endpoint দিয়ে sync করে, প্রতিটি ফাইলের SHA-256 সহ manifest বানায়, একই age key দিয়ে encrypt করে একই private repo-তে রাখে (`storage-*` release; ৫টি সাপ্তাহিক + ১৩ মাসের প্রতি মাসের প্রথম কপি)। সময় বদলাতে workflow-র `cron` দিন (দৈনিক চাইলে `0 20 * * *`)।
 
 **Alarm:** bucket খালি; ফাইল সংখ্যা ১০%-এর বেশি কমেছে; আগের কোনো ছবির content বদলেছে (ছবি write-once, তাই এটা অস্বাভাবিক)। আলাদা মোছা ছবি শুধু log-এ জানায়।
 
