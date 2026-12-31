@@ -20,7 +20,7 @@
 # BACKUPS TABLE: public.backups holds daily / manual snapshots of tables this dump already carries, over a third of
 # what the dump read from the database every night. Their rows are left out; the table itself, its rules and its
 # row count stay. Rows of any other kind (one-off archives such as the pre-2026 purge, whose data is nowhere else)
-# are saved in backups-kept.csv, next to public.dump inside the encrypted file.
+# are saved in backups-kept.csv.gz, next to public.dump inside the encrypted file.
 set -Eeuo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
@@ -61,6 +61,7 @@ if [ "$has_backups" = "t" ]; then
   copied="$(pg psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
     -c "\\copy (select id, at, kind, size_rows, data $KEPT_SQL order by id) to '$WORK/backups-kept.csv' with (format csv, header)")"
   [ "$copied" = "COPY $kept" ] || { echo "FAIL: backups-kept.csv: expected $kept rows, got '$copied'" >&2; exit 3; }
+  gzip -n "$WORK/backups-kept.csv"   # public.dump is compressed already; this file is plain text, about ten times larger
   echo "$kept archive row(s) saved"
 fi
 
@@ -118,7 +119,7 @@ fi
 echo "==> encrypting"
 OUT="$OUT_DIR/nabiad-$STAMP.tar.age"
 files=(public.dump manifest.json); [ -f "$WORK/auth.dump" ] && files+=(auth.dump)
-[ -f "$WORK/backups-kept.csv" ] && files+=(backups-kept.csv)
+[ -f "$WORK/backups-kept.csv.gz" ] && files+=(backups-kept.csv.gz)
 tar -C "$WORK" -cf - "${files[@]}" | age -r "$AGE_RECIPIENT" -o "$OUT"
 cp "$WORK/manifest.json" "$OUT_DIR/manifest.json"
 ( cd "$OUT_DIR" && sha256sum "nabiad-$STAMP.tar.age" > "nabiad-$STAMP.tar.age.sha256" )

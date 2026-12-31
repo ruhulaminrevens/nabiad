@@ -49,6 +49,8 @@ jobs:
         run: node tests/unit/tally-no-copy-test.js
       - name: Unused slip file cleanup (fake S3 / DB)
         run: bash tests/unit/slip-cleanup-test.sh
+      - name: Off-site backup releases, finding and pruning (fake gh)
+        run: bash tests/unit/backup-releases-test.sh
       - name: App speed samples (perf_samples)
         run: node tests/unit/perf-samples-test.js
       - name: Security & Outbox safety

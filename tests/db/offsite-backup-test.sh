@@ -25,7 +25,8 @@ create table filler1 (id int primary key); create table filler2 (id int primary 
 SQL
 STAMP=t1 bash scripts/backup/offsite-backup.sh >/dev/null
 tar -C "$tmp/x" -xf "$tmp/out/nabiad-t1.tar.age"
-expect "the encrypted file holds the archive rows" "$(ls "$tmp/x" | tr '\n' ' ')" "backups-kept.csv manifest.json public.dump "
+expect "the encrypted file holds the archive rows" "$(ls "$tmp/x" | tr '\n' ' ')" "backups-kept.csv.gz manifest.json public.dump "
+gunzip "$tmp/x/backups-kept.csv.gz"
 expect "no daily or manual copy in the dump" "$(pg_restore -f - "$tmp/x/public.dump" | grep -c DAILY-COPY || true)" "0"
 expect "no daily or manual copy in the archive file" "$(grep -c DAILY-COPY "$tmp/x/backups-kept.csv" || true)" "0"
 expect "the manifest still counts the table" "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['tables']['backups'])" "$tmp/x/manifest.json")" "3"
