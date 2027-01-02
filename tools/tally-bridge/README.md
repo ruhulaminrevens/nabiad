@@ -178,8 +178,9 @@ Put the Tally files that hold the old years in `config.json`, one line per file:
 "archive": [{"company": "Nabiad-ChawkBazar-2026", "tally_company": "<name of the older file in Tally>", "to": "2025-12-31"}]
 ```
 `from` defaults to that file's Books beginning, `to` to the day before the company's start date. `py archive.py --confirm-live` is a dry run (one
-day per company, nothing uploaded); `py archive.py --upload --confirm-live --until 06:00` loads, newest days first, a few days at a time, and
-gives the job lock back in between. Stopped or interrupted, the next run goes on where it was; the same day twice never doubles anything.
+day per company, nothing uploaded); `py archive.py --upload --confirm-live --until 06:00` loads, newest days first, ten days at a time, and
+gives the job lock back in between. It reads Tally's Voucher Register, which gives a whole period in one answer: after about 1,500 different Day Book
+dates in one run the real Tally stopped with "Temporary overflow of TALLY limits" (twice, 2026-12-31). A file refused by a check does not hold up the next one. Stopped or interrupted, the next run goes on where it was; the same day twice never doubles anything.
 It goes to separate `tally_arc_*` tables, so no live balance changes. After each upload the stored count and debit total,
 in all and per voucher type, must equal what was read. At the end opening + all archived vouchers of every ledger is compared with Tally's own
 ledger-wise Trial Balance of the last day (`CHECK` lines in `nightly_log.txt`; read with `SVFROMDATE` = 1 January, `SVTODATE`, `EXPLODEFLAG`

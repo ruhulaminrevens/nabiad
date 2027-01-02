@@ -94,6 +94,10 @@ class Handler(BaseHTTPRequestHandler):
             hit = [v for v in (VOUCHERS if Handler.vouchers is None else Handler.vouchers) if re.search(r"<DATE>(\d+)", v).group(1) == day
                    and re.search(r"<GUID>(.*?)</GUID>", v).group(1) not in Handler.drop]  # real Tally follows SVCURRENTDATE
             out = "<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA>" + "".join(hit) + "</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"
+        elif rid == "Voucher Register":   # follows the range, as the real Tally does
+            f, t = (dt.datetime.strptime(re.search(rf"<{k}>(.*?)</{k}>", body).group(1), "%d-%b-%Y").strftime("%Y%m%d") for k in ("SVFROMDATE", "SVTODATE"))
+            hit = [v for v in (VOUCHERS if Handler.vouchers is None else Handler.vouchers) if Handler.ignore_dates or f <= re.search(r"<DATE>(\d+)", v).group(1) <= t]
+            out = "<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA>" + "".join(hit) + "</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>"
         else:
             out = "<ENVELOPE>unknown report</ENVELOPE>"
         data = out.encode("utf-8")

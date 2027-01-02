@@ -4,7 +4,7 @@
   py archive.py                                      dry run: reads one day per company, uploads nothing
   py archive.py --upload --confirm-live --until 06:00   load, newest days first; stop any time, the next run goes on
 
-Reads with the same standard reports as the nightly sync (ledger list and one Day Book per day), nothing is ever written to
+Reads with the same standard reports as the nightly sync (ledger list, Trial Balance) and the Voucher Register, which gives many days in one answer; nothing is ever written to
 Tally. The live tables are not touched. config.json says where the old years are:
 
   "archive": [{"company": "Nabiad-ChawkBazar-2026", "tally_company": "Nabiad ChawkBazar", "from": "2016-07-01", "to": "2025-12-31"}]
@@ -19,7 +19,7 @@ import argparse, datetime as dt, json, os, sys, time, urllib.error
 import bridge
 import nightly_sync as ns
 
-DAYS = 5          # days per upload
+DAYS = 10         # days per Tally request and upload; a busy month in one answer would be well over 100 MB
 BREAK = 2         # seconds the job lock stays free between two uploads
 
 
@@ -96,11 +96,10 @@ def read_days(cfg, item, f, t):
     got = {}
     ic = {k: c for k, c in (cfg.get("intercompany_ledgers") or {}).items() if c != item["company"]}
     cfg = {**cfg, "intercompany_ledgers": ic}
-    for day in bridge.daterange(f, t):
-        for v in bridge.fetch_day(cfg, item["source"], day, lambda m: None, strict=True):
-            v["company"] = item["company"]
-            del v["deleted"]
-            got[v["guid"]] = v
+    for v in bridge.fetch_range(cfg, item["source"], f, t):
+        v["company"] = item["company"]
+        del v["deleted"]
+        got[v["guid"]] = v
     return list(got.values())
 
 
@@ -224,17 +223,25 @@ def main(argv=None):
             os.environ["TALLY_BRIDGE_EMAIL"], os.environ["TALLY_BRIDGE_PASSWORD"] = cred
         hdr = bridge.sb_login(cfg, cred)
         bridge._RELOGIN["cfg"] = cfg
-        done, ready = True, []
+        done, stopped, ready = True, False, []
         for i in items:   # all of them first, so the Admin list shows every year still to come
-            st = register(cfg, hdr, i, deadline)
+            try:
+                st = register(cfg, hdr, i, deadline)
+            except (Stop, bridge.DataMismatch, RuntimeError) as e:   # this file only; the others go on
+                log(f"Archive STOP: {e}"); stopped = True; continue
             if st is None:
                 log("Archive: not finished yet; run it again."); return 1
             ready.append((i, st))
         for i, st in ready:
-            if load(cfg, hdr, i, st, deadline, log):
-                check(cfg, hdr, i["company"], log)
-            else:
-                done = False
+            try:
+                if load(cfg, hdr, i, st, deadline, log):
+                    check(cfg, hdr, i["company"], log)
+                else:
+                    done = False
+            except (Stop, bridge.DataMismatch, RuntimeError) as e:
+                log(f"Archive STOP: {e}"); stopped = True
+        if stopped:
+            return 3
         log("Archive: everything is loaded." if done else "Archive: not finished yet; run it again.")
         return 0 if done else 1
     except (Stop, bridge.DataMismatch, RuntimeError) as e:

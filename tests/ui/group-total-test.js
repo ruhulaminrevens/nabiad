@@ -20,6 +20,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
   await new Promise(r => srv.listen(0, "127.0.0.1", r));
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" })).newPage();
+  await page.clock.setFixedTime(new Date("2026-12-24T12:00:00+06:00"));   // P&L opens on the current year: in January it has one month only
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await page.goto(`http://127.0.0.1:${srv.address().port}/`);
   await page.click("[data-demo^='boss']"); await page.waitForSelector("#d-grp-b .grp-sum", { state: "attached", timeout: 15000 });

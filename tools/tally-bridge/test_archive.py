@@ -87,10 +87,11 @@ class ArchiveTests(unittest.TestCase):
         tb = [x for x in self.h.log if "Trial Balance" in x]
         self.assertIn("<SVFROMDATE>01-Jan-2022</SVFROMDATE><SVTODATE>31-Dec-2022</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG><ISLEDGERWISE>Yes</ISLEDGERWISE>", tb[-1])
         self.assertTrue(all("<TALLYREQUEST>Export</TALLYREQUEST>" in x for x in self.h.log))
-        asked = len([x for x in self.h.log if "Day Book" in x])
-        self.assertEqual(asked, 61)
+        asked = len([x for x in self.h.log if "Voucher Register" in x])
+        self.assertEqual(asked, 7)   # 31 + 30 days, ten at a time
+        self.assertFalse(any("Day Book" in x for x in self.h.log))
         self.assertEqual(self.run_it("--upload"), 0)
-        self.assertEqual(len([x for x in self.h.log if "Day Book" in x]), asked, "a second run reads no day again")
+        self.assertEqual(len([x for x in self.h.log if "Voucher Register" in x]), asked, "a second run reads no day again")
 
     def test_stops_and_goes_on(self):
         self.db.fail_after = 3
@@ -153,6 +154,27 @@ class ArchiveTests(unittest.TestCase):
     def test_no_trial_balance_stops_the_load(self):
         self.h.trial = None
         self.assertEqual(self.run_it("--upload"), 3); self.assertIn("no Trial Balance", self.said[-1]); self.assertEqual(self.db.puts, [])
+
+    def test_vouchers_outside_the_asked_days_stop(self):
+        self.h.ignore_dates = True
+        self.assertEqual(self.run_it("--upload"), 3); self.assertIn("asked for 2022-12-22..2022-12-31", self.said[-1]); self.assertEqual(self.db.puts, [])
+
+    def test_the_range_reads_the_same_as_day_by_day(self):
+        days = [v for d in bridge.daterange(D(2022, 11, 1), D(2022, 12, 31)) for v in bridge.fetch_day({**self.cfg, "pause_seconds": 0}, "Co A", d, lambda m: None)]
+        key = lambda v: v["guid"]
+        self.assertEqual(sorted(bridge.fetch_range({**self.cfg, "pause_seconds": 0}, "Co A", D(2022, 11, 1), D(2022, 12, 31)), key=key), sorted(days, key=key))
+
+    def test_one_refused_file_does_not_hold_up_the_next(self):
+        self.cfg["companies"].append("Co B"); self.h.loaded.add("Co B")
+        self.cfg["archive"].insert(0, {"company": "Co B", "from": "2022-12-01"})
+        full = self.h.trial; self.h.trial = lambda company, day: {"Cash": -999.0} if company == "Co B" else full(company, day)
+        self.assertEqual(self.run_it("--upload"), 3)
+        self.assertEqual([b["company"] for b in self.db.begun], ["Co A"]); self.assertEqual(len(self.db.v), 3)
+        self.assertTrue(any("older vouchers exist" in x for x in self.said))
+
+    def test_a_tally_that_goes_away_ends_the_run(self):
+        self.h.crash_after = 6
+        self.assertEqual(self.run_it("--upload"), 2); self.assertIn("Not contacting Tally again", self.said[-1])
 
     def test_dry_run_uploads_nothing(self):
         self.assertEqual(self.run_it(), 0)

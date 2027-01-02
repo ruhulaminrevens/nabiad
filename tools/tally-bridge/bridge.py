@@ -335,6 +335,23 @@ def fetch_day(cfg, company, day, log, raw_dir=None, strict=False):
     return got
 
 
+def fetch_range(cfg, company, first, last):
+    """All vouchers of first..last in one request. Tally's own "Voucher Register" follows SVFROMDATE/SVTODATE, which the Day Book ignores.
+    Checked on the real Tally 2027-01-02: the same vouchers and fields as one Day Book per day. Many different Day Book dates in
+    one Tally run seem to end in "Temporary overflow of TALLY limits", so long periods are read this way."""
+    time.sleep(cfg.get("pause_seconds", 2))
+    text = tally_post(cfg["tally_url"], request_xml("Voucher Register", company, {"SVFROMDATE": first.strftime("%d-%b-%Y"), "SVTODATE": last.strftime("%d-%b-%Y")}))
+    from collection_journal import _daybook_error
+    err = _daybook_error(parse_root(text))
+    if err:
+        raise RuntimeError(f"{company}: Tally did not return the Voucher Register ({err})")
+    got = parse_vouchers(text, company, cfg.get("intercompany_ledgers"))
+    wrong = sorted({v["vdate"] for v in got if not str(first) <= v["vdate"] <= str(last)})
+    if wrong:
+        raise DataMismatch(f"asked for {first}..{last} but Tally returned {wrong[:5]}. Nothing more is written or uploaded.")
+    return got
+
+
 def fetch_ledgers(cfg, company, log, raw_dir=None, ids=None):
     """Ledger masters. `ids` (a dict), when given, is filled with {GUID: name}."""
     log(f"{company}: ledgers")
