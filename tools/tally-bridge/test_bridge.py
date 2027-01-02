@@ -196,7 +196,7 @@ class T(unittest.TestCase):
         self.assertEqual(bridge.missing_guids([{"guid": "a"}, {"guid": "b"}, {"guid": "c"}], {"a", "c"}), ["b"])
 
     def test_groups_and_ledger_opening_in_dry_run(self):
-        code, out, h = run({}, ["--company", "Co A"])
+        code, out, h = run({}, ["--company", "Co A", "--today", "2026-12-02"])
         self.assertEqual(code, 0)
         with open(os.path.join(out, "Co_A.json")) as f:
             d = json.load(f)
